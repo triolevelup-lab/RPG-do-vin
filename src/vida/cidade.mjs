@@ -5,6 +5,7 @@ import {SEN,COS} from '../nucleo/render.mjs';
 import {moldes} from '../gente/npcs.mjs';
 import {sairDoPredio} from '../jogo/viagem.mjs';
 const sorteio=L=>L[Math.floor(Math.random()*L.length)],entre=(a,b)=>a+(b-a)*Math.random();
+const enxerga=(c,a,b)=>{const d=Math.hypot(a.x-b.x,a.z-b.z),n=Math.ceil(d/.45);for(let i=0;i<=n;i++){const u=i/Math.max(1,n);if(c.naRua(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u,-.15))return false}return true};
 export function cidadeViva(J,povo){
   let c=null,ctx=null,gente=[],rapido=0;const v={};
   // ---- caminhos: liga os pontos que se enxergam sem pisar na rua
@@ -22,13 +23,13 @@ export function cidadeViva(J,povo){
     while(F.size){let a=-1;for(const i of F)if(a<0||D[i]<D[a])a=i;F.delete(a);if(a===ate)break;for(const [b,d] of N[a].liga){const e=D[a]+d+(c.nos[b].porta?3:0);if(e<D[b]){D[b]=e;A[b]=a;F.add(b)}}}
     if(D[ate]>=1e9)return null;const r=[];for(let i=ate;i!==de&&i>=0;i=A[i])r.unshift(i);return r;
   }
-  const perto=(x,z)=>{let q=0,d0=1e9;c.nos.forEach((n,i)=>{if(!n.bom||n.fora)return;const d=(n.x-x)**2+(n.z-z)**2;if(d<d0){d0=d;q=i}});return q};
+  const perto=(x,z)=>{let q=0,d0=1e9;c.nos.forEach((n,i)=>{if(!n.bom||n.fora)return;const d=(n.x-x)**2+(n.z-z)**2;if(d<d0&&(d<.3||enxerga(c,n,{x,z}))){d0=d;q=i}});return q};
   const faixaEntre=(a,b)=>c.nos[a].liga.find(l=>l[0]===b)?.[2];
   function seguir(n){// próximo ponto da rota, ou o que ia fazer no fim
     if(!n.rota.length){n.alvo=null;n.faixa=null;const f=n.fim;n.fim=null;f?.(n);return}
     const i=n.rota.shift(),p=c.nos[i],fx=faixaEntre(n.em,i);n.faixa=fx??null;n.naFaixa=false;n.contou=false;const s=fx||p.porta?.12:.42;n.alvo={x:p.x+((n.s%7)/6-.5)*2*s,z:p.z+((n.s%5)/4-.5)*2*s};n.em=i;
   }
-  function ir(n,ate,fim){const r=caminho(n.em,ate);if(!r)return false;n.faz='rota';n.base='anda';n.rota=r;n.fim=fim;seguir(n);return true}
+  function ir(n,ate,fim,de2){const r=caminho(n.em,ate);if(!r)return false;const e=c.nos[n.em];if(Math.hypot(e.x-n.x,e.z-n.z)>.75){if(!de2&&!enxerga(c,e,n)){n.em=perto(n.x,n.z);return ir(n,ate,fim,1)}r.unshift(n.em)}n.faz='rota';n.base='anda';n.rota=r;n.fim=fim;seguir(n);return true}
   const reto=(n,x,z,fim)=>{n.faz='rota';n.base='anda';n.rota=[];n.fim=fim;n.faixa=null;n.alvo={x,z}};
   const abre=(p,t=1.4)=>{p.npc=Math.max(p.npc??0,t)};
   const noite=()=>J.estado.hora<6||J.estado.hora>21.5;
@@ -62,7 +63,7 @@ export function cidadeViva(J,povo){
       for(const n of gente){n.vizinhos=gente;
         if(n.rotina){const q=vez(n);n.x=c.zona.col*64+q[1][0];n.z=c.zona.lin*44+q[1][1];n.faz=n.base=n.anim=q[2];n.g0=n.g=0;n.lugarDe=q;n.em=perto(n.x,n.z)}
         else if(n.faz==='rota'){const [q,i]=sorteio(N);n.em=i;n.x=q.x+entre(-.4,.4);n.z=q.z+entre(-.4,.4);n.g=entre(-3,3);n.pensa=entre(0,1.5);n.rota=[];n.passo=entre(1.0,1.55);
-          if(Math.random()<.28){const a=sorteio(c.assentos.filter(s=>!s.dono));if(a){a.dono=n;if(a.banco)a.banco.cheio=true;n.faz=n.base=n.anim='sentado';n.x=a.x;n.z=a.z;n.y=.12+a.y-SENTADO;n.g=n.g0=a.g;n.assento=a;n.fica=entre(6,40)}}}
+          if(Math.random()<.28){const a=sorteio(c.assentos.filter(s=>!s.dono));if(a){a.dono=n;if(a.banco)a.banco.cheio=true;n.faz=n.base=n.anim='sentado';n.x=a.x;n.z=a.z;n.y=.12+a.y-SENTADO;n.g=n.g0=a.g;n.assento=a;n.pensa=undefined;n.fica=entre(6,40)}}}
         else if(n.faz==='sentado'&&n.y0!==undefined)n.y=n.y0}
       c.transito.semear();ctx.malha=c;
     }else for(const n of gente){n.vizinhos=gente;if(n.y0!==undefined)n.y=n.y0;if(n.vaivem){let i=0;n.alvo={x:n.vaivem[0][0],z:n.vaivem[0][1]};n.aoChegar=()=>{i=(i+1)%n.vaivem.length;n.alvo={x:n.vaivem[i][0],z:n.vaivem[i][1]};povo.descansar(n,1.5+Math.random()*3,Math.random()<.4?'telefone':null)}}}

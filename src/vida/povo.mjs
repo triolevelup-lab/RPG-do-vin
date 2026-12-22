@@ -60,7 +60,9 @@ export function povo(R){
       }
       // desvia de quem vem na frente
       let lado=0;const olhar=(x,z,r)=>{const ex=x-n.x,ez=z-n.z,f=ex*dx+ez*dz,s=ex*-dz+ez*dx;if(f>0&&f<1.5&&Math.abs(s)<r){lado+=(s>0?-1:1)*(1-f/1.5);if(f<.62&&Math.abs(s)<r*.8)quer*=.15}};
-      olhar(jog.x,jog.z,.55);if(n.vizinhos)for(const v of n.vizinhos)if(v!==n&&!v.oculto)olhar(v.x,v.z,.45);
+      olhar(jog.x,jog.z,.55);if(n.vizinhos&&!(n.fura>0))for(const v of n.vizinhos)if(v!==n&&!v.oculto)olhar(v.x,v.z,.45);
+      // aglomerou e ninguém sai do lugar: passa de lado
+      n.fura=(n.fura??0)-dt;if(!(n.faixa&&!n.naFaixa)&&n.vel<.35){n.preso=(n.preso??0)+dt;if(n.preso>.9){n.preso=0;n.fura=1.6}}else n.preso=0;
       const g=Math.atan2(dx-dz*lado*.8*-1,dz+dx*lado*.8*-1);
       n.vel+=(quer-n.vel)*(1-Math.exp(-dt*6));if(n.vel>.05){virar(n,g,dt,6);n.x+=Math.sin(n.g)*n.vel*dt;n.z+=Math.cos(n.g)*n.vel*dt}
     }else n.vel+=(0-n.vel)*(1-Math.exp(-dt*8));

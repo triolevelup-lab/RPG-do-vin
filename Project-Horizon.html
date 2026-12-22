@@ -4397,14 +4397,16 @@ function transito(c,m){
   // o ônibus da história precisa da pista livre: ninguém novo entra e quem está atrás sai
   t.abrirCaminho=()=>{const xs=ox+def.parada;for(const k of t.carros)if(k.r&&k.r.e==='o'&&k.corpo.x<L.x0-2)sumir(k)};
   t.estacionar=k=>{const r=rotas.find(r=>r.e==='o'&&r.s==='l');for(const q of t.carros)if(q.r&&Math.abs(q.corpo.z-zL)<1.5&&Math.abs(q.corpo.x-ox-def.parada)<9)sumir(q);k.r=r;k.s=ox+def.parada-(L.x0-fora);k.v=0;k.g=undefined;k.parou=true;k.descanso=7;k.ritmo=1;colocar(k)};
-  const jogador={x:0,z:0};
+  const jogador={x:0,z:0},TEMPOS=[9,1.8,8,1.8];
+  // na esquina o pedestre também segue o sinal: atravessa quando a pista dele está no vermelho
+  for(const r of rotas)for(const f of r.faixas)if(f.sinal)f.fx.corrente=r.eixo;
   // Uma faixa está livre para o pedestre quando nenhum carro está em cima nem chegando sem tempo de parar.
-  for(const fx of c.faixas)fx.livre=()=>{if(fx.folga>0)return false;for(const k of todos()){if(!k.r)continue;for(const f of k.r.faixas)if(f.fx===fx){const d=f.s0-(k.s+k.M.c/2);if(d<.0&&k.s-k.M.c/2<f.s1+.3)return false;if(d>=0&&d<k.v*k.v/9+k.v*.35&&k.v>1.2)return false}}return true};
+  for(const fx of c.faixas)fx.livre=()=>{if(fx.corrente){const outra=fx.corrente==='h'?2:0;if(t.fase!==outra||t.relogio>TEMPOS[outra]-2.8)return false}else if(fx.folga>0||fx.aberta>3.5)return false;for(const k of todos()){if(!k.r)continue;for(const f of k.r.faixas)if(f.fx===fx){const d=f.s0-(k.s+k.M.c/2);if(d<.0&&k.s-k.M.c/2<f.s1+.3)return false;if(d>=0&&d<k.v*k.v/9+k.v*.35+.75&&k.v>.25)return false}}return true};
   t.passo=(dt,ctx)=>{
     const {jog,povo=[],noite=0}=ctx;jogador.x=jog.x;jogador.z=jog.z;t.relogio+=dt;
-    if(cruz){const T0=[9,2.4,7,2.4];if(t.relogio>T0[t.fase]){t.relogio=0;t.fase=(t.fase+1)%4;t.sinal=t.fase===0?'h':t.fase===2?'v':'-'}
+    if(cruz){if(t.relogio>TEMPOS[t.fase]){t.relogio=0;t.fase=(t.fase+1)%4;t.sinal=t.fase===0?'h':t.fase===2?'v':'-'}
       for(const s of sinais){const h=s.e==='o'||s.e==='l',meu=h?0:2,est=t.fase===meu?2:t.fase===meu+1?1:0,on=s.i===est;s.q.cor=on?s.cor:[.16,.14,.18];s.q.sx=s.q.sy=on?1.12:.9}}
-    for(const fx of c.faixas){const p=jog.x>fx.x0-.5&&jog.x<fx.x1+.5&&jog.z>fx.z0-(fx.eixo==='h'?.75:.3)&&jog.z<fx.z1+(fx.eixo==='h'?.75:.3)&&(fx.eixo==='h'||jog.x>fx.x0-.75&&jog.x<fx.x1+.75);fx.jog=p&&!ctx.ausente;if(fx.dentro>0)fx.usada=true;else if(fx.usada&&!fx.espera){fx.usada=false;fx.folga=5}fx.folga=Math.max(0,fx.folga-dt);fx.quer=fx.jog||fx.dentro>0||fx.espera>0&&fx.folga<=0}
+    for(const fx of c.faixas){const p=jog.x>fx.x0-.5&&jog.x<fx.x1+.5&&jog.z>fx.z0-(fx.eixo==='h'?.75:.3)&&jog.z<fx.z1+(fx.eixo==='h'?.75:.3)&&(fx.eixo==='h'||jog.x>fx.x0-.75&&jog.x<fx.x1+.75);fx.jog=p&&!ctx.ausente;if(fx.dentro>0){fx.usada=true;fx.aberta=(fx.aberta??0)+dt}else fx.aberta=0;if(fx.dentro>0);else if(fx.usada&&!fx.espera){fx.usada=false;fx.folga=5}fx.folga=Math.max(0,fx.folga-dt);fx.quer=fx.jog||fx.dentro>0||!fx.corrente&&fx.espera>0&&fx.folga<=0}
     const naPista=povo.filter(p=>!p.oculto&&c.naRua(p.x,p.z,-.1));
     for(const k of todos()){
       if(!k.r){if(k.bus){if(k.guiado)continue;k.espera-=dt;if(k.espera>0)continue}else if(t.segura||Math.random()>dt*.9)continue;entrar(k);continue}
@@ -4415,8 +4417,8 @@ function transito(c,m){
       if(k.r.curva&&frente>k.r.cx0-5&&k.s-M.c/2<k.r.cx1)alvo=Math.min(alvo,3.4);
       // sinal, cruzamento e faixas
       for(const f of k.r.faixas){const d=f.s0-.75-frente;if(d<-.6)continue;if(d>freio+2)continue;
-        if(f.sinal){const pode=verde(k.r.e)&&[...t.donos].every(o=>o===k||!choca.get(k.r.e+k.r.s+o.r.e+o.r.s));if(!pode&&(d>k.v*k.v/16||k.v<1)){para(d);continue}}
-        if(f.fx.quer&&(d>k.v*k.v/15||k.v<1)){para(d);motivo=1;continue}
+        if(f.sinal){const pode=verde(k.r.e)&&[...t.donos].every(o=>o===k||!choca.get(k.r.e+k.r.s+o.r.e+o.r.s));if(!pode&&(d>k.v*k.v/16||k.v<1)){t.donos.delete(k);para(d);continue}}
+        if(f.fx.quer&&(d>k.v*k.v/15||k.v<1)){if(f.sinal)t.donos.delete(k);para(d);motivo=1;continue}
         if(f.sinal&&d<1.2)t.donos.add(k)}
       if(t.donos.has(k)&&k.s-M.c/2>k.r.cx1)t.donos.delete(k);
       // quem está na frente: carro, pessoa ou a Rachel
@@ -5155,7 +5157,9 @@ function povo(R){
       }
       // desvia de quem vem na frente
       let lado=0;const olhar=(x,z,r)=>{const ex=x-n.x,ez=z-n.z,f=ex*dx+ez*dz,s=ex*-dz+ez*dx;if(f>0&&f<1.5&&Math.abs(s)<r){lado+=(s>0?-1:1)*(1-f/1.5);if(f<.62&&Math.abs(s)<r*.8)quer*=.15}};
-      olhar(jog.x,jog.z,.55);if(n.vizinhos)for(const v of n.vizinhos)if(v!==n&&!v.oculto)olhar(v.x,v.z,.45);
+      olhar(jog.x,jog.z,.55);if(n.vizinhos&&!(n.fura>0))for(const v of n.vizinhos)if(v!==n&&!v.oculto)olhar(v.x,v.z,.45);
+      // aglomerou e ninguém sai do lugar: passa de lado
+      n.fura=(n.fura??0)-dt;if(!(n.faixa&&!n.naFaixa)&&n.vel<.35){n.preso=(n.preso??0)+dt;if(n.preso>.9){n.preso=0;n.fura=1.6}}else n.preso=0;
       const g=Math.atan2(dx-dz*lado*.8*-1,dz+dx*lado*.8*-1);
       n.vel+=(quer-n.vel)*(1-Math.exp(-dt*6));if(n.vel>.05){virar(n,g,dt,6);n.x+=Math.sin(n.g)*n.vel*dt;n.z+=Math.cos(n.g)*n.vel*dt}
     }else n.vel+=(0-n.vel)*(1-Math.exp(-dt*8));
@@ -5274,6 +5278,7 @@ const {SEN,COS}=M3;
 const {moldes}=M44;
 const {sairDoPredio}=M49;
 const sorteio=L=>L[Math.floor(Math.random()*L.length)],entre=(a,b)=>a+(b-a)*Math.random();
+const enxerga=(c,a,b)=>{const d=Math.hypot(a.x-b.x,a.z-b.z),n=Math.ceil(d/.45);for(let i=0;i<=n;i++){const u=i/Math.max(1,n);if(c.naRua(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u,-.15))return false}return true};
 function cidadeViva(J,povo){
   let c=null,ctx=null,gente=[],rapido=0;const v={};
   // ---- caminhos: liga os pontos que se enxergam sem pisar na rua
@@ -5291,13 +5296,13 @@ function cidadeViva(J,povo){
     while(F.size){let a=-1;for(const i of F)if(a<0||D[i]<D[a])a=i;F.delete(a);if(a===ate)break;for(const [b,d] of N[a].liga){const e=D[a]+d+(c.nos[b].porta?3:0);if(e<D[b]){D[b]=e;A[b]=a;F.add(b)}}}
     if(D[ate]>=1e9)return null;const r=[];for(let i=ate;i!==de&&i>=0;i=A[i])r.unshift(i);return r;
   }
-  const perto=(x,z)=>{let q=0,d0=1e9;c.nos.forEach((n,i)=>{if(!n.bom||n.fora)return;const d=(n.x-x)**2+(n.z-z)**2;if(d<d0){d0=d;q=i}});return q};
+  const perto=(x,z)=>{let q=0,d0=1e9;c.nos.forEach((n,i)=>{if(!n.bom||n.fora)return;const d=(n.x-x)**2+(n.z-z)**2;if(d<d0&&(d<.3||enxerga(c,n,{x,z}))){d0=d;q=i}});return q};
   const faixaEntre=(a,b)=>c.nos[a].liga.find(l=>l[0]===b)?.[2];
   function seguir(n){// próximo ponto da rota, ou o que ia fazer no fim
     if(!n.rota.length){n.alvo=null;n.faixa=null;const f=n.fim;n.fim=null;f?.(n);return}
     const i=n.rota.shift(),p=c.nos[i],fx=faixaEntre(n.em,i);n.faixa=fx??null;n.naFaixa=false;n.contou=false;const s=fx||p.porta?.12:.42;n.alvo={x:p.x+((n.s%7)/6-.5)*2*s,z:p.z+((n.s%5)/4-.5)*2*s};n.em=i;
   }
-  function ir(n,ate,fim){const r=caminho(n.em,ate);if(!r)return false;n.faz='rota';n.base='anda';n.rota=r;n.fim=fim;seguir(n);return true}
+  function ir(n,ate,fim,de2){const r=caminho(n.em,ate);if(!r)return false;const e=c.nos[n.em];if(Math.hypot(e.x-n.x,e.z-n.z)>.75){if(!de2&&!enxerga(c,e,n)){n.em=perto(n.x,n.z);return ir(n,ate,fim,1)}r.unshift(n.em)}n.faz='rota';n.base='anda';n.rota=r;n.fim=fim;seguir(n);return true}
   const reto=(n,x,z,fim)=>{n.faz='rota';n.base='anda';n.rota=[];n.fim=fim;n.faixa=null;n.alvo={x,z}};
   const abre=(p,t=1.4)=>{p.npc=Math.max(p.npc??0,t)};
   const noite=()=>J.estado.hora<6||J.estado.hora>21.5;
@@ -5331,7 +5336,7 @@ function cidadeViva(J,povo){
       for(const n of gente){n.vizinhos=gente;
         if(n.rotina){const q=vez(n);n.x=c.zona.col*64+q[1][0];n.z=c.zona.lin*44+q[1][1];n.faz=n.base=n.anim=q[2];n.g0=n.g=0;n.lugarDe=q;n.em=perto(n.x,n.z)}
         else if(n.faz==='rota'){const [q,i]=sorteio(N);n.em=i;n.x=q.x+entre(-.4,.4);n.z=q.z+entre(-.4,.4);n.g=entre(-3,3);n.pensa=entre(0,1.5);n.rota=[];n.passo=entre(1.0,1.55);
-          if(Math.random()<.28){const a=sorteio(c.assentos.filter(s=>!s.dono));if(a){a.dono=n;if(a.banco)a.banco.cheio=true;n.faz=n.base=n.anim='sentado';n.x=a.x;n.z=a.z;n.y=.12+a.y-SENTADO;n.g=n.g0=a.g;n.assento=a;n.fica=entre(6,40)}}}
+          if(Math.random()<.28){const a=sorteio(c.assentos.filter(s=>!s.dono));if(a){a.dono=n;if(a.banco)a.banco.cheio=true;n.faz=n.base=n.anim='sentado';n.x=a.x;n.z=a.z;n.y=.12+a.y-SENTADO;n.g=n.g0=a.g;n.assento=a;n.pensa=undefined;n.fica=entre(6,40)}}}
         else if(n.faz==='sentado'&&n.y0!==undefined)n.y=n.y0}
       c.transito.semear();ctx.malha=c;
     }else for(const n of gente){n.vizinhos=gente;if(n.y0!==undefined)n.y=n.y0;if(n.vaivem){let i=0;n.alvo={x:n.vaivem[0][0],z:n.vaivem[0][1]};n.aoChegar=()=>{i=(i+1)%n.vaivem.length;n.alvo={x:n.vaivem[i][0],z:n.vaivem[i][1]};povo.descansar(n,1.5+Math.random()*3,Math.random()<.4?'telefone':null)}}}
