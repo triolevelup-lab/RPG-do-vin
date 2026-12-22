@@ -646,6 +646,7 @@ void main(){
   // O sol já está na pintura; aqui entram a cor da hora e os postes.
   vec3 clima=mix(sombraCor*1.45,solCor,smoothstep(-.4,.2,l)*.55+.45);
   vec3 P=postes(wp,normalize(wn));c=c*min(clima,vec3(1.12))+corF*P*.62+P*beira*.25;
+  c+=corF*vec3(.30,.23,.20)*noite*(material==${M.pele}||material==${M.rosto}?1.:.55)+vec3(.20,.16,.34)*beira*noite*.5;// à noite ninguém some no escuro
   saida=vec4(c,0.);if(some>0.)saida.a=1.-some;
 }`;
 
