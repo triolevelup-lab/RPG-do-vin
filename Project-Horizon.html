@@ -50,8 +50,8 @@ button:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
 #cartao{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#07051a;transition:opacity .8s;padding:24px}
 #cartao small{font-size:15px;color:var(--neon2);font-weight:650}
 #cartao h2{margin:8px 0 0;font-size:clamp(30px,6vw,54px);font-weight:750;text-wrap:balance}
-#janela{position:fixed;inset:0;display:grid;place-items:center;background:rgba(7,4,26,.55);padding:14px;animation:apa .2s}
-.caixa{width:min(880px,100%);max-height:calc(100dvh - 28px);overflow:auto;touch-action:pan-y;padding:20px;border-radius:20px;background:linear-gradient(170deg,rgba(30,22,72,.97),rgba(14,10,38,.97));border:1.5px solid var(--borda);box-shadow:0 16px 60px rgba(4,2,20,.7)}
+#janela{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:rgba(7,4,26,.55);padding:14px;animation:apa .2s}
+.caixa{width:min(880px,100%);max-width:100%;max-height:calc(100dvh - 28px);overflow:auto;touch-action:pan-y;padding:20px;border-radius:20px;background:linear-gradient(170deg,rgba(30,22,72,.97),rgba(14,10,38,.97));border:1.5px solid var(--borda);box-shadow:0 16px 60px rgba(4,2,20,.7)}
 .caixa header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .caixa h3{margin:0;font-size:22px}
 .caixa p{margin:0 0 14px;line-height:1.5;color:#d6ccf4}
@@ -102,6 +102,8 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
 @keyframes nasce{from{opacity:0;scale:.7}}
 @keyframes apa{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+.mapa{overflow:auto;border-radius:14px}.mapa canvas{display:block;width:100%;min-width:760px}
 </style>
 </head>
 <body>
@@ -942,7 +944,7 @@ const H=[[0,  [.40,.44,.80],[.225,.215,.42],[.045,.040,.140],[.16,.11,.32],1,   
   [9.5,  [1.06,1.02,.97],[.63,.60,.82],[.34,.60,.95],[.86,.93,1.0],0,   .95,-.62],
   [15,   [1.06,1.02,.96],[.63,.60,.82],[.34,.60,.95],[.86,.93,1.0],0,   1.0,-.50],
   [17,   [1.10,.86,.66],[.60,.50,.74],[.40,.46,.82],[1.0,.76,.62],0,   .70,-.70],
-  [18.2, [1.02,.60,.52],[.46,.36,.62],[.26,.20,.52],[1.0,.50,.48],.45, .55,-.90],
+  [18.2, [1.02,.72,.64],[.48,.40,.66],[.26,.22,.54],[1.0,.64,.60],.45, .55,-.90],
   [19.3, [.46,.44,.80],[.26,.235,.46],[.080,.060,.22],[.36,.18,.44],.96, .85,-.60],
   [24,   [.40,.44,.80],[.225,.215,.42],[.045,.040,.140],[.16,.11,.32],1,   .95,-.50]];
 function luzDaHora(h,tempo,dentro=false){
@@ -4872,7 +4874,7 @@ function desenharMapa(tela,mapa,{aqui,x,z,nomes=true}={}){
     g.restore();
     g.strokeStyle=q.id===aqui?'#ffe39a':'rgba(255,255,255,.22)';g.lineWidth=q.id===aqui?Math.max(2,e*.7):1;g.strokeRect(ox+q.col*LARGO*e+.5,oz+q.lin*FUNDO*e+.5,LARGO*e-1,FUNDO*e-1);
     if(nomes){const t=Math.max(10,e*4.2);g.font=`700 ${t}px Inter,Roboto,Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';const X=ox+(q.col+.5)*LARGO*e,Y=oz+(q.lin+.485)*FUNDO*e,w=g.measureText(q.nome).width+t;g.fillStyle='rgba(12,8,40,.80)';g.fillRect(X-w/2,Y-t*.8,w,t*1.6);g.fillStyle='#f3edff';g.fillText(q.nome,X,Y+t*.05);
-      for(const s of formas(q))if(s[0]==='p'&&s[5].para&&s[5].nome){const t2=Math.max(8,e*2.5);g.font=`650 ${t2}px Inter,Roboto,Arial,sans-serif`;const X2=ox+(q.col*LARGO+s[1]+s[3]/2)*e,Y2=oz+(q.lin*FUNDO+s[2]+s[4]*.42)*e;g.lineWidth=3;g.strokeStyle='rgba(12,8,40,.9)';g.strokeText(s[5].nome,X2,Y2);g.fillStyle='#fff';g.fillText(s[5].nome,X2,Y2)}
+      let par=0;for(const s of formas(q))if(s[0]==='p'&&s[5].para&&s[5].nome){const t2=Math.max(8,e*2.5);g.font=`650 ${t2}px Inter,Roboto,Arial,sans-serif`;const X2=ox+(q.col*LARGO+s[1]+s[3]/2)*e,Y2=oz+(q.lin*FUNDO+s[2]+s[4]*(par++%2?.68:.30))*e;g.lineWidth=3;g.strokeStyle='rgba(12,8,40,.9)';g.strokeText(s[5].nome,X2,Y2);g.fillStyle='#fff';g.fillText(s[5].nome,X2,Y2)}
       if(q.parada!==undefined){const X2=ox+(q.col*LARGO+q.parada)*e,Y2=oz+(q.lin*FUNDO+27)*e,r=Math.max(7,e*2.4);g.fillStyle='#3d74f2';g.beginPath();g.arc(X2,Y2,r,0,7);g.fill();g.fillStyle='#fff';g.fillRect(X2-r*.5,Y2-r*.42,r,r*.7);g.fillRect(X2-r*.36,Y2+r*.28,r*.22,r*.2);g.fillRect(X2+r*.14,Y2+r*.28,r*.22,r*.2)}}
   }
   if(x!==undefined){const X=ox+x*e,Y=oz+z*e,r=Math.max(5,e*1.7);g.fillStyle='rgba(255,120,210,.35)';g.beginPath();g.arc(X,Y,r*2,0,7);g.fill();g.fillStyle='#ff6fc6';g.strokeStyle='#fff';g.lineWidth=Math.max(1.5,r*.35);g.beginPath();g.arc(X,Y,r,0,7);g.fill();g.stroke()}
@@ -5198,7 +5200,7 @@ function interface_(som){
     let i=0,feito=false;const T=[...texto];aoFalar?.(T.length*.032);
     const fim=()=>{feito=true;clearInterval(t);p.textContent=texto;if(opcoes)for(const [n,o] of opcoes.entries()){const b=el('button','bt'+(n?'':' forte'),o);b.onclick=e=>{e.stopPropagation();som.tocar('clique');sair(n)};op.append(b);if(!n)b.focus({preventScroll:true})}};
     const t=setInterval(()=>{i++;p.textContent=T.slice(0,i).join('');if(i%3===0&&T[i-1]!==' ')som.tocar('fala');if(i>=T.length)fim()},26);
-    const sair=v=>{clearInterval(t);falando=null;f.hidden=true;ok(v)};
+    const sair=v=>{clearInterval(t);falando=null;ui.fechou=performance.now();f.hidden=true;ok(v)};
     falando={avanca(){if(!feito)fim();else if(!opcoes){som.tocar('clique');sair(0)}},fecha:()=>sair(-1),em:performance.now()};
   });
   $('fala').addEventListener('click',()=>falando?.avanca());
@@ -5208,7 +5210,7 @@ function interface_(som){
   // Janela genérica. montar(caixa,fechar) desenha o conteúdo.
   ui.abrir=(titulo,montar,{larga}={})=>new Promise(ok=>{
     const j=$('janela'),c=el('div','caixa'),h=el('header'),x=el('button','fecha','✕');x.setAttribute('aria-label','Fechar');h.append(el('h3','',titulo),x);c.append(h);if(larga)c.style.width=larga;j.textContent='';j.append(c);j.hidden=false;som.tocar('clique');
-    const fechar=v=>{if(!janela)return;janela=null;j.hidden=true;som.tocar('volta');ok(v)};janela={fechar};x.onclick=()=>fechar();j.onclick=e=>{if(e.target===j)fechar()};montar(c,fechar);
+    const fechar=v=>{if(!janela)return;janela=null;ui.fechou=performance.now();j.hidden=true;som.tocar('volta');ok(v)};janela={fechar};x.onclick=()=>fechar();j.onclick=e=>{if(e.target===j)fechar()};montar(c,fechar);
   });
   ui.fecharJanela=()=>{if(janela){janela.fechar();return true}return false};
   const G=$('carga'),dicas=['Segure e puxe o lado esquerdo da tela para andar. Puxe até o fim para correr.','Com dois dedos você aproxima e afasta a câmera.','Os carros param quando alguém pisa na faixa.','À noite, vale a pena olhar a cidade do parque.','O ponto de ônibus leva você para a outra cidade.','No guarda-roupa do quarto dá para trocar de roupa.','Nas lojas de armas você pode olhar cada peça de perto.'];
@@ -5615,8 +5617,8 @@ J.escolherRoupa=()=>ui.abrir('Guarda-roupa',async(caixa,fecha)=>{
     quadroLivre().then(async()=>{if(!retratos.has(t.id)){for(const x of trajes){if(x.id===t.id)break;while(!retratos.has(x.id))await espera(16)}retratos.set(t.id,retrato(t.id,300,400,2.15,.78))}v.replaceWith(retratos.get(t.id))});
   }
 });
-J.retratoGrande=async()=>{const j=$('janela'),v=retrato(estado.roupa,560,640,1.35,1.12);v.style.cssText='width:min(300px,42vw);max-height:56vh;border-radius:150px 150px 18px 18px;border:3px solid #9cc0ff;box-shadow:0 0 34px rgba(122,162,255,.7);align-self:start;margin-top:4vh;object-fit:cover';j.textContent='';j.append(v);j.hidden=false};
-J.fecharRetrato=()=>{$('janela').hidden=true};
+J.retratoGrande=async()=>{const j=$('janela'),v=retrato(estado.roupa,560,640,1.35,1.12);v.style.cssText='width:min(300px,42vw);max-height:56vh;border-radius:150px 150px 18px 18px;border:3px solid #9cc0ff;box-shadow:0 0 34px rgba(122,162,255,.7);align-self:start;margin-top:4vh;object-fit:cover';j.textContent='';j.append(v);j.hidden=false;$('fala').style.zIndex=99};
+J.fecharRetrato=()=>{$('janela').hidden=true;$('fala').style.zIndex=''};
 J.telefone=()=>ui.abrir('Mensagens',c=>{const t=ui.el('div');t.style.cssText='margin:0 auto 6px;width:210px;height:min(380px,60vh);border-radius:30px;border:6px solid #1a1338;background:linear-gradient(180deg,#2a1f66,#140e38 60%);box-shadow:0 0 26px rgba(140,110,255,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:18px';const h=ui.el('b','',$('relogio').querySelector('b').textContent);h.style.cssText='font-size:38px;font-weight:300';const m=ui.el('p','','Hoje não tenho nenhuma mensagem.');m.style.cssText='margin:0;padding:12px 14px;border-radius:14px;background:rgba(150,125,255,.22);font-size:15px';t.append(h,ui.el('small','','Rachel Sinclair'),m);c.append(t)},{larga:'320px'}).then(()=>ui.falar('Rachel','Hoje não tenho nenhuma mensagem.',{aoFalar:J.h.falar}));
 
 // ---- pequenos movimentos guiados
@@ -5635,6 +5637,7 @@ async function levantar(){J.sentada=false;J.travado=true;await J.h.soltarPose();
 // ---- troca de mapa
 const cenaPovo=povo(R),viva=cidadeViva(J,cenaPovo);J.povo=cenaPovo;J.viva=viva;
 function abrirCena(id,op){
+  if(guia){const ok=guia.ok;guia=null;ok()}
   const c=lugares[id](op);c.id=id;C.trocar(c);J.cena=c;c.gente=elenco();c.ab=0;
   if(c.cidade)estado.cidade=c.cidade;viva.entrar(c);som.clima(c.dentro?(c.loja?'loja':'casa'):estaNoite()?'noite':'cidade');J.toque=null;return c;
 }
@@ -5673,7 +5676,7 @@ function verSaidas(){
 // ---- câmera: para no limite do mapa, como no modelo
 function mirar(){
   const c=J.cena,h=J.h,asp=innerWidth/innerHeight,z=[1,.74,1.22][estado.zoom],f=J.foco;
-  let alto=f?.alto??(c.dentro?limita(4.7/asp,c.alto,9.4):limita(6/asp,11,13))*(c.dentro&&estado.zoom===2?1:z);if(f&&asp<1)alto=Math.max(alto,3.1/asp);const larg=alto*asp;
+  let alto=f?.alto??(c.dentro?limita(4.7/asp,c.alto,9.4):limita(7.2/asp,11,15.5))*(c.dentro&&estado.zoom===2?1:z);if(f&&asp<1)alto=Math.max(alto,3.1/asp);const larg=alto*asp;
   let x=f?f.x:h.x,v=f?-f.z*SEN+(f.y??.6)*COS:-h.z*SEN+(h.y+.72)*COS+(c.dentro?0:alto*.10);
   const L=c.lim,m=c.dentro?.9:0,X0=L.x0-m,X1=L.x1+m,V1=c.dentro?2.7*COS-L.z0*SEN+.35:-L.z0*SEN+(f?14:c.topo??0),V0=-L.z1*SEN-(c.dentro?.55:0);
   x=X1-X0<=larg?(X0+X1)/2:limita(x,X0+larg/2,X1-larg/2);v=V1-V0<=alto?(V0+V1)/2:limita(v,V0+alto/2,V1-alto/2);
@@ -5692,7 +5695,7 @@ function escolherToque(){
   if(n&&(!m||d1<d0*m.r*.8)){J.toque={npc:n};ui.acao('Falar','fala')}else if(m){J.toque=m;ui.acao(m.nome,m.icone??(m.acao==='sentar'?'senta':'mao'))}else ui.acao('');
 }
 async function agir(){
-  if(ui.avancar())return;if(ui.janelaAberta||viajando)return;if(J.sentada)return levantar();
+  if(ui.avancar())return;if(ui.janelaAberta||viajando||performance.now()-(ui.fechou??-999)<260)return;if(J.sentada)return levantar();
   const t=J.toque;if(!t||J.travado)return;som.tocar('clique');J.travar(true);const h=J.h;
   if(t.npc){await conversar(t.npc);J.travar(false);return}
   if(t.acao==='sentar')return fazer.sentar(t);
@@ -5737,7 +5740,7 @@ async function pausa(){
   J.travar(true);const v=await ui.abrir('Pausa',(c,fecha)=>{const g=ui.el('div','lista');for(const [id,n,f] of [['volta','Continuar',1],['mapa','Mapa da cidade'],['ajustes','Configurações'],['titulo','Salvar e ir para o menu']]){const b=ui.el('button','bt'+(f?' forte':''),n);b.onclick=()=>fecha(id);g.append(b)}c.append(g)},{larga:'380px'});
   if(v==='mapa')await verMapa();if(v==='ajustes')await ajustes();if(v==='titulo'){J.salvar();location.reload();return}J.travar(false);
 }
-const verMapa=()=>{const c=J.cena,fora=!!c.zona,m=cidades.find(m=>m.cidade===(fora?c.cidade:estado.cidade??1));return ui.abrir(m.nome,caixa=>{const t=ui.el('canvas');t.width=1500;t.height=m.zonas.some(z=>z.lin)?730:500;t.style.cssText='width:100%;border-radius:14px;display:block';desenharMapa(t,m,fora?{aqui:c.id,x:J.h.x,z:J.h.z}:{});caixa.append(t)},{larga:'1100px'})};
+const verMapa=()=>{const c=J.cena,fora=!!c.zona,m=cidades.find(m=>m.cidade===(fora?c.cidade:estado.cidade??1));return ui.abrir(m.nome,caixa=>{const t=ui.el('canvas');t.width=1500;t.height=m.zonas.some(z=>z.lin)?730:500;desenharMapa(t,m,fora?{aqui:c.id,x:J.h.x,z:J.h.z}:{});const q=ui.el('div','mapa');q.append(t);caixa.append(q);if(fora)q.scrollLeft=(t.clientWidth-q.clientWidth)*limita(J.h.x/(64*(1+Math.max(...m.zonas.map(z=>z.col)))),0,1)},{larga:'1100px'})};
 const ajustes=()=>ui.abrir('Configurações',c=>{
   const g=ui.el('div','lista'),linha=(n,e)=>{const l=ui.el('label');l.append(ui.el('span','',n),e);g.append(l)},faixa=(v,fn)=>{const i=ui.el('input');i.type='range';i.min=0;i.max=1;i.step=.05;i.value=v;i.oninput=()=>fn(+i.value);return i};
   linha('Música',faixa(estado.som.m,v=>{estado.som.m=v;som.volume(v,estado.som.e);gravar(estado)}));linha('Efeitos',faixa(estado.som.e,v=>{estado.som.e=v;som.volume(estado.som.m,v);som.tocar('clique');gravar(estado)}));

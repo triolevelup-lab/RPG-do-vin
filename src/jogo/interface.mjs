@@ -16,7 +16,7 @@ export function interface_(som){
     let i=0,feito=false;const T=[...texto];aoFalar?.(T.length*.032);
     const fim=()=>{feito=true;clearInterval(t);p.textContent=texto;if(opcoes)for(const [n,o] of opcoes.entries()){const b=el('button','bt'+(n?'':' forte'),o);b.onclick=e=>{e.stopPropagation();som.tocar('clique');sair(n)};op.append(b);if(!n)b.focus({preventScroll:true})}};
     const t=setInterval(()=>{i++;p.textContent=T.slice(0,i).join('');if(i%3===0&&T[i-1]!==' ')som.tocar('fala');if(i>=T.length)fim()},26);
-    const sair=v=>{clearInterval(t);falando=null;f.hidden=true;ok(v)};
+    const sair=v=>{clearInterval(t);falando=null;ui.fechou=performance.now();f.hidden=true;ok(v)};
     falando={avanca(){if(!feito)fim();else if(!opcoes){som.tocar('clique');sair(0)}},fecha:()=>sair(-1),em:performance.now()};
   });
   $('fala').addEventListener('click',()=>falando?.avanca());
@@ -26,7 +26,7 @@ export function interface_(som){
   // Janela genérica. montar(caixa,fechar) desenha o conteúdo.
   ui.abrir=(titulo,montar,{larga}={})=>new Promise(ok=>{
     const j=$('janela'),c=el('div','caixa'),h=el('header'),x=el('button','fecha','✕');x.setAttribute('aria-label','Fechar');h.append(el('h3','',titulo),x);c.append(h);if(larga)c.style.width=larga;j.textContent='';j.append(c);j.hidden=false;som.tocar('clique');
-    const fechar=v=>{if(!janela)return;janela=null;j.hidden=true;som.tocar('volta');ok(v)};janela={fechar};x.onclick=()=>fechar();j.onclick=e=>{if(e.target===j)fechar()};montar(c,fechar);
+    const fechar=v=>{if(!janela)return;janela=null;ui.fechou=performance.now();j.hidden=true;som.tocar('volta');ok(v)};janela={fechar};x.onclick=()=>fechar();j.onclick=e=>{if(e.target===j)fechar()};montar(c,fechar);
   });
   ui.fecharJanela=()=>{if(janela){janela.fechar();return true}return false};
   const G=$('carga'),dicas=['Segure e puxe o lado esquerdo da tela para andar. Puxe até o fim para correr.','Com dois dedos você aproxima e afasta a câmera.','Os carros param quando alguém pisa na faixa.','À noite, vale a pena olhar a cidade do parque.','O ponto de ônibus leva você para a outra cidade.','No guarda-roupa do quarto dá para trocar de roupa.','Nas lojas de armas você pode olhar cada peça de perto.'];
