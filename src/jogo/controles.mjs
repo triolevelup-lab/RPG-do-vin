@@ -1,5 +1,5 @@
 // Entrada: analógico que nasce onde o dedo toca, botão grande de ação, teclado e pinça de zoom.
-export function controles(area,{acao,menu,zoom}){
+export function controles(area,{acao,pulo,menu,zoom}){
   const e={x:0,z:0,forca:0,correr:false,ligado:true,toque:false},teclas=new Set();
   const manche=document.getElementById('manche'),pino=manche.firstElementChild,R=58;let dedo=null,cx=0,cy=0;const dedos=new Map();let abre=0;
   const soltar=()=>{dedo=null;manche.classList.remove('vivo');pino.style.transform='';e.x=e.z=e.forca=0;e.correr=false};
@@ -25,7 +25,7 @@ export function controles(area,{acao,menu,zoom}){
     if(p.target.closest?.('input'))return;
     if(mapa[p.code]){teclas.add(mapa[p.code]);p.preventDefault()}
     if(p.code==='ShiftLeft'||p.code==='ShiftRight')teclas.add('corre');
-    if(!p.repeat){if(['KeyE','Enter','Space'].includes(p.code)){if(p.target.closest?.('button')&&p.code!=='KeyE')return;p.preventDefault();acao()}if(p.code==='Escape'||p.code==='KeyM')menu();if(p.code==='KeyZ')zoom(0)}
+    if(!p.repeat){if(['KeyE','Enter','Space'].includes(p.code)){if(p.target.closest?.('button')&&p.code!=='KeyE')return;p.preventDefault();if(p.code==='Space'&&e.ligado)pulo();else acao()}if(p.code==='Escape'||p.code==='KeyM')menu();if(p.code==='KeyZ')zoom(0)}
   });
   addEventListener('keyup',p=>{if(mapa[p.code])teclas.delete(mapa[p.code]);if(p.code.startsWith('Shift'))teclas.delete('corre')});
   addEventListener('blur',()=>{teclas.clear();soltar();dedos.clear()});

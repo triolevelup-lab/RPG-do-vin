@@ -2,5 +2,6 @@
 import {portas} from './portas.mjs';
 import {carros} from './carros.mjs';
 import {rua,opcoesDaRua} from './rua.mjs';
-export const catalogo={...portas,...carros,...rua};
-export const opcoesDoCatalogo={vidroBox:{semSombra:true},...opcoesDaRua};
+import {miudezas,opcoesDasMiudezas} from './miudezas.mjs';
+export const catalogo={...portas,...carros,...rua,...miudezas};
+export const opcoesDoCatalogo={vidroBox:{semSombra:true},...opcoesDaRua,...opcoesDasMiudezas};

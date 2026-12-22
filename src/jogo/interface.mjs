@@ -2,9 +2,11 @@
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const svg=p=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='#000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>${p}</svg>`)}")`;
 const icones={mao:svg("<path d='M15 25V11a3 3 0 0 1 6 0v11M21 21V8a3 3 0 0 1 6 0v13M27 21V11a3 3 0 0 1 6 0v14M33 24v-6a3 3 0 0 1 6 0v11c0 9-5 14-13 14-7 0-10-3-13-9l-5-9c-1-3 3-5 5-2l4 5'/>"),
-  fala:svg("<path d='M8 10h32v22H23l-9 8v-8H8z'/><path d='M16 19h16M16 25h10'/>"),porta:svg("<path d='M12 42V7h24v35M6 42h36'/><path d='M29 24v3'/>"),onibus:svg("<path d='M8 9h32v26H8zM8 24h32M24 9v15'/><path d='M14 35v5M34 35v5M14 30h1M33 30h1'/>"),senta:svg("<path d='M14 8v18h18v14M14 26v14'/>")};
+  fala:svg("<path d='M8 10h32v22H23l-9 8v-8H8z'/><path d='M16 19h16M16 25h10'/>"),porta:svg("<path d='M12 42V7h24v35M6 42h36'/><path d='M29 24v3'/>"),onibus:svg("<path d='M8 9h32v26H8zM8 24h32M24 9v15'/><path d='M14 35v5M34 35v5M14 30h1M33 30h1'/>"),senta:svg("<path d='M14 8v18h18v14M14 26v14'/>"),
+  pulo:svg("<path d='M24 31V9M14 18L24 8l10 10'/><path d='M10 40c4-4 8-4 14-4s10 0 14 4'/>"),xicara:svg("<path d='M9 17h24v11a11 11 0 0 1-11 11h-2A11 11 0 0 1 9 28z'/><path d='M33 20h3a5 5 0 0 1 0 11h-4M17 11V7M25 11V6'/>"),
+  moto:svg("<circle cx='11' cy='32' r='7'/><circle cx='37' cy='32' r='7'/><path d='M11 32l8-11h12l6 11M31 21l-3-7h6M19 21l-4-4h-4'/>")};
 export function interface_(som){
-  const ui={},hud=$('hud');let falando=null,avisoT=0,lugarT=0,janela=null,ultimoMin=-1;
+  const ui={},hud=$('hud');$('bPulo').querySelector('i').style.setProperty('--ic',icones.pulo);let falando=null,avisoT=0,lugarT=0,janela=null,ultimoMin=-1;
   ui.mostrarHud=v=>{hud.hidden=!v};
   ui.relogio=(h,dia)=>{const m=Math.floor(h*60/5)*5;if(m===ultimoMin)return;ultimoMin=m;const H=Math.floor(m/60)%24;$('relogio').querySelector('b').textContent=String(H).padStart(2,'0')+':'+String(m%60).padStart(2,'0');$('relogio').querySelector('span').textContent='Dia '+dia;$('relogio').classList.toggle('noite',H<6||H>=18)};
   ui.lugar=(a,b='')=>{const l=$('lugar');l.querySelector('b').textContent=a;l.querySelector('span').textContent=b;l.classList.add('vivo');clearTimeout(lugarT);lugarT=setTimeout(()=>l.classList.remove('vivo'),3200)};

@@ -13,6 +13,8 @@ export function som(){
     clique(t){nota(880,t,.07,.10,'triangle');nota(1320,t+.03,.08,.06)},
     volta(t){nota(660,t,.07,.09,'triangle');nota(440,t+.04,.09,.06)},
     passo(t){chiado(t,.07,.10,700+Math.random()*300,.8)},passoMadeira(t){chiado(t,.06,.09,420+Math.random()*120,1.4);nota(130,t,.05,.05)},passoMacio(t){chiado(t,.09,.05,300,.7)},
+    pulo(t){const o=nota(330,t,.20,.10,'triangle');o.frequency.exponentialRampToValueAtTime(760,t+.13);chiado(t,.12,.05,2400,.7)},
+    pouso(t){chiado(t,.10,.13,380,.9);const o=nota(190,t,.10,.09,'sine');o.frequency.exponentialRampToValueAtTime(90,t+.09)},
     fala(t){nota(420+Math.random()*120,t,.045,.035,'triangle')},
     porta(t){const f=chiado(t,.34,.16,900,1.2);f.frequency.linearRampToValueAtTime(2400,t+.28);nota(220,t+.28,.10,.07,'triangle')},
     roupa(t){chiado(t,.22,.12,2600,.6);chiado(t+.12,.22,.10,1900,.6)},

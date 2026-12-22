@@ -19,6 +19,7 @@ import {interface_,espera,quadroLivre} from './interface.mjs';
 import {som as fazerSom} from './som.mjs';
 import {ler,gravar,novo} from './guarda.mjs';
 import {acordar,acoes,sentar} from './historia.mjs';
+import {objetos} from './objetos.mjs';
 
 const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);
@@ -30,9 +31,13 @@ const celular=matchMedia('(pointer:coarse)').matches;let nivel=estado.qualidade=
 const degraus=[{esc:1,sombra:2048,am:4,brilho:true},{esc:.86,sombra:1536,am:4,brilho:true},{esc:.72,sombra:1024,am:2,brilho:true},{esc:.58,sombra:1024,am:2,brilho:false}];
 function medir(){const d=degraus[nivel],q=Math.min(devicePixelRatio||1,2)*d.esc;R.Q.sombra=d.sombra;R.Q.amostras=d.am;R.Q.brilho=d.brilho;R.medir(innerWidth*q,innerHeight*q)}
 addEventListener('resize',medir);medir();
-const ctl=controles(area,{acao:()=>agir(),menu:()=>pausa(),zoom:d=>{estado.zoom=d===0?(estado.zoom+1)%3:limita(estado.zoom+d,0,2)}});
-$('bAcao').onclick=()=>agir();$('bMenu').onclick=()=>pausa();
-J.travar=v=>{J.travado=v;ctl.travar(v);if(J.h)J.h.livre=!v;if(v)ui.acao('')};
+const ctl=controles(area,{acao:()=>agir(),pulo:()=>ui.falando||J.sentada?agir():pular(),menu:()=>pausa(),zoom:d=>{estado.zoom=d===0?(estado.zoom+1)%3:limita(estado.zoom+d,0,2)}});
+$('bAcao').onclick=()=>agir();$('bMenu').onclick=()=>pausa();$('bPulo').onpointerdown=e=>{e.preventDefault();pular()};
+// ---- pulo: vale andando, correndo ou parada
+let querPular=0;
+function pular(){if(J.travado||J.sentada||ui.ocupada||viajando||J.montada)return;querPular=.14}
+const O=J.objetos=objetos(J);
+J.travar=v=>{J.travado=v;ctl.travar(v);$('hud').classList.toggle('quieto',v);if(J.h)J.h.livre=!v;if(v)ui.acao('')};
 J.salvar=()=>{const c=J.cena,h=J.h;if(!c||!h||!J.vivo)return;estado.cena=c.id;estado.x=h.x;estado.z=h.z;estado.g=h.giro;gravar(estado)};
 
 // ---- Rachel
@@ -76,7 +81,7 @@ async function levantar(){J.sentada=false;J.travado=true;await J.h.soltarPose();
 const cenaPovo=povo(R),viva=cidadeViva(J,cenaPovo);J.povo=cenaPovo;J.viva=viva;
 function abrirCena(id,op){
   if(guia){const ok=guia.ok;guia=null;ok()}
-  const c=lugares[id](op);c.id=id;C.trocar(c);J.cena=c;c.gente=elenco();c.ab=0;
+  const c=lugares[id](op);c.id=id;O.preparar(c);C.trocar(c);J.cena=c;c.gente=elenco();c.ab=0;
   if(c.cidade)estado.cidade=c.cidade;viva.entrar(c);som.clima(c.dentro?(c.loja?'loja':'casa'):estaNoite()?'noite':'cidade');J.toque=null;return c;
 }
 const estaNoite=()=>estado.hora<6||estado.hora>=18.4;
@@ -163,7 +168,9 @@ function quadro(agora,manual){
   let en=ctl.ler();
   if(guia){const dx=guia.x-h.x,dz=guia.z-h.z,d=Math.hypot(dx,dz);guia.t-=dt;if(d<guia.perto||guia.t<0){const ok=guia.ok;guia=null;en={x:0,z:0};h.livre=!J.travado;ok()}else en={x:dx/d,z:dz/d,forca:guia.correr?.95:limita(d*1.2,.3,.62),correr:guia.correr}}
   else if(J.travado||ui.ocupada||J.sentada)en={x:0,z:0,forca:0};
+  if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
   h.passo(en,dt,J.semColisao?null:c.colisor,c.chaoEm);h.posar(dt,c.dentro?.06:.5);h.g=h.giro;h.homem=false;
+  if(h.pulou){som.tocar('pulo');O.poeira(h,4,.55)}if(h.pousou){som.tocar('pouso');O.poeira(h,9)}O.passo(dt);
   if(h.pisou)som.tocar(c.dentro?(estado.roupa==='pijama'?'passoMacio':'passoMadeira'):'passo');
   for(const p of c.portas??[]){if(!p.folhas)continue;const d=Math.hypot(h.x-p.x,h.z-p.z),q=p.abrir??(p.npc>0||!p.trancada&&!p.cabine&&p.para&&d<1.45?1:0);p.ab=(p.ab??0)+(q-(p.ab??0))*(1-Math.exp(-dt*9));for(const f of p.folhas)f.fase=p.ab*(p.folha==='elevador'||p.folha==='portaVidro'?.46:.94)}
   viva.passo(dt);for(const f of c.atualizar)f(dt,J);
@@ -210,7 +217,7 @@ async function abrir(){
     break;
   }
 }
-J.quadro=quadro;J.abrirCena=abrirCena;J.vestir=vestir;J.mirarJa=mirarJa;J.levantar=levantar;J.agir=agir;J.carga=C;J.nivel=()=>nivel;
+J.pulo=pular;J.quadro=quadro;J.abrirCena=abrirCena;J.vestir=vestir;J.mirarJa=mirarJa;J.levantar=levantar;J.agir=agir;J.carga=C;J.nivel=()=>nivel;
 addEventListener('visibilitychange',()=>{som.pausar(document.hidden);if(document.hidden)J.salvar()});addEventListener('pagehide',()=>J.salvar());
 tela.addEventListener('webglcontextlost',e=>{e.preventDefault();J.salvar();ui.aviso('A imagem reiniciou. Recarregando...');setTimeout(()=>location.reload(),900)});
 abrir().catch(e=>{console.error(e);ui.aviso('Algo deu errado ao abrir: '+e.message,20000)});

@@ -281,7 +281,7 @@ export function noAr(e,j,saida){
   saida.set([.33+.05*cai,.80+.05*alto+.10*cai,.06],O.E);
   saida[O.o]=.30+.2*cai;saida[O.b]=mix(.3,1,k);
   if(j.luz)saida.set([-.33-.05*cai,.80+.05*alto+.10*cai,.06],O.G);
-  j.voar(saida,{sobe,alto,cai});
+  j.voar(saida,{sobe,alto,cai,corre:k});
   return saida;
 }
 
@@ -363,6 +363,8 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
     if(novo&&pronto)for(let i=0;i<CANAIS;i++){resto[i]=antes[i]-fonte[i];restoV[i]=clamp(ritmo[i],-9,9)*.55}
     if(novo&&pronto){const r=onde.r;resto[r]=curto(resto[r]);restoV[r]*=.4;resto[onde.A]=restoV[onde.A]=0}
     novo=false;
+    // Preparo do pulo: dobra os joelhos, leva o tronco para a frente e os braços para trás.
+    if(o.agacha>0){const a=o.agacha,O=onde;fonte[O.q+1]-=.115*a;fonte[O.q+2]-=.02*a;fonte[O.t+1]+=.24*a;fonte[O.h+1]-=.10*a;for(const i of [O.E,O.G]){fonte[i+1]+=.05*a;fonte[i+2]-=.17*a}}
     const d=2*Math.LN2/meia,ex=Math.exp(-d*dt);
     for(let i=0;i<CANAIS;i++){
       const j1=restoV[i]+resto[i]*d;

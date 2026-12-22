@@ -3,7 +3,7 @@
 import {makeRig,fk} from '../laboratorio/skeleton/rig.mjs';
 import {handState,grasp} from '../laboratorio/animation/grasp.mjs';
 import {slerp,mix,clamp,smooth,axis,qmul,trs,X,Y,Z} from '../laboratorio/core/math/math.mjs';
-import {corpo,curto,pose} from '../corpo/corpo.mjs';
+import {corpo,curto,pose,onde} from '../corpo/corpo.mjs';
 import {andarComMassa,solto,musculo} from '../corpo/fisica.mjs';
 import {molas} from '../corpo/molas.mjs';
 import {cadeiasRachel} from './rachel.mjs';
@@ -15,9 +15,18 @@ export const jeitoRachel={
   coluna:{quadril:[.050,.034,.030],peso:[.012,.007,.005],ombros:[.060,.080,.095],depois:[-.012,-.034,-.038],costas:[-.034,-.040,-.045],mola:[.007,.014,.016]},
   bracos:{andar:[[.282,.258],[.690,.712],[-.075,.125]],correr:[[.255,.195],[.800,.925],[-.065,.240]],disparar:[[.255,.190],[.812,.970],[-.090,.262]],cotovelo:[-.03,-.16,.10]},
   largura:.74,rebola:.92,torce:.95,joelho:.85,salto:0,solto:1,semente:1.3,
-  carregar(){},voar(){}
+  carregar(){},
+  // Pulo dela: braços abertos como asinhas, joelhos juntos e os pés para trás lá em cima.
+  voar(s,{sobe,alto,cai,corre}){
+    const O=onde,v=(i,a,b,c)=>a*sobe+b*alto+c*cai,q=1-corre;
+    s.set([v(0,.40,.43,.37),v(0,1.02,1.07,1.17),v(0,.12,.05,.04)],O.E);s.set([-v(0,.38,.43,.38),v(0,1.06,1.05,1.19),v(0,.10,.06,.03)],O.G);s[O.o]=.55;s[O.b]=.12;
+    s.set([-.075,v(0,.05,.25,.05),v(0,-.05-.10*corre,-.17-.06*corre,.00),-.06,v(0,.95,1.05,.30)],O.pd);
+    s.set([.075,v(0,.03+.10*corre,.19+.05*corre,.03),v(0,-.02+.20*corre,-.11*q+.10*corre,.05+.08*corre),.06,v(0,.80*q+.3*corre,1.0*q+.35*corre,.18)],O.pe);
+    s[O.t+1]=v(0,-.07,.06,.03);s[O.g+1]=v(0,-.02,.02,.02);s[O.h]=0;s[O.h+1]=v(0,-.12,-.02,.12);s[O.h+2]=.09*alto*q;s[O.c]=v(0,-.07,.02,.01);
+  }
 };
 const FICHA={corpo:56,barriga:[.150,.125],tronco:640,braco:760,arma:{massa:.01,comprimento:.1,meio:.02,inercia:.29,corpo:56}};
+const PREPARO=.09,SALTO=3.05;// pulo: agacha por um instante e sobe perto de meio metro
 const ANDA=.55,faixa=(f,a,b,k0,k1)=>k0+(k1-k0)*clamp((f-a)/(b-a),0,1);
 const velDe=(f,correr)=>correr?3.4:f<ANDA?faixa(f,.14,ANDA,.75,1.45):faixa(f,ANDA,.94,2.0,2.7);
 
@@ -54,9 +63,9 @@ export function jogadora(x,z,giro=0){
   const cad=cadeiasRachel();let n=rig.bones.length;for(const c of cad){c.primeiro=n;n+=c.pontos.length-1}
   const total=n+1,tec=corpo(rig,jeitoRachel,maos,FICHA,null),fios=molas(rig,cad,total);
   const v={x:0,z:0},vira=solto(),linhas=new Float32Array(total*12);
-  const h={rig,x,z,y:0,chao:0,giro,yaw:giro,total,tec,ossos:linhas,vel:0,altura:0,vy:0,noAr:false,encena:null,w:0,pisca:0,sorri:0,livre:true,pisou:false,olhar:null};
+  const h={rig,x,z,y:0,chao:0,giro,yaw:giro,total,tec,ossos:linhas,vel:0,altura:0,vy:0,noAr:false,encena:null,w:0,pisca:0,sorri:0,livre:true,pisou:false,olhar:null,prepara:0,agacha:0,pulou:false};
   let curvaS=0,aF=0,aL=0,vx=0,vz=0,relogio=0,piscar=2,k=1.45,impacto=0,fala=0;
-  h.levar=(a,b,g)=>{h.x=a;h.z=b;if(g!==undefined){h.giro=h.yaw=g;vira.x=vira.v=0}v.x=v.z=vx=vz=0;h.vel=0;h.altura=h.vy=0;h.noAr=false;fios.soltar()};
+  h.levar=(a,b,g)=>{h.x=a;h.z=b;if(g!==undefined){h.giro=h.yaw=g;vira.x=vira.v=0}v.x=v.z=vx=vz=0;h.vel=0;h.altura=h.vy=h.prepara=h.agacha=0;h.noAr=false;fios.soltar()};
   // toca uma lista de poses; "fim" recebe o aviso quando acaba. segura = fica na última.
   // Se já havia uma encenação, a nova parte da pose em que o corpo está, sem passar por "em pé".
   let ultima=null;
@@ -70,9 +79,12 @@ export function jogadora(x,z,giro=0){
     andarComMassa(v,Math.sin(h.yaw)*h.vel,Math.cos(h.yaw)*h.vel,h.noAr,dt);
     h.x+=v.x*dt;h.z+=v.z*dt;
     if(colisor)colisor.resolver(h,de,.21);
-    if(pular&&!h.noAr&&anda|(pular&&!h.noAr&&h.livre&&!h.encena)){h.vy=2.58;h.noAr=true;tec.trocar(.06)}
-    let pousou=false;
-    if(h.noAr){h.vy-=9.81*dt;h.altura+=h.vy*dt;if(h.altura<=0&&h.vy<0){impacto=h.vy;h.altura=0;h.vy=0;h.noAr=false;pousou=true;tec.trocar(.06)}}
+    // Pulo: um instante agachada para pegar impulso e aí sai do chão.
+    let pousou=false;h.pulou=false;
+    if(pular&&!h.noAr&&!(h.prepara>0)&&h.livre&&!h.encena)h.prepara=PREPARO;
+    if(h.prepara>0){h.prepara-=dt;if(h.prepara<=0){h.prepara=0;h.vy=SALTO;h.noAr=h.pulou=true;tec.trocar(.05)}}
+    h.agacha+=((h.prepara>0?1:0)-h.agacha)*(1-Math.exp(-dt*34));
+    if(h.noAr){h.vy-=(h.vy>0?9.4:11.5)*dt;h.altura+=h.vy*dt;if(h.altura<=0&&h.vy<0){impacto=h.vy;h.altura=0;h.vy=0;h.noAr=false;pousou=true;tec.trocar(.06)}}
     const nx=(h.x-de.x)/dt,nz=(h.z-de.z)/dt,s=Math.sin(h.giro),c=Math.cos(h.giro),ax=(nx-vx)/dt,az=(nz-vz)/dt;
     aF=clamp(s*ax+c*az,-17,17);aL=clamp(c*ax-s*az,-17,17);vx=v.x=nx;vz=v.z=nz;
     const g0=h.giro,andou=Math.hypot(h.x-de.x,h.z-de.z);
@@ -87,7 +99,7 @@ export function jogadora(x,z,giro=0){
   h.posar=(dt,vento=.35)=>{
     relogio+=dt;let olhar=null;
     if(h.olhar&&!h.encena){const a=curto(Math.atan2(h.olhar.x-h.x,h.olhar.z-h.z)-h.giro);if(Math.abs(a)<1.7)olhar=a}
-    tec.posar(dt,{trilha:null,ar:h.noAr,olhar,altura:0});
+    tec.posar(dt,{trilha:null,ar:h.noAr,olhar,altura:0,agacha:h.agacha});
     const e=h.encena;let P=null;
     if(e){
       e.t+=dt*e.ritmo;P=lerPoses(e.L,Math.min(e.t,e.dura));
@@ -103,7 +115,7 @@ export function jogadora(x,z,giro=0){
     const m=fios.pele;for(let i=0;i<total;i++){const o=i*16,q=i*12;linhas[q]=m[o];linhas[q+1]=m[o+4];linhas[q+2]=m[o+8];linhas[q+3]=m[o+12];linhas[q+4]=m[o+1];linhas[q+5]=m[o+5];linhas[q+6]=m[o+9];linhas[q+7]=m[o+13];linhas[q+8]=m[o+2];linhas[q+9]=m[o+6];linhas[q+10]=m[o+10];linhas[q+11]=m[o+14]}
     piscar-=dt;if(piscar<-.16)piscar=2+3.2*Math.abs(Math.sin(relogio*3.7));
     const pi=piscar<0?Math.sin(clamp(-piscar/.16,0,1)*Math.PI):0;h.pisca=Math.max(pi,P?P.fecha*h.w:0);
-    fala=Math.max(0,fala-dt);h.sorri=fala>0?.35+.35*Math.sin(relogio*17)*Math.sin(relogio*7.3):(P?P.sorri*h.w:0);
+    fala=Math.max(0,fala-dt);h.sorri=fala>0?.35+.35*Math.sin(relogio*17)*Math.sin(relogio*7.3):Math.max(P?P.sorri*h.w:0,h.noAr?.75:0);
     h.y=h.chao+h.altura;
   };
   return h;
