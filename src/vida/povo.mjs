@@ -20,18 +20,27 @@ export function povo(R){
   };
   p.trocar=(n,nome)=>{if(n.anim===nome)return;const m=mov[n.homem?1:0].trechos,a=m[n.anim];n.velho=a.de+Math.floor(n.t*a.n)%a.n;n.mist=1;n.anim=nome;n.t=nome==='anda'?n.t:0};
   const animar=(n,dt)=>{
-    const a=mov[n.homem?1:0].trechos[n.anim];n.t+=a.passo?n.vel*dt/a.passo/n.k:dt/a.dura;n.t-=Math.floor(n.t);const q=n.t*a.n,i=Math.floor(q);
+    const a=mov[n.homem?1:0].trechos[n.anim];if(n.tempo!==undefined)n.t=Math.min(.9999,Math.max(0,n.tempo));else{n.t+=a.passo?n.vel*dt/a.passo/n.k:dt/a.dura;n.t-=Math.floor(n.t)}const q=n.t*a.n,i=Math.floor(q);
     if(n.mist>0){n.mist=Math.max(0,n.mist-dt*5);n.l0=a.de+i%a.n;n.l1=n.velho;n.lm=n.mist*n.mist*(3-2*n.mist);if(!n.lm)n.lm=0}
-    else{n.l0=a.de+i%a.n;n.l1=a.de+(i+1)%a.n;n.lm=q-i}
+    else{n.l0=a.de+i%a.n;n.l1=a.de+(n.tempo!==undefined?Math.min(a.n-1,i+1):(i+1)%a.n);n.lm=q-i}
     n.pisc-=dt;if(n.pisc<-.15)n.pisc=2+3*Math.abs(Math.sin(n.s+n.pisc*9+n.x));n.pisca=n.pisc<0?Math.sin(-n.pisc/.15*Math.PI):0;
     n.falaT=Math.max(0,(n.falaT??0)-dt);n.sorri=n.falaT>0?.35+.35*Math.sin(n.falaT*17):0;
   };
+  // Onde está a mão direita de um morador, no mundo.
+  p.maoDe=n=>{const M=mov[n.homem?1:0].maos,a=M[n.l0]??M[0],b=M[n.l1]??a,m=n.lm??0,k=n.k??1,[x,y,z]=a.map((v,i)=>(v+(b[i]-v)*m)*k),s=Math.sin(n.g),c=Math.cos(n.g);return [n.x+c*x+s*z,n.y+y,n.z+c*z-s*x]};
+  // Morador guiado por uma cena: anda em linha reta até um ponto e avisa quando chega.
+  p.guiar=(n,x,z,{passo=1.15,anim='anda',g}={})=>new Promise(ok=>{n.guia={x,z,passo,anim,g,ok}});
   const virar=(n,g,dt,k=7)=>{n.g+=curto(g-n.g)*(1-Math.exp(-dt*k))};
   p.passo=(dt,ctx)=>{
     const {jog,faixas,perto=1e9}=ctx;
     for(const n of lista){
       if(n.oculto)continue;
       n.dJog=Math.hypot(n.x-jog.x,n.z-jog.z);
+      if(n.guia){const q=n.guia,dx=q.x-n.x,dz=q.z-n.z,d=Math.hypot(dx,dz);
+        if(d<.03||q.fim){q.fim=true;n.x=q.x;n.z=q.z;n.vel=0;p.trocar(n,n.gesto??n.base);const a=q.g===undefined?0:curto(q.g-n.g);if(q.g!==undefined)virar(n,q.g,dt,9);if(Math.abs(a)<.06){if(q.g!==undefined)n.g=n.g0=q.g;n.guia=null;q.ok()}}
+        else{n.vel=Math.min(q.passo,d*3+.25);virar(n,Math.atan2(dx,dz),dt,12);const v=Math.min(d,n.vel*dt);n.x+=dx/d*v;n.z+=dz/d*v;p.trocar(n,q.anim)}
+        animar(n,dt);continue}
+      if(n.cena){p.trocar(n,n.gesto??n.base);animar(n,dt);continue}
       if(n.falando){virar(n,Math.atan2(jog.x-n.x,jog.z-n.z),dt);p.trocar(n,n.base==='sentado'?'sentado':n.falaT>0?'conversa':'parado');animar(n,dt);continue}
       if(n.faz==='rota'||n.faz==='vai')andar(n,dt,ctx);
       else if(n.faz==='conversa'){// par: um fala, outro escuta, e trocam

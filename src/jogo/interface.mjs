@@ -6,10 +6,11 @@ const icones={mao:svg("<path d='M15 25V11a3 3 0 0 1 6 0v11M21 21V8a3 3 0 0 1 6 0
   pulo:svg("<path d='M24 31V9M14 18L24 8l10 10'/><path d='M10 40c4-4 8-4 14-4s10 0 14 4'/>"),xicara:svg("<path d='M9 17h24v11a11 11 0 0 1-11 11h-2A11 11 0 0 1 9 28z'/><path d='M33 20h3a5 5 0 0 1 0 11h-4M17 11V7M25 11V6'/>"),
   moto:svg("<circle cx='11' cy='32' r='7'/><circle cx='37' cy='32' r='7'/><path d='M11 32l8-11h12l6 11M31 21l-3-7h6M19 21l-4-4h-4'/>")};
 export function interface_(som){
-  const ui={},hud=$('hud');$('bPulo').querySelector('i').style.setProperty('--ic',icones.pulo);let falando=null,avisoT=0,lugarT=0,janela=null,ultimoMin=-1;
+  const ui={},hud=$('hud');$('bPulo').querySelector('i').style.setProperty('--ic',icones.pulo);$('bBeber').querySelector('i').style.setProperty('--ic',icones.xicara);let falando=null,avisoT=0,lugarT=0,janela=null,ultimoMin=-1;
   ui.mostrarHud=v=>{hud.hidden=!v};
   ui.relogio=(h,dia)=>{const m=Math.floor(h*60/5)*5;if(m===ultimoMin)return;ultimoMin=m;const H=Math.floor(m/60)%24;$('relogio').querySelector('b').textContent=String(H).padStart(2,'0')+':'+String(m%60).padStart(2,'0');$('relogio').querySelector('span').textContent='Dia '+dia;$('relogio').classList.toggle('noite',H<6||H>=18)};
   ui.lugar=(a,b='')=>{const l=$('lugar');l.querySelector('b').textContent=a;l.querySelector('span').textContent=b;l.classList.add('vivo');clearTimeout(lugarT);lugarT=setTimeout(()=>l.classList.remove('vivo'),3200)};
+  ui.objetivo=t=>{const o=$('objetivo');o.textContent=t;o.hidden=!t};
   ui.aviso=(t,ms=2600)=>{const a=$('aviso');a.textContent=t;a.hidden=false;clearTimeout(avisoT);avisoT=setTimeout(()=>a.hidden=true,ms)};
   let ultimaAcao='';ui.acao=(nome,icone='mao')=>{const k=nome?nome+icone:'';if(k===ultimaAcao)return;ultimaAcao=k;const b=$('bAcao');if(!nome){b.hidden=true;return}b.querySelector('span').textContent=nome;b.querySelector('i').style.setProperty('--ic',icones[icone]??icones.mao);b.hidden=false;b.setAttribute('aria-label',nome)};
   // Fala: letra por letra; um toque completa, outro continua.

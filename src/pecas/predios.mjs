@@ -89,7 +89,7 @@ export function erguer(o,c,p){
   if(l&&p.para){c.bloco((x0+x+dx-l/2)/2,z-.31,x+dx-l/2-x0,.62);c.bloco((x1+x+dx+l/2)/2,z-.31,x1-x-dx-l/2,.62);c.bloco(x,z-.62-(D-.62)/2,w,D-.62)}else c.bloco(x,z-D/2,w,D);
   // porta de correr e luz da vitrine
   if(l){const q={id:p.id,x:x+dx,z:z-.2,folha:'portaVidro',folhas:[],para:p.para,trancada:!p.para,chega:[x+dx,z+.75,0],nome:p.nome,larg:l,loja:terreo==='loja'};q.folhas.push(c.por('portaVidro',{x:x+dx,y:Y0,z:z-.42,g:0,sx:l,sy:terreo==='portaria'?1.17:1.11,sz:1,fase:0,porta:q}));(c.portas??=[]).push(q);
-    if(p.para)c.saida(x+dx-l/2+.1,z-.62,x+dx+l/2-.1,z-.12,p.para,{porta:q,acao:p.acao});else if(p.toque!==false)c.toque(x+dx,z+.35,.8,p.nome??'Porta',J=>J.ui.falar('Rachel',p.fechada??'Fechado agora. Talvez mais tarde.',{aoFalar:J.h.falar}),{icone:'porta'});
+    if(p.para)c.saida(x+dx-l/2+.1,z-.62,x+dx+l/2-.1,z-.12,p.para,{porta:q,acao:p.acao});else if(p.toque!==false)c.toque(x+dx,z+.35,.8,p.nome??'Porta',J=>J.diz(p.fechada??'Fechado agora. Talvez mais tarde.'),{icone:'porta'});
     if(p.para)c.toque(x+dx,z+.25,.9,p.verbo??'Entrar',(J)=>p.acao?p.acao():J.irPara(...p.para,{modo:'porta'}).then(()=>'segue'),{icone:'porta'});}
   const lc=terreo==='loja'?misturar(p.luz??QUENTE,neon,.3):neon;for(let i=0,n=Math.max(1,Math.round(w/3.4));i<n;i++)c.luz(x0+(i+.5)*w/n,z+1.1,3.0,lc,terreo==='garagem'?.35:.72,{sz:.9});
   return {H,x0,x1};

@@ -452,7 +452,8 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
     const passa=clamp(v[O.x],0,1),duas=Math.max(clamp(v[O.m],0,1),smooth(0,.3,passa)),daEsquerda=smooth(.3,.5,passa),armado=smooth(0,1,e.armado??1),firme=(1-smooth(.5,1,passa))*armado;
     // Mão livre: solta parado e andando, fechada correndo. Com a luz na palma, abre.
     const livres=i=>mix(Math.max(.02,v[O.b]*[.8,.95,1,1.05,.8][i]),[.95,.97,.97,.97,.97][i],smooth(.55,.95,v[O.b]));
-    maos.R.amount=apertoR.map((x,i)=>mix(mix(mix(livres(i),[.42,.50,.54,.58,.45][i],armado),.05,e.palma??0),x,smooth(.25,.8,firme)*(1-(e.palma??0))));
+    const fechada=[.42,.50,.54,.58,.45];// segurando uma coisa leve: xícara, celular, guidão
+    maos.R.amount=apertoR.map((x,i)=>mix(mix(mix(livres(i),fechada[i],Math.max(armado,o.pega?.[0]??0)),.05,e.palma??0),x,smooth(.25,.8,firme)*(1-(e.palma??0))));
     const mR=braco(lados[0],firme<1?lerp3(noPeito(pendurar(F.dir,V('G'),dt,o)),D,firme):(F.dir.pronto=false,D),Qa,v[O.w],true,firme,0,o.trilha&&j.fio?.60:Math.PI);
     Qa=mR.alvo;// a lâmina gira junto com a mão
     if(duas>.01){
@@ -462,7 +463,7 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
       if(duas<.1)aperto.g=undefined;
       Qe2=qmul(Qa,axis(Z,torcer(aperto,curto(2*Math.atan2(q[2],q[3])),dt,16)));
     }
-    maos.L.amount=maos.L.amount.map((x,i)=>mix(livres(i),.78,smooth(.4,.9,duas)));
+    maos.L.amount=maos.L.amount.map((x,i)=>mix(mix(livres(i),fechada[i],o.pega?.[1]??0),.78,smooth(.4,.9,duas)));
     const mL=braco(lados[1],E,Qe2,v[O.o],false,duas,v[O.e]);
     // A arma é rígida na mão que segura: sai da mão de verdade, não do desejo.
     // O punho tem limite; o resto é o cabo inclinando na palma, até uns 40 graus.

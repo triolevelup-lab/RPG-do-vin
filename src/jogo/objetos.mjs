@@ -1,6 +1,7 @@
 // O que acompanha quem a gente controla: poeira do pulo, xícara, celular e a setinha.
 // As cópias nascem escondidas em cada mapa, então aparecer e sumir não custa nada.
 import {socket} from '../laboratorio/skeleton/rig.mjs';
+const XICARA=1.65;// um pouco maior que a de verdade, senão some na tela do celular
 const FORA={x:0,y:-9,z:0,g:0,oculto:true};
 // Leva um ponto do corpo (de frente para +Z) para o mundo.
 export const doCorpo=(h,[x,y,z])=>{const s=Math.sin(h.g??h.giro),k=Math.cos(h.g??h.giro);return [h.x+k*x+s*z,(h.y??0)+y,h.z+k*z-s*x]};
@@ -13,16 +14,19 @@ export function objetos(J){
   o.poeira=(h,n=8,f=1)=>{const y=(h.chao??0)+.04,dentro=J.cena.dentro;for(let i=0;i<n;i++){const g=i*Math.PI*2/n+.3;bola(h.x+Math.sin(g)*.10,y,h.z+Math.cos(g)*.10,Math.sin(g)*1.15*f,.42+.25*(i%2),Math.cos(g)*.95*f,.42+.10*(i%3),.95+.40*(i%2),dentro?[.90,.86,.98]:[.88,.86,.95])}};
   // xícara e celular: "onde" pode ser a mão dela, a mão de outra pessoa ou um lugar fixo
   const mao=(h,lado='handR')=>{const m=socket(h.rig,lado);return doCorpo(h,[m[12],m[13],m[14]])};
-  o.maoDe=mao;
+  o.maoDe=mao;o.naMao=(h,p=mao(h))=>{const g=h.g??h.giro;return [p[0]+Math.sin(g)*.035,p[1]-.028,p[2]+Math.cos(g)*.035]};o.fumaca=(x,y,z)=>bola(x,y,z,(Math.random()-.5)*.1,.5,(Math.random()-.5)*.1,.7,.55+.4*Math.random(),[1,.99,1]);
   o.passo=dt=>{
     t+=dt;const h=J.h;
     for(const b of bolas){if(b.oculto)continue;b.idade+=dt;const u=b.idade/b.vida;if(u>=1){b.oculto=true;continue}b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;const f=Math.exp(-dt*4.5);b.vx*=f;b.vz*=f;b.vy*=f;b.sx=b.sy=b.k*Math.sin(Math.PI*Math.min(1,u*1.0)**.55)}
     // ---- xícara
     const X=o.cafe;xicara.oculto=!X;dentro.oculto=!X||X.resta<=.02;
     if(X){
-      let p,tomba=0,g=h.giro;if(X.em)p=X.em;else{p=mao(h);p[1]-=.030;tomba=-(h.gole??0)*(.30+.75*(1-X.resta));g=h.giro+.15}
-      xicara.x=dentro.x=p[0];xicara.y=p[1];xicara.z=dentro.z=p[2];xicara.g=dentro.g=g;xicara.fase=dentro.fase=tomba;dentro.y=p[1]+.018+.034*X.resta;dentro.sx=.70+.30*X.resta;
-      vapor-=dt;if(vapor<0&&X.resta>.15){vapor=.42;bola(p[0]+(Math.random()-.5)*.03,p[1]+.09,p[2],0,.34,0,.9,.22+.1*Math.random(),[1,.99,1])}
+      if(o.seguir)X.em=o.seguir();
+      let p,tomba=0,g=h.giro;if(X.em)p=X.em;else{p=o.naMao(h);tomba=-(h.gole??0)*(.30+.75*(1-X.resta));g=h.giro+.15}
+      const K=XICARA;xicara.x=dentro.x=p[0];xicara.y=p[1];xicara.z=dentro.z=p[2];xicara.g=dentro.g=g;xicara.fase=dentro.fase=tomba;xicara.sx=xicara.sy=xicara.sz=K;
+      // o café dentro acompanha a inclinação da xícara
+      const a=(.018+.036*X.resta)*K,s=Math.sin(tomba),q=Math.cos(tomba);dentro.y=p[1]+a*q;dentro.x-=Math.sin(g)*-s*a;dentro.z-=Math.cos(g)*-s*a;dentro.sx=dentro.sz=K*(.72+.28*X.resta);dentro.sy=K;
+      vapor-=dt;if(vapor<0&&X.resta>.15){vapor=.36;bola(p[0]+(Math.random()-.5)*.05,p[1]+.15,p[2],0,.42,0,1.0,.42+.2*Math.random(),[1,.99,1])}
     }
     // ---- celular
     fone.oculto=!o.fone;if(o.fone){const p=mao(h);fone.x=p[0];fone.y=p[1]+.03;fone.z=p[2];fone.g=h.giro;fone.fase=.55}

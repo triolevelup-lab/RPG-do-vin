@@ -8,7 +8,7 @@ const quando=async(fn,max=12000)=>{const t=performance.now();while(!fn()){if(per
 export async function sairDoPredio(J){
   const c=J.cena,h=J.h,p=c.portas.find(p=>p.id==='predio');J.travar(true);J.semColisao=true;h.levar(p.x,p.z-.35,0);h.oculto=true;J.foco={x:p.x,z:p.z+1.2,y:7.4,alto:17};J.focoJa();
   await espera(1100);J.foco={x:p.x,z:p.z+1.9,y:1.2,alto:11};await espera(700);p.abrir=1;J.som.tocar('porta');await espera(420);h.oculto=false;await J.andarAte(p.x,p.z+1.7);p.abrir=undefined;J.semColisao=false;J.foco=null;
-  if(!J.estado.viu.rua){J.estado.viu.rua=true;J.ui.mostrarHud(true);J.ui.lugar(c.nome,c.parte);await espera(500);await J.ui.falar(R,'Bom dia, Nexus Prime.',{aoFalar:h.falar});await J.ui.falar(R,'O Café Luar fica do outro lado da rua. E o ponto de ônibus, uma quadra para baixo.',{aoFalar:h.falar})}
+  if(!J.estado.viu.rua){J.estado.viu.rua=true;J.ui.mostrarHud(true);J.ui.lugar(c.nome,c.parte);await espera(500);await J.ui.falar(R,'Bom dia, Nexus Prime.',{aoFalar:h.falar});await J.ui.falar(R,'O Café Luar fica logo ali, do outro lado da rua. Já dá para sentir o cheirinho.',{aoFalar:h.falar})}
   J.travar(false);
 }
 // Tela de destino: mostra em que cidade ela está e para onde o ônibus vai.

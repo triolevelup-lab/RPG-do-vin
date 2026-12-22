@@ -28,7 +28,7 @@ export const jeitoRachel={
 const FICHA={corpo:56,barriga:[.150,.125],tronco:640,braco:760,arma:{massa:.01,comprimento:.1,meio:.02,inercia:.29,corpo:56}};
 const PREPARO=.09,SALTO=3.05;// pulo: agacha por um instante e sobe perto de meio metro
 const ANDA=.55,faixa=(f,a,b,k0,k1)=>k0+(k1-k0)*clamp((f-a)/(b-a),0,1);
-const velDe=(f,correr)=>correr?3.4:f<ANDA?faixa(f,.14,ANDA,.75,1.45):faixa(f,ANDA,.94,2.0,2.7);
+export const velDe=(f,correr)=>correr?3.4:f<ANDA?faixa(f,.14,ANDA,.75,1.45):faixa(f,ANDA,.94,2.0,2.7);
 
 // Pose feita junta por junta, em graus: usada para deitar, sentar e gestos.
 const G=Math.PI/180,ORDEM=(y=0,p=0,r=0)=>qmul(qmul(axis(Y,y*G),axis(X,p*G)),axis(Z,r*G));
@@ -58,12 +58,14 @@ export function aplicarPose(rig,P,w){
   }
 }
 
-export function jogadora(x,z,giro=0){
+// quem: {jeito,ficha,cadeias,homem,salto} troca a Rachel por outra pessoa no mesmo motor.
+export function jogadora(x,z,giro=0,quem={}){
+  const {jeito=jeitoRachel,ficha=FICHA,cadeias=cadeiasRachel,homem=false,ritmo=1}=quem;
   const rig=makeRig(),maos={R:handState(),L:handState()};grasp(maos.R,'hold','sword',true);
-  const cad=cadeiasRachel();let n=rig.bones.length;for(const c of cad){c.primeiro=n;n+=c.pontos.length-1}
-  const total=n+1,tec=corpo(rig,jeitoRachel,maos,FICHA,null),fios=molas(rig,cad,total);
+  const cad=cadeias();let n=rig.bones.length;for(const c of cad){c.primeiro=n;n+=c.pontos.length-1}
+  const total=n+1,tec=corpo(rig,jeito,maos,ficha,null),fios=molas(rig,cad,total);
   const v={x:0,z:0},vira=solto(),linhas=new Float32Array(total*12);
-  const h={rig,x,z,y:0,chao:0,giro,yaw:giro,total,tec,ossos:linhas,vel:0,altura:0,vy:0,noAr:false,encena:null,w:0,pisca:0,sorri:0,livre:true,pisou:false,olhar:null,prepara:0,agacha:0,pulou:false};
+  const h={rig,x,z,y:0,chao:0,giro,yaw:giro,total,tec,ossos:linhas,vel:0,altura:0,vy:0,noAr:false,encena:null,w:0,pisca:0,sorri:0,livre:true,pisou:false,olhar:null,prepara:0,agacha:0,pulou:false,homem,mao:null,maoW:0,gole:0,pega:[0,0],raiz:null};
   let curvaS=0,aF=0,aL=0,vx=0,vz=0,relogio=0,piscar=2,k=1.45,impacto=0,fala=0;
   h.levar=(a,b,g)=>{h.x=a;h.z=b;if(g!==undefined){h.giro=h.yaw=g;vira.x=vira.v=0}v.x=v.z=vx=vz=0;h.vel=0;h.altura=h.vy=h.prepara=h.agacha=0;h.noAr=false;fios.soltar()};
   // toca uma lista de poses; "fim" recebe o aviso quando acaba. segura = fica na última.
@@ -72,9 +74,12 @@ export function jogadora(x,z,giro=0){
   h.encenar=(poses,{entra=.25,sai=.45,segura=false,ritmo=1}={})=>new Promise(ok=>{const v=h.encena;h.encena={L:poses,t:0,entra,sai,segura,ritmo,ok,dura:poses.at(-1).em,de:v&&ultima&&h.w>.01?{P:ultima,w:h.w}:null};v?.ok?.();v?.ok2?.()});
   h.soltarPose=()=>new Promise(ok=>{if(!h.encena)return ok();h.encena.segura=false;h.encena.t=Math.max(h.encena.t,h.encena.dura);h.encena.ok2=ok});
   h.falar=t=>{fala=t};
+  // Braço ocupado por cima de qualquer movimento: {j} é a pose de segurar e {gole} a de levar à boca.
+  // Só as juntas citadas mudam, então dá para andar, sentar e pular segurando a xícara.
+  let maoVelha=null;h.segurar=p=>{h.mao=p;if(p)maoVelha=p};
   h.passo=(entrada,dt,colisor,chaoEm)=>{
     const {x:ex=0,z:ez=0,forca=1,correr=false,pular=false}=entrada,anda=h.livre&&!h.encena&&!!(ex||ez)&&forca>.12,de={x:h.x,z:h.z};
-    if(anda){k+=(velDe(forca,correr)-k)*(1-Math.exp(-dt*10));h.yaw=Math.atan2(ex,ez)}
+    if(anda){k+=(velDe(forca,correr)*ritmo-k)*(1-Math.exp(-dt*10));h.yaw=Math.atan2(ex,ez)}
     const alvo=anda?k:0;h.vel+=clamp(alvo-h.vel,-11*dt,8*dt);
     andarComMassa(v,Math.sin(h.yaw)*h.vel,Math.cos(h.yaw)*h.vel,h.noAr,dt);
     h.x+=v.x*dt;h.z+=v.z*dt;
@@ -99,7 +104,8 @@ export function jogadora(x,z,giro=0){
   h.posar=(dt,vento=.35)=>{
     relogio+=dt;let olhar=null;
     if(h.olhar&&!h.encena){const a=curto(Math.atan2(h.olhar.x-h.x,h.olhar.z-h.z)-h.giro);if(Math.abs(a)<1.7)olhar=a}
-    tec.posar(dt,{trilha:null,ar:h.noAr,olhar,altura:0,agacha:h.agacha});
+    h.maoW+=((h.mao?1:0)-h.maoW)*(1-Math.exp(-dt*11));if(h.maoW<.004&&!h.mao)h.maoW=0;
+    tec.posar(dt,{trilha:null,ar:h.noAr,olhar,altura:0,agacha:h.agacha,pega:[Math.max(h.pega[0],h.maoW*(maoVelha?.pega?.[0]??1)),Math.max(h.pega[1],h.maoW*(maoVelha?.pega?.[1]??0))]});
     const e=h.encena;let P=null;
     if(e){
       e.t+=dt*e.ritmo;P=lerPoses(e.L,Math.min(e.t,e.dura));
@@ -108,8 +114,10 @@ export function jogadora(x,z,giro=0){
       const w=(e.de?mix(e.de.w,1,entrou):entrou)*(e.segura?1:1-smooth(e.dura,e.dura+e.sai,e.t));h.w=w;ultima=P;
       if(w>0)aplicarPose(rig,P,w);
       if(!e.segura&&e.t>e.dura+e.sai){h.encena=null;e.ok2?.()}
-      fk(rig,trs([0,0,0]));
     }else{h.w=0;ultima=null}
+    if(h.maoW>0&&maoVelha){const g=smooth(0,1,h.gole),A=maoVelha.j,B=maoVelha.gole??A,id=[0,0,0,1];
+      for(const b of rig.bones){const a=A[b.id],q=B[b.id];if(!a&&!q)continue;const alvo=a&&q?slerp(a,q,g):a?a:slerp(b.currentLocal.q,q,g);b.currentLocal={...b.currentLocal,q:slerp(b.currentLocal.q,alvo??id,h.maoW)}}}
+    if(e||h.maoW>0||h.raiz)fk(rig,h.raiz??trs([0,0,0]));
     // a cama ou o sofá seguram o cabelo: "piso" sobe junto
     fios.passo(dt,{x:h.x,z:h.z,giro:h.giro,altura:-(h.piso??0),vento,tempo:relogio,arma:null});
     const m=fios.pele;for(let i=0;i<total;i++){const o=i*16,q=i*12;linhas[q]=m[o];linhas[q+1]=m[o+4];linhas[q+2]=m[o+8];linhas[q+3]=m[o+12];linhas[q+4]=m[o+1];linhas[q+5]=m[o+5];linhas[q+6]=m[o+9];linhas[q+7]=m[o+13];linhas[q+8]=m[o+2];linhas[q+9]=m[o+6];linhas[q+10]=m[o+10];linhas[q+11]=m[o+14]}

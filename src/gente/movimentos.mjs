@@ -1,6 +1,6 @@
 // Os movimentos do povo, gravados uma vez e tocados pela placa de vídeo: cada linha da
 // textura é um quadro com todos os ossos. Assim uma multidão não pesa no processador.
-import {makeRig,fk} from '../laboratorio/skeleton/rig.mjs';
+import {makeRig,fk,socket} from '../laboratorio/skeleton/rig.mjs';
 import {handState,grasp} from '../laboratorio/animation/grasp.mjs';
 import {trs,mix,smooth} from '../laboratorio/core/math/math.mjs';
 import {corpo} from '../corpo/corpo.mjs';
@@ -8,8 +8,13 @@ import {jeitoRachel,poseDeJuntas,lerPoses,aplicarPose} from './personagem.mjs';
 const jeitoHomem={...jeitoRachel,largura:.95,rebola:.35,torce:.80,joelho:1,semente:2.1,coluna:{...jeitoRachel.coluna,quadril:[.026,.020,.020],ombros:[.075,.090,.100]},bracos:{...jeitoRachel.bracos,andar:[[.300,.275],[.690,.712],[-.080,.130]]}};
 const FICHA={corpo:60,barriga:[.150,.125],tronco:640,braco:760,arma:{massa:.01,comprimento:.1,meio:.02,inercia:.29,corpo:60}};
 const J=poseDeJuntas;
+// Braço direito segurando uma coisa pequena na frente do peito, e estendido para entregar.
+const segura={armR:[42,3,-1],forearmR:[7,-110,0]},estende={armR:[-39,-87,59],forearmR:[23,-22,0]};
 // R é o lado direito dela (x negativo). Ângulos: giro, frente/trás, lado.
 const gestos={
+  // entregar: do peito até o braço esticado (quem usa manda o tempo na mão)
+  entrega:[2,[J({em:0,j:{...segura,armL:[0,2,4],forearmL:[0,-14,0],head:[0,4,0],spine:[0,2,0]}}),J({em:1.95,j:{...estende,armL:[0,8,8],forearmL:[0,-20,0],head:[0,2,3],spine:[0,12,0]}})]],
+  prepara:[1.6,[J({em:0,j:{armR:[-6,-48,6],forearmR:[8,-46,0],armL:[6,-40,-6],forearmL:[-8,-58,0],head:[4,14,0],spine:[0,5,0]}}),J({em:.5,j:{armR:[-6,-62,6],forearmR:[8,-30,0],armL:[6,-42,-6],forearmL:[-8,-60,0],head:[-3,15,0],spine:[0,7,0]}}),J({em:1.0,j:{armR:[-6,-50,6],forearmR:[8,-48,0],armL:[6,-58,-6],forearmL:[-8,-32,0],head:[6,13,0],spine:[0,6,0]}}),J({em:1.6,j:{armR:[-6,-48,6],forearmR:[8,-46,0],armL:[6,-40,-6],forearmL:[-8,-58,0],head:[4,14,0],spine:[0,5,0]}})]],
   conversa:[4.2,[J({em:0,j:{armR:[0,-14,-6],forearmR:[0,-58,0],head:[4,2,0],armL:[0,2,4],forearmL:[0,-18,0]}}),J({em:1.0,j:{armR:[0,-30,-14],forearmR:[-18,-88,0],head:[-6,-3,4],armL:[0,-6,6],forearmL:[0,-30,0],chest:[4,0,0]}}),J({em:1.8,j:{armR:[0,-20,-22],forearmR:[10,-70,0],head:[2,4,-3],armL:[0,-22,12],forearmL:[12,-72,0],chest:[-3,0,0]}}),J({em:2.8,j:{armR:[0,-26,-12],forearmR:[-10,-92,0],head:[5,-2,3],armL:[0,-24,14],forearmL:[4,-80,0]}}),J({em:4.2,j:{armR:[0,-14,-6],forearmR:[0,-58,0],head:[4,2,0],armL:[0,2,4],forearmL:[0,-18,0]}})]],
   escuta:[4.6,[J({em:0,j:{armR:[0,-22,14],forearmR:[62,-86,0],armL:[0,-22,-14],forearmL:[-62,-94,0],head:[0,2,3]}}),J({em:1.5,j:{armR:[0,-22,14],forearmR:[62,-86,0],armL:[0,-22,-14],forearmL:[-62,-94,0],head:[0,9,3]}}),J({em:2.1,j:{armR:[0,-22,14],forearmR:[62,-86,0],armL:[0,-22,-14],forearmL:[-62,-94,0],head:[0,1,-3],chest:[3,0,0]}}),J({em:3.2,j:{armR:[0,-22,14],forearmR:[62,-86,0],armL:[0,-22,-14],forearmL:[-62,-94,0],head:[-7,4,-4]}}),J({em:4.6,j:{armR:[0,-22,14],forearmR:[62,-86,0],armL:[0,-22,-14],forearmL:[-62,-94,0],head:[0,2,3]}})]],
   telefone:[3.6,[J({em:0,j:{armR:[0,-26,4],forearmR:[14,-104,0],head:[-6,20,0],armL:[0,2,3]}}),J({em:1.8,j:{armR:[0,-27,4],forearmR:[16,-108,0],head:[-9,23,2],armL:[0,2,3],chest:[0,3,0]}}),J({em:3.6,j:{armR:[0,-26,4],forearmR:[14,-104,0],head:[-6,20,0],armL:[0,2,3]}})]],
@@ -19,12 +24,13 @@ const gestos={
 // Devolve {dados,linhas,total,trechos}: trechos[nome]={de,n,dura,passo} (passo = metros por ciclo)
 export function gravar(homem){
   const rig=makeRig(),maos={R:handState(),L:handState()};grasp(maos.R,'hold','sword',true);
-  const total=rig.bones.length+1,L=[],trechos={},id=[1,0,0,0,0,1,0,0,0,0,1,0];
-  const guardar=()=>{const l=new Float32Array(total*12);rig.bones.forEach((b,i)=>{const m=b.skin;l.set([m[0],m[4],m[8],m[12],m[1],m[5],m[9],m[13],m[2],m[6],m[10],m[14]],i*12)});l.set(id,(total-1)*12);return l};
+  const total=rig.bones.length+1,L=[],trechos={},maosD=[],id=[1,0,0,0,0,1,0,0,0,0,1,0];
+  // maosD: onde a mão direita está em cada quadro, para prender xícara, celular ou bandeja nela
+  const guardar=()=>{const h=socket(rig,'handR'),l=new Float32Array(total*12);rig.bones.forEach((b,i)=>{const m=b.skin;l.set([m[0],m[4],m[8],m[12],m[1],m[5],m[9],m[13],m[2],m[6],m[10],m[14]],i*12)});l.set(id,(total-1)*12);l.mao=[h[12],h[13],h[14]];return l};
   const novo=()=>corpo(rig,homem?jeitoHomem:jeitoRachel,maos,FICHA,null);
-  const mover=(t,dt,vel)=>{t.mover(dt,{armado:0,saca:0,estica:0,palma:0,aFrente:0,aLado:0,ar:false,vel,curva:0,vy:0,guarda:false,pousou:false,impacto:0,trilha:false});t.posar(dt,{trilha:null,ar:false,olhar:null,altura:0})};
-  for(const [nome,vel,n] of [['anda',homem?1.32:1.22,24],['corre',2.9,18]]){
-    const t=novo(),dt=1/150;for(let i=0;i<260;i++)mover(t,dt,vel);
+  const mexer=(t,dt,vel)=>{t.mover(dt,{armado:0,saca:0,estica:0,palma:0,aFrente:0,aLado:0,ar:false,vel,curva:0,vy:0,guarda:false,pousou:false,impacto:0,trilha:false});t.posar(dt,{trilha:null,ar:false,olhar:null,altura:0})},mover=mexer;
+  for(const [nome,vel,n,braco] of [['anda',homem?1.32:1.22,24],['corre',2.9,18],['leva',1.15,20,J({j:segura})]]){
+    const t=novo(),dt=1/150,mover=(t,dt,vel)=>{mexer(t,dt,vel);if(braco){aplicarParcial(rig,braco,false,true);fk(rig,trs([0,0,0]))}};for(let i=0;i<260;i++)mover(t,dt,vel);
     // um ciclo inteiro, do zero da fase até o próximo zero
     let f=t.estado.fase,g=0;while(g++<2000){mover(t,dt,vel);const q=t.estado.fase;if(q<f)break;f=q}
     const Q=[];let tempo=0;f=t.estado.fase;Q.push([f,guardar()]);while(tempo<4){mover(t,dt,vel);tempo+=dt;const q=t.estado.fase;if(q<f)break;f=q;Q.push([q,guardar()])}
@@ -35,7 +41,7 @@ export function gravar(homem){
     const t=novo(),dt=1/30;for(let i=0;i<40;i++)mover(t,dt,0);const extra=8,Q=[];
     for(let i=0;i<n+extra;i++){const q=dura*i/n;for(let j=0;j<Math.round(dura/n/dt);j++)mover(t,dt,0);if(poses){aplicarPose(rig,lerPoses(poses,q%dura),1);fk(rig,trs([0,0,0]))}Q.push(guardar())}
     // o fim se mistura com o começo para repetir sem tranco
-    for(let i=0;i<extra;i++){const w=1-(i+1)/(extra+1);Q[i]=Q[i].map((v,j)=>mix(v,Q[n+i][j],w))}
+    for(let i=0;i<extra;i++){const w=1-(i+1)/(extra+1),m=Q[i].mao;Q[i]=Q[i].map((v,j)=>mix(v,Q[n+i][j],w));Q[i].mao=m}
     trechos[nome]={de:L.length,n,dura,passo:0};for(let i=0;i<n;i++)L.push(Q[i]);
   };
   parado('parado',3.2,null,24);
@@ -44,11 +50,11 @@ export function gravar(homem){
     const t=novo(),dt=1/24;for(let i=0;i<30;i++)mover(t,dt,0);const n=Math.round(dura*8);trechos[nome]={de:L.length,n,dura,passo:0};
     for(let i=0;i<n;i++){for(let j=0;j<3;j++)mover(t,dt,0);const p=lerPoses(poses,dura*i/n);aplicarParcial(rig,p,nome==='sentado');fk(rig,trs([0,0,0]));L.push(guardar())}
   }
-  const dados=new Float32Array(L.length*total*12);L.forEach((l,i)=>dados.set(l,i*total*12));
-  return {dados,linhas:L.length,total,trechos};
+  const dados=new Float32Array(L.length*total*12);L.forEach((l,i)=>{dados.set(l,i*total*12);maosD.push(l.mao)});
+  return {dados,linhas:L.length,total,trechos,maos:maosD};
 }
-function aplicarParcial(rig,p,tudo){
+function aplicarParcial(rig,p,tudo,soCitadas){
   if(tudo)return aplicarPose(rig,p,1);
   const guarda=new Map(rig.bones.map(b=>[b.id,b.currentLocal]));aplicarPose(rig,p,1);
-  for(const b of rig.bones)if(!(b.id in p.j)&&b.id!=='head')b.currentLocal=guarda.get(b.id);
+  for(const b of rig.bones)if(!(b.id in p.j)&&(soCitadas||b.id!=='head'))b.currentLocal=guarda.get(b.id);
 }

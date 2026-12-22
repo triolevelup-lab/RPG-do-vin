@@ -32,7 +32,7 @@ export async function acordar(J){
   h.encenar([sentaCama(0),P({em:.35,raiz:[0,-.12,-.20],giro:[0,26,0],j:{thighL:[-4,-78,0],thighR:[4,-78,0],shinL:[0,66,0],shinR:[0,66,0],armL:[0,-30,6],armR:[0,-30,-6],forearmL:[0,-22,0],forearmR:[0,-22,0]}}),P({em:.85,j:{armL:[0,2,5],armR:[0,2,-5],forearmL:[0,-12,0],forearmR:[0,-12,0]}})],{entra:.1,sai:.35});
   await espera(1250);h.piso=0;J.foco=null;await J.andarAte(base[0]+1.0,base[1]+.45);await J.virarPara(0);
   await ui.falar(R,'Ahh... hora de começar o dia.',{aoFalar:h.falar});
-  J.estado.comecou=true;J.travar(false);ui.mostrarHud(true);ui.lugar('Quarto da Rachel','Residencial Eclipse, 12º andar');J.salvar();
+  J.estado.comecou=true;J.historia.ir('vestir',false);J.travar(false);ui.mostrarHud(true);ui.lugar('Quarto da Rachel','Residencial Eclipse, 12º andar');J.salvar();
   setTimeout(()=>ui.aviso('Melhor trocar o pijama no guarda-roupa antes de sair.',4200),1500);
 }
 const sorteia=L=>L[Math.floor(Math.random()*L.length)];
@@ -50,7 +50,7 @@ export async function subir(J){
 export function acoes(J){
   const diz=(...L)=>dizer(J,L),som=n=>J.som.tocar(n);
   return {
-    async guardaRoupa(){const v=await J.escolherRoupa();if(v)await J.ui.falar(R,{horizonte:'Minha jaqueta de sempre. Agora sim, pareço eu.',neon:'Linhas de luz e tênis novo. Quem apagar a rua, eu ilumino.',moletom:'Confortável. Quentinho. Perfeito.',pijama:'De volta ao pijama. Ninguém precisa saber.'}[v],{aoFalar:J.h.falar})},
+    async guardaRoupa(){const v=await J.escolherRoupa();if(v)await J.ui.falar(R,{horizonte:'Minha jaqueta de sempre. Agora sim, pareço eu.',neon:'Linhas de luz e tênis novo. Quem apagar a rua, eu ilumino.',moletom:'Confortável. Quentinho. Perfeito.',pijama:'De volta ao pijama. Ninguém precisa saber.'}[v],{aoFalar:J.h.falar});await J.historia.trocouRoupa()},
     espelho:async()=>{await J.retratoGrande();const L={horizonte:['Jaqueta no lugar, cabelo... quase no lugar. Está ótimo.','Olhos dourados, cabelo indomável. Bom dia para mim.'],neon:['Uau. Eu até brilho no escuro.'],moletom:['Um dia de moletom é um bom dia.'],pijama:['Esse cabelo acordou antes de mim.','Bom dia, espelho. Nem uma palavra sobre o cabelo.']};await J.ui.falar(R,sorteia(L[J.estado.roupa]),{aoFalar:J.h.falar});J.fecharRetrato()},
     computador:diz('Vinte e sete abas abertas. Cada uma é uma promessa.','Nenhum projeto para hoje. Estranho... e ótimo.'),cama:diz('Se eu deitar agora, só levanto amanhã.','Minha cama é a melhor invenção desta cidade.'),janela:diz('A cidade nunca para. Olha só esses carros lá no alto.'),
     pia:async()=>{som('agua');await dizer(J,['Água gelada. Agora acordei de verdade.','Rosto lavado, dia novo.'])()},chuveiro:async()=>{som('agua');await dizer(J,['Mais tarde eu tomo um banho bem demorado.'])()},banheira:diz('Banheira, vela, música. Fica para hoje à noite.'),

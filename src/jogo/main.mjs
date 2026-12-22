@@ -20,6 +20,8 @@ import {som as fazerSom} from './som.mjs';
 import {ler,gravar,novo} from './guarda.mjs';
 import {acordar,acoes,sentar} from './historia.mjs';
 import {objetos} from './objetos.mjs';
+import {beber,poseXicara} from './cafe.mjs';
+import {roteiro} from './roteiro.mjs';
 
 const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);
@@ -36,7 +38,9 @@ $('bAcao').onclick=()=>agir();$('bMenu').onclick=()=>pausa();$('bPulo').onpointe
 // ---- pulo: vale andando, correndo ou parada
 let querPular=0;
 function pular(){if(J.travado||J.sentada||ui.ocupada||viajando||J.montada)return;querPular=.14}
-const O=J.objetos=objetos(J);
+const O=J.objetos=objetos(J),gole=J.beber=beber(J),H=J.historia=roteiro(J);O.alvo=()=>H.alvo();
+// Quem a gente controla fala com o próprio nome e o próprio jeito.
+Object.defineProperty(J,'quem',{get:()=>estado.quem});J.nome=()=>J.quem==='makoto'?'Makoto':'Rachel';J.diz=t=>ui.falar(J.nome(),t,{aoFalar:J.h.falar});
 J.travar=v=>{J.travado=v;ctl.travar(v);$('hud').classList.toggle('quieto',v);if(J.h)J.h.livre=!v;if(v)ui.acao('')};
 J.salvar=()=>{const c=J.cena,h=J.h;if(!c||!h||!J.vivo)return;estado.cena=c.id;estado.x=h.x;estado.z=h.z;estado.g=h.giro;gravar(estado)};
 
@@ -73,7 +77,7 @@ J.virarPara=g=>{const h=J.h,a=h.giro,d=curto(g-a);return J.animar(Math.min(.5,.1
 J.sentar=async t=>{
   const s=t.lugar??J.cena.sentar,h=J.h,d=.60;J.travar(true);await J.andarAte(s.x+Math.sin(s.g)*d,s.z+Math.cos(s.g)*d,{max:2.5});J.semColisao=true;h.livre=false;await J.virarPara(s.g);
   await h.encenar(sentar(d+(s.fundo??-.02),(s.y??.38)-.585),{entra:.12,sai:.55,segura:true});J.sentada=true;J.travado=false;h.livre=false;ui.acao('Levantar','senta');
-  if(s.fala)await ui.falar('Rachel',s.fala,{aoFalar:h.falar});
+  if(s.fala)await J.diz(s.fala);
 };
 async function levantar(){J.sentada=false;J.travado=true;await J.h.soltarPose();J.semColisao=false;J.travar(false)}
 
@@ -169,7 +173,7 @@ function quadro(agora,manual){
   if(guia){const dx=guia.x-h.x,dz=guia.z-h.z,d=Math.hypot(dx,dz);guia.t-=dt;if(d<guia.perto||guia.t<0){const ok=guia.ok;guia=null;en={x:0,z:0};h.livre=!J.travado;ok()}else en={x:dx/d,z:dz/d,forca:guia.correr?.95:limita(d*1.2,.3,.62),correr:guia.correr}}
   else if(J.travado||ui.ocupada||J.sentada)en={x:0,z:0,forca:0};
   if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
-  h.passo(en,dt,J.semColisao?null:c.colisor,c.chaoEm);h.posar(dt,c.dentro?.06:.5);h.g=h.giro;h.homem=false;
+  h.passo(en,dt,J.semColisao?null:c.colisor,c.chaoEm);gole.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro;
   if(h.pulou){som.tocar('pulo');O.poeira(h,4,.55)}if(h.pousou){som.tocar('pouso');O.poeira(h,9)}O.passo(dt);
   if(h.pisou)som.tocar(c.dentro?(estado.roupa==='pijama'?'passoMacio':'passoMadeira'):'passo');
   for(const p of c.portas??[]){if(!p.folhas)continue;const d=Math.hypot(h.x-p.x,h.z-p.z),q=p.abrir??(p.npc>0||!p.trancada&&!p.cabine&&p.para&&d<1.45?1:0);p.ab=(p.ab??0)+(q-(p.ab??0))*(1-Math.exp(-dt*9));for(const f of p.folhas)f.fase=p.ab*(p.folha==='elevador'||p.folha==='portaVidro'?.46:.94)}
@@ -212,7 +216,7 @@ async function abrir(){
       abrirCena('quarto');vestir('pijama');J.semRelogio=true;J.vivo=true;await acordar(J);J.semRelogio=false;
     }else{
       await ui.escuro(1,300);const L2=ui.carregar('Voltando para a cidade');await L2.vai(.2);await ui.fecharMenu();ui.escuro(0,10);
-      let id=estado.cena;if(!lugares[id]){id='quarto';estado.x=null}const c=abrirCena(id);const n=c.nasce??[0,0,0];J.h.levar(estado.x??n[0],estado.z??n[1],estado.g??n[2]);mirarJa();J.vivo=true;await L2.vai(.8);for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await L2.fim();ui.mostrarHud(true);J.travar(false);ui.lugar(c.nome,c.parte??'');
+      let id=estado.cena;if(!lugares[id]){id='quarto';estado.x=null}const c=abrirCena(id);const n=c.nasce??[0,0,0];J.h.levar(estado.x??n[0],estado.z??n[1],estado.g??n[2]);mirarJa();J.vivo=true;if(estado.cafe){O.cafe={...estado.cafe,em:null};J.h.segurar(poseXicara)}H.mostrar();await L2.vai(.8);for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await L2.fim();ui.mostrarHud(true);J.travar(false);ui.lugar(c.nome,c.parte??'');
     }
     break;
   }
