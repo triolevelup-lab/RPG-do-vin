@@ -8,7 +8,7 @@ const quando=async(fn,max=12000)=>{const t=performance.now();while(!fn()){if(per
 export async function sairDoPredio(J){
   const c=J.cena,h=J.h,p=c.portas.find(p=>p.id==='predio');J.travar(true);J.semColisao=true;h.levar(p.x,p.z-.35,0);h.oculto=true;J.foco={x:p.x,z:p.z+1.2,y:7.4,alto:17};J.focoJa();
   await espera(1100);J.foco={x:p.x,z:p.z+1.9,y:1.2,alto:11};await espera(700);p.abrir=1;J.som.tocar('porta');await espera(420);h.oculto=false;await J.andarAte(p.x,p.z+1.7);p.abrir=undefined;J.semColisao=false;J.foco=null;
-  if(!J.estado.viu.rua){J.estado.viu.rua=true;J.ui.mostrarHud(true);J.ui.lugar(c.nome,'Aurora');await espera(500);await J.ui.falar(R,'Bom dia, Aurora.',{aoFalar:h.falar});await J.ui.falar(R,'O Café Luar fica do outro lado da rua. E o ponto de ônibus, uma quadra para baixo.',{aoFalar:h.falar})}
+  if(!J.estado.viu.rua){J.estado.viu.rua=true;J.ui.mostrarHud(true);J.ui.lugar(c.nome,c.parte);await espera(500);await J.ui.falar(R,'Bom dia, Nexus Prime.',{aoFalar:h.falar});await J.ui.falar(R,'O Café Luar fica do outro lado da rua. E o ponto de ônibus, uma quadra para baixo.',{aoFalar:h.falar})}
   J.travar(false);
 }
 // Tela de destino: mostra em que cidade ela está e para onde o ônibus vai.
@@ -36,6 +36,6 @@ async function chegar(J,destino){
   const za=k.corpo.z+1.3,xp=k.corpo.x+3.28,chao=c.chaoEm;c.chaoEm=(x,z)=>z<za+.45?Math.min(.5,.12+(za+.45-z)*1.4):.12;J.semColisao=true;h.levar(xp,za-.5,0);h.chao=.5;for(let i=0;i<8;i++)h.posar(1/40);h.oculto=false;await espera(200);
   await J.andarAte(xp,za+1.35,{max:4});c.chaoEm=chao;J.semColisao=false;v(J).ausente=false;k.segura=false;k.descanso=1.8;await J.virarPara(0);J.ui.mostrarHud(true);J.ui.lugar(destino.nome,c.nome);J.som.tocar('achado');
   await espera(1500);J.som.tocar('motor');t.segura=false;const viu=J.estado.viu;
-  if(!viu['cidade'+destino.cidade]){viu['cidade'+destino.cidade]=true;await J.ui.falar(R,destino.cidade===2?'Então isto é Lumen. Dá para sentir o cheiro do mar daqui.':'De volta a Aurora. Casa é casa.',{aoFalar:h.falar})}
+  if(!viu['cidade'+destino.cidade]){viu['cidade'+destino.cidade]=true;await J.ui.falar(R,destino.cidade===2?'Então isto é Nova Prime. Dá para sentir o cheiro do mar daqui.':'De volta a Nexus Prime. Casa é casa.',{aoFalar:h.falar})}
   J.foco=null;J.travar(false);J.salvar();
 }

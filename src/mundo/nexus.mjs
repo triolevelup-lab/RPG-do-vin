@@ -1,4 +1,4 @@
-// Cidade 1: Aurora. Cinco zonas roxas e azuis em volta do prédio da Rachel.
+// Cidade 1: Nexus Prime. Cinco zonas roxas e azuis em volta do prédio da Rachel.
 import {T,misturar} from '../pecas/obra.mjs';
 import {mapaDaCidade} from './cidade.mjs';
 const ROXO=[.72,.44,1],AZUL=[.40,.74,1],ROSA=[1,.50,.80],OURO=[1,.76,.40],VERM=[1,.34,.36],MENTA=[.44,1,.78];
@@ -114,9 +114,9 @@ const estacao={id:'c1z5',col:1,lin:1,nome:'Estação Central',via:{x:36,norte:tr
     // pracinha das comidas
     Z.piso(43.4,29,61.6,43,[.72,.62,.68],T.piso,12);Z.por('carrinho',47,31.6,0);Z.por('quiosque',56,32,0);for(const [x,z,k] of [[46,36.8,[.94,.50,.52]],[52,38.6,[.62,.48,.92]],[58,37,[1,.78,.44]],[49,41.2,[.40,.74,.80]]])Z.por('mesaCafe',x,z,0,{cor:k});for(const [x,z] of [[44.4,34],[60.6,34],[44.4,42],[60.6,42]])Z.por('posteParque',x,z);Z.por('arvoreRosa',55,41.6,1);Z.por('arvoreRosa',60,40,2);
     Z.fila('cerca',.2,43.7,29.4,43.7);Z.fila('cerca',42.6,43.7,62.6,43.7);Z.fila('cerca',.4,37,.4,43.5);
-    Z.gente(7.8,27.6+.35,{molde:'nina',s:31,faz:'parado',g:0,falas:['O ônibus para Lumen passa rapidinho.','Leve um casaco. O vento do mar de lá é gelado.']});Z.gente(11.6,28,{faz:'telefone',molde:'caio',s:19,g:.3});Z.conversa(22.4,31.2,.1,{molde:'lia'},{molde:'davi'});
-    Z.gente(47,30.3,{molde:'marina',s:27,nome:'Aiko',falas:['Lámen de bolso! Quer dizer... de copo.','O de verdade fica em Lumen, no porto. Mas não conte que eu falei.'],fixo:true});
+    Z.gente(7.8,27.6+.35,{molde:'nina',s:31,faz:'parado',g:0,falas:['O ônibus para Nova Prime passa rapidinho.','Leve um casaco. O vento do mar de lá é gelado.']});Z.gente(11.6,28,{faz:'telefone',molde:'caio',s:19,g:.3});Z.conversa(22.4,31.2,.1,{molde:'lia'},{molde:'davi'});
+    Z.gente(47,30.3,{molde:'marina',s:27,nome:'Aiko',falas:['Lámen de bolso! Quer dizer... de copo.','O de verdade fica em Nova Prime, no porto. Mas não conte que eu falei.'],fixo:true});
     for(const [x,z] of [[4,33],[12,31.4],[20,31.4],[27.4,33],[27.6,36],[45,29.6],[52,34.6],[60,30],[54,36.4],[46,39.4]])Z.no(x,z,{passeio:true});
     Z.gente(24,30,{molde:'davi',s:61,nome:'Noah',falas:['Eu desenho a cidade todos os dias. Ela nunca fica igual.'],rotina:[[6,[24,33],'parado'],[12,[52.4,36.6],'parado'],[19,[13,33],'telefone']]});
   }};
-export const aurora=mapaDaCidade(1,'Aurora',{...cores,arvores:arv},[eclipse,horizon,vektor,parque,estacao],{inicio:'c1z5',legenda:'A cidade das luzes roxas. Aqui fica a sua casa.'});
+export const nexus=mapaDaCidade(1,'Nexus Prime',{...cores,arvores:arv},[eclipse,horizon,vektor,parque,estacao],{inicio:'c1z5',legenda:'A cidade das luzes roxas. Aqui fica a sua casa.'});

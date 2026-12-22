@@ -7,8 +7,8 @@ A Rachel acorda de pijama no apartamento dela, desce o prédio e sai para uma ci
 ## O que existe
 
 - **Apartamento da Rachel**: quarto, banheiro, corredor 1, banheiro de visita, sala de cinema, cozinha, corredor 2, quarto velho e sala de estar. Depois vêm o corredor do prédio e o elevador. Cada cômodo é um mapa, e só o mapa atual fica carregado.
-- **Aurora** (cidade 1): 5 zonas. **Lumen** (cidade 2): 6 zonas. As ruas e calçadas continuam de uma zona para a outra.
-- **10 lojas para entrar**, com atendente. Duas são de armas: Vektor Armas (Aurora) e Arsenal Égide (Lumen).
+- **Nexus Prime** (cidade 1): 5 zonas. **Nova Prime** (cidade 2): 6 zonas. As ruas e calçadas continuam de uma zona para a outra.
+- **10 lojas para entrar**, com atendente. Duas são de armas: Vektor Armas (Nexus Prime) e Arsenal Égide (Nova Prime).
 - **Trânsito e moradores**: semáforos, carros que param na faixa, gente que passeia, conversa, senta e entra nas lojas.
 - **Ônibus entre as cidades**: ponto, escolha do destino, carregamento e a descida do ônibus.
 - **Dia e noite**: 1 segundo real vale 1 minuto no jogo. À noite acendem janelas, postes, letreiros e faróis.

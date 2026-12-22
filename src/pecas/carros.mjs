@@ -1,4 +1,4 @@
-// Carros de Aurora e Lumen. A frente olha para +Z. A lataria (parte 9) recebe a cor de
+// Carros de Nexus Prime e Nova Prime. A frente olha para +Z. A lataria (parte 9) recebe a cor de
 // cada cópia; as rodas são outra peça, para girar sem mexer no resto.
 import {T,clarear} from './obra.mjs';
 import {escrever} from './letreiros.mjs';

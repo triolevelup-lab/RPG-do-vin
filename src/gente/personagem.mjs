@@ -35,6 +35,9 @@ export function lerPoses(L,t){
   for(const n of new Set([...Object.keys(a.j),...Object.keys(b.j)]))j[n]=slerp(a.j[n]??id,b.j[n]??id,k);
   return {raiz:a.raiz.map((v,c)=>mix(v,b.raiz[c],k)),giro:slerp(a.giro,b.giro,k),j,fecha:mix(a.fecha,b.fecha,k),mao:mix(a.mao,b.mao,k),sorri:mix(a.sorri,b.sorri,k)};
 }
+// Mistura duas poses prontas: k=0 é a primeira, k=1 a segunda.
+export const cruzarPoses=(a,b,k)=>k>=1?b:k<=0?a:lerPoses([{...a,em:0},{...b,em:1}],acha(k));
+const acha=k=>{let a=0,b=1;for(let i=0;i<14;i++){const m=(a+b)/2;if(m*m*(3-2*m)<k)a=m;else b=m}return (a+b)/2};// lerPoses já suaviza; aqui desfaz para não suavizar duas vezes
 const DEDOS=/^(index|middle|ring|little|pinky|thumb|finger)/;
 // Aplica a pose sobre o esqueleto com peso w (0 = técnica normal, 1 = só a pose).
 export function aplicarPose(rig,P,w){
@@ -55,7 +58,9 @@ export function jogadora(x,z,giro=0){
   let curvaS=0,aF=0,aL=0,vx=0,vz=0,relogio=0,piscar=2,k=1.45,impacto=0,fala=0;
   h.levar=(a,b,g)=>{h.x=a;h.z=b;if(g!==undefined){h.giro=h.yaw=g;vira.x=vira.v=0}v.x=v.z=vx=vz=0;h.vel=0;h.altura=h.vy=0;h.noAr=false;fios.soltar()};
   // toca uma lista de poses; "fim" recebe o aviso quando acaba. segura = fica na última.
-  h.encenar=(poses,{entra=.25,sai=.45,segura=false,ritmo=1}={})=>new Promise(ok=>{h.encena={L:poses,t:0,entra,sai,segura,ritmo,ok,dura:poses.at(-1).em}});
+  // Se já havia uma encenação, a nova parte da pose em que o corpo está, sem passar por "em pé".
+  let ultima=null;
+  h.encenar=(poses,{entra=.25,sai=.45,segura=false,ritmo=1}={})=>new Promise(ok=>{const v=h.encena;h.encena={L:poses,t:0,entra,sai,segura,ritmo,ok,dura:poses.at(-1).em,de:v&&ultima&&h.w>.01?{P:ultima,w:h.w}:null};v?.ok?.();v?.ok2?.()});
   h.soltarPose=()=>new Promise(ok=>{if(!h.encena)return ok();h.encena.segura=false;h.encena.t=Math.max(h.encena.t,h.encena.dura);h.encena.ok2=ok});
   h.falar=t=>{fala=t};
   h.passo=(entrada,dt,colisor,chaoEm)=>{
@@ -87,11 +92,12 @@ export function jogadora(x,z,giro=0){
     if(e){
       e.t+=dt*e.ritmo;P=lerPoses(e.L,Math.min(e.t,e.dura));
       if(e.t>=e.dura&&e.ok){e.ok();e.ok=null}
-      const w=smooth(0,1,e.entra?e.t/e.entra:1)*(e.segura?1:1-smooth(e.dura,e.dura+e.sai,e.t));h.w=w;
+      const entrou=smooth(0,1,e.entra?e.t/e.entra:1);if(e.de)P=cruzarPoses(e.de.P,P,entrou);
+      const w=(e.de?mix(e.de.w,1,entrou):entrou)*(e.segura?1:1-smooth(e.dura,e.dura+e.sai,e.t));h.w=w;ultima=P;
       if(w>0)aplicarPose(rig,P,w);
       if(!e.segura&&e.t>e.dura+e.sai){h.encena=null;e.ok2?.()}
       fk(rig,trs([0,0,0]));
-    }else h.w=0;
+    }else{h.w=0;ultima=null}
     // a cama ou o sofá seguram o cabelo: "piso" sobe junto
     fios.passo(dt,{x:h.x,z:h.z,giro:h.giro,altura:-(h.piso??0),vento,tempo:relogio,arma:null});
     const m=fios.pele;for(let i=0;i<total;i++){const o=i*16,q=i*12;linhas[q]=m[o];linhas[q+1]=m[o+4];linhas[q+2]=m[o+8];linhas[q+3]=m[o+12];linhas[q+4]=m[o+1];linhas[q+5]=m[o+5];linhas[q+6]=m[o+9];linhas[q+7]=m[o+13];linhas[q+8]=m[o+2];linhas[q+9]=m[o+6];linhas[q+10]=m[o+10];linhas[q+11]=m[o+14]}

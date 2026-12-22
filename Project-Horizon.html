@@ -3067,7 +3067,7 @@ return {partesDoCorpo,compactar,peca};
 const M23=(()=>{
 // Rachel Sinclair sobre o Modelo 1 (base feminina) do Character Engine.
 // Cabelo castanho escuro, cacheado e volumoso até o quadril; olhos dourados; brincos
-// e colar de prata. Quatro trajes: Horizonte (o dos sprites), Aurora, Moletom e pijama.
+// e colar de prata. Quatro trajes: Horizonte (o dos sprites), Neon, Moletom e pijama.
 const {bodyField,feminine}=M17;
 const {smooth,mix,clamp}=M4;
 const {curva,atelie,peleAVista,semente}=M19;
@@ -3080,7 +3080,7 @@ const TAU=Math.PI*2,MODELO='base-01';
 const PELE=[1,.835,.735],OURO=[.84,.53,.15],prata=[.62,.63,.70];
 const trajes=[
   {id:'horizonte',nome:'Horizonte',texto:'A jaqueta roxa de sempre, gola alta e coturno.'},
-  {id:'aurora',nome:'Aurora',texto:'Jaqueta branca com linhas de luz e tênis novo.'},
+  {id:'neon',nome:'Neon',texto:'Jaqueta branca com linhas de luz e tênis novo.'},
   {id:'moletom',nome:'Moletom lilás',texto:'Moletom largo, jeans e nenhuma pressa.'},
   {id:'pijama',nome:'Pijama',texto:'Para dormir... ou para um dia de preguiça.'}
 ];
@@ -3217,7 +3217,7 @@ function trajeRachel(rig,partes,id){
     calcado({alto:.275,cor:[.120,.105,.130],sola:[.085,.075,.095],f:.010,s:.008});cadarco([.42,.40,.46],.245,8,.021,.074);
     a.afinar(fino);
     visivel=(x,y,z)=>(Math.abs(x)>.150&&y>.93)||y>1.10||(Math.abs(x)>.25&&y<.70)||(Math.abs(x)>.22&&y>.84);
-  }else if(id==='aurora'){
+  }else if(id==='neon'){
     const branco=[.930,.930,.985],escuro=[.125,.112,.165],luz=[.68,.42,1],azul=[.35,.80,1];
     a.roupa(campo((x,y)=>noBraco(x,y)?.021+.006*Math.exp(-(((y-.73)/.03)**2)):.022+.012*Math.exp(-(((y-.785)/.028)**2))),[-.44,.665,-.19],[.44,1.15,.22],.0135,{modelo:MODELO,mat:M.pano,cor:v=>{const x=Math.abs(v[0]);return x>.17&&v[1]>.985||(x<.20&&v[1]<.80&&v[1]>.70)?escuro:x>.24&&v[1]<.716?escuro:branco},peso:semAsa,
       corta:v=>{const x=Math.abs(v[0]);return Math.min(v[1]-(x>.222?.700:.752),1.118-v[1])},desloca:v=>{const x=Math.abs(v[0]),y=v[1],c=smooth(.225,.25,x);return c*(onda(y*92+v[2]*20,.0045)*Math.exp(-(((y-.865)/.06)**2))+onda(y*50,.0016))+(1-c)*onda(y*58+x*24,.0018)}});
@@ -3310,6 +3310,9 @@ function lerPoses(L,t){
   for(const n of new Set([...Object.keys(a.j),...Object.keys(b.j)]))j[n]=slerp(a.j[n]??id,b.j[n]??id,k);
   return {raiz:a.raiz.map((v,c)=>mix(v,b.raiz[c],k)),giro:slerp(a.giro,b.giro,k),j,fecha:mix(a.fecha,b.fecha,k),mao:mix(a.mao,b.mao,k),sorri:mix(a.sorri,b.sorri,k)};
 }
+// Mistura duas poses prontas: k=0 é a primeira, k=1 a segunda.
+const cruzarPoses=(a,b,k)=>k>=1?b:k<=0?a:lerPoses([{...a,em:0},{...b,em:1}],acha(k));
+const acha=k=>{let a=0,b=1;for(let i=0;i<14;i++){const m=(a+b)/2;if(m*m*(3-2*m)<k)a=m;else b=m}return (a+b)/2};// lerPoses já suaviza; aqui desfaz para não suavizar duas vezes
 const DEDOS=/^(index|middle|ring|little|pinky|thumb|finger)/;
 // Aplica a pose sobre o esqueleto com peso w (0 = técnica normal, 1 = só a pose).
 function aplicarPose(rig,P,w){
@@ -3330,7 +3333,9 @@ function jogadora(x,z,giro=0){
   let curvaS=0,aF=0,aL=0,vx=0,vz=0,relogio=0,piscar=2,k=1.45,impacto=0,fala=0;
   h.levar=(a,b,g)=>{h.x=a;h.z=b;if(g!==undefined){h.giro=h.yaw=g;vira.x=vira.v=0}v.x=v.z=vx=vz=0;h.vel=0;h.altura=h.vy=0;h.noAr=false;fios.soltar()};
   // toca uma lista de poses; "fim" recebe o aviso quando acaba. segura = fica na última.
-  h.encenar=(poses,{entra=.25,sai=.45,segura=false,ritmo=1}={})=>new Promise(ok=>{h.encena={L:poses,t:0,entra,sai,segura,ritmo,ok,dura:poses.at(-1).em}});
+  // Se já havia uma encenação, a nova parte da pose em que o corpo está, sem passar por "em pé".
+  let ultima=null;
+  h.encenar=(poses,{entra=.25,sai=.45,segura=false,ritmo=1}={})=>new Promise(ok=>{const v=h.encena;h.encena={L:poses,t:0,entra,sai,segura,ritmo,ok,dura:poses.at(-1).em,de:v&&ultima&&h.w>.01?{P:ultima,w:h.w}:null};v?.ok?.();v?.ok2?.()});
   h.soltarPose=()=>new Promise(ok=>{if(!h.encena)return ok();h.encena.segura=false;h.encena.t=Math.max(h.encena.t,h.encena.dura);h.encena.ok2=ok});
   h.falar=t=>{fala=t};
   h.passo=(entrada,dt,colisor,chaoEm)=>{
@@ -3362,11 +3367,12 @@ function jogadora(x,z,giro=0){
     if(e){
       e.t+=dt*e.ritmo;P=lerPoses(e.L,Math.min(e.t,e.dura));
       if(e.t>=e.dura&&e.ok){e.ok();e.ok=null}
-      const w=smooth(0,1,e.entra?e.t/e.entra:1)*(e.segura?1:1-smooth(e.dura,e.dura+e.sai,e.t));h.w=w;
+      const entrou=smooth(0,1,e.entra?e.t/e.entra:1);if(e.de)P=cruzarPoses(e.de.P,P,entrou);
+      const w=(e.de?mix(e.de.w,1,entrou):entrou)*(e.segura?1:1-smooth(e.dura,e.dura+e.sai,e.t));h.w=w;ultima=P;
       if(w>0)aplicarPose(rig,P,w);
       if(!e.segura&&e.t>e.dura+e.sai){h.encena=null;e.ok2?.()}
       fk(rig,trs([0,0,0]));
-    }else h.w=0;
+    }else{h.w=0;ultima=null}
     // a cama ou o sofá seguram o cabelo: "piso" sobe junto
     fios.passo(dt,{x:h.x,z:h.z,giro:h.giro,altura:-(h.piso??0),vento,tempo:relogio,arma:null});
     const m=fios.pele;for(let i=0;i<total;i++){const o=i*16,q=i*12;linhas[q]=m[o];linhas[q+1]=m[o+4];linhas[q+2]=m[o+8];linhas[q+3]=m[o+12];linhas[q+4]=m[o+1];linhas[q+5]=m[o+5];linhas[q+6]=m[o+9];linhas[q+7]=m[o+13];linhas[q+8]=m[o+2];linhas[q+9]=m[o+6];linhas[q+10]=m[o+10];linhas[q+11]=m[o+14]}
@@ -3378,7 +3384,7 @@ function jogadora(x,z,giro=0){
   return h;
 }
 
-return {jeitoRachel,poseDeJuntas,lerPoses,aplicarPose,jogadora};
+return {jeitoRachel,poseDeJuntas,lerPoses,cruzarPoses,aplicarPose,jogadora};
 })();
 // src/pecas/letreiros.mjs
 const M25=(()=>{
@@ -3389,11 +3395,11 @@ const lista=[
   L('horizon','PROJECT HORIZON','#e9dcff',{sub:'ECHOES OF TOMORROW'}),L('rachel','RACHEL SINCLAIR','#e6d2ff'),
   L('armas1','VEKTOR ARMAS','#ff8a7a',{sub:'LÂMINAS · PLASMA · DEFESA'}),L('armas2','ARSENAL ÉGIDE','#ffb067',{sub:'EQUIPAMENTO TÁTICO'}),L('cafe','CAFÉ LUAR','#ffd59a',{sub:'ABERTO ATÉ TARDE'}),L('moda','ATELIÊ NOVA','#ffb3e2',{sub:'MODA'}),L('mercado','MERCADO 24H','#9affc8'),
   L('livros','LIVRARIA PÁGINA','#ffe2b0'),L('tech','NEXO TECH','#9ad4ff',{sub:'ROBÓTICA E PEÇAS'}),L('lamen','LÁMEN DO PORTO','#ff9d86',{sub:'QUENTE E RÁPIDO'}),L('fliper','ARCADE ÓRBITA','#c79aff',{sub:'JOGUE AGORA'}),L('flores','FLORA','#ffc4dc'),
-  L('hotel','HOTEL ZÊNITE','#ffe6b8'),L('clinica','CLÍNICA AURORA','#9fffe9'),L('banco','BANCO CENTAURO','#c9d6ff'),L('musica','NOTA AZUL','#8fc4ff',{sub:'DISCOS'}),L('predio','RESIDENCIAL ECLIPSE','#e4d0ff'),L('torre','TORRE HORIZON','#d8c4ff'),L('metro','ESTAÇÃO CENTRAL','#bfe0ff'),L('museu','MUSEU DO AMANHÃ','#ffe9c6'),L('aquario','AQUÁRIO','#9be8ff'),L('teatro','TEATRO ÍRIS','#ffc0d8'),
-  L('onibus','ÔNIBUS','#ffffff'),L('parada','PARADA','#ffffff'),L('taxi','TÁXI','#2a1d00',{fundo:'#ffd34d'}),L('linha7','7 AURORA — LUMEN','#ffd98a'),L('aberto','ABERTO','#a8ffc9'),L('parque','PARQUE DAS ESTRELAS','#d6ffd9'),L('jardim','JARDIM SUSPENSO','#d6ffd9'),
+  L('hotel','HOTEL ZÊNITE','#ffe6b8'),L('clinica','CLÍNICA NEXUS','#9fffe9'),L('banco','BANCO CENTAURO','#c9d6ff'),L('musica','NOTA AZUL','#8fc4ff',{sub:'DISCOS'}),L('predio','RESIDENCIAL ECLIPSE','#e4d0ff'),L('torre','TORRE HORIZON','#d8c4ff'),L('metro','ESTAÇÃO CENTRAL','#bfe0ff'),L('museu','MUSEU DO AMANHÃ','#ffe9c6'),L('aquario','AQUÁRIO','#9be8ff'),L('teatro','TEATRO ÍRIS','#ffc0d8'),
+  L('onibus','ÔNIBUS','#ffffff'),L('parada','PARADA','#ffffff'),L('taxi','TÁXI','#2a1d00',{fundo:'#ffd34d'}),L('linha7','NEXUS PRIME — NOVA PRIME','#ffd98a'),L('aberto','ABERTO','#a8ffc9'),L('parque','PARQUE DAS ESTRELAS','#d6ffd9'),L('jardim','JARDIM SUSPENSO','#d6ffd9'),
   L('n1201','1201','#d9ccff'),L('n1202','1202','#d9ccff'),L('n1203','1203','#d9ccff'),L('n1204','1204','#ffe2a8'),L('n1205','1205','#d9ccff'),L('n1206','1206','#d9ccff'),L('andar12','12º ANDAR','#d9ccff'),L('elevador','ELEVADOR','#bfe0ff'),
-  L('beba','BEBA NÉBULA','#ff9df0',{sub:'SABOR UVA'}),L('voe','VOE LUMEN','#9fe0ff',{sub:'O CÉU É PERTO'}),L('sonhe','SONHE ALTO','#ffd0a0'),L('neo','NEO','#ff8ad8'),L('sync','SYNC','#8ad4ff'),L('orbe','ORBE','#c6a0ff'),L('kaze','KAZE','#ffb38a'),L('sol','SÓL','#ffe28a'),
-  L('garagem','GARAGEM','#ffe9a8'),L('lab','LABORATÓRIO','#a8fff0'),L('escola','ESCOLA CELESTE','#cfe6ff'),L('luzes','LUMEN','#ffe6b0'),L('aurora','AURORA','#e8ccff'),L('saida','SAÍDA','#a8ffc9'),L('caixa','CAIXA','#ffe2a8'),L('menu','CARDÁPIO','#ffd59a',{sub:'CAFÉ · CHÁ · TORTA'})
+  L('beba','BEBA NÉBULA','#ff9df0',{sub:'SABOR UVA'}),L('voe','VOE NOVA PRIME','#9fe0ff',{sub:'O CÉU É PERTO'}),L('sonhe','SONHE ALTO','#ffd0a0'),L('neo','NEO','#ff8ad8'),L('sync','SYNC','#8ad4ff'),L('orbe','ORBE','#c6a0ff'),L('kaze','KAZE','#ffb38a'),L('sol','SÓL','#ffe28a'),
+  L('garagem','GARAGEM','#ffe9a8'),L('lab','LABORATÓRIO','#a8fff0'),L('escola','ESCOLA CELESTE','#cfe6ff'),L('novaprime','NOVA PRIME','#ffe6b0'),L('nexusprime','NEXUS PRIME','#e8ccff'),L('saida','SAÍDA','#a8ffc9'),L('caixa','CAIXA','#ffe2a8'),L('menu','CARDÁPIO','#ffd59a',{sub:'CAFÉ · CHÁ · TORTA'})
 ];
 const lugar=new Map();
 function pintarLetreiros(){
@@ -3589,7 +3595,7 @@ return {portas};
 })();
 // src/pecas/carros.mjs
 const M28=(()=>{
-// Carros de Aurora e Lumen. A frente olha para +Z. A lataria (parte 9) recebe a cor de
+// Carros de Nexus Prime e Nova Prime. A frente olha para +Z. A lataria (parte 9) recebe a cor de
 // cada cópia; as rodas são outra peça, para girar sem mexer no resto.
 const {T,clarear}=M1;
 const {escrever}=M25;
@@ -3751,7 +3757,7 @@ const rua={
   ponte(o){for(let i=0;i<14;i++){const u=i/13,y=.42*Math.sin(u*Math.PI);o.caixa(-2.6+i*.4,y,0,.36,.08,1.9,{cor:clarear(MAD,.92+.12*(i%3)),tipo:T.madeira,ch:.012,sem:''})}for(const z of [-.95,.95]){const p=[];for(let i=0;i<=12;i++){const u=i/12;p.push([-2.75+u*5.5,.86+.42*Math.sin(u*Math.PI),z])}o.tubo(p,.05,{cor:[.62,.36,.40],tipo:T.madeira,lados:7});for(let i=0;i<=6;i++){const u=i/6;o.cilindro(-2.7+u*5.4,.42*Math.sin(u*Math.PI)-.1,z,.045,.95,{cor:[.62,.36,.40],tipo:T.madeira,lados:7})}}},
   nenufar(o){for(const [x,z,r] of [[0,0,.34],[.55,.2,.24],[-.35,.42,.22]])o.cilindro(x,.0,z,r,.02,{cor:[.38,.66,.46],lados:12,linha:.6});for(let k=0;k<7;k++){const g=k*TAU/7;o.bola(Math.sin(g)*.08,.08,Math.cos(g)*.08,.07,.05,.07,{cor:[1,.72,.86],lados:6,voltas:4,linha:.4})}},
   guardaSol(o){o.cilindro(0,0,0,.03,2.0,{cor:BRANCO,lados:7});for(let i=0;i<8;i++){const a=i*TAU/8,b=(i+1)*TAU/8,R=1.15;o.facetas([{p:[[0,2.15,0],[Math.sin(a)*R,1.72,Math.cos(a)*R],[Math.sin(b)*R,1.72,Math.cos(b)*R]]}],{cor:[1,1,1],parte:i%2?0:9})}o.macia(1.0,.0,.25,.62,.16,1.5,.05,{cor:[1,1,1],parte:9,n:2});o.em([1.0,.14,-.42],[0,-.9,0],()=>o.macia(0,0,0,.60,.10,.55,.04,{cor:[.96,.94,1],n:2}))},
-  nome(o){o.caixa(0,0,0,6.2,.30,.8,{cor:[.74,.72,.84],tipo:T.marmore,ch:.03});o.caixa(0,.30,-.06,5.9,1.5,.22,{cor:PRETO,tipo:T.brilho,ch:.05,sem:''});escrever(o,'aurora',0,1.06,.06,1.36,{max:5.5});for(const y of [.36,1.72])o.caixa(0,y,.055,5.6,.03,.02,{cor:NEON,tipo:T.neon,b:.8});o.caixa(0,.06,.41,6,.03,.02,{cor:AZUL,tipo:T.neon,b:.6})},
+  nome(o){o.caixa(0,0,0,6.2,.30,.8,{cor:[.74,.72,.84],tipo:T.marmore,ch:.03});o.caixa(0,.30,-.06,5.9,1.5,.22,{cor:PRETO,tipo:T.brilho,ch:.05,sem:''});escrever(o,'nexusprime',0,1.06,.06,1.36,{max:5.5});for(const y of [.36,1.72])o.caixa(0,y,.055,5.6,.03,.02,{cor:NEON,tipo:T.neon,b:.8});o.caixa(0,.06,.41,6,.03,.02,{cor:AZUL,tipo:T.neon,b:.6})},
   cone(o){o.caixa(0,0,0,.36,.04,.36,{cor:PRETO,ch:.01});o.torno(0,.04,0,[[0,.13],[.50,.03]],{cor:(p)=>p[1]>.2&&p[1]<.36?[1,1,1]:[1,.48,.26],lados:12})},
   bueiro(o){o.cilindro(0,.002,0,.36,.012,{cor:[.24,.22,.32],tipo:T.metal,lados:18,linha:.5});for(const k of [.12,.24])o.torno(0,.014,0,[[0,k],[.004,k]],{cor:[.36,.34,.46],tipo:T.metal,lados:16,fecha:false,linha:0})},
   brinquedo(o){// balanço e escorregador
@@ -4151,7 +4157,7 @@ function arma(o,tipo,x,y,z,g=0,k=1,cor=VERM){o.em([x,y,z],g,()=>{const m={cor:[.
     luvas(){for(const s of [-1,1]){o.macia(s*.17*k,.08*k,0,.20*k,.30*k,.14*k,.05*k,{cor:p.cor,tipo:T.brilho,n:2});o.caixa(s*.17*k,.18*k,.075*k,.12*k,.04*k,.01,n);for(let i=0;i<3;i++)o.caixa(s*.17*k-.055*k+i*.055*k,.36*k,.0,.04*k,.07*k,.08*k,m)}},
     martelo(){o.cilindro(0,-.25*k,0,.026*k,1.0*k,{cor:p.cor,lados:8});o.caixa(0,.68*k,0,.50*k,.28*k,.24*k,{cor:[.50,.50,.64],tipo:T.metal,ch:.03*k,sem:''});o.caixa(0,.80*k,.125*k,.40*k,.03*k,.01,n)}
   })[tipo]()})}
-const catalogoArmas={espada:['Lâmina Aurora','Aço dobrado com fio de luz.',['Leve. Bem mais leve do que parece.','Ela vibra na mão. Como se quisesse ir para a rua.']],plasma:['Sabre de plasma','Liga com um toque. Corta até a chuva.',['Bonito e barulhento. Combina com esta cidade.']],adagas:['Adagas gêmeas','Um par equilibrado, para quem é rápido.',['Duas são melhores que uma. Sempre achei isso.']],escudo:['Égide mark IV','Campo de força dobrável.',['Um escudo que cabe no bolso. O futuro é prático.']],lanca:['Lança de maré','Alcance longo, ponta aquecida.',['Preciso de um apartamento maior só para guardar isto.']],luvas:['Punhos de impacto','Cada soco empurra o ar.',['Serviriam para abrir pote de geleia também.']],martelo:['Martelo solar','Pesado até de olhar.',['Eu mal consigo levantar o olhar para ele.']]};
+const catalogoArmas={espada:['Lâmina Nexus','Aço dobrado com fio de luz.',['Leve. Bem mais leve do que parece.','Ela vibra na mão. Como se quisesse ir para a rua.']],plasma:['Sabre de plasma','Liga com um toque. Corta até a chuva.',['Bonito e barulhento. Combina com esta cidade.']],adagas:['Adagas gêmeas','Um par equilibrado, para quem é rápido.',['Duas são melhores que uma. Sempre achei isso.']],escudo:['Égide mark IV','Campo de força dobrável.',['Um escudo que cabe no bolso. O futuro é prático.']],lanca:['Lança de maré','Alcance longo, ponta aquecida.',['Preciso de um apartamento maior só para guardar isto.']],luvas:['Punhos de impacto','Cada soco empurra o ar.',['Serviriam para abrir pote de geleia também.']],martelo:['Martelo solar','Pesado até de olhar.',['Eu mal consigo levantar o olhar para ele.']]};
 function lojaDeArmas(id,nome,rua,placa,cor,op){
   const c=loja(id,nome,12.4,8.2,rua,{led:cor,parede:op.parede,piso:T.piso,pisoCor:op.piso,pisoBrilho:.6,luzCor:[1,.86,.82]}),o=c.obra;
   // parede das lâminas
@@ -4171,7 +4177,7 @@ function lojaDeArmas(id,nome,rua,placa,cor,op){
   c.gentes=[{...op.dono,x:0,z:-3.05,g:0,faz:'parado',fixo:true,longe:1.9,conversa:atende(op.ola,[['O que é novidade?',op.novo],['Qual combina comigo?',['Hmm. Postura firme, passo leve, olhar de quem vê tudo...',op.sugere,'>Eu só queria uma dica, e ganhei um elogio.']],['Precisa de licença?',['Para olhar, não. Para levar, sim.','A licença sai na prefeitura. Leva uns dias.']]],'Volte quando quiser. As lâminas não enferrujam.')},{...op.cliente,x:3.0,z:-2.4,g:Math.PI,faz:'parado'}];
   return c;
 }
-const armas1=()=>lojaDeArmas('armas1','Vektor Armas',['c1z3','armas1'],'armas1',VERM,{quadro:[.62,.52,.66],parede:[.50,.45,.56],piso:[.34,.30,.40],madeira:[.30,.22,.28],balcao:[.24,.20,.30],parede1:['espada','lanca','adagas','plasma'],parede2:['plasma','martelo','escudo','espada'],centro:['plasma','espada','luvas'],dono:{molde:'marina',s:204,nome:'Vek'},cliente:{molde:'davi',s:18,falas:['Estou entre o martelo e o aluguel deste mês.']},ola:['Bem-vinda à Vektor. Pode tocar em tudo, menos no que estiver brilhando.','...Quase tudo está brilhando, eu sei.'],novo:['Chegou a Lâmina Aurora. O fio acende quando percebe movimento.','Feita aqui mesmo, no andar de cima.'],sugere:'Uma espada. Definitivamente uma espada.'});
+const armas1=()=>lojaDeArmas('armas1','Vektor Armas',['c1z3','armas1'],'armas1',VERM,{quadro:[.62,.52,.66],parede:[.50,.45,.56],piso:[.34,.30,.40],madeira:[.30,.22,.28],balcao:[.24,.20,.30],parede1:['espada','lanca','adagas','plasma'],parede2:['plasma','martelo','escudo','espada'],centro:['plasma','espada','luvas'],dono:{molde:'marina',s:204,nome:'Vek'},cliente:{molde:'davi',s:18,falas:['Estou entre o martelo e o aluguel deste mês.']},ola:['Bem-vinda à Vektor. Pode tocar em tudo, menos no que estiver brilhando.','...Quase tudo está brilhando, eu sei.'],novo:['Chegou a Lâmina Nexus. O fio acende quando percebe movimento.','Feita aqui mesmo, no andar de cima.'],sugere:'Uma espada. Definitivamente uma espada.'});
 const armas2=()=>lojaDeArmas('armas2','Arsenal Égide',['c2z3','armas2'],'armas2',OURO,{quadro:[.78,.70,.66],parede:[.62,.58,.60],piso:[.48,.43,.46],madeira:[.42,.30,.24],balcao:[.36,.28,.26],parede1:['escudo','martelo','escudo','lanca'],parede2:['lanca','espada','adagas','luvas'],centro:['escudo','martelo','lanca'],dono:{molde:'caio',s:311,nome:'Mestre Hugo'},cliente:{molde:'bia',s:29,falas:['Vim buscar meu escudo. Usei como guarda-chuva. Não foi boa ideia.']},ola:['Arsenal Égide, desde antes da cidade ter nome.','Aqui a gente começa pela defesa.'],novo:['O Égide mark IV. Abre em meio segundo e para até um caminhão.','Não teste com um caminhão. Por favor.'],sugere:'Um escudo leve no braço esquerdo. A mão direita, você já sabe usar.'});
 // ---- café
 function cafe(){
@@ -4181,7 +4187,7 @@ function cafe(){
   K.janelaCidade(o,c,2.9,-3.9,3.6,1.7,.7);for(const [x,z] of [[-3.4,1.2],[0.4,-.4],[3.4,1.0]]){o.cilindro(x,0,z,.24,.03,{cor:C.preto,lados:14});o.cilindro(x,0,z,.035,.72,{cor:C.metal,tipo:T.metal,lados:7});o.cilindro(x,.72,z,.46,.04,{cor:C.madeira,tipo:T.madeira,lados:20});o.cilindro(x+.12,.76,z+.05,.05,.08,{cor:C.branco,lados:9});for(const s of [-1,1])K.cadeira(o,null,x+s*.74,z,-s*Math.PI/2,[.56,.38,.62]);c.redondo(x,z,.42);K.pendente(o,c,x,1.95,z,C.quente,.17);c.luz(x,z,1.9,C.quente,.7)}
   K.vaso(o,c,4.9,-3.1,1.2,0,5);K.vaso(o,c,-4.8,3.2,1.2,3,7);K.vaso(o,c,4.8,3.2,1,0,2);K.tapete(o,0,2.9,2.4,1.2,[.50,.30,.44],{tipo:T.tecido,borda:OURO});
   const lug={x:4.14,z:1.0,g:-Math.PI/2,y:.44,fundo:0,fala:'Um minuto de silêncio. Só o barulhinho da máquina de café.'};c.toque(4.4,1.5,.9,'Sentar','sentar',{lugar:lug});c.toque(-.9,-1.7,.01,'','');
-  c.gentes=[{molde:'lia',s:130,nome:'Luna',x:-2.4,z:-3.05,g:0,faz:'parado',fixo:true,longe:1.9,conversa:atende(['Oi, Rachel! O de sempre?'],[['Café com canela',['Saindo um café com canela!','>Mmm. Agora sim o dia começou.'],J=>J.som.tocar('cafe')],['Torta de amora',['Com calda azul. Confie em mim.','>É azul mesmo. E é uma delícia. O que está acontecendo?']],['E as novidades?',['Dizem que em Lumen o mar anda brilhando mais forte.','O ônibus sai da Estação Central, descendo a rua daqui.']]],'Até daqui a pouco. Você sempre volta.')},
+  c.gentes=[{molde:'lia',s:130,nome:'Luna',x:-2.4,z:-3.05,g:0,faz:'parado',fixo:true,longe:1.9,conversa:atende(['Oi, Rachel! O de sempre?'],[['Café com canela',['Saindo um café com canela!','>Mmm. Agora sim o dia começou.'],J=>J.som.tocar('cafe')],['Torta de amora',['Com calda azul. Confie em mim.','>É azul mesmo. E é uma delícia. O que está acontecendo?']],['E as novidades?',['Dizem que em Nova Prime o mar anda brilhando mais forte.','O ônibus sai da Estação Central, descendo a rua daqui.']]],'Até daqui a pouco. Você sempre volta.')},
     {molde:'davi',s:44,x:-4.14,z:1.2,g:Math.PI/2,faz:'sentado',y0:.02,falas:['Estou escrevendo um livro. Página um. Há dois anos.']},{molde:'nina',s:51,x:-2.66,z:1.2,g:-Math.PI/2,faz:'sentado',y0:.02,falas:['Ele escreve, eu tomo café. Somos uma equipe.']},{molde:'bia',s:62,x:1.14,z:-.4,g:-Math.PI/2,faz:'sentado',y0:.02,falas:['Shh. Encontro às cegas em dez minutos. Estou bonita? Não responda.']}];return c;
 }
 // ---- roupas
@@ -4190,7 +4196,7 @@ function moda(){
   for(const [x,n,s] of [[-3.7,3.0,1],[3.7,3.0,4]]){o.caixa(x,0,-3.72,n,2.2,.30,{cor:[.42,.32,.48],tipo:T.brilho,ch:.02});K.led(o,[x-n/2+.1,2.06,-3.56],[x+n/2-.1,2.06,-3.56],ROSA);const r=sorte(s);for(let i=0;i<13;i++)o.macia(x-n/2+.22+i*(n-.44)/12,.72,-3.50,.10,1.15+.1*r(),.26,.035,{cor:[[.93,.60,.76],[.60,.44,.88],[.95,.93,1],[.30,.28,.42],[.98,.80,.56]][Math.floor(r()*5)],tipo:T.tecido,n:2});o.tubo([[x-n/2+.1,1.92,-3.5],[x+n/2-.1,1.92,-3.5]],.018,{cor:C.metal,tipo:T.metal,lados:6});c.bloco(x,-3.6,n,.6);c.luz(x,-2.9,2.2,ROSA,.7)}
   escrever(o,'moda',0,2.32,-3.84,.52,{max:3});K.espelhoAlto(o,c,0,-3.7,1.3,1.95);c.toque(0,-2.9,1.1,'Provador',async J=>{const v=await J.escolherRoupa();await J.ui.falar('Rachel',v?'Essa sou eu. Só que com outro clima.':'Vou ficar com a que estou usando.',{aoFalar:J.h.falar})});
   for(const [x,z,k] of [[-2.6,-.2,[.94,.56,.74]],[2.6,-.2,[.56,.44,.92]],[-4.4,1.6,[.96,.92,1]],[4.4,1.6,[.30,.28,.44]]]){o.torno(x,0,z,[[0,.50],[.14,.50],[.16,.46]],{cor:C.branco,tipo:T.brilho,lados:22});o.torno(x,.15,z,[[0,.47],[.02,.47]],{cor:ROSA,tipo:T.neon,b:.7,lados:22,fecha:false});o.cilindro(x,.16,z,.03,.5,{cor:C.metal,tipo:T.metal,lados:7});o.torno(x,.52,z,[[0,.30],[.30,.24],[.46,.13],[.72,.18],[.86,.13],[.92,.045],[1.0,.045]],{cor:k,tipo:T.tecido,lados:14,sz:.72});o.bola(x,1.63,z,.10,.12,.10,{cor:[.92,.90,.95],lados:10,voltas:7});c.redondo(x,z,.50);c.luz(x,z+.4,1.6,[1,.8,.95],.8)}
-  c.toque(-2.6,.6,.85,'Vestido Aurora',fala(['Lindo. Onde eu usaria isto? ...No mercado, provavelmente.']));c.toque(2.6,.6,.85,'Casaco Órbita',fala(['Roxo. Claro que eu gostei. É roxo.']));
+  c.toque(-2.6,.6,.85,'Vestido Nexus',fala(['Lindo. Onde eu usaria isto? ...No mercado, provavelmente.']));c.toque(2.6,.6,.85,'Casaco Órbita',fala(['Roxo. Claro que eu gostei. É roxo.']));
   K.sofa(o,c,-3.9,3.1,1.0,[.70,.50,.72],{});K.tapete(o,0,1.2,3.6,2.4,[.72,.50,.66],{borda:ROSA});K.vaso(o,c,5.1,3.3,1.2,3,4);K.balcao(o,c,4.1,-1.75,1.9,{cor:[.60,.46,.62]});
   c.gentes=[{molde:'marina',s:151,nome:'Nova',x:4.1,z:-2.5,g:0,faz:'parado',fixo:true,longe:1.9,conversa:atende(['Querida! Essa jaqueta roxa foi feita para você.'],[['Quero provar roupas',['O provador é aquele espelho grande. Fique à vontade!']],['O que está na moda?',['Luz. Sempre luz. Costura que acende, barra que acende...','>Bolso que acende?','Anotado. Genial.']]],'Volte antes que a moda mude. Ou seja, volte hoje.')},{molde:'lia',s:87,x:-1.2,z:.6,g:-1,faz:'telefone'}];return c;
 }
@@ -4208,7 +4214,7 @@ function mercado(){
 function livros(){
   const c=loja('livros','Livraria Página',10.4,7.6,['c1z1','livros'],{led:OURO,parede:[.66,.56,.62],piso:T.madeira,pisoCor:[.50,.36,.34],luzCor:[1,.84,.66]}),o=c.obra;
   for(let i=0;i<5;i++)K.estante(o,c,-4.1+i*2.05,-3.55,1.9,2.35,i+2,[.40,.27,.27]);for(const x of [-2.6,2.6]){K.virar(o,c,x,-.7,0,v=>0);o.caixa(x,0,-.7,2.2,1.12,.5,{cor:[.42,.29,.28],tipo:T.madeira,ch:.02});for(const y of [.10,.60]){o.caixa(x,y,-.44,2.06,.42,.04,{cor:[.20,.14,.17]});K.livros(o,x-1.0,y+.01,-.46,38,x+y*9,.34)}K.livros(o,x-.6,1.12,-.7,12,4,.26);c.bloco(x,-.65,2.2,.66)}
-  c.toque(-2.6,.2,1.2,'Ficção',fala(['"A cidade que acordou primeiro." Já li. Duas vezes. Leria de novo.'],['Um romance entre duas torres. Alto nível.']));c.toque(2.6,.2,1.2,'História',fala(['"Aurora antes da luz." Não consigo imaginar esta cidade no escuro.']));c.toque(0,-2.75,1.3,'Estante grande',fala(['Tem uma escadinha de brinquedo. Ou talvez ela seja para robôs.']));
+  c.toque(-2.6,.2,1.2,'Ficção',fala(['"A cidade que acordou primeiro." Já li. Duas vezes. Leria de novo.'],['Um romance entre duas torres. Alto nível.']));c.toque(2.6,.2,1.2,'História',fala(['"Nexus Prime antes da luz." Não consigo imaginar esta cidade no escuro.']));c.toque(0,-2.75,1.3,'Estante grande',fala(['Tem uma escadinha de brinquedo. Ou talvez ela seja para robôs.']));
   K.tapete(o,3.2,2.1,3.0,2.0,[.46,.30,.42],{borda:OURO});K.sofa(o,c,3.2,2.2,1.5,[.62,.42,.40],{});K.luminariaArco(o,c,4.75,1.5,-1);K.balcao(o,c,-3.9,1.7,1.9,{cor:[.42,.29,.28]});K.gatoPelucia(o,-4.5,1.03,1.7,1.3);K.vaso(o,c,-4.8,3.2,1.1,0,3);c.sentar=null;
   c.toque(3.2,3.0,.95,'Poltrona','sentar',{lugar:{x:3.2,z:2.26,g:0,y:.40,fundo:0,fala:'Só um capítulo. Eu disse isso ontem também.'}});c.toque(-4.5,2.5,.7,'Gato',async J=>{J.som.tocar('gato');await J.ui.falar('Rachel','Ele piscou devagar para mim. Isso quer dizer amor.',{aoFalar:J.h.falar})});
   c.gentes=[{molde:'otto',s:140,nome:'Seu Caetano',x:-3.7,z:.95,g:0,faz:'parado',fixo:true,longe:1.9,conversa:atende(['Boa leitura, Rachel. Fale baixo, as páginas estão dormindo.'],[['Indica um livro?',['"Ecos do Amanhã". Fala de uma moça que acorda e o mundo mudou.','>Parece... familiar.']],['E o gato?',['O gerente. Eu só trabalho aqui.']]],'Volte sempre. Traga os olhos descansados.')},{molde:'bia',s:88,x:.1,z:-1.9,g:Math.PI,faz:'telefone'}];return c;
@@ -4219,7 +4225,7 @@ function fliper(){
   const maquina=(x,z,i)=>{const k=kc[i%5];o.caixa(x,0,z,.80,.92,.72,{cor:k,tipo:T.brilho,ch:.03});o.em([x,.92,z+.02],[0,-.16,0],()=>{o.caixa(0,0,-.12,.80,.86,.46,{cor:k,tipo:T.brilho,ch:.03});o.placa([-.31,.12,.115],[.31,.12,.115],.58,{tipo:T.tela,x:[0,5,1,4,3][i%5],s:i*7,cor:[TURQ,ROSA,OURO,R,MENTA][i%5]})});o.em([x,.90,z+.24],[0,.35,0],()=>{o.caixa(0,0,0,.74,.05,.34,{cor:C.preto,tipo:T.brilho,ch:.01});o.cilindro(-.2,.05,0,.012,.10,{cor:C.metal,lados:6});o.bola(-.2,.17,0,.035,.035,.035,{cor:VERM,tipo:T.brilho,lados:8});for(let q=0;q<4;q++)o.cilindro(.02+q*.08,.05,.03*(q%2),.026,.02,{cor:[TURQ,OURO,ROSA,MENTA][q],tipo:T.neon,b:.8,lados:8})});o.caixa(x,1.72,z-.02,.82,.24,.42,{cor:C.preto,tipo:T.brilho,ch:.02});K.fita(o,x,1.80,z+.195,.66,.07,.01,[ROSA,TURQ,OURO,MENTA,R][i%5]);c.bloco(x,z,.84,.76);c.luz(x,z+.8,1.5,[ROSA,TURQ,OURO,MENTA,R][i%5],.9)};
   for(let i=0;i<7;i++)maquina(-5.1+i*1.12,-3.55,i);for(let i=0;i<4;i++)maquina(-3.6+i*1.2,-.2,i+3);
   const jogar=n=>async J=>{J.som.tocar('achado');await J.ui.falar(n,sort(['3... 2... 1... VAI!','JOGADOR 1, PRONTO?']));const p=100*Math.floor(4+Math.random()*90);J.estado.recorde=Math.max(J.estado.recorde??0,p);await J.ui.falar(n,`FIM DE JOGO. ${p.toLocaleString('pt-BR')} pontos. Seu recorde: ${J.estado.recorde.toLocaleString('pt-BR')}.`);await J.ui.falar('Rachel',p>7000?'Eu nasci para isso!':p>3000?'Nada mal. Mais uma?':'O botão travou. Tenho certeza de que o botão travou.',{aoFalar:J.h.falar})},sort=L=>L[Math.floor(Math.random()*L.length)];
-  c.toque(-3.9,-2.7,1.5,'Jogar Planeta X',jogar('Planeta X'));c.toque(-.8,-2.7,1.5,'Jogar Chuva Neon',jogar('Chuva Neon'));c.toque(-1.8,.65,2.0,'Jogar Corrida Lumen',jogar('Corrida Lumen'));
+  c.toque(-3.9,-2.7,1.5,'Jogar Planeta X',jogar('Planeta X'));c.toque(-.8,-2.7,1.5,'Jogar Chuva Neon',jogar('Chuva Neon'));c.toque(-1.8,.65,2.0,'Jogar Corrida Nova Prime',jogar('Corrida Nova Prime'));
   escrever(o,'fliper',4.6,1.85,-4.02,.66,{max:3});K.balcao(o,c,4.4,-2.2,2.6,{cor:[.40,.26,.70]});for(let i=0;i<6;i++)K.gatoPelucia(o,3.5+i*.36,1.03,-2.3,.8);o.caixa(5.4,0,1.6,1.2,1.0,1.2,{cor:[.80,.34,.62],tipo:T.brilho,ch:.04});o.caixa(5.4,1.0,1.6,1.16,1.0,1.16,{cor:[.60,.76,.98],tipo:T.vidro,sem:'b'});o.caixa(5.4,2.0,1.6,1.24,.22,1.24,{cor:[.80,.34,.62],tipo:T.brilho,ch:.04});K.fita(o,5.4,2.06,2.23,1.0,.08,.01,OURO);c.bloco(5.4,1.6,1.24,1.24);c.toque(5.0,2.6,.95,'Garra de pelúcias',fala(['Quase. Quase. QUASE. ...Fica para a próxima.'],['A garra é fraca de propósito. Minha teoria é sólida.']));
   K.tapete(o,0,2.6,3.6,1.6,[.36,.22,.56],{tipo:T.tecido,borda:ROSA});K.vaso(o,c,-5.7,3.3,1.0,0,4);
   c.gentes=[{molde:'davi',s:160,nome:'Pixel',x:4.4,z:-2.95,g:0,faz:'parado',fixo:true,longe:1.9,conversa:atende(['E aí! Bem-vinda à Órbita. Aqui o tempo passa diferente.'],[['Quem é o recordista?',['Akira. Vive ali na porta fingindo que não quer companhia.']],['Quanto custa jogar?',['Hoje a casa paga. Aproveita antes que eu pense melhor.']]],'Boa sorte! Ou bons reflexos.')},{molde:'caio',s:12,x:-5.1,z:-2.75,g:Math.PI,faz:'parado'},{molde:'nina',s:56,x:.0,z:.72,g:Math.PI,faz:'acena'}];return c;
@@ -4233,7 +4239,7 @@ function lamen(){
   c.toque(1.4,-.5,1.0,'Pedir e sentar',async J=>{await J.ui.falar('Chef Kenji','Um especial da casa, saindo!');J.som.tocar('cafe');await J.fazer.sentar({lugar:{x:1.4,z:-.86,g:Math.PI,y:.51,fundo:0,fala:'Quente, salgado, perfeito. Por que eu não moro aqui?'}});return 'segue'},{icone:'senta'});
   for(const [x,z] of [[-3.2,1.7],[3.2,1.7]]){o.caixa(x,.70,z,1.5,.06,.9,{cor:C.madeira,tipo:T.madeira,ch:.015,sem:''});for(const a of [-.6,.6])o.caixa(x+a,0,z,.08,.70,.7,{cor:C.preto});for(const s of [-1,1])for(const a of [-.4,.4]){const g=s>0?Math.PI:0;K.cadeira(o,null,x+a,z+s*.80,g,[.66,.30,.32])}c.bloco(x,z,1.5,.9);o.torno(x-.4,.76,z+.1,[[0,.08],[.10,.17],[.13,.17]],{cor:C.preto,tipo:T.brilho,lados:14,topo:{cor:[.96,.80,.52]}})}
   K.vaso(o,c,-4.8,3.0,1.1,3,3);K.vaso(o,c,4.8,3.0,1.1,3,5);
-  c.gentes=[{molde:'otto',s:170,nome:'Chef Kenji',x:-.4,z:-2.45,g:0,faz:'parado',fixo:true,longe:1.9,conversa:atende(['Bem-vinda ao porto! Sente, coma, seja feliz. Nessa ordem.'],[['Qual é o segredo?',['Doze horas de fogo baixo e nenhuma pressa.','>Doze horas? Eu não espero nem o elevador.']],['O mar brilha mesmo?',['Todas as noites. Depois do jantar, atravesse a rua e olhe.']]],'Volte com fome!')},{molde:'bia',s:97,x:-3.4,z:-.86,g:Math.PI,faz:'sentado',y0:.09},{molde:'davi',s:33,x:-2.2,z:-.86,g:Math.PI,faz:'sentado',y0:.09,falas:['Terceira tigela. Não me julgue.']},{molde:'marina',s:64,x:3.6,z:.90,g:0,faz:'sentado',y0:.02,falas:['Venho de Aurora só por este lámen. Vale cada minuto de ônibus.']}];return c;
+  c.gentes=[{molde:'otto',s:170,nome:'Chef Kenji',x:-.4,z:-2.45,g:0,faz:'parado',fixo:true,longe:1.9,conversa:atende(['Bem-vinda ao porto! Sente, coma, seja feliz. Nessa ordem.'],[['Qual é o segredo?',['Doze horas de fogo baixo e nenhuma pressa.','>Doze horas? Eu não espero nem o elevador.']],['O mar brilha mesmo?',['Todas as noites. Depois do jantar, atravesse a rua e olhe.']]],'Volte com fome!')},{molde:'bia',s:97,x:-3.4,z:-.86,g:Math.PI,faz:'sentado',y0:.09},{molde:'davi',s:33,x:-2.2,z:-.86,g:Math.PI,faz:'sentado',y0:.09,falas:['Terceira tigela. Não me julgue.']},{molde:'marina',s:64,x:3.6,z:.90,g:0,faz:'sentado',y0:.02,falas:['Venho de Nexus Prime só por este lámen. Vale cada minuto de ônibus.']}];return c;
 }
 // ---- tecnologia
 function tech(){
@@ -4247,14 +4253,14 @@ function tech(){
 }
 // ---- aquário
 function aquario(){
-  const A=[.30,.80,1],c=loja('aquario','Aquário de Lumen',14,8.6,['c2z6','aquario'],{led:A,parede:[.22,.32,.50],piso:T.piso,pisoCor:[.24,.32,.46],pisoBrilho:.5,luzCor:[.50,.76,1],luzF:.6}),o=c.obra,r=sorte(5);
+  const A=[.30,.80,1],c=loja('aquario','Aquário de Nova Prime',14,8.6,['c2z6','aquario'],{led:A,parede:[.22,.32,.50],piso:T.piso,pisoCor:[.24,.32,.46],pisoBrilho:.5,luzCor:[.50,.76,1],luzF:.6}),o=c.obra,r=sorte(5);
   const peixe=(x,y,z,k,cor,s)=>{o.bola(x,y,z,.16*k,.09*k,.05*k,{cor,tipo:T.fosco,lados:10,voltas:7});o.facetas([{p:[[x-s*.14*k,y,z+.01],[x-s*.27*k,y-.09*k,z+.01],[x-s*.27*k,y+.09*k,z+.01]].slice(0).sort(()=>0)},{p:[[x-s*.14*k,y,z+.01],[x-s*.27*k,y+.09*k,z+.01],[x-s*.27*k,y-.09*k,z+.01]]}],{cor:clarear(cor,.85),linha:0});o.bola(x+s*.10*k,y+.02*k,z+.045*k,.014*k,.014*k,.01,{cor:C.preto,lados:6,voltas:4,linha:0})};
   const tanque=(x,w,cor)=>{o.caixa(x,0,-4.0,w,.55,.5,{cor:[.16,.20,.34],tipo:T.brilho,ch:.03});o.placa([x-w/2+.08,.55,-4.14],[x+w/2-.08,.55,-4.14],1.85,{cor:clarear(cor,.62),tipo:T.noturna,b:.75});for(let i=0;i<w*1.2;i++){const X=x-w/2+.4+r()*(w-.8);o.tubo([[X,.56,-4.05],[X+.08,.85,-4.05],[X-.06,1.1+.4*r(),-4.05]],u=>.045*(1-u*.8),{cor:[[.30,.80,.60],[.94,.50,.70],[.62,.46,.90]][i%3],tipo:T.fosco,lados:6,vento:.25})}for(let i=0;i<w*1.7;i++)peixe(x-w/2+.4+r()*(w-.8),.95+r()*1.2,-3.98,.7+.8*r(),[[1,.46,.18],[1,.76,.20],[.90,.32,.62],[.46,.86,.96]][Math.floor(r()*4)],r()<.5?1:-1);o.caixa(x,2.40,-4.0,w,.22,.5,{cor:[.16,.20,.34],tipo:T.brilho,ch:.03});K.fita(o,x,2.42,-3.745,w-.1,.03,.01,A);for(const s of [-1,1])o.caixa(x+s*w/2,.0,-4.0,.12,2.6,.52,{cor:[.16,.20,.34],tipo:T.brilho});c.bloco(x,-4.0,w,.6);c.luz(x,-2.5,w*.55,A,.6)};
   tanque(-4.4,4.6,[.12,.40,.66]);tanque(4.4,4.6,[.16,.30,.66]);tanque(0,3.6,[.10,.50,.70]);
   // tanque redondo no centro, com a água-viva
   o.torno(0,0,.5,[[0,1.15],[.5,1.15],[.56,1.05]],{cor:[.16,.20,.34],tipo:T.brilho,lados:26});o.torno(0,.55,.5,[[0,1.04],[1.5,1.04]],{cor:[.07,.22,.40],tipo:T.noturna,b:.6,lados:26});o.torno(0,2.05,.5,[[0,1.10],[.14,1.12],[.18,1.0]],{cor:[.16,.20,.34],tipo:T.brilho,lados:26});o.torno(0,2.08,.5,[[0,1.13],[.03,1.13]],{cor:A,tipo:T.neon,b:.9,lados:26,fecha:false});
   o.torno(0,1.30,1.50,[[0,.34],[.10,.36],[.24,.28],[.34,.10],[.36,.01]],{cor:[1,.66,.92],tipo:T.neon,b:.45,lados:16,sz:.35});for(let i=0;i<6;i++)o.tubo([[-.26+i*.104,1.30,1.54],[-.24+i*.10,1.05,1.56],[-.28+i*.11,.78,1.54]],.016,{cor:[1,.78,.96],tipo:T.neon,b:.35,lados:5,vento:.4});c.redondo(0,.5,1.14);c.luz(0,1.9,2.4,[.80,.66,1],1);
-  c.toque(0,2.2,1.0,'Água-viva',fala(['Do tamanho de um carro... dos pequenos. Clara não mentiu.','Ela pulsa devagar, como se estivesse sonhando.']));c.toque(-4.4,-3.1,1.9,'Recife',fala(['Um peixe laranja está me seguindo. Oi. Oi. Ele não pisca.'],['As plantas se mexem como se tocasse uma música.']));c.toque(4.4,-3.1,1.9,'Mar profundo',fala(['Tudo aqui acende sozinho. Até o escuro tem luz em Lumen.']));
+  c.toque(0,2.2,1.0,'Água-viva',fala(['Do tamanho de um carro... dos pequenos. Clara não mentiu.','Ela pulsa devagar, como se estivesse sonhando.']));c.toque(-4.4,-3.1,1.9,'Recife',fala(['Um peixe laranja está me seguindo. Oi. Oi. Ele não pisca.'],['As plantas se mexem como se tocasse uma música.']));c.toque(4.4,-3.1,1.9,'Mar profundo',fala(['Tudo aqui acende sozinho. Até o escuro tem luz em Nova Prime.']));
   o.caixa(-4.6,.12,1.7,1.7,.30,.46,{cor:[.36,.46,.66],tipo:T.tecido,ch:.04});o.caixa(-4.6,0,1.7,1.4,.12,.3,{cor:C.preto});c.bloco(-4.6,1.7,1.7,.46);K.vaso(o,c,6.3,3.4,1.2,3,3);K.vaso(o,c,-6.3,3.4,1.2,0,6);K.balcao(o,c,5.2,1.2,1.8,{cor:[.24,.36,.56]});
   c.gentes=[{molde:'lia',s:190,nome:'Guia Dandara',x:5.2,z:.45,g:0,faz:'parado',fixo:true,longe:1.9,conversa:atende(['Bem-vinda! Fale baixinho perto do tanque redondo.'],[['Ela tem nome?',['Estrela. A água-viva se chama Estrela.','>Combina. Muito.']],['Por que o mar brilha?',['São criaturas minúsculas. Quando a onda quebra, elas acendem todas juntas.','É o jeito delas de dizer boa noite.']]],'Volte à noite. É quando eles ficam mais acordados.')},{molde:'otto',s:77,x:-3.6,z:-2.9,g:Math.PI,faz:'parado'},{molde:'nina',s:66,x:-2.9,z:-2.8,g:Math.PI,faz:'parado',falas:['Meu marido está conversando com o peixe laranja há meia hora.']}];return c;
 }
@@ -4602,9 +4608,9 @@ function mapaDaCidade(cidade,nome,cores,zonas,extra={}){
 
 return {LARGO,FUNDO,LOTE,RUA0,RUA1,PRACA,MEIO,CALCADA,MEIA,LADO,ehArvore,zona,mapaDaCidade};
 })();
-// src/mundo/aurora.mjs
+// src/mundo/nexus.mjs
 const M40=(()=>{
-// Cidade 1: Aurora. Cinco zonas roxas e azuis em volta do prédio da Rachel.
+// Cidade 1: Nexus Prime. Cinco zonas roxas e azuis em volta do prédio da Rachel.
 const {T,misturar}=M1;
 const {mapaDaCidade}=M39;
 const ROXO=[.72,.44,1],AZUL=[.40,.74,1],ROSA=[1,.50,.80],OURO=[1,.76,.40],VERM=[1,.34,.36],MENTA=[.44,1,.78];
@@ -4720,18 +4726,18 @@ const estacao={id:'c1z5',col:1,lin:1,nome:'Estação Central',via:{x:36,norte:tr
     // pracinha das comidas
     Z.piso(43.4,29,61.6,43,[.72,.62,.68],T.piso,12);Z.por('carrinho',47,31.6,0);Z.por('quiosque',56,32,0);for(const [x,z,k] of [[46,36.8,[.94,.50,.52]],[52,38.6,[.62,.48,.92]],[58,37,[1,.78,.44]],[49,41.2,[.40,.74,.80]]])Z.por('mesaCafe',x,z,0,{cor:k});for(const [x,z] of [[44.4,34],[60.6,34],[44.4,42],[60.6,42]])Z.por('posteParque',x,z);Z.por('arvoreRosa',55,41.6,1);Z.por('arvoreRosa',60,40,2);
     Z.fila('cerca',.2,43.7,29.4,43.7);Z.fila('cerca',42.6,43.7,62.6,43.7);Z.fila('cerca',.4,37,.4,43.5);
-    Z.gente(7.8,27.6+.35,{molde:'nina',s:31,faz:'parado',g:0,falas:['O ônibus para Lumen passa rapidinho.','Leve um casaco. O vento do mar de lá é gelado.']});Z.gente(11.6,28,{faz:'telefone',molde:'caio',s:19,g:.3});Z.conversa(22.4,31.2,.1,{molde:'lia'},{molde:'davi'});
-    Z.gente(47,30.3,{molde:'marina',s:27,nome:'Aiko',falas:['Lámen de bolso! Quer dizer... de copo.','O de verdade fica em Lumen, no porto. Mas não conte que eu falei.'],fixo:true});
+    Z.gente(7.8,27.6+.35,{molde:'nina',s:31,faz:'parado',g:0,falas:['O ônibus para Nova Prime passa rapidinho.','Leve um casaco. O vento do mar de lá é gelado.']});Z.gente(11.6,28,{faz:'telefone',molde:'caio',s:19,g:.3});Z.conversa(22.4,31.2,.1,{molde:'lia'},{molde:'davi'});
+    Z.gente(47,30.3,{molde:'marina',s:27,nome:'Aiko',falas:['Lámen de bolso! Quer dizer... de copo.','O de verdade fica em Nova Prime, no porto. Mas não conte que eu falei.'],fixo:true});
     for(const [x,z] of [[4,33],[12,31.4],[20,31.4],[27.4,33],[27.6,36],[45,29.6],[52,34.6],[60,30],[54,36.4],[46,39.4]])Z.no(x,z,{passeio:true});
     Z.gente(24,30,{molde:'davi',s:61,nome:'Noah',falas:['Eu desenho a cidade todos os dias. Ela nunca fica igual.'],rotina:[[6,[24,33],'parado'],[12,[52.4,36.6],'parado'],[19,[13,33],'telefone']]});
   }};
-const aurora=mapaDaCidade(1,'Aurora',{...cores,arvores:arv},[eclipse,horizon,vektor,parque,estacao],{inicio:'c1z5',legenda:'A cidade das luzes roxas. Aqui fica a sua casa.'});
+const nexus=mapaDaCidade(1,'Nexus Prime',{...cores,arvores:arv},[eclipse,horizon,vektor,parque,estacao],{inicio:'c1z5',legenda:'A cidade das luzes roxas. Aqui fica a sua casa.'});
 
-return {cores,parados,aurora};
+return {cores,parados,nexus};
 })();
-// src/mundo/lumen.mjs
+// src/mundo/nova.mjs
 const M41=(()=>{
-// Cidade 2: Lumen. Seis zonas claras, com palmeiras e o mar que brilha de noite.
+// Cidade 2: Nova Prime. Seis zonas claras, com palmeiras e o mar que brilha de noite.
 const {T,misturar,clarear}=M1;
 const {mapaDaCidade}=M39;
 const {parados}=M40;
@@ -4752,10 +4758,10 @@ function praia(Z,{areia:za=33.4,cais}={}){
   });
   c.bloco(Z.X(32),Z.W(MAR+4.2),68,6,{escuro:0});for(let x=4;x<64;x+=9)c.luz(Z.X(x),Z.W(41.6),5.4,[.20,.95,1],.75);
 }
-const terminal={id:'c2z1',col:1,lin:0,nome:'Terminal Lumen',via:{x:36,sul:true},parada:15,arvores:arv,carros:9,
+const terminal={id:'c2z1',col:1,lin:0,nome:'Terminal Nova Prime',via:{x:36,sul:true},parada:15,arvores:arv,carros:9,
   monta(Z){
     const {o,c}=Z;
-    Z.predio(.4,11,{cor:branco,neon:TURQ,terreo:'portaria',placa:'luzes',andares:4,jeito:'curvo',fac:4,s:3,sacada:3});
+    Z.predio(.4,11,{cor:branco,neon:TURQ,terreo:'portaria',placa:'novaprime',andares:4,jeito:'curvo',fac:4,s:3,sacada:3});
     Z.predio(11.6,12,{cor:areia,neon:CORAL,mostra:'moda',id:'x1',andares:3,jeito:'degrau',fac:0,s:5,placa:'sol',placaL:2.6,vertical:'voe',nome:'Sól',fechada:'Roupas de praia. Volto quando tiver coragem de entrar no mar.'});
     Z.predio(24,16,{cor:ceu,neon:AZUL,terreo:'portaria',porta:2.6,andares:6,jeito:'degrau',fac:2,fac2:2,s:8,tela:0,telaL:6,telaA:2.6,anuncio:'voe',topo:'antena'});
     Z.predio(40.4,11,{id:'x2',cor:salmao,neon:OURO,mostra:'cafe',toldo:[.36,.78,.78],andares:2,jeito:'reto',fac:4,s:6,sacada:3,placa:'orbe',placaL:3,nome:'Orbe',fechada:'Doces de vitrine. Só para olhar... por enquanto.'});
@@ -4769,9 +4775,9 @@ const terminal={id:'c2z1',col:1,lin:0,nome:'Terminal Lumen',via:{x:36,sul:true},
     // jardim de entrada
     Z.grama(43.6,29.6,63,42.8);Z.caminho([[43,36],[48,35.4],[54,37.2],[60,36],[63.4,36]],1.8);for(const [t,x,z] of [['palmeira',46,32],['arvoreOuro',51,32.6],['palmeira',57,31.8],['arvore1',61.6,33],['palmeira',47,40.6],['arvoreOuro',54.4,41],['palmeira',61,40.6]])Z.por(t,x,z,x);Z.por('banco',51.2,38.6,Math.PI);Z.por('banco',57.4,34.9,0);for(const x of [45,58.6])Z.por('posteParque',x,38);
     Z.fila('cerca',.2,43.7,29.2,43.7);Z.fila('cerca',42.8,43.7,64,43.7);
-    Z.gente(8,28,{molde:'lia',s:41,faz:'telefone',g:.2});Z.conversa(17.8,30.8,.1,{molde:'davi'},{molde:'nina'});Z.gente(23.6,31,{molde:'robo',s:9,nome:'LUX-4',g:-.4,falas:['Bem-vinda a Lumen, viajante.','Siga para o sul e encontrará o mar. Siga para o norte e encontrará um muro.']});
+    Z.gente(8,28,{molde:'lia',s:41,faz:'telefone',g:.2});Z.conversa(17.8,30.8,.1,{molde:'davi'},{molde:'nina'});Z.gente(23.6,31,{molde:'robo',s:9,nome:'LUX-4',g:-.4,falas:['Bem-vinda a Nova Prime, viajante.','Siga para o sul e encontrará o mar. Siga para o norte e encontrará um muro.']});
     for(const [x,z] of [[4,36.8],[12,31.4],[20,31.4],[27,37],[15,41],[46,35.6],[54,37],[61,36]])Z.no(x,z,{passeio:true});
-    Z.gente(30,15.4,{molde:'bia',s:71,nome:'Maya',falas:['Primeira vez em Lumen? Desça até a orla de noite.','A água acende quando a onda quebra. Eu juro.'],rotina:[[6,[24,29.6],'parado'],[17,[50,36.6],'telefone']]});
+    Z.gente(30,15.4,{molde:'bia',s:71,nome:'Maya',falas:['Primeira vez em Nova Prime? Desça até a orla de noite.','A água acende quando a onda quebra. Eu juro.'],rotina:[[6,[24,29.6],'parado'],[17,[50,36.6],'telefone']]});
   }};
 const orbita={id:'c2z2',col:0,lin:0,nome:'Bairro Órbita',via:{x:28,sul:true},arvores:['arvoreOuro','palmeira'],carros:8,
   monta(Z){
@@ -4836,7 +4842,7 @@ const orla={id:'c2z5',col:1,lin:1,nome:'Orla do Porto',areia:33.4,via:{x:36,nort
 const marina={id:'c2z6',col:2,lin:1,nome:'Marina',areia:34.4,via:{x:33,norte:true},arvores:['palmeira','arvore1'],carros:7,
   monta(Z){
     const {o,c}=Z;
-    Z.predio(.6,24.6,{id:'aquario',placa:'aquario',placaL:5,cor:[.40,.62,.76],cor2:[.20,.34,.48],neon:TURQ,terreo:'portaria',porta:2.4,andares:2,jeito:'curvo',fac:2,s:5,tela:0,telaL:0.01,telaA:.01,para:['aquario','rua'],nome:'Aquário de Lumen'});
+    Z.predio(.6,24.6,{id:'aquario',placa:'aquario',placaL:5,cor:[.40,.62,.76],cor2:[.20,.34,.48],neon:TURQ,terreo:'portaria',porta:2.4,andares:2,jeito:'curvo',fac:2,s:5,tela:0,telaL:0.01,telaA:.01,para:['aquario','rua'],nome:'Aquário de Nova Prime'});
     Z.predio(40.6,12,{cor:salmao,neon:CORAL,terreo:'portaria',andares:3,jeito:'reto',fac:4,s:3,sacada:3});
     Z.predio(52.8,9.6,{id:'x5',cor:branco,neon:AZUL,mostra:'caixas',toldo:[.40,.62,.90],andares:1,jeito:'reto',fac:0,s:6,placa:'sync',placaL:2.6,nome:'Sync',fechada:'Aluguel de barcos. Preciso aprender a remar primeiro.'});
     // cais de madeira com barcos
@@ -4847,9 +4853,9 @@ const marina={id:'c2z6',col:2,lin:1,nome:'Marina',areia:34.4,via:{x:33,norte:tru
     for(const [x,z] of [[5,31.4],[14,33.4],[25,31.4],[33,31],[40,33.6],[52,34],[60,31.4]])Z.no(x,z,{passeio:true});
     Z.gente(29,15.5,{molde:'lia',s:58,nome:'Clara',falas:['No aquário tem uma água-viva do tamanho de um carro.','Dos pequenos. Mas ainda assim!'],rotina:[[6,[18,15.5],'parado'],[13,[26,34],'parado'],[18,[7,31.6],'telefone']]});
   }};
-const lumen=mapaDaCidade(2,'Lumen',{...cores,arvores:arv},[terminal,orbita,egide,jardim,orla,marina],{inicio:'c2z1',legenda:'A cidade do mar que brilha. Palmeiras, praia e neon.'});
+const nova=mapaDaCidade(2,'Nova Prime',{...cores,arvores:arv},[terminal,orbita,egide,jardim,orla,marina],{inicio:'c2z1',legenda:'A cidade do mar que brilha. Palmeiras, praia e neon.'});
 
-return {cores,lumen};
+return {cores,nova};
 })();
 // src/mundo/lugares.mjs
 const M42=(()=>{
@@ -4857,10 +4863,10 @@ const M42=(()=>{
 const {quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho}=M34;
 const {predio,elevador}=M35;
 const {cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario}=M36;
-const {aurora}=M40;
-const {lumen}=M41;
-const cidades=[aurora,lumen];
-const lugares={quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho,predio,elevador,cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario,...aurora.fazer(),...lumen.fazer()};
+const {nexus}=M40;
+const {nova}=M41;
+const cidades=[nexus,nova];
+const lugares={quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho,predio,elevador,cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario,...nexus.fazer(),...nova.fazer()};
 
 return {cidades,lugares};
 })();
@@ -5109,7 +5115,7 @@ const M46=(()=>{
 const nomes=[['Íris','Luna','Maya','Helena','Yumi','Clara','Dandara','Sofia','Nara','Aiko','Bruna','Zoe'],['Téo','Kaio','Ícaro','Bento','Ravi','Hugo','Noah','Caetano','Enzo','Akira','Davi','Otto'],['B-17','Pixo','Zeta','LUX-4','Orbi','Nix-9']];
 const rua=[
   ['Bom dia! Ou boa tarde... com essas luzes eu sempre me perco.'],['Você viu a torre Horizon de noite? Parece que ela respira.'],['Atravesse sempre na faixa. Aqui os carros param mesmo, pode confiar.'],
-  ['O Café Luar mudou o cardápio.','A torta de amora agora vem com calda azul. Estranho e delicioso.'],['Estou indo pegar o ônibus para Lumen. Dizem que o mar de lá brilha.'],['Meu apartamento fica no trigésimo andar. O elevador é o meu lugar favorito.'],
+  ['O Café Luar mudou o cardápio.','A torta de amora agora vem com calda azul. Estranho e delicioso.'],['Estou indo pegar o ônibus para Nova Prime. Dizem que o mar de lá brilha.'],['Meu apartamento fica no trigésimo andar. O elevador é o meu lugar favorito.'],
   ['Shh... estou contando quantos drones passam por hora.','Cento e doze. Recorde.'],['Se for ao parque, sente perto do lago. É o lugar mais calmo da cidade.'],['Minha irmã trabalha na Vektor. Ela diz que lâmina boa canta quando corta o ar.'],
   ['Adorei o seu cabelo! Dá muito trabalho?'],['Choveu ontem e a rua inteira virou espelho. Tirei umas trezentas fotos.'],['Você também acha que as placas de neon mudam de humor?'],
   ['Estou atrasada. Estou sempre atrasada. Tchau!'],['Hoje é dia de lámen. Todo dia é dia de lámen.'],['Li que vão abrir mais uma linha de ônibus. Finalmente!'],['O segredo de morar aqui é ter um bom casaco e um sapato confortável.'],
@@ -5261,7 +5267,7 @@ const quando=async(fn,max=12000)=>{const t=performance.now();while(!fn()){if(per
 async function sairDoPredio(J){
   const c=J.cena,h=J.h,p=c.portas.find(p=>p.id==='predio');J.travar(true);J.semColisao=true;h.levar(p.x,p.z-.35,0);h.oculto=true;J.foco={x:p.x,z:p.z+1.2,y:7.4,alto:17};J.focoJa();
   await espera(1100);J.foco={x:p.x,z:p.z+1.9,y:1.2,alto:11};await espera(700);p.abrir=1;J.som.tocar('porta');await espera(420);h.oculto=false;await J.andarAte(p.x,p.z+1.7);p.abrir=undefined;J.semColisao=false;J.foco=null;
-  if(!J.estado.viu.rua){J.estado.viu.rua=true;J.ui.mostrarHud(true);J.ui.lugar(c.nome,'Aurora');await espera(500);await J.ui.falar(R,'Bom dia, Aurora.',{aoFalar:h.falar});await J.ui.falar(R,'O Café Luar fica do outro lado da rua. E o ponto de ônibus, uma quadra para baixo.',{aoFalar:h.falar})}
+  if(!J.estado.viu.rua){J.estado.viu.rua=true;J.ui.mostrarHud(true);J.ui.lugar(c.nome,c.parte);await espera(500);await J.ui.falar(R,'Bom dia, Nexus Prime.',{aoFalar:h.falar});await J.ui.falar(R,'O Café Luar fica do outro lado da rua. E o ponto de ônibus, uma quadra para baixo.',{aoFalar:h.falar})}
   J.travar(false);
 }
 // Tela de destino: mostra em que cidade ela está e para onde o ônibus vai.
@@ -5289,7 +5295,7 @@ async function chegar(J,destino){
   const za=k.corpo.z+1.3,xp=k.corpo.x+3.28,chao=c.chaoEm;c.chaoEm=(x,z)=>z<za+.45?Math.min(.5,.12+(za+.45-z)*1.4):.12;J.semColisao=true;h.levar(xp,za-.5,0);h.chao=.5;for(let i=0;i<8;i++)h.posar(1/40);h.oculto=false;await espera(200);
   await J.andarAte(xp,za+1.35,{max:4});c.chaoEm=chao;J.semColisao=false;v(J).ausente=false;k.segura=false;k.descanso=1.8;await J.virarPara(0);J.ui.mostrarHud(true);J.ui.lugar(destino.nome,c.nome);J.som.tocar('achado');
   await espera(1500);J.som.tocar('motor');t.segura=false;const viu=J.estado.viu;
-  if(!viu['cidade'+destino.cidade]){viu['cidade'+destino.cidade]=true;await J.ui.falar(R,destino.cidade===2?'Então isto é Lumen. Dá para sentir o cheiro do mar daqui.':'De volta a Aurora. Casa é casa.',{aoFalar:h.falar})}
+  if(!viu['cidade'+destino.cidade]){viu['cidade'+destino.cidade]=true;await J.ui.falar(R,destino.cidade===2?'Então isto é Nova Prime. Dá para sentir o cheiro do mar daqui.':'De volta a Nexus Prime. Casa é casa.',{aoFalar:h.falar})}
   J.foco=null;J.travar(false);J.salvar();
 }
 
@@ -5504,9 +5510,9 @@ return {som};
 // src/jogo/guarda.mjs
 const M53=(()=>{
 // O que fica salvo no aparelho: lugar, roupa, hora e ajustes. Um lugar só.
-const CHAVE='project-horizon-1';
+const CHAVE='project-horizon-1',ROUPAS=['horizonte','neon','moletom','pijama'];
 const novo=()=>({v:1,comecou:false,cena:'quarto',x:null,z:null,g:0,roupa:'pijama',hora:7,dia:1,som:{m:.55,e:.8},qualidade:'auto',zoom:0,viu:{}});
-function ler(){try{const d=JSON.parse(localStorage.getItem(CHAVE));if(d?.v===1)return {...novo(),...d}}catch{}return novo()}
+function ler(){try{const d=JSON.parse(localStorage.getItem(CHAVE));if(d?.v===1){const e={...novo(),...d};if(!ROUPAS.includes(e.roupa))e.roupa='neon';/* essa roupa mudou de nome */return e}}catch{}return novo()}
 function gravar(e){try{localStorage.setItem(CHAVE,JSON.stringify(e));return true}catch{return false}}
 
 return {novo,ler,gravar};
@@ -5565,12 +5571,12 @@ async function subir(J){
 function acoes(J){
   const diz=(...L)=>dizer(J,L),som=n=>J.som.tocar(n);
   return {
-    async guardaRoupa(){const v=await J.escolherRoupa();if(v)await J.ui.falar(R,{horizonte:'Minha jaqueta de sempre. Agora sim, pareço eu.',aurora:'Linhas de luz e tênis novo. Quem apagar a rua, eu ilumino.',moletom:'Confortável. Quentinho. Perfeito.',pijama:'De volta ao pijama. Ninguém precisa saber.'}[v],{aoFalar:J.h.falar})},
-    espelho:async()=>{await J.retratoGrande();const L={horizonte:['Jaqueta no lugar, cabelo... quase no lugar. Está ótimo.','Olhos dourados, cabelo indomável. Bom dia para mim.'],aurora:['Uau. Eu até brilho no escuro.'],moletom:['Um dia de moletom é um bom dia.'],pijama:['Esse cabelo acordou antes de mim.','Bom dia, espelho. Nem uma palavra sobre o cabelo.']};await J.ui.falar(R,sorteia(L[J.estado.roupa]),{aoFalar:J.h.falar});J.fecharRetrato()},
+    async guardaRoupa(){const v=await J.escolherRoupa();if(v)await J.ui.falar(R,{horizonte:'Minha jaqueta de sempre. Agora sim, pareço eu.',neon:'Linhas de luz e tênis novo. Quem apagar a rua, eu ilumino.',moletom:'Confortável. Quentinho. Perfeito.',pijama:'De volta ao pijama. Ninguém precisa saber.'}[v],{aoFalar:J.h.falar})},
+    espelho:async()=>{await J.retratoGrande();const L={horizonte:['Jaqueta no lugar, cabelo... quase no lugar. Está ótimo.','Olhos dourados, cabelo indomável. Bom dia para mim.'],neon:['Uau. Eu até brilho no escuro.'],moletom:['Um dia de moletom é um bom dia.'],pijama:['Esse cabelo acordou antes de mim.','Bom dia, espelho. Nem uma palavra sobre o cabelo.']};await J.ui.falar(R,sorteia(L[J.estado.roupa]),{aoFalar:J.h.falar});J.fecharRetrato()},
     computador:diz('Vinte e sete abas abertas. Cada uma é uma promessa.','Nenhum projeto para hoje. Estranho... e ótimo.'),cama:diz('Se eu deitar agora, só levanto amanhã.','Minha cama é a melhor invenção desta cidade.'),janela:diz('A cidade nunca para. Olha só esses carros lá no alto.'),
     pia:async()=>{som('agua');await dizer(J,['Água gelada. Agora acordei de verdade.','Rosto lavado, dia novo.'])()},chuveiro:async()=>{som('agua');await dizer(J,['Mais tarde eu tomo um banho bem demorado.'])()},banheira:diz('Banheira, vela, música. Fica para hoje à noite.'),
     espelhoVisita:diz('O banheiro das visitas é mais chique que o meu. Culpa minha.','Dois espelhos. O dobro de cabelo para arrumar.'),hidro:async()=>{som('agua');await dizer(J,['Quase nunca tenho visita... então a hidromassagem é toda minha.'])()},
-    cinema:diz('Som ligado, tela enorme, zero filmes escolhidos. Clássico.','Hoje passa aquele do planeta com anéis. De novo.'),tv:async()=>{som('tv');await dizer(J,['Novela, novela, notícia, novela. Prefiro a janela.','"O trânsito flui bem em Aurora esta manhã." Boa notícia para quem vai a pé.'])()},
+    cinema:diz('Som ligado, tela enorme, zero filmes escolhidos. Clássico.','Hoje passa aquele do planeta com anéis. De novo.'),tv:async()=>{som('tv');await dizer(J,['Novela, novela, notícia, novela. Prefiro a janela.','"O trânsito flui bem em Nexus Prime esta manhã." Boa notícia para quem vai a pé.'])()},
     geladeira:diz('Meia pizza, três sucos e uma planta. Por que tem uma planta aqui?','Preciso passar no mercado.'),cafeteira:async()=>{som('cafe');await dizer(J,['Café pronto. O mundo pode começar.'])()},fogao:diz('Da última vez o alarme do prédio inteiro tocou. Melhor comer fora.'),
     aquario:diz('Oi, Netuno. Oi, Saturno. Oi... você eu ainda não batizei.','Eles nadam o dia todo e nunca se atrasam para nada.'),estante:diz('Livros de papel. Pesam, ocupam espaço e eu adoro.'),
     telefone:()=>J.telefone(),camaVelha:diz('Minha cama antiga. Desmontei para consertar... há oito meses.'),caixas:diz('"Coisas importantes." A letra é minha, mas não faço ideia do que tem dentro.'),tvVelha:diz('Era da minha avó. Só pega um canal, e ninguém sabe qual é.'),

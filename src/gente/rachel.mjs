@@ -1,6 +1,6 @@
 // Rachel Sinclair sobre o Modelo 1 (base feminina) do Character Engine.
 // Cabelo castanho escuro, cacheado e volumoso até o quadril; olhos dourados; brincos
-// e colar de prata. Quatro trajes: Horizonte (o dos sprites), Aurora, Moletom e pijama.
+// e colar de prata. Quatro trajes: Horizonte (o dos sprites), Neon, Moletom e pijama.
 import {bodyField,feminine} from '../laboratorio/modules/body.mjs';
 import {smooth,mix,clamp} from '../laboratorio/core/math/math.mjs';
 import {curva,atelie,peleAVista,semente} from '../corpo/atelie.mjs';
@@ -13,7 +13,7 @@ const TAU=Math.PI*2,MODELO='base-01';
 const PELE=[1,.835,.735],OURO=[.84,.53,.15],prata=[.62,.63,.70];
 export const trajes=[
   {id:'horizonte',nome:'Horizonte',texto:'A jaqueta roxa de sempre, gola alta e coturno.'},
-  {id:'aurora',nome:'Aurora',texto:'Jaqueta branca com linhas de luz e tênis novo.'},
+  {id:'neon',nome:'Neon',texto:'Jaqueta branca com linhas de luz e tênis novo.'},
   {id:'moletom',nome:'Moletom lilás',texto:'Moletom largo, jeans e nenhuma pressa.'},
   {id:'pijama',nome:'Pijama',texto:'Para dormir... ou para um dia de preguiça.'}
 ];
@@ -150,7 +150,7 @@ export function trajeRachel(rig,partes,id){
     calcado({alto:.275,cor:[.120,.105,.130],sola:[.085,.075,.095],f:.010,s:.008});cadarco([.42,.40,.46],.245,8,.021,.074);
     a.afinar(fino);
     visivel=(x,y,z)=>(Math.abs(x)>.150&&y>.93)||y>1.10||(Math.abs(x)>.25&&y<.70)||(Math.abs(x)>.22&&y>.84);
-  }else if(id==='aurora'){
+  }else if(id==='neon'){
     const branco=[.930,.930,.985],escuro=[.125,.112,.165],luz=[.68,.42,1],azul=[.35,.80,1];
     a.roupa(campo((x,y)=>noBraco(x,y)?.021+.006*Math.exp(-(((y-.73)/.03)**2)):.022+.012*Math.exp(-(((y-.785)/.028)**2))),[-.44,.665,-.19],[.44,1.15,.22],.0135,{modelo:MODELO,mat:M.pano,cor:v=>{const x=Math.abs(v[0]);return x>.17&&v[1]>.985||(x<.20&&v[1]<.80&&v[1]>.70)?escuro:x>.24&&v[1]<.716?escuro:branco},peso:semAsa,
       corta:v=>{const x=Math.abs(v[0]);return Math.min(v[1]-(x>.222?.700:.752),1.118-v[1])},desloca:v=>{const x=Math.abs(v[0]),y=v[1],c=smooth(.225,.25,x);return c*(onda(y*92+v[2]*20,.0045)*Math.exp(-(((y-.865)/.06)**2))+onda(y*50,.0016))+(1-c)*onda(y*58+x*24,.0018)}});
