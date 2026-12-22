@@ -43,7 +43,7 @@ export function povo(R){
         if(n.base==='parado'&&n.dJog<1.7){virar(n,Math.atan2(jog.x-n.x,jog.z-n.z),dt,3)}else virar(n,n.g0,dt,3);
         p.trocar(n,n.base);
       }
-      animar(n,dt);
+      if(ctx.chao&&n.base!=='sentado')n.y=ctx.chao(n.x,n.z);animar(n,dt);
     }
   };
   // Anda pelos pontos da calçada. Na faixa, espera o carro parar.

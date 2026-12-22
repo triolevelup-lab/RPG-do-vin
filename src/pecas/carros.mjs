@@ -65,9 +65,9 @@ export const carros={
     casco(o,[[-4.57,2.22,.48,1.04],[-4.40,2.49,.36,1.10],[3.4,2.53,.32,1.10],[4.28,2.49,.35,1.08],[4.60,2.24,.44,1.00]],R,26,.26);
     // janelas panorâmicas dos dois lados
     for(const s of [-1,1]){const x=s*1.262,q=(z0,z1,y0,y1,c,t,b=0)=>{const p=[[x,y0,z1],[x,y0,z0],[x,y1,z0],[x,y1,z1]];o.facetas([{p:s>0?p:p.reverse(),uv:[[0,0],[z1-z0,0],[z1-z0,1],[0,1]]}],{cor:c,tipo:t,b,linha:0})};
-      q(-4.05,4.0,1.28,2.36,PRETO,T.brilho);for(let i=0;i<6;i++){const z=-3.95+i*1.32;if(s>0&&(i===1||i===5))continue;q(z,z+1.24,1.36,2.28,[.95,.86,.66],T.noturna,.4)}
+      q(-4.05,4.0,1.28,2.36,PRETO,T.brilho);for(let i=0;i<6;i++){const z=-3.95+i*1.32;if(s<0&&(i===1||i===5))continue;q(z,z+1.24,1.36,2.28,[.95,.86,.66],T.noturna,.4)}
       q(-4.3,4.2,1.10,1.15,[.70,.50,1],T.neon,.5);q(-4.1,4.0,2.52,2.60,[.45,.80,1],T.neon,.5);
-      if(s>0)for(const z of [-2.0,3.28]){q(z-.62,z+.62,.46,2.36,PRETO,T.brilho)}
+      if(s<0)for(const z of [-2.0,3.28]){q(z-.62,z+.62,.46,2.36,PRETO,T.brilho)}
     }
     // para-brisa e letreiro
     o.facetas([{p:[[-1.0,1.16,4.665],[1.0,1.16,4.665],[1.02,2.22,4.655],[-1.02,2.22,4.655]],uv:[[0,0],[2,0],[2,1],[0,1]]}],{cor:VIDRO,tipo:T.vidro,linha:.5});o.caixa(0,2.30,4.52,1.76,.32,.16,{cor:PRETO,tipo:T.brilho,ch:.03});
