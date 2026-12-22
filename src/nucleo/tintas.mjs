@@ -149,7 +149,7 @@ void main(){
     float peit=ret(q,a+vec2(-.04,-.055),vec2(b.x+.04,a.y));if(j!=2u&&j!=3u)parede=mix(parede,base*1.16+.03,peit);
     if(n.y>.5){base=parede;}else{base=mix(parede,v,w);extra=ac*w*luz*noite*.55;br=w*.35;}
   }else if(m==${T.janela}u){// janela do térreo: vidro com cortina de dia, luz acesa de noite
-    float luz=step(.28,r1(vec2(s,9.),s));vec3 ac=janelaAcesa(vec2(s,3.),s,uv),v=vidroCeu(n,.35)*(1.-.40*smoothstep(.86,1.,uv.y));
+    float luz=mat.w==1u?1.:step(.28,r1(vec2(s,9.),s));vec3 ac=janelaAcesa(vec2(s,3.),s,uv),v=vidroCeu(n,.35)*(1.-.40*smoothstep(.86,1.,uv.y));
     base=mix(v,ac,luz*mix(.30,.88,noite));brilho=luz*noite*.34;extra=ac*luz*noite*.38;br=.4;
   }else if(m==${T.vidro}u){base=mix(base*.6,vidroCeu(n,.45+uv.y*.08),.62);br=.8;
   }else if(m==${T.asfalto}u){float k=nuvem(wp.xz*.55),g=grao(floor(wp.xz*26.));base*=.90+.16*k+.07*(g-.5);base*=1.-.10*smoothstep(.62,.70,nuvem(wp.xz*.17+9.));br=.10+.35*noite*smoothstep(.5,.75,k);

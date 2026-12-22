@@ -36,7 +36,7 @@ export function banheiro(){
     for(const y of [1.0,1.25])o.caixa(2.1,y,-2.02,.34,.02,.12,{cor:C.metal,tipo:T.metal});o.cilindro(2.02,1.02,-2.02,.03,.14,{cor:C.lilas,tipo:T.brilho});o.cilindro(2.16,1.27,-2.02,.03,.12,{cor:C.rosa,tipo:T.brilho});
     K.tapete(o,-.55,-1.05,1.0,.60,[.62,.54,.80]);K.tapete(o,.35,1.15,.62,.95,[.62,.54,.80]);K.vaso(o,c,-2.05,1.65,.8,1,4);K.vaso(o,c,.45,-1.85,.55,2,9);
   });
-  c.bloco(1.55,-1.40,1.68,1.28);c.por('vidroBox',{x:1.55,z:-.76,sx:1.65,sy:2.0,a:1});
+  c.bloco(1.55,-1.40,1.68,1.28);c.por('vidroBox',{x:1.55,z:-.76,sx:1.65,sy:2.0,a:1,some:.68});
   c.toque(-.55,-1.1,.8,'Pia','pia');c.toque(1.0,-.60,.8,'Chuveiro','chuveiro');c.toque(.55,1.1,.75,'Banheira','banheira');return c;
 }
 export function corredor1(){
