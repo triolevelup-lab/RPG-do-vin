@@ -161,5 +161,11 @@ export function obra(){
   function parte(info,fn){const i0=ni,l=limites;limites={...caixa3};fn();if(ni>i0)faixas.push({...info,i0,n:ni-i0,caixa:limites});limites={x0:Math.min(l.x0,limites.x0),x1:Math.max(l.x1,limites.x1),y1:Math.max(l.y1,limites.y1),z0:Math.min(l.z0,limites.z0),z1:Math.max(l.z1,limites.z1)}}
   return {por,facetas,lisa,caixa,macia,torno,cilindro,bola,tubo,prisma,placa,chao,fatias,em,parte,faixas,
     get pontos(){return nv},get caixa3(){return limites},
-    pronta(){return {dados:new Uint8Array(buf,0,nv*PASSO).slice(),indices:nv<65536?new Uint16Array(I.subarray(0,ni)):I.slice(0,ni),faixas,caixa:limites,pontos:nv}}};
+    pronta(){
+      // o que foi desenhado fora de uma "parte" também entra, numa faixa própria
+      const F=faixas.slice().sort((a,b)=>a.i0-b.i0),soltas=[];let k=0;
+      const sobra=(a,b)=>{const c={...caixa3};for(let i=a;i<b;i++){const q=I[i]*9;c.x0=Math.min(c.x0,f[q]);c.x1=Math.max(c.x1,f[q]);c.y1=Math.max(c.y1,f[q+1]);c.z0=Math.min(c.z0,f[q+2]);c.z1=Math.max(c.z1,f[q+2])}soltas.push({i0:a,n:b-a,caixa:c})};
+      for(const q of F){if(q.i0>k)sobra(k,q.i0);k=q.i0+q.n}if(k<ni)sobra(k,ni);
+      faixas.push(...soltas);faixas.sort((a,b)=>a.i0-b.i0);
+      return {dados:new Uint8Array(buf,0,nv*PASSO).slice(),indices:nv<65536?new Uint16Array(I.subarray(0,ni)):I.slice(0,ni),faixas,caixa:limites,pontos:nv}}};
 }

@@ -1,0 +1,16 @@
+// Portas e vidros que se mexem. Um metro de largura: a cópia estica até o vão.
+import {T,clarear} from './obra.mjs';
+import {COR as C} from './moveis.mjs';
+export const portas={
+  portaCorrer(o){const c=[.52,.49,.66];
+    o.caixa(0,0,0,1,2.12,.05,{cor:c,tipo:T.brilho,sem:'',parte:3,ch:.012});for(const z of [-1,1]){o.caixa(0,.10,z*.028,.86,1.92,.008,{cor:clarear(c,1.18),tipo:T.brilho,parte:3,sem:''});o.caixa(-.30,.18,z*.034,.05,1.76,.008,{cor:C.neon,tipo:T.neon,b:.6,parte:3,sem:''});o.caixa(.34,.92,z*.036,.05,.30,.02,{cor:C.metal,tipo:T.metal,parte:3,sem:''})}},
+  portaVelha(o){const c=[.46,.33,.26];o.caixa(0,0,0,1,2.12,.05,{cor:c,tipo:T.madeira,sem:'',parte:3});for(const z of [-1,1]){for(const y of [.18,1.18])o.caixa(0,y,z*.027,.70,.80,.012,{cor:clarear(c,1.18),tipo:T.madeira,sem:'',parte:3});o.bola(.38,1.02,z*.05,.035,.035,.035,{cor:C.ouro,tipo:T.metal,parte:3})}},
+  portaPredio(o){const c=[.30,.26,.40];o.caixa(0,0,0,1,2.12,.06,{cor:c,tipo:T.madeira,sem:'',parte:3});o.caixa(0,.12,.032,.80,1.86,.012,{cor:clarear(c,1.25),tipo:T.madeira,parte:3});o.caixa(.36,.95,.05,.035,.26,.03,{cor:C.metal,tipo:T.metal,parte:3});o.bola(0,1.52,.045,.020,.020,.012,{cor:C.ouro,tipo:T.metal,parte:3})},
+  portaVidro(o){for(const s of [-1,1]){const p=s<0?3:4,x=s*.25;for(const [y,h] of [[0,.10],[2.10,.10]])o.caixa(x,y,0,.49,h,.05,{cor:C.preto,tipo:T.metal,sem:'',parte:p});for(const e of [-1,1])o.caixa(x+e*.225,0,0,.04,2.2,.05,{cor:C.preto,tipo:T.metal,sem:'',parte:p});o.caixa(x,.10,0,.41,2.0,.014,{cor:[.50,.62,.85],tipo:T.vidro,sem:'',parte:p});o.caixa(s*.055,.85,.035,.022,.42,.022,{cor:C.metal,tipo:T.metal,sem:'',parte:p})}},
+  elevador(o){for(const s of [-1,1]){const p=s<0?3:4,x=s*.25;o.caixa(x,0,0,.496,2.22,.05,{cor:[.70,.68,.80],tipo:T.metal,sem:'',parte:p});o.caixa(x,.10,.028,.42,2.02,.01,{cor:[.78,.76,.88],tipo:T.metal,parte:p});o.caixa(s*.035,.10,.034,.014,2.02,.01,{cor:C.azul,tipo:T.neon,b:.6,parte:p})}},
+  coberta(o){// edredom com a forma de quem dorme embaixo
+    const f=p=>{const u=p[0],c=Math.exp(-(((p[2]-.16)/.20)**2));return [p[0]+.02*Math.sin(p[2]*9),p[1]*(1+.0*u)+(p[1]>.05?c*(.33-.10*u)+.012*Math.sin(u*17+p[2]*11):0),p[2]]};
+    o.macia(0,.0,0,1.42,.12,1.46,.05,{n:14,cor:[.40,.27,.58],tipo:T.tecido,fn:f});o.macia(-.66,.03,0,.16,.12,1.47,.045,{n:9,cor:[.66,.52,.86],tipo:T.tecido,fn:p=>[p[0],p[1]+Math.exp(-(((p[2]-.16)/.20)**2))*.34,p[2]]})},
+  nada(o){o.caixa(0,-1,0,.01,.01,.01)},
+  vidroBox(o){o.caixa(0,.07,0,1,1,.02,{cor:[.62,.78,.95],tipo:T.vidro,sem:'',linha:.6})}
+};

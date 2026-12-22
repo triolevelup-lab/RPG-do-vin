@@ -6,7 +6,7 @@ import {escrever} from '../pecas/letreiros.mjs';
 import {novaCena} from './cena.mjs';
 export const ALTO=2.7;
 export function comodo(id,nome,w,d,op={}){
-  const c=novaCena(id,nome,{x0:-w/2,x1:w/2,z0:-d/2,z1:d/2},{dentro:true,alto:op.alto??Math.max(5.6,ALTO*.863+d*.506+1.0),camera:{x0:-w/2-1,x1:w/2+1,z0:-d/2-2.0,z1:d/2+1},fundo:[.022,.016,.045]}),o=c.obra;
+  const c=novaCena(id,nome,{x0:-w/2,x1:w/2,z0:-d/2,z1:d/2},{dentro:true,alto:op.alto??Math.max(5.4,ALTO*.863+d*.506+.7),cz:-ALTO*.863/2/.5055+.15,fundo:[.022,.016,.045]}),o=c.obra;
   c.w=w;c.d=d;c.portas=op.portas??[];
   const X=w/2,Z=d/2,E=.16,cor=op.parede??C.parede,corE=op.topo??[.13,.115,.20];
   // piso
@@ -22,11 +22,11 @@ export function comodo(id,nome,w,d,op={}){
     if(op.led)led(o,[-X,ALTO-.10,-Z+.03],[X,ALTO-.10,-Z+.03],op.led,.022);
     // lados: a gente vê o topo e a ponta da parede
     for(const [l,s] of [['o',-1],['l',1]]){
-      for(const [a,b] of trechos(l,-Z-E,Z+E*.5)){o.caixa(s*(X+E/2),0,(a+b)/2,E,ALTO,b-a,{cor:clarear(cor,.80),tipo:T.fosco,sem:'b',topo:{cor:corE,tipo:T.fosco}});c.bloco(s*(X+.5),(a+b)/2,1,b-a)}
-      for(const [,,p] of vaos(l)){const g=p.larg??1.15;o.caixa(s*(X+E/2),2.12,p.em,E,ALTO-2.12,g,{cor:clarear(cor,.80),tipo:T.fosco,sem:'',topo:{cor:corE,tipo:T.fosco}})}
+      for(const [a,b] of trechos(l,-Z-E,Z+E*.5)){o.caixa(s*(X+E/2),0,(a+b)/2,E,ALTO,b-a,{cor:clarear(cor,.80),tipo:T.fosco,sem:'b',frente:{cor:clarear(corE,1.25)},topo:{cor:corE,tipo:T.fosco}});c.bloco(s*(X+.5),(a+b)/2,1,b-a)}
+      for(const [,,p] of vaos(l)){const g=p.larg??1.15;o.caixa(s*(X+E/2),2.12,p.em,E,ALTO-2.12,g,{cor:clarear(cor,.80),tipo:T.fosco,sem:'',frente:{cor:clarear(corE,1.25)},topo:{cor:corE,tipo:T.fosco}})}
     }
     // frente: um degrau baixo
-    for(const [a,b] of trechos('s',-X-E,X+E)){o.caixa((a+b)/2,-.30,Z+E/2,b-a,.40,E,{cor:clarear(cor,.62),tipo:T.fosco,topo:{cor:corE,tipo:T.fosco}});c.bloco((a+b)/2,Z+.5,b-a,1)}
+    for(const [a,b] of trechos('s',-X-E,X+E)){o.caixa((a+b)/2,-.30,Z+E/2,b-a,.40,E,{cor:clarear(corE,1.25),tipo:T.fosco,topo:{cor:corE,tipo:T.fosco}});c.bloco((a+b)/2,Z+.5,b-a,1)}
   });
   if(op.led){c.luz(0,-Z+.9,X*1.15,op.led,.62,{sx:1.15});}
   c.luz(0,.2,Math.max(X,Z)*1.25,op.luzCor??[1,.88,.80],op.luzF??.42,{sx:X>Z?1:.8,sz:Z>X?1:.8});

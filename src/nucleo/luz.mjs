@@ -17,7 +17,7 @@ export function luzDaHora(h,tempo,dentro=false){
   const alto=e(6),lado=e(7),l=Math.hypot(lado,alto,.62),L={solCor:m(1),sombraCor:m(2),ceuAlto:m(3),ceuBaixo:m(4),noite:e(5),solDir:[lado/l,alto/l,.62/l],tempo,vento:1};L.acesa=dentro?mix(.42,1,L.noite):L.noite;
   L.fundo=dentro?[.030,.022,.060]:m(3).map((v,j)=>mix(v,b[4][j],.3)*.6);
   if(dentro){// luz de teto: firme de dia e de noite, com sombra curta
-    const n=L.noite;L.solCor=[mix(1.0,.74,n),mix(.96,.68,n),mix(.98,.84,n)];L.sombraCor=[mix(.62,.40,n),mix(.58,.35,n),mix(.80,.60,n)];L.solDir=[-.36,.86,.37];const q=Math.hypot(...L.solDir);L.solDir=L.solDir.map(v=>v/q);
+    const n=L.noite;L.solCor=[mix(.96,.74,n),mix(.92,.68,n),mix(.95,.84,n)];L.sombraCor=[mix(.62,.40,n),mix(.58,.35,n),mix(.80,.60,n)];L.solDir=[-.36,.86,.37];const q=Math.hypot(...L.solDir);L.solDir=L.solDir.map(v=>v/q);
   }
   return L;
 }

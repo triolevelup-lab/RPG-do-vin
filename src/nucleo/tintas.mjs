@@ -116,7 +116,7 @@ vec3 telaViva(vec2 q,uint jeito,float s,vec3 base){
     float l=floor(q.y*9.),w=.25+.65*grao(vec2(l+floor(t*.4),s));c+=base*step(q.x,w)*step(.08,q.x)*step(.35,fract(q.y*9.))*step(.5,l)*.9;
   }else if(jeito==4u){// novela: céu, cidade e sol
     c=mix(vec3(1.,.50,.45),vec3(.30,.18,.60),q.y);c=mix(c,vec3(1.,.90,.60),smoothstep(.17,.15,length((p-vec2(.25*sin(t*.1),-.05))*vec2(1.5,1.))));
-    float x=q.x*14.+t*.4,i=floor(x);c=mix(c,vec3(.12,.06,.25)+vec3(.9,.7,.4)*step(.7,grao(floor(vec2(x*4.,q.y*26.))))*.6,step(q.y,.18+.34*grao(vec2(i,2.))));
+    float x=q.x*14.+t*.4,i=floor(x);vec2 jn=vec2(fract(x)*5.,q.y*30.),jf=fract(jn);c=mix(c,mix(vec3(.13,.07,.27),vec3(.24,.12,.36),grao(vec2(i,7.)))+vec3(.95,.72,.42)*step(.62,grao(floor(jn)+i*9.))*step(.25,jf.x)*step(jf.x,.8)*step(.3,jf.y)*step(jf.y,.75)*.7,step(q.y,.18+.34*grao(vec2(i,2.)))*step(.04,fract(x)));
   }else if(jeito==5u){// losangos girando
     float a=t*.5,k=abs(p.x*cos(a)-p.y*sin(a))+abs(p.x*sin(a)+p.y*cos(a));c+=mix(base,vec3(1.),.2)*smoothstep(.08,.0,abs(fract(k*2.4-t*.35)-.5)-.10);
   }else{// preço piscando
@@ -192,6 +192,7 @@ void main(){
   }else if(br>0.){// piso encerado, vidro e água devolvem um pouco do céu e das lâmpadas
     float f=pow(1.-max(dot(n,V),0.),2.);c+=(mix(ceuBaixo,ceuAlto,.4)*(.10+.55*f)*(1.-.55*dentro)+P*.30)*br*.42;c+=solCor*br*.16*smoothstep(.93,.985,h)*sm;
   }
+  c=min(c,vec3(.80))+.20*(1.-exp(-max(c-.80,vec3(0.))*3.2));// claro demais perde força sem estourar
   brilho=max(brilho,dot(extra,vec3(.33))*.5);
   saida=vec4(c,clamp(brilho,0.,1.));if(some>0.)saida.a=1.-some;
 }`;

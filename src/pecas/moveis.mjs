@@ -7,6 +7,12 @@ const C=COR,TAU=Math.PI*2;
 export const led=(o,a,b,cor=C.neon,r=.018)=>o.tubo([a,b],r,{tipo:T.neon,cor,b:.8,lados:5});
 export const fita=(o,x,y,z,w,h,d,cor=C.neon)=>o.caixa(x,y,z,w,h,d,{tipo:T.neon,cor,b:.8});
 
+// Põe um móvel virado: 0, 1, 2 ou 3 quartos de volta. A colisão e a luz giram junto.
+export function virar(o,c,x,z,q,fn){
+  const g=q*Math.PI/2,s=Math.round(Math.sin(g)),k=Math.round(Math.cos(g)),P=(a,b)=>[x+k*a+s*b,z-s*a+k*b],troca=q%2===1;
+  const v={...c,bloco:(a,b,w,d,e)=>{const [X,Z]=P(a,b);return c.bloco(X,Z,troca?d:w,troca?w:d,e)},redondo:(a,b,r,e)=>c.redondo(...P(a,b),r,e),luz:(a,b,r,cor,f,e={})=>{const [X,Z]=P(a,b);c.luz(X,Z,r,cor,f,troca?{...e,sx:e.sz,sz:e.sx}:e)}};
+  o.em([x,0,z],g,()=>fn(v));
+}
 export function vaso(o,c,x,z,k=1,jeito=0,s=1){
   const r=sorte(s*13+7);
   o.torno(x,0,z,[[0,.15*k],[.02,.17*k],[.30*k,.21*k],[.34*k,.215*k],[.34*k,.19*k],[.30*k,.18*k]],{tipo:T.brilho,cor:jeito%2?C.branco:C.grafite,lados:14});
@@ -35,9 +41,9 @@ export function cama(o,c,x,z,w=2.15,d=1.55){// cabeceira na parede da esquerda; 
   o.caixa(x,.06,z,w,.24,d,{cor:C.grafite,tipo:T.brilho,ch:.03});fita(o,x,.035,z,w-.10,.03,d-.08);
   o.caixa(x-w/2-.05,.06,z,.13,1.12,d+.16,{cor:C.grafite,tipo:T.tecido,ch:.03});led(o,[x-w/2+.025,1.19,z-d/2],[x-w/2+.025,1.19,z+d/2]);
   for(const k of [-1,0,1])o.macia(x-w/2+.04,.42,z+k*d*.32,.10,.66,d*.30,.045,{cor:[.215,.190,.300],tipo:T.tecido,n:2});
-  o.macia(x+.03,.27,z,w-.10,.26,d-.08,.09,{cor:[.90,.88,.95],tipo:T.tecido});
-  o.macia(x-w/2+.36,.49,z-.36,.44,.17,.62,.08,{cor:[.96,.95,1],tipo:T.tecido,fn:p=>[p[0],p[1]-.03*Math.cos((p[2]-z+.36)*4),p[2]]});
-  o.macia(x-w/2+.36,.49,z+.36,.44,.17,.62,.08,{cor:[.80,.70,.94],tipo:T.tecido,fn:p=>[p[0],p[1]-.03*Math.cos((p[2]-z-.36)*4),p[2]]});
+  o.macia(x+.03,.22,z,w-.10,.24,d-.08,.09,{cor:[.90,.88,.95],tipo:T.tecido});
+  o.macia(x-w/2+.36,.42,z-.36,.44,.17,.62,.08,{cor:[.96,.95,1],tipo:T.tecido,fn:p=>[p[0],p[1]-.03*Math.cos((p[2]-z+.36)*4),p[2]]});
+  o.macia(x-w/2+.36,.42,z+.36,.44,.17,.62,.08,{cor:[.80,.70,.94],tipo:T.tecido,fn:p=>[p[0],p[1]-.03*Math.cos((p[2]-z-.36)*4),p[2]]});
   c?.bloco(x,z,w+.12,d);c?.luz(x,z+d/2+.1,1.5,C.neon,.50,{sx:1.3});
 }
 export function abajur(o,c,x,y,z,cor=C.quente){o.cilindro(x,y,z,.07,.02,{cor:C.preto,tipo:T.brilho,lados:12});o.cilindro(x,y+.02,z,.012,.17,{cor:C.metal,tipo:T.metal,lados:6});o.torno(x,y+.17,z,[[0,.115],[.16,.080]],{cor,tipo:T.noturna,b:1,lados:14});c?.luz(x,z+.25,2.6,cor,.85)}
@@ -79,9 +85,9 @@ export function gatoPelucia(o,x,y,z,k=1){const p={cor:[.13,.11,.16],tipo:T.peluc
 export function sofa(o,c,x,z,w,cor,op={}){
   const d=op.d??.98,h=.42,B=clarear(cor,.84),n=Math.max(2,Math.round(w/.9)),l=(w-.44)/n;
   o.macia(x,.07,z,w,.26,d,.06,{cor:B,tipo:T.tecido,n:2});for(const s of [-1,1])for(const e of [-1,1])o.cilindro(x+s*(w/2-.12),0,z+e*(d/2-.12),.025,.08,{cor:C.preto,tipo:T.metal,lados:8});
-  o.macia(x,.26,z-d/2+.13,w,.58,.27,.11,{cor:B,tipo:T.tecido});for(const s of [-1,1])o.macia(x+s*(w/2-.12),.26,z+.02,.25,.38,d-.06,.10,{cor:B,tipo:T.tecido});
-  for(let i=0;i<n;i++){const X=x-w/2+.22+l*(i+.5);o.macia(X,.29,z+.09,l-.02,.19,d-.30,.07,{cor,tipo:T.tecido});o.macia(X,.45,z-d/2+.31,l-.04,.42,.20,.085,{cor,tipo:T.tecido,fn:p=>[p[0],p[1],p[2]-.12*(p[1]-.5)]})}
-  (op.almofadas??[]).forEach(([dx,k],i)=>o.em([x+dx,.50,z-d/2+.46],[0,-.32,(i%2?1:-1)*.22],()=>o.macia(0,0,0,.40,.38,.14,.065,{cor:k,tipo:T.tecido,n:2})));
+  o.macia(x,.22,z-d/2+.13,w,.58,.27,.11,{cor:B,tipo:T.tecido});for(const s of [-1,1])o.macia(x+s*(w/2-.12),.22,z+.02,.25,.34,d-.06,.10,{cor:B,tipo:T.tecido});
+  for(let i=0;i<n;i++){const X=x-w/2+.22+l*(i+.5);o.macia(X,.21,z+.09,l-.02,.18,d-.30,.07,{cor,tipo:T.tecido});o.macia(X,.35,z-d/2+.31,l-.04,.44,.20,.085,{cor,tipo:T.tecido,fn:p=>[p[0],p[1],p[2]-.12*(p[1]-.5)]})}
+  (op.almofadas??[]).forEach(([dx,k],i)=>o.em([x+dx,.39,z-d/2+.46],[0,-.32,(i%2?1:-1)*.22],()=>o.macia(0,0,0,.40,.38,.14,.065,{cor:k,tipo:T.tecido,n:2})));
   if(op.led)fita(o,x,.03,z,w-.2,.03,d-.2,op.led);
   c.bloco(x,z,w,d);if(op.led)c.luz(x,z+d/2,w*.6,op.led,.4,{sx:1.3});
 }
@@ -98,8 +104,8 @@ export function televisao(o,c,x,y,z,w,h,op={}){
   if(op.aura!==0)for(const s of [-1,1])led(o,[x+s*(w/2+.05),y,z+.02],[x+s*(w/2+.05),y+h,z+.02],op.aura??C.neon,.015);c?.luz(x,z+1.1,w*1.05,[.62,.50,1],.75,{sx:1.2});return f;
 }
 export function painelRipado(o,x,z,w,h,cor=C.madeira,n){n??=Math.round(w/.11);o.caixa(x,0,z+.02,w,h,.04,{cor:clarear(cor,.55)});for(let i=0;i<n;i++)o.caixa(x-w/2+(i+.5)*w/n,0,z+.06,w/n*.58,h,.05,{cor:clarear(cor,.92+.12*((i*7)%3)/2),tipo:T.madeira,linha:.4})}
-export function luminariaArco(o,c,x,z,s=1){o.cilindro(x,0,z,.17,.035,{cor:C.preto,tipo:T.brilho,lados:16});const p=[];for(let i=0;i<=12;i++){const u=i/12;p.push([x+s*(1.05*u*u),.03+1.95*Math.sin(u*1.75)/Math.sin(1.57),z+.10*u])}o.tubo(p,.016,{cor:C.metal,tipo:T.metal,lados:7});const e=p.at(-1);o.torno(e[0],e[1]-.17,e[2],[[0,.19],[.05,.18],[.16,.03]],{cor:C.preto,tipo:T.brilho,lados:16});o.bola(e[0],e[1]-.18,e[2],.10,.05,.10,{cor:C.quente,tipo:T.noturna,b:1,lados:10});c.redondo(x,z,.16);c.luz(e[0],e[2]+.3,2.8,C.quente,.9)}
-export function pendente(o,c,x,y,z,cor=C.quente,r=.13){o.tubo([[x,2.9,z],[x,y+.16,z]],.007,{cor:C.preto,lados:4});o.torno(x,y,z,[[0,r],[.05,r*.96],[.16,r*.25],[.20,.02]],{cor:C.preto,tipo:T.brilho,lados:14});o.bola(x,y-.005,z,r*.62,.045,r*.62,{cor,tipo:T.noturna,b:1,lados:10,voltas:6});c.luz(x,z+.2,2.1,cor,.65)}
+export function luminariaArco(o,c,x,z,s=1){o.cilindro(x,0,z,.17,.035,{cor:C.preto,tipo:T.brilho,lados:16});const p=[];for(let i=0;i<=12;i++){const u=i/12;p.push([x+s*(1.05*u*u),.03+1.95*Math.sin(u*1.75)/Math.sin(1.57),z+.10*u])}o.tubo(p,.016,{cor:C.metal,tipo:T.metal,lados:7});const e=p.at(-1);o.torno(e[0],e[1]-.17,e[2],[[0,.19],[.05,.18],[.12,.08]],{cor:C.quente,tipo:T.noturna,b:1,lados:16});o.torno(e[0],e[1]-.05,e[2],[[0,.085],[.05,.02]],{cor:C.preto,tipo:T.brilho,lados:12});c.redondo(x,z,.16);c.luz(e[0],e[2]+.3,2.8,C.quente,.9)}
+export function pendente(o,c,x,y,z,cor=C.quente,r=.13){o.tubo([[x,2.9,z],[x,y+.16,z]],.007,{cor:C.preto,lados:4});o.torno(x,y,z,[[0,r],[.05,r*.96],[.13,r*.45]],{cor,tipo:T.noturna,b:1,lados:14});o.torno(x,y+.13,z,[[0,r*.48],[.05,r*.22],[.09,.02]],{cor:C.preto,tipo:T.brilho,lados:12});c.luz(x,z+.2,2.1,cor,.65)}
 export function cadeira(o,c,x,z,g=0,cor=C.couro){o.em([x,0,z],g,()=>{for(const a of [-1,1])for(const b of [-1,1])o.tubo([[a*.15,.44,b*.15],[a*.19,0,b*.19]],.014,{cor:C.metal,tipo:T.metal,lados:6});o.macia(0,.42,0,.43,.08,.42,.035,{cor,tipo:T.tecido,n:2});o.macia(0,.52,-.19,.42,.40,.06,.028,{cor,tipo:T.tecido,n:2,fn:p=>[p[0],p[1],p[2]-.12*(p[1]-.5)]})});c?.redondo(x,z,.24)}
 export function vasoSanitario(o,c,x,z,cor=C.branco){o.macia(x,.0,z+.06,.36,.38,.52,.10,{cor,tipo:T.brilho});o.macia(x,.37,z+.10,.38,.06,.46,.028,{cor:clarear(cor,1.02),tipo:T.brilho,n:2});o.macia(x,.36,z-.22,.42,.42,.18,.05,{cor,tipo:T.brilho,n:2});o.cilindro(x,.78,z-.22,.035,.012,{cor:C.metal,tipo:T.metal,lados:10});c.bloco(x,z,.42,.66)}
 export function pia(o,c,x,z,w,op={}){
@@ -115,7 +121,7 @@ export function espelhoPia(o,c,x,y,z,w,h,cor=C.azul,redondo=false){
 export function banheira(o,c,x,z,w=1.9,d=1.15,cor=C.branco,op={}){
   const h=.58,N=30,anel=(rx,rz,y,q=.55)=>Array.from({length:N},(_,i)=>{const g=-i*TAU/N,s=Math.sin(g),k=Math.cos(g),e=v=>Math.sign(v)*Math.pow(Math.abs(v),q);return [x+e(k)*rx,y,z+e(s)*rz]});
   o.fatias([anel(w/2-.10,d/2-.10,0),anel(w/2-.02,d/2-.02,.12),anel(w/2,d/2,h-.04),anel(w/2-.02,d/2-.02,h),anel(w/2-.12,d/2-.12,h),anel(w/2-.15,d/2-.15,h-.12)],{cor,tipo:T.brilho,fecha:false});
-  o.facetas([{p:anel(w/2-.14,d/2-.14,h-.13).slice().reverse()}],{cor:op.agua??[.50,.72,.95],tipo:T.agua,linha:0});fita(o,x,.02,z,w-.25,.025,d-.25,op.led??C.azul);
+  o.facetas([{p:anel(w/2-.14,d/2-.14,h-.13)}],{cor:op.agua??[.50,.72,.95],tipo:T.agua,linha:0});fita(o,x,.02,z,w-.25,.025,d-.25,op.led??C.azul);
   if(op.espuma!==false){const r=sorte(5);for(let i=0;i<12;i++)o.bola(x-w*.30+r()*w*.42,h-.11,z-d*.22+r()*d*.40,.05+.05*r(),.03+.03*r(),.05+.04*r(),{cor:[.97,.96,1],lados:8,voltas:5,linha:.3})}
   o.tubo([[x+w/2-.10,h,z-.22],[x+w/2-.10,h+.24,z-.22],[x+w/2-.22,h+.28,z-.22],[x+w/2-.27,h+.20,z-.22]],.018,{cor:op.torneira??C.metal,tipo:T.metal,lados:8});
   c.bloco(x,z,w,d);c.luz(x,z+d/2,w*.8,op.led??C.azul,.6,{sx:1.2});

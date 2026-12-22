@@ -1,0 +1,46 @@
+// Todo o som é feito na hora, com osciladores e ruído: não existe arquivo de áudio.
+export function som(){
+  let c=null,geral,musica,efeitos,ruido,ambiente=null,pista=null,volM=.55,volE=.8,modo='';
+  const ligar=()=>{
+    if(c){if(c.state==='suspended')c.resume();return true}
+    const A=globalThis.AudioContext??globalThis.webkitAudioContext;if(!A)return false;
+    c=new A();geral=c.createDynamicsCompressor();geral.connect(c.destination);musica=c.createGain();efeitos=c.createGain();musica.gain.value=volM;efeitos.gain.value=volE;musica.connect(geral);efeitos.connect(geral);
+    const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);let u=0;for(let i=0;i<d.length;i++){u=u*.97+(Math.random()*2-1)*.03;d[i]=(Math.random()*2-1)*.35+u*4}ruido=b;if(modo){const m=modo;modo='';clima(m)}return true;
+  };
+  const nota=(f,t,dur,vol,tipo='sine',para=efeitos,ataque=.01)=>{const o=c.createOscillator(),g=c.createGain();o.type=tipo;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+ataque);g.gain.exponentialRampToValueAtTime(.0004,t+dur);o.connect(g);g.connect(para);o.start(t);o.stop(t+dur+.05);return o};
+  const chiado=(t,dur,vol,freq,q=1,tipo='bandpass')=>{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=ruido;s.loop=true;f.type=tipo;f.frequency.value=freq;f.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0004,t+dur);s.connect(f);f.connect(g);g.connect(efeitos);s.start(t,Math.random());s.stop(t+dur+.05);return f};
+  const E={
+    clique(t){nota(880,t,.07,.10,'triangle');nota(1320,t+.03,.08,.06)},
+    volta(t){nota(660,t,.07,.09,'triangle');nota(440,t+.04,.09,.06)},
+    passo(t){chiado(t,.07,.10,700+Math.random()*300,.8)},passoMadeira(t){chiado(t,.06,.09,420+Math.random()*120,1.4);nota(130,t,.05,.05)},passoMacio(t){chiado(t,.09,.05,300,.7)},
+    fala(t){nota(420+Math.random()*120,t,.045,.035,'triangle')},
+    porta(t){const f=chiado(t,.34,.16,900,1.2);f.frequency.linearRampToValueAtTime(2400,t+.28);nota(220,t+.28,.10,.07,'triangle')},
+    roupa(t){chiado(t,.22,.12,2600,.6);chiado(t+.12,.22,.10,1900,.6)},
+    achado(t){[659,784,988,1319].forEach((f,i)=>nota(f,t+i*.07,.30,.07,'triangle'))},
+    sino(t){nota(988,t,.7,.09);nota(1319,t+.16,.9,.08)},
+    elevador(t){nota(1047,t,.5,.09);nota(784,t+.22,.7,.09)},
+    motor(t){const o=nota(70,t,1.5,.12,'sawtooth',efeitos,.2);o.frequency.linearRampToValueAtTime(120,t+1.2);chiado(t,1.4,.10,500,.5)},
+    freio(t){const f=chiado(t,.8,.14,3000,2);f.frequency.linearRampToValueAtTime(700,t+.7)},
+    buzina(t){nota(392,t,.22,.06,'square');nota(494,t,.22,.05,'square')},
+    agua(t){chiado(t,1.6,.14,1800,.4);chiado(t+.1,1.4,.08,4200,.5)},tv(t){chiado(t,.10,.12,5000,.5);nota(180,t+.05,.2,.05,'sawtooth')},cafe(t){chiado(t,1.3,.09,3200,.8);nota(90,t,1.2,.05,'sawtooth')},
+    lamina(t){[2093,2637,3520].forEach((f,i)=>nota(f,t+i*.02,.5-.1*i,.045));chiado(t,.25,.08,6000,1)},gato(t){const o=nota(620,t,.35,.07,'triangle');o.frequency.linearRampToValueAtTime(880,t+.12);o.frequency.linearRampToValueAtTime(520,t+.34)},
+    despertar(t){[523,659,784,1047,784,1047].forEach((f,i)=>nota(f,t+i*.16,.5,.05,'sine',efeitos,.02))}
+  };
+  function tocar(n){if(c&&c.state==='running'&&volE>0)E[n]?.(c.currentTime+.001)}
+  // Música: acordes longos e um arpejo leve, sorteado dentro da escala. Muda com o lugar e a hora.
+  const temas={casa:{bpm:62,ac:[[220,277,330,415],[185,233,277,349],[147,220,294,370],[165,247,311,392]],arp:.45},cidade:{bpm:84,ac:[[196,247,294,370],[165,247,294,392],[131,196,262,330],[147,220,294,370]],arp:.75},noite:{bpm:74,ac:[[174,220,262,330],[146,220,262,349],[116,174,233,294],[131,196,262,311]],arp:.6},loja:{bpm:92,ac:[[220,277,330,440],[247,294,370,440],[196,247,294,370],[220,277,330,415]],arp:.9}};
+  function clima(n){
+    if(n===modo)return;modo=n;if(!c)return;
+    clearInterval(pista);if(ambiente){const a=ambiente;a.g.gain.linearRampToValueAtTime(0,c.currentTime+.8);setTimeout(()=>a.s.stop(),1000);ambiente=null}
+    const t=temas[n];if(!t)return;
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=ruido;s.loop=true;f.type='lowpass';f.frequency.value=n==='cidade'?520:n==='noite'?380:160;g.gain.value=0;g.gain.linearRampToValueAtTime(n==='cidade'?.10:n==='noite'?.07:.02,c.currentTime+1.5);s.connect(f);f.connect(g);g.connect(efeitos);s.start();ambiente={s,g};
+    const passo=60/t.bpm/2;let prox=c.currentTime+.2,i=0;
+    pista=setInterval(()=>{while(prox<c.currentTime+.5){const b=i%16,a=t.ac[Math.floor(i/16)%t.ac.length];
+      if(b===0){a.forEach((q,j)=>nota(q/(j?1:2),prox,passo*17,.040,'sine',musica,passo*3));nota(a[0]/2,prox,passo*8,.05,'triangle',musica,.05)}
+      if(b===8)nota(a[0]/2,prox,passo*7,.035,'triangle',musica,.05);
+      if(Math.random()<t.arp*(b%2?.45:.8))nota(a[Math.floor(Math.random()*4)]*2,prox,.7,.022,'triangle',musica,.01);
+      if(n!=='casa'&&b%4===2){const q=c.createBufferSource(),h=c.createBiquadFilter(),e=c.createGain();q.buffer=ruido;h.type='highpass';h.frequency.value=7000;e.gain.setValueAtTime(.020,prox);e.gain.exponentialRampToValueAtTime(.0003,prox+.06);q.connect(h);h.connect(e);e.connect(musica);q.start(prox,Math.random());q.stop(prox+.08)}
+      prox+=passo;i++}},180);
+  }
+  return {ligar,tocar,clima,volume(m,e){volM=m;volE=e;if(c){musica.gain.value=m;efeitos.gain.value=e}},pausar(v){if(c)v?c.suspend():c.resume()},get volM(){return volM},get volE(){return volE}};
+}

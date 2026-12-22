@@ -1,0 +1,213 @@
+// Project Horizon: monta tudo, troca de mapa e roda cada quadro.
+import {render,camera,naTela,SEN,COS} from '../nucleo/render.mjs';
+import {luzDaHora} from '../nucleo/luz.mjs';
+import {makeRig} from '../laboratorio/skeleton/rig.mjs';
+import {jogadora} from '../gente/personagem.mjs';
+import {trajeRachel,cabecaRachel,trajes} from '../gente/rachel.mjs';
+import {partesDoCorpo} from '../gente/aparencia.mjs';
+import {pintarLetreiros} from '../pecas/letreiros.mjs';
+import {catalogo,opcoesDoCatalogo} from '../pecas/catalogo.mjs';
+import {obra,T} from '../pecas/obra.mjs';
+import {carga} from '../mundo/carga.mjs';
+import {novaCena} from '../mundo/cena.mjs';
+import {lugares} from '../mundo/lugares.mjs';
+import {povo} from '../vida/povo.mjs';
+import {cidadeViva} from '../vida/cidade.mjs';
+import {controles} from './controles.mjs';
+import {interface_,espera,quadroLivre} from './interface.mjs';
+import {som as fazerSom} from './som.mjs';
+import {ler,gravar,novo} from './guarda.mjs';
+import {acordar,acoes,sentar} from './historia.mjs';
+
+const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);
+let R;try{R=render(tela)}catch(e){document.body.innerHTML='<p style="padding:30px;font:18px sans-serif;color:#efe9ff">Este navegador não abriu o WebGL2, que desenha o jogo. Tente no Chrome atualizado.</p>';throw e}
+const J={estado,som,ui,R,cena:null,h:null,foco:null,travado:true,vivo:false,tempo:0};globalThis.HORIZONTE=J;
+const C=carga(R,catalogo,opcoesDoCatalogo);
+const celular=matchMedia('(pointer:coarse)').matches;let nivel=estado.qualidade==='auto'?(celular?1:0):estado.qualidade,cam=null,camX=0,camZ=0,camA=7,viajando=false,area=$('area');
+// ---- qualidade: 0 é a mais bonita. No automático o jogo desce um degrau se ficar pesado.
+const degraus=[{esc:1,sombra:2048,am:4,brilho:true},{esc:.86,sombra:1536,am:4,brilho:true},{esc:.72,sombra:1024,am:2,brilho:true},{esc:.58,sombra:1024,am:2,brilho:false}];
+function medir(){const d=degraus[nivel],q=Math.min(devicePixelRatio||1,2)*d.esc;R.Q.sombra=d.sombra;R.Q.amostras=d.am;R.Q.brilho=d.brilho;R.medir(innerWidth*q,innerHeight*q)}
+addEventListener('resize',medir);medir();
+const ctl=controles(area,{acao:()=>agir(),menu:()=>pausa(),zoom:d=>{estado.zoom=d===0?(estado.zoom+1)%3:limita(estado.zoom+d,0,2)}});
+$('bAcao').onclick=()=>agir();$('bMenu').onclick=()=>pausa();
+J.travar=v=>{J.travado=v;ctl.travar(v);if(J.h)J.h.livre=!v;if(v)ui.acao('')};
+J.salvar=()=>{const c=J.cena,h=J.h;if(!c||!h||!J.vivo)return;estado.cena=c.id;estado.x=h.x;estado.z=h.z;estado.g=h.giro;gravar(estado)};
+
+// ---- Rachel
+const rig=makeRig();let partes=null,cabeca=null;const roupas=new Map(),retratos=new Map();let ossosH=null;
+function roupa(id){if(!roupas.has(id))roupas.set(id,R.malhaGente(trajeRachel(rig,partes,id)));return roupas.get(id)}
+function vestir(id){estado.roupa=id;const c=J.cena;if(c)c.gente[1].malha=roupa(id)}
+const elenco=()=>[{malha:cabeca,ossos:ossosH,lista:[J.h]},{malha:roupa(estado.roupa),ossos:ossosH,lista:[J.h]}];
+let estudio=null;
+function retrato(id,w,h,alto,y){// desenha a Rachel sozinha num fundo liso e copia para um canvas
+  if(!estudio){const s=novaCena('estudio','',{x0:-3,x1:3,z0:-3,z1:3},{dentro:true,fundo:[.13,.10,.27]});s.obra.chao(-3,-3,3,3,0,{cor:[.30,.24,.48],tipo:T.fosco});estudio={fixos:[R.malhaMundo(s.obra.pronta())],pecas:[],gente:[],dentro:true,fundo:s.fundo,luz:R.mapaDeLuz(s.lim,[{x:-1,z:1,r:3,cor:[.6,.5,1],f:.4}],[])};estudio.boneca=jogadora(0,0,.12);for(let i=0;i<50;i++){estudio.boneca.passo({},1/60);estudio.boneca.posar(1/60)}estudio.ossos=R.texturaOssos(estudio.boneca.total,1,estudio.boneca.ossos)}
+  const b=estudio.boneca;b.g=b.giro;b.pisca=0;estudio.gente=[{malha:cabeca,ossos:estudio.ossos,lista:[b]},{malha:roupa(id),ossos:estudio.ossos,lista:[b]}];
+  const am=R.Q.sombra;R.Q.sombra=1024;R.medir(w,h);R.quadro(estudio,camera(0,y,0,alto,w/h),luzDaHora(11,1,true),{vinheta:0});
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(tela,0,0);R.Q.sombra=am;medir();if(J.cena&&cam)desenhar();return c;
+}
+J.escolherRoupa=()=>ui.abrir('Guarda-roupa',async(caixa,fecha)=>{
+  const g=ui.el('div','roupas');caixa.append(g);
+  for(const t of trajes){
+    const b=ui.el('button','roupa'+(t.id===estado.roupa?' usa':'')),d=ui.el('div');let v=ui.el('canvas');v.width=300;v.height=400;d.append(ui.el('b','',t.nome),ui.el('small','',t.texto));b.append(v,d);g.append(b);
+    b.onclick=()=>{if(t.id===estado.roupa)return fecha();som.tocar('roupa');vestir(t.id);J.salvar();fecha(t.id)};
+    quadroLivre().then(async()=>{if(!retratos.has(t.id)){for(const x of trajes){if(x.id===t.id)break;while(!retratos.has(x.id))await espera(16)}retratos.set(t.id,retrato(t.id,300,400,2.15,.78))}v.replaceWith(retratos.get(t.id))});
+  }
+});
+J.retratoGrande=async()=>{const j=$('janela'),v=retrato(estado.roupa,560,640,1.35,1.12);v.style.cssText='width:min(300px,42vw);max-height:56vh;border-radius:150px 150px 18px 18px;border:3px solid #9cc0ff;box-shadow:0 0 34px rgba(122,162,255,.7);align-self:start;margin-top:4vh;object-fit:cover';j.textContent='';j.append(v);j.hidden=false};
+J.fecharRetrato=()=>{$('janela').hidden=true};
+J.telefone=()=>ui.abrir('Mensagens',c=>{const t=ui.el('div');t.style.cssText='margin:0 auto 6px;width:210px;height:min(380px,60vh);border-radius:30px;border:6px solid #1a1338;background:linear-gradient(180deg,#2a1f66,#140e38 60%);box-shadow:0 0 26px rgba(140,110,255,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:18px';const h=ui.el('b','',$('relogio').querySelector('b').textContent);h.style.cssText='font-size:38px;font-weight:300';const m=ui.el('p','','Hoje não tenho nenhuma mensagem.');m.style.cssText='margin:0;padding:12px 14px;border-radius:14px;background:rgba(150,125,255,.22);font-size:15px';t.append(h,ui.el('small','','Rachel Sinclair'),m);c.append(t)},{larga:'320px'}).then(()=>ui.falar('Rachel','Hoje não tenho nenhuma mensagem.',{aoFalar:J.h.falar}));
+
+// ---- pequenos movimentos guiados
+const tarefas=new Set();
+J.animar=(dura,fn)=>new Promise(ok=>{const t={t:0,dura,fn,ok};tarefas.add(t)});
+let guia=null;
+J.andarAte=(x,z,{perto=.10,correr=false,max=6}={})=>new Promise(ok=>{J.h.livre=true;guia={x,z,perto,correr,t:max,ok}});
+J.virarPara=g=>{const h=J.h,a=h.giro,d=curto(g-a);return J.animar(Math.min(.5,.12+Math.abs(d)*.14),k=>{h.levar(h.x,h.z,a+d*k)})};
+J.sentar=async t=>{
+  const s=t.lugar??J.cena.sentar,h=J.h,d=.60;J.travar(true);await J.andarAte(s.x+Math.sin(s.g)*d,s.z+Math.cos(s.g)*d,{max:2.5});h.livre=false;await J.virarPara(s.g);
+  await h.encenar(sentar(d+(s.fundo??-.02),(s.y??.38)-.575),{entra:.12,sai:.55,segura:true});J.sentada=true;J.travado=false;h.livre=false;ui.acao('Levantar','senta');
+  if(s.fala)await ui.falar('Rachel',s.fala,{aoFalar:h.falar});
+};
+async function levantar(){J.sentada=false;J.travado=true;await J.h.soltarPose();J.travar(false)}
+
+// ---- troca de mapa
+const cenaPovo=povo(R),viva=cidadeViva(J,cenaPovo);J.povo=cenaPovo;J.viva=viva;
+function abrirCena(id,op){
+  const c=lugares[id](op);c.id=id;C.trocar(c);J.cena=c;c.gente=elenco();c.ab=0;
+  viva.entrar(c);som.clima(c.dentro?(c.loja?'loja':'casa'):estaNoite()?'noite':'cidade');J.toque=null;return c;
+}
+const estaNoite=()=>estado.hora<6||estado.hora>=18.4;
+function copiarTela(){const t=$('troca');t.width=tela.width;t.height=tela.height;desenhar();t.getContext('2d').drawImage(tela,0,0);t.style.transition='none';t.style.opacity=1}
+function dissolver(ms=420){const t=$('troca');requestAnimationFrame(()=>requestAnimationFrame(()=>{t.style.transition=`opacity ${ms}ms`;t.style.opacity=0}))}
+// modo: 'porta' escurece, 'zona' dissolve sem parar de andar, 'carregar' mostra a tela de espera
+J.irPara=async(id,chegada,{modo='porta',titulo,antes,depois}={})=>{
+  if(viajando)return;viajando=true;const h=J.h;
+  if(modo==='zona'){
+    copiarTela();const x=h.x,z=h.z,g=h.giro,yaw=h.yaw,v=h.vel;abrirCena(id,{});
+    const p=J.cena.portas?.find(p=>p.id===chegada);if(p){const [a,b]=p.chega;h.x=p.lado==='n'||p.lado==='s'?limita(x,p.em-(p.larg??1)/2+.3,p.em+(p.larg??1)/2-.3):a;h.z=p.lado==='n'||p.lado==='s'?b:limita(z,p.em-(p.larg??1)/2+.3,p.em+(p.larg??1)/2-.3)}else if(Array.isArray(chegada)){h.x=chegada[0];h.z=chegada[1]}
+    h.giro=g;h.yaw=yaw;h.vel=v;mirarJa();dissolver();
+  }else{
+    J.travar(true);let L=null;
+    if(modo==='porta'){som.tocar('porta');await ui.escuro(1,170)}else{await ui.escuro(1,220);L=ui.carregar(titulo??'');ui.escuro(0,10);await L.vai(.25)}
+    await antes?.();await L?.vai(.45);const c=abrirCena(id,{});await L?.vai(.8);
+    const p=c.portas?.find(p=>p.id===chegada),q=p?p.chega:Array.isArray(chegada)?chegada:c.nasce??[0,0,0];h.levar(q[0],q[1],q[2]??0);for(let i=0;i<12;i++)h.posar(1/40);mirarJa();desenhar();await quadroLivre();
+    if(L){for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await L.fim()}else ui.escuro(0,240);
+    if(depois)await depois();else J.travar(false);
+  }
+  const c=J.cena;if(c.nome&&(modo!=='zona'||!c.dentro))ui.lugar(c.nome,c.parte??'');viajando=false;J.salvar();
+};
+// Saídas do mapa: portas, corredores que continuam e a borda da zona.
+function verSaidas(){
+  const c=J.cena,h=J.h;if(viajando||J.travado)return;
+  for(const s of c.saidas)if(h.x>s.x0&&h.x<s.x1&&h.z>s.z0&&h.z<s.z1){
+    const p=s.porta;if(s.acao)return s.acao(s);
+    const [id,cheg]=s.para;if(id==='quarto'||estado.roupa!=='pijama'||!(id==='predio'||s.rua))return J.irPara(id,cheg,{modo:p?.segue||s.zona?'zona':'porta'});
+    if(!s.avisou){s.avisou=true;J.travar(true);ui.falar('Rachel','Sair de pijama? Nem pensar. Primeiro o guarda-roupa.',{aoFalar:h.falar}).then(()=>{J.andarAte(p.chega[0]-.0,p.chega[1]+.35).then(()=>{J.travar(false);s.avisou=false})})}
+    return;
+  }
+  const v=viva.borda?.(h);if(v){const [id,x,z]=v;J.irPara(id,[x,z],{modo:'zona'})}
+}
+
+// ---- câmera: para no limite do mapa, como no modelo
+function mirar(){
+  const c=J.cena,h=J.h,asp=innerWidth/innerHeight,z=[1,.74,1.22][estado.zoom],f=J.foco;
+  let alto=f?.alto??(c.dentro?limita(4.7/asp,c.alto,9.4):limita(4.9/asp,8.6,10.6))*(c.dentro&&estado.zoom===2?1:z);if(f&&asp<1)alto=Math.max(alto,3.1/asp);const larg=alto*asp;
+  let x=f?f.x:h.x,v=f?-f.z*SEN+(f.y??.6)*COS:-h.z*SEN+(h.y+.72)*COS;
+  const L=c.lim,m=c.dentro?.9:0,X0=L.x0-m,X1=L.x1+m,V1=c.dentro?2.7*COS-L.z0*SEN+.35:-L.z0*SEN,V0=-L.z1*SEN-(c.dentro?.55:0);
+  x=X1-X0<=larg?(X0+X1)/2:limita(x,X0+larg/2,X1-larg/2);v=V1-V0<=alto?(V0+V1)/2:limita(v,V0+alto/2,V1-alto/2);
+  return [x,-v/SEN,alto];
+}
+function mirarJa(){[camX,camZ,camA]=mirar()}J.focoJa=mirarJa;
+const tremor={v:0};
+
+// ---- o que dá para tocar agora
+const fazer=acoes(J);J.fazer=fazer;
+function escolherToque(){
+  const h=J.h,c=J.cena;J.toque=null;if(J.sentada){ui.acao('Levantar','senta');return}
+  if(J.travado||viajando||ui.ocupada){ui.acao('');return}
+  let m=null,d0=9;for(const t of c.toques){if(!t.r||t.quando&&!t.quando())continue;const d=Math.hypot(h.x-t.x,h.z-t.z)/t.r;if(d<1&&d<d0){d0=d;m=t}}
+  let n=null,d1=1.25;for(const p of cenaPovo.lista){if(p.oculto||p.mudo)continue;const a=curto(Math.atan2(p.x-h.x,p.z-h.z)-h.giro),d=p.dJog+(Math.abs(a)>1.2?.5:0);if(d<d1){d1=d;n=p}}
+  if(n&&(!m||d1<d0*m.r*.8)){J.toque={npc:n};ui.acao('Falar','fala')}else if(m){J.toque=m;ui.acao(m.nome,m.icone??(m.acao==='sentar'?'senta':'mao'))}else ui.acao('');
+}
+async function agir(){
+  if(ui.avancar())return;if(ui.janelaAberta||viajando)return;if(J.sentada)return levantar();
+  const t=J.toque;if(!t||J.travado)return;som.tocar('clique');J.travar(true);const h=J.h;
+  if(t.npc){await conversar(t.npc);J.travar(false);return}
+  if(t.acao==='sentar')return fazer.sentar(t);
+  await J.virarPara(Math.atan2(t.x-h.x,(t.z-(t.fundo??.6))-h.z));
+  try{const r=typeof t.acao==='function'?await t.acao(J,t):await fazer[t.acao]?.(t);if(r!=='segue')J.travar(false)}catch(e){console.error(e);J.travar(false)}
+}
+async function conversar(n){
+  const h=J.h;cenaPovo.falarCom(n,true);h.olhar=n;await J.virarPara(Math.atan2(n.x-h.x,n.z-h.z));
+  if(n.conversa)await n.conversa(J,n);else for(const f of n.falas)await ui.falar(n.nome,f,{aoFalar:s=>n.falaT=s+.4});
+  cenaPovo.falarCom(n,false);h.olhar=null;
+}
+J.conversar=conversar;
+
+// ---- cada quadro
+let antes=0,media=16,pesado=0,relogioPasso=0;
+function desenhar(){
+  const c=J.cena;cam=camera(camX,0,camZ,camA,innerWidth/innerHeight);const L=luzDaHora(estado.hora,J.tempo,c.dentro);viva.antesDeDesenhar?.(cam,L);
+  R.mandarOssos(ossosH,J.h.total,J.h.ossos);R.quadro(c,cam,L);J.cam=cam;
+}
+function quadro(agora,manual){
+  if(!manual)requestAnimationFrame(quadro);
+  let dt=(agora-antes)/1000;antes=agora;if(!J.cena||document.hidden||J.parado)return;
+  if(!manual&&dt<.5){media+=(dt*1000-media)*.04;if(estado.qualidade==='auto'){pesado=media>25?pesado+dt:Math.max(0,pesado-dt*2);if(pesado>4&&nivel<3){nivel++;pesado=-6;media=16;medir()}}}
+  dt=limita(dt,.001,.05);J.tempo+=dt;const c=J.cena,h=J.h;
+  if(J.vivo&&!J.semRelogio){estado.hora+=dt/60;if(estado.hora>=24){estado.hora-=24;estado.dia++}ui.relogio(estado.hora,estado.dia)}
+  for(const t of tarefas){t.t+=dt;const k=Math.min(1,t.t/t.dura);t.fn(k*k*(3-2*k));if(k>=1){tarefas.delete(t);t.ok()}}
+  let en=ctl.ler();
+  if(guia){const dx=guia.x-h.x,dz=guia.z-h.z,d=Math.hypot(dx,dz);guia.t-=dt;if(d<guia.perto||guia.t<0){const ok=guia.ok;guia=null;en={x:0,z:0};h.livre=!J.travado;ok()}else en={x:dx/d,z:dz/d,forca:guia.correr?.95:limita(d*1.2,.3,.62),correr:guia.correr}}
+  else if(J.travado||ui.ocupada||J.sentada)en={x:0,z:0,forca:0};
+  h.passo(en,dt,J.semColisao?null:c.colisor,c.chaoEm);h.posar(dt,c.dentro?.06:.5);h.g=h.giro;h.homem=false;
+  if(h.pisou)som.tocar(c.dentro?(estado.roupa==='pijama'?'passoMacio':'passoMadeira'):'passo');
+  for(const p of c.portas??[]){if(!p.folhas)continue;const d=Math.hypot(h.x-p.x,h.z-p.z),q=p.abrir??(!p.trancada&&!p.cabine&&p.para&&d<1.45?1:0);p.ab=(p.ab??0)+(q-(p.ab??0))*(1-Math.exp(-dt*9));for(const f of p.folhas)f.fase=p.ab*(p.folha==='elevador'||p.folha==='portaVidro'?.46:.94)}
+  viva.passo(dt);for(const f of c.atualizar)f(dt,J);
+  const [x,z,a]=mirar(),k=1-Math.exp(-dt*(J.foco?2.2:7));camX+=(x-camX)*k;camZ+=(z-camZ)*k;camA+=(a-camA)*(1-Math.exp(-dt*(J.foco?2:5)));
+  if(J.vivo){verSaidas();escolherToque();relogioPasso+=dt;if(relogioPasso>15){relogioPasso=0;if(!J.travado)J.salvar()}if(!c.dentro){const m=estaNoite()?'noite':'cidade';som.clima(m)}}
+  if(!viajando||manual)desenhar();
+}
+
+// ---- menus
+async function pausa(){
+  if(!J.vivo||viajando)return;if(ui.fecharJanela())return;if(ui.falando||J.travado)return;
+  J.travar(true);const v=await ui.abrir('Pausa',(c,fecha)=>{const g=ui.el('div','lista');for(const [id,n,f] of [['volta','Continuar',1],['ajustes','Configurações'],['titulo','Salvar e ir para o menu']]){const b=ui.el('button','bt'+(f?' forte':''),n);b.onclick=()=>fecha(id);g.append(b)}c.append(g)},{larga:'380px'});
+  if(v==='ajustes')await ajustes();if(v==='titulo'){J.salvar();location.reload();return}J.travar(false);
+}
+const ajustes=()=>ui.abrir('Configurações',c=>{
+  const g=ui.el('div','lista'),linha=(n,e)=>{const l=ui.el('label');l.append(ui.el('span','',n),e);g.append(l)},faixa=(v,fn)=>{const i=ui.el('input');i.type='range';i.min=0;i.max=1;i.step=.05;i.value=v;i.oninput=()=>fn(+i.value);return i};
+  linha('Música',faixa(estado.som.m,v=>{estado.som.m=v;som.volume(v,estado.som.e);gravar(estado)}));linha('Efeitos',faixa(estado.som.e,v=>{estado.som.e=v;som.volume(estado.som.m,v);som.tocar('clique');gravar(estado)}));
+  const escolha=(ops,atual,fn)=>{const d=ui.el('div','grupo');for(const [v,n] of ops){const b=ui.el('button','bt'+(v===atual?' sel':''),n);b.onclick=e=>{e.preventDefault();d.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');som.tocar('clique');fn(v);gravar(estado)};d.append(b)}return d};
+  linha('Imagem',escolha([['auto','Automática'],[0,'Máxima'],[1,'Alta'],[2,'Leve'],[3,'Bem leve']],estado.qualidade,v=>{estado.qualidade=v;nivel=v==='auto'?(celular?1:0):v;medir()}));
+  linha('Câmera',escolha([[1,'Perto'],[0,'Normal'],[2,'Longe']],estado.zoom,v=>{estado.zoom=v}));
+  linha('Horário',escolha([[7,'Manhã'],[13,'Tarde'],[18,'Entardecer'],[21,'Noite']],-1,v=>{estado.hora=v;ui.relogio(v,estado.dia)}));c.append(g);
+},{larga:'640px'});
+const creditos=()=>ui.abrir('Créditos',c=>{c.append(ui.el('p','','Project Horizon: Echoes of Tomorrow. Mundo, história e Rachel Sinclair criados pelo dono do jogo. Personagens feitas com o Character Engine; cidade, móveis, carros e sons desenhados em código.'))},{larga:'520px'});
+
+async function abrir(){
+  const L=ui.carregar('Preparando a cidade',true);await L.vai(.03);
+  try{await document.fonts?.ready}catch{}
+  const etapas=[()=>R.usarLetras(pintarLetreiros()),()=>{partes=partesDoCorpo(rig,'base-01')},()=>{cabeca=R.malhaGente(cabecaRachel(rig,partes))},()=>roupa(estado.comecou?estado.roupa:'pijama'),()=>{J.h=jogadora(0,0,0);ossosH=R.texturaOssos(J.h.total,1,J.h.ossos)},...cenaPovo.etapas()];
+  for(const [i,e] of etapas.entries()){e();await L.vai(.04+.92*(i+1)/etapas.length)}
+  requestAnimationFrame(quadro);await L.fim();
+  for(;;){
+    const v=J.pular??await ui.menu([...(estado.comecou?[['continuar','Continuar',1],['novo','Novo jogo']]:[['novo','Novo jogo',1]]),['ajustes','Configurações'],['creditos','Créditos']]);
+    if(v==='ajustes'){await ajustes();continue}if(v==='creditos'){await creditos();continue}
+    if(v==='novo'&&estado.comecou){const s=await ui.abrir('Começar de novo?',(c,f)=>{c.append(ui.el('p','','A partida salva neste aparelho será substituída.'));const g=ui.el('div','grupo');for(const [r,n] of [[1,'Começar de novo'],[0,'Voltar']]){const b=ui.el('button','bt'+(r?' forte':''),n);b.onclick=()=>f(r);g.append(b)}c.append(g)},{larga:'420px'});if(!s)continue}
+    som.ligar();
+    if(v==='novo'){
+      const s=estado.som,q=estado.qualidade;Object.assign(estado,novo(),{som:s,qualidade:q});await ui.escuro(1,300);await ui.fecharMenu();await ui.cartao('CAPÍTULO 1','Uma nova manhã');
+      abrirCena('quarto');vestir('pijama');J.semRelogio=true;J.vivo=true;await acordar(J);J.semRelogio=false;
+    }else{
+      await ui.escuro(1,300);const L2=ui.carregar('Voltando para a cidade');await L2.vai(.2);await ui.fecharMenu();ui.escuro(0,10);
+      let id=estado.cena;if(!lugares[id]){id='quarto';estado.x=null}const c=abrirCena(id);const n=c.nasce??[0,0,0];J.h.levar(estado.x??n[0],estado.z??n[1],estado.g??n[2]);mirarJa();J.vivo=true;await L2.vai(.8);for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await L2.fim();ui.mostrarHud(true);J.travar(false);ui.lugar(c.nome,c.parte??'');
+    }
+    break;
+  }
+}
+J.quadro=quadro;J.abrirCena=abrirCena;J.vestir=vestir;J.mirarJa=mirarJa;J.levantar=levantar;J.agir=agir;J.carga=C;J.nivel=()=>nivel;
+addEventListener('visibilitychange',()=>{som.pausar(document.hidden);if(document.hidden)J.salvar()});addEventListener('pagehide',()=>J.salvar());
+tela.addEventListener('webglcontextlost',e=>{e.preventDefault();J.salvar();ui.aviso('A imagem reiniciou. Recarregando...');setTimeout(()=>location.reload(),900)});
+abrir().catch(e=>{console.error(e);ui.aviso('Algo deu errado ao abrir: '+e.message,20000)});
