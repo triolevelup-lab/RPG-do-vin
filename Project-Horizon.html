@@ -682,6 +682,14 @@ function camera(x,y,z,alto,aspecto){
 // Onde um ponto do mundo aparece na tela, de 0 a 1.
 const naTela=(c,x,y,z)=>[.5+(x-c.x)/c.larg,.5-((y-c.y)*COS-(z-c.z)*SEN)/c.alto];
 
+// Versões simples de uma pessoa para a sombra e para o contorno: junta pontos vizinhos numa
+// grade e reaproveita os mesmos vértices. Na tela sai igual, com uma fração dos triângulos.
+function simplificar(m,passo,grade){
+  const f=new Float32Array(m.dados.buffer,m.dados.byteOffset,m.dados.byteLength>>2),k=passo>>2,n=f.length/k,casa=new Map(),rep=new Uint32Array(n),I=m.indices,sai=[],ja=new Set();
+  for(let i=0;i<n;i++){const c=(Math.floor(f[i*k]/grade)+512)*1048576+(Math.floor(f[i*k+1]/grade)+512)*1024+Math.floor(f[i*k+2]/grade)+512,q=casa.get(c);if(q===undefined){casa.set(c,i);rep[i]=i}else rep[i]=q}
+  for(let i=0;i<I.length;i+=3){const a=rep[I[i]],b=rep[I[i+1]],c=rep[I[i+2]];if(a===b||b===c||a===c)continue;const s=[a,b,c].sort((x,y)=>x-y),h=s[0]+'.'+s[1]+'.'+s[2];if(ja.has(h))continue;ja.add(h);sai.push(a,b,c)}
+  return sai;
+}
 function render(tela){
   const gl=tela.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
   if(!gl)throw Error('SEM_WEBGL2');
@@ -720,8 +728,9 @@ function render(tela){
   const malhaMundo=m=>{const g=guardarMalha(gl,{dados:m.dados,indices:m.indices,formato:FORMATO(gl),passo:PASSO});g.faixas=m.faixas;g.caixa=m.caixa;g.tris=m.indices.length/3;return g};
   const malhaPeca=m=>{const g=malhaMundo(m);g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*64);return g};
   const malhaGente=m=>{
-    const g=guardarMalha(gl,{dados:m.dados,indices:m.indices,passo:GENTE_PASSO,formato:[[0,3,gl.FLOAT,false,false,0],[1,4,gl.BYTE,true,false,12],[2,4,gl.UNSIGNED_BYTE,false,true,16],[3,4,gl.UNSIGNED_BYTE,true,false,20],[4,4,gl.UNSIGNED_BYTE,true,false,24],[5,2,gl.FLOAT,false,false,28]]});
-    g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*16);g.tris=m.indices.length/3;return g;
+    const I=m.indices,s=simplificar(m,GENTE_PASSO,.042),l=simplificar(m,GENTE_PASSO,.017),t=new I.constructor(I.length+s.length+l.length);t.set(I);t.set(s,I.length);t.set(l,I.length+s.length);
+    const g=guardarMalha(gl,{dados:m.dados,indices:t,passo:GENTE_PASSO,formato:[[0,3,gl.FLOAT,false,false,0],[1,4,gl.BYTE,true,false,12],[2,4,gl.UNSIGNED_BYTE,false,true,16],[3,4,gl.UNSIGNED_BYTE,true,false,20],[4,4,gl.UNSIGNED_BYTE,true,false,24],[5,2,gl.FLOAT,false,false,28]]});
+    g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*16);g.n=I.length;g.sombra=[I.length,s.length];g.linha=[I.length+s.length,l.length];g.tris=I.length/3;return g;
   };
   const texturaOssos=(ossos,linhas,dados=null)=>textura(gl,ossos*3,linhas,{interno:gl.RGBA32F,formato:gl.RGBA,tipo:gl.FLOAT,filtro:gl.NEAREST,dados});
   function mandarOssos(t,ossos,dados){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,ossos*3,1,gl.RGBA,gl.FLOAT,dados)}
@@ -778,7 +787,7 @@ function render(tela){
   function quadro(cena,cam,L,op={}){
     conta.desenhos=conta.tris=0;telaSombra();matrizSombra(cam,L);
     // 1. quem aparece. Cada peça repetida vira uma lista curta de cópias.
-    const lotes=[],sumindo=[],folgaX=cam.larg/2+5,topo=cam.alto/2,halos=[];
+    const lotes=[],sumindo=[],folgaX=cam.larg/2+5,meia=cam.larg/2+.1,topo=cam.alto/2,halos=[];
     for(const p of cena.pecas){
       let n=0,cauda=null;const m=p.malha,lista=p.lista;
       if(m.dados.length<lista.length*12)m.dados=new Float32Array(lista.length*12+48);
@@ -787,6 +796,8 @@ function render(tela){
         if(o.some>=.99||o.oculto)continue;
         const r=R*(o.sx??1),dx=o.x-cam.x;if(dx>folgaX+r||dx<-folgaX-r)continue;
         const y=-(o.z-cam.z)*SEN;if(y-r>topo+.4||y+A*(o.sy??1)*COS+r<-topo-3)continue;
+        // fora da tela mas perto dela: só a sombra pode aparecer
+        if(dx>meia+r||dx<-meia-r||y-r>topo+.2||y+A*(o.sy??1)*COS+r<-topo){if(!p.semSombra)(cauda??=[]).push(o);continue}
         if(o.some>.01){sumindo.push([p,o]);(cauda??=[]).push(o);continue}
         const c=o.cor;D[n]=o.x;D[n+1]=o.y??0;D[n+2]=o.z;D[n+3]=o.g??0;D[n+4]=o.sx??1;D[n+5]=o.sy??1;D[n+6]=o.sz??o.sx??1;D[n+7]=o.fase??0;D[n+8]=c?c[0]:1;D[n+9]=c?c[1]:1;D[n+10]=c?c[2]:1;D[n+11]=o.a??1;n+=12;
       }
@@ -818,7 +829,7 @@ function render(tela){
     passarFixos(som);
     for(const [q,,n] of lotes)if(!q.semSombra){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,n)}
     if(povo.length){p=P.genteS;gl.useProgram(p.p);gl.uniformMatrix4fv(p.u('vista'),false,id);gl.uniformMatrix4fv(p.u('projecao'),false,sombra.m);gl.uniform1f(p.u('linha'),0);gl.uniform1i(p.u('ossos'),0);gl.uniform1i(p.u('paleta'),3);gl.disable(gl.CULL_FACE);
-      for(const [g,n] of povo){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.ossos);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.paleta??paletaVazia);gl.bindVertexArray(g.malha.vao);desenhar(g.malha,0,g.malha.n,n)}gl.enable(gl.CULL_FACE)}
+      for(const [g,n] of povo){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.ossos);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.paleta??paletaVazia);gl.bindVertexArray(g.malha.vao);desenhar(g.malha,...g.malha.sombra,n)}gl.enable(gl.CULL_FACE)}
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 3. a cena
     gl.bindFramebuffer(gl.FRAMEBUFFER,alvo.ms);gl.viewport(0,0,W,H);const f=cena.fundo??L.fundo;gl.clearColor(f[0],f[1],f[2],0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -831,7 +842,7 @@ function render(tela){
       p=P.gente;gl.useProgram(p.p);luzes(p,L,cena);gl.uniformMatrix4fv(p.u('vista'),false,cam.vista);gl.uniformMatrix4fv(p.u('projecao'),false,cam.projecao);gl.uniform1i(p.u('ossos'),0);gl.uniform1i(p.u('paleta'),3);gl.uniform1f(p.u('some'),0);
       for(const [g,n] of povo){
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.ossos);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.paleta??paletaVazia);gl.bindVertexArray(g.malha.vao);
-        if(Q.contorno){gl.cullFace(gl.FRONT);gl.uniform1f(p.u('linha'),tr);desenhar(g.malha,0,g.malha.n,n);gl.cullFace(gl.BACK)}
+        if(Q.contorno){gl.cullFace(gl.FRONT);gl.uniform1f(p.u('linha'),tr);desenhar(g.malha,...g.malha.linha,n);gl.cullFace(gl.BACK)}
         gl.disable(gl.CULL_FACE);gl.uniform1f(p.u('linha'),0);desenhar(g.malha,0,g.malha.n,n);gl.enable(gl.CULL_FACE);
       }
     }
