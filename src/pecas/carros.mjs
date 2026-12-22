@@ -1,7 +1,7 @@
 // Carros de Aurora e Lumen. A frente olha para +Z. A lataria (parte 9) recebe a cor de
 // cada cópia; as rodas são outra peça, para girar sem mexer no resto.
 import {T,clarear} from './obra.mjs';
-const TAU=Math.PI*2,PRETO=[.085,.080,.12],VIDRO=[.26,.34,.52],CROMO=[.70,.72,.82];
+const TAU=Math.PI*2,PRETO=[.085,.080,.12],VIDRO=[.10,.13,.24],CROMO=[.70,.72,.82];
 // Desenha a carroceria por fatias ao longo do comprimento: cada fatia é um contorno
 // arredondado com largura, altura de baixo e de cima. Dá curva de verdade à lataria.
 function casco(o,fatias,op,n=22,q=.42){
@@ -9,13 +9,16 @@ function casco(o,fatias,op,n=22,q=.42){
   o.fatias(L,op);
 }
 const lata={cor:[1,1,1],tipo:T.brilho,parte:9};
-function vidros(o,{z0,z1,z2,z3,w0,w1,y0,y1,col=.05}){
+function vidros(o,{z0,z1,z2,z3,w0,w1,y0,y1}){
   // cabine: para-brisa, laterais e vidro traseiro numa peça escura; o teto por cima
   const c=[[z0,y0,w0],[z1,y1,w1],[z2,y1,w1],[z3,y0,w0]],F=(a,b,s,e)=>{const [za,ya,wa]=a,[zb,yb,wb]=b;return s?[[wa/2,ya,za],[-wa/2,ya,za],[-wb/2,yb,zb],[wb/2,yb,zb]]:null};
   const V={cor:VIDRO,tipo:T.vidro};
   o.facetas([{p:F(c[3],c[2],1).map(([x,y,z])=>[-x,y,z]),uv:[[0,0],[1.2,0],[1.2,.6],[0,.6]]}],{...V,linha:.6});o.facetas([{p:F(c[0],c[1],1),uv:[[0,0],[1.2,0],[1.2,.6],[0,.6]]}],{...V,linha:.6});
   for(const s of [-1,1]){const p=[[s*w0/2,y0,z3],[s*w0/2,y0,z0],[s*w1/2,y1,z1],[s*w1/2,y1,z2]];o.facetas([{p:s>0?p:p.reverse(),uv:[[0,0],[2,0],[2,.6],[0,.6]]}],{...V,linha:.6})}
-  return (zc,l=.07)=>{for(const s of [-1,1]){const k=(z)=>z;o.caixa(s*((w0+w1)/4+.006),y0,zc,.035,y1-y0+.02,l,{...lata,linha:.4,sem:'b'})}};
+  // colunas da cabine: seguem a inclinação do vidro e prendem o teto na lataria
+  const col=(a,b,g)=>{for(const s of [-1,1])o.tubo([[s*(a[2]/2-.01),a[1]-.03,a[0]],[s*(b[2]/2-.01),b[1]+.02,b[0]]],g,{...lata,lados:6,linha:.5})};
+  col(c[3],c[2],.036);col(c[0],c[1],.060);
+  return (zc,l=.07)=>col([zc,y0,w0],[zc,y1,w1],l*.55);
 }
 function luzes(o,{zf,zt,w,y,yt=y,barra}){
   // farol em lâmina e lanterna de ponta a ponta
@@ -35,7 +38,7 @@ export const carros={
   },
   carroSedan(o){// baixo e comprido, teto preto
     casco(o,[[-2.18,1.20,.42,.74],[-2.08,1.62,.30,.88],[-1.50,1.78,.24,.94],[-.2,1.82,.21,.90],[1.05,1.78,.21,.84],[1.85,1.64,.25,.72],[2.14,1.24,.32,.58]],lata);saia(o,1.74,-1.80,1.80);
-    const col=vidros(o,{z0:-1.72,z1:-1.02,z2:.10,z3:1.12,w0:1.58,w1:1.22,y0:.88,y1:1.32});casco(o,[[-1.12,1.08,1.28,1.33],[-.95,1.28,1.26,1.39],[.0,1.28,1.26,1.39],[.18,1.08,1.28,1.33]],{cor:PRETO,tipo:T.brilho},18);col(-.44,.08);
+    const col=vidros(o,{z0:-1.72,z1:-1.02,z2:.10,z3:1.12,w0:1.58,w1:1.22,y0:.88,y1:1.32});casco(o,[[-1.12,1.08,1.28,1.33],[-.95,1.28,1.26,1.39],[.0,1.28,1.26,1.39],[.18,1.08,1.28,1.33]],lata,18);o.caixa(0,1.375,-.46,.84,.022,.84,{cor:VIDRO,tipo:T.vidro,ch:.01});col(-.44,.08);
     luzes(o,{zf:2.09,zt:-2.12,w:1.56,y:.54,yt:.70,barra:true});placa(o,-2.175,-1,.50);portas(o,1.81,[.70,-.42,-1.30],.32,.84);for(const s of [-1,1])o.macia(s*.95,.90,.78,.18,.10,.10,.035,{...lata,n:2});
     for(const s of [-1,1])o.tubo([[s*.915,.30,-1.2],[s*.925,.29,0],[s*.915,.30,1.2]],.012,{tipo:T.neon,cor:[.60,.45,1],b:.3,lados:5});o.caixa(0,.94,-1.95,1.30,.03,.16,{cor:PRETO,tipo:T.brilho,ch:.01});
   },
@@ -56,18 +59,18 @@ export const carros={
     luzes(o,{zf:2.28,zt:-2.25,w:1.72,y:.66,yt:.92,barra:true});placa(o,-2.32,-1,.62);portas(o,1.925,[.62,-.75],.42,1.80);for(const s of [-1,1]){o.placa([s*.972,.98,s>0?.42:-2.02],[s*.972,.98,s>0?-2.02:.42],.72,{tipo:T.tela,x:5,s:7,cor:[.62,.46,1]});o.macia(s*1.06,1.18,1.42,.16,.24,.10,.035,{cor:PRETO,n:2})}
   },
   roda(o){// centro no eixo; gira pela fase
-    const aro={cor:[.62,.62,.74],tipo:T.metal,parte:1};o.em([0,0,0],[0,0,-Math.PI/2],()=>{o.torno(0,-.11,0,[[0,.25],[.02,.325],[.20,.325],[.22,.25]],{cor:[.10,.095,.13],tipo:T.roda,parte:1,lados:20,topo:{...aro,parte:1}});o.torno(0,.085,0,[[0,.20],[.03,.19]],{...aro,lados:16});o.torno(0,-.115,0,[[0,.19],[.03,.20]],{...aro,lados:16})});
-    for(let i=0;i<5;i++){const g=i*TAU/5;for(const s of [-1,1])o.em([s*.118,0,0],[0,g,0],()=>0);const c=Math.cos(g),n=Math.sin(g);for(const s of [-1,1])o.tubo([[s*.120,.04*c,.04*n],[s*.118,.22*c,.22*n]],.028,{cor:PRETO,lados:5,parte:1,linha:0})}
+    const aro={cor:[.62,.62,.74],tipo:T.metal,parte:1};o.em([0,0,0],[0,0,-Math.PI/2],()=>{o.torno(0,-.11,0,[[0,.25],[.02,.325],[.20,.325],[.22,.25]],{cor:[.10,.095,.13],tipo:T.roda,parte:1,lados:20,topo:{cor:[.17,.16,.23],tipo:T.metal,parte:1}});o.torno(0,.085,0,[[0,.215],[.012,.215]],{cor:[.17,.16,.23],tipo:T.metal,parte:1,lados:18});o.torno(0,-.115,0,[[0,.205],[.02,.215]],{cor:[.17,.16,.23],tipo:T.metal,parte:1,lados:18})});
+    for(let i=0;i<5;i++){const g=i*TAU/5;for(const s of [-1,1])o.em([s*.118,0,0],[0,g,0],()=>0);const c=Math.cos(g),n=Math.sin(g);for(const s of [-1,1])o.tubo([[s*.120,.04*c,.04*n],[s*.118,.22*c,.22*n]],.026,{cor:[.80,.80,.90],tipo:T.metal,lados:5,parte:1,linha:0})}
   },
   onibus(o){// o ônibus que liga as cidades
     const R={cor:[.46,.32,.78],tipo:T.brilho},B={cor:[.93,.93,.99],tipo:T.brilho};
     casco(o,[[-4.55,2.20,.50,2.72],[-4.42,2.44,.38,2.92],[-3.6,2.50,.34,2.98],[3.4,2.50,.34,2.98],[4.25,2.46,.36,2.90],[4.56,2.24,.44,2.62],[4.66,1.96,.54,2.30]],B,26,.24);
     casco(o,[[-4.57,2.22,.48,1.04],[-4.40,2.49,.36,1.10],[3.4,2.53,.32,1.10],[4.28,2.49,.35,1.08],[4.60,2.24,.44,1.00]],R,26,.26);
     // janelas panorâmicas dos dois lados
-    for(const s of [-1,1]){const x=s*1.262,q=(z0,z1,y0,y1,c,t,b=0)=>{const p=[[x,y0,z1],[x,y0,z0],[x,y1,z0],[x,y1,z1]];o.facetas([{p:s>0?p:p.reverse(),uv:[[0,0],[z1-z0,0],[z1-z0,1],[0,1]]}],{cor:c,tipo:t,b,linha:0})};
-      q(-4.05,4.0,1.28,2.36,PRETO,T.brilho);for(let i=0;i<6;i++){const z=-3.95+i*1.32;if(s<0&&(i===1||i===5))continue;q(z,z+1.24,1.36,2.28,[.95,.86,.66],T.noturna,.4)}
-      q(-4.3,4.2,1.10,1.15,[.70,.50,1],T.neon,.5);q(-4.1,4.0,2.52,2.60,[.45,.80,1],T.neon,.5);
-      if(s<0)for(const z of [-2.0,3.28]){q(z-.62,z+.62,.46,2.36,PRETO,T.brilho)}
+    for(const s of [-1,1]){const q=(z0,z1,y0,y1,c,t,b=0,f=0)=>{const x=s*(1.272+f),p=[[x,y0,z1],[x,y0,z0],[x,y1,z0],[x,y1,z1]];o.facetas([{p:s>0?p:p.reverse(),uv:[[0,0],[z1-z0,0],[z1-z0,1],[0,1]]}],{cor:c,tipo:t,b,linha:0})};
+      q(-4.05,4.0,1.28,2.36,PRETO,T.brilho);for(let i=0;i<6;i++){const z=-3.95+i*1.32;if(s<0&&(i===1||i===5))continue;q(z,z+1.24,1.36,2.28,[.62,.60,.62],T.noturna,.4,.012)}
+      q(-4.3,4.2,1.10,1.15,[.70,.50,1],T.neon,.5,.012);q(-4.1,4.0,2.52,2.60,[.45,.80,1],T.neon,.5,.012);
+      if(s<0)for(const z of [-2.0,3.28]){q(z-.62,z+.62,.46,2.36,PRETO,T.brilho,0,.006)}
     }
     // para-brisa e letreiro
     o.facetas([{p:[[-1.0,1.16,4.665],[1.0,1.16,4.665],[1.02,2.22,4.655],[-1.02,2.22,4.655]],uv:[[0,0],[2,0],[2,1],[0,1]]}],{cor:VIDRO,tipo:T.vidro,linha:.5});o.caixa(0,2.30,4.52,1.76,.32,.16,{cor:PRETO,tipo:T.brilho,ch:.03});
