@@ -5,8 +5,8 @@ const ROXO=[.72,.44,1],AZUL=[.40,.74,1],ROSA=[1,.50,.80],OURO=[1,.76,.40],VERM=[
 const lilas=[.56,.50,.74],anil=[.40,.42,.66],pedra=[.66,.64,.76],vinho=[.54,.40,.56],noite=[.27,.25,.42],creme=[.80,.75,.80];
 export const cores={calcada:[.60,.58,.71],grama:[.40,.61,.44],guia:AZUL};
 const arv=['arvoreRoxa','arvore2','arvoreRosa','arvore1'];
-const parados=(c,L)=>{for(const [t,x,z,g,cor] of L){c.por(t,{x,z,y:.12,g,cor});const m={carroMini:[1.62,3.05,.98,-.98,.70,.30],carroSedan:[1.82,4.35,1.36,-1.32,.80,.325],carroSuv:[1.9,4.2,1.32,-1.28,.84,.375]}[t],s=Math.sin(g),k=Math.cos(g),v=Math.abs(s)>.7;for(const e of [m[2],m[3]])for(const b of [-1,1])c.por('roda',{x:x+s*e+k*b*m[4],z:z+k*e-s*b*m[4],y:.12+m[5],g,sx:m[5]/.325*.9*b,sy:m[5]/.325,sz:m[5]/.325});c.bloco(x,z,v?m[1]:m[0],v?m[0]:m[1])}};
-export {parados};
+export const parados=(c,L)=>{for(const [t,x,z,g,cor] of L){c.por(t,{x,z,y:.12,g,cor});const m={carroMini:[1.62,3.05,.98,-.98,.70,.30],carroSedan:[1.82,4.35,1.36,-1.32,.80,.325],carroSuv:[1.9,4.2,1.32,-1.28,.84,.375]}[t],s=Math.sin(g),k=Math.cos(g),v=Math.abs(s)>.7;for(const e of [m[2],m[3]])for(const b of [-1,1])c.por('roda',{x:x+s*e+k*b*m[4],z:z+k*e-s*b*m[4],y:.12+m[5],g,sx:m[5]/.325*.9*b,sy:m[5]/.325,sz:m[5]/.325});c.bloco(x,z,v?m[1]:m[0],v?m[0]:m[1])}};
+
 const eclipse={id:'c1z1',col:1,lin:0,nome:'Bairro Eclipse',via:{x:36,sul:true},arvores:arv,carros:9,
   monta(Z){
     const {o,c}=Z;

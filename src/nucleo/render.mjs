@@ -132,7 +132,7 @@ export function render(tela){
     }
     const povo=[];
     for(const g of cena.gente){
-      let n=0;const m=g.malha;if(m.dados.length<g.lista.length*12)m.dados=new Float32Array(g.lista.length*12+24);const D=m.dados;
+      let n=0;const m=g.malha;if(!m)continue;if(m.dados.length<g.lista.length*12)m.dados=new Float32Array(g.lista.length*12+24);const D=m.dados;
       for(const o of g.lista){
         if(o.oculto)continue;const dx=o.x-cam.x,y=-(o.z-cam.z)*SEN;if(dx>folgaX||dx<-folgaX||y-1>topo||y+2.2<-topo-2)continue;
         D[n]=o.x;D[n+1]=o.y??0;D[n+2]=o.z;D[n+3]=o.g;D[n+4]=o.l0??0;D[n+5]=o.l1??0;D[n+6]=o.lm??0;D[n+7]=o.k??1;D[n+8]=o.pal??0;D[n+9]=o.pisca??0;D[n+10]=o.homem?1:0;D[n+11]=o.sorri??0;n+=12;

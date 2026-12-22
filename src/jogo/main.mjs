@@ -10,7 +10,8 @@ import {catalogo,opcoesDoCatalogo} from '../pecas/catalogo.mjs';
 import {obra,T} from '../pecas/obra.mjs';
 import {carga} from '../mundo/carga.mjs';
 import {novaCena} from '../mundo/cena.mjs';
-import {lugares} from '../mundo/lugares.mjs';
+import {lugares,cidades} from '../mundo/lugares.mjs';
+import {desenharMapa} from './mapa.mjs';
 import {povo} from '../vida/povo.mjs';
 import {cidadeViva} from '../vida/cidade.mjs';
 import {controles} from './controles.mjs';
@@ -65,17 +66,17 @@ let guia=null;
 J.andarAte=(x,z,{perto=.10,correr=false,max=6}={})=>new Promise(ok=>{J.h.livre=true;guia={x,z,perto,correr,t:max,ok}});
 J.virarPara=g=>{const h=J.h,a=h.giro,d=curto(g-a);return J.animar(Math.min(.5,.12+Math.abs(d)*.14),k=>{h.levar(h.x,h.z,a+d*k)})};
 J.sentar=async t=>{
-  const s=t.lugar??J.cena.sentar,h=J.h,d=.60;J.travar(true);await J.andarAte(s.x+Math.sin(s.g)*d,s.z+Math.cos(s.g)*d,{max:2.5});h.livre=false;await J.virarPara(s.g);
-  await h.encenar(sentar(d+(s.fundo??-.02),(s.y??.38)-.575),{entra:.12,sai:.55,segura:true});J.sentada=true;J.travado=false;h.livre=false;ui.acao('Levantar','senta');
+  const s=t.lugar??J.cena.sentar,h=J.h,d=.60;J.travar(true);await J.andarAte(s.x+Math.sin(s.g)*d,s.z+Math.cos(s.g)*d,{max:2.5});J.semColisao=true;h.livre=false;await J.virarPara(s.g);
+  await h.encenar(sentar(d+(s.fundo??-.02),(s.y??.38)-.585),{entra:.12,sai:.55,segura:true});J.sentada=true;J.travado=false;h.livre=false;ui.acao('Levantar','senta');
   if(s.fala)await ui.falar('Rachel',s.fala,{aoFalar:h.falar});
 };
-async function levantar(){J.sentada=false;J.travado=true;await J.h.soltarPose();J.travar(false)}
+async function levantar(){J.sentada=false;J.travado=true;await J.h.soltarPose();J.semColisao=false;J.travar(false)}
 
 // ---- troca de mapa
 const cenaPovo=povo(R),viva=cidadeViva(J,cenaPovo);J.povo=cenaPovo;J.viva=viva;
 function abrirCena(id,op){
   const c=lugares[id](op);c.id=id;C.trocar(c);J.cena=c;c.gente=elenco();c.ab=0;
-  viva.entrar(c);som.clima(c.dentro?(c.loja?'loja':'casa'):estaNoite()?'noite':'cidade');J.toque=null;return c;
+  if(c.cidade)estado.cidade=c.cidade;viva.entrar(c);som.clima(c.dentro?(c.loja?'loja':'casa'):estaNoite()?'noite':'cidade');J.toque=null;return c;
 }
 const estaNoite=()=>estado.hora<6||estado.hora>=18.4;
 function copiarTela(){const t=$('troca');t.width=tela.width;t.height=tela.height;desenhar();t.getContext('2d').drawImage(tela,0,0);t.style.transition='none';t.style.opacity=1}
@@ -93,15 +94,15 @@ J.irPara=async(id,chegada,{modo='porta',titulo,antes,depois}={})=>{
     await antes?.();await L?.vai(.45);const c=abrirCena(id,{});await L?.vai(.8);
     const p=c.portas?.find(p=>p.id===chegada),q=p?p.chega:Array.isArray(chegada)?chegada:c.nasce??[0,0,0];h.levar(q[0],q[1],q[2]??0);for(let i=0;i<12;i++)h.posar(1/40);mirarJa();desenhar();await quadroLivre();
     if(L){for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await L.fim()}else ui.escuro(0,240);
-    if(depois)await depois();else J.travar(false);
+    viajando=false;if(depois)await depois();else J.travar(false);
   }
-  const c=J.cena;if(c.nome&&(modo!=='zona'||!c.dentro))ui.lugar(c.nome,c.parte??'');viajando=false;J.salvar();
+  const c=J.cena;if(c.nome&&(modo!=='zona'||!c.dentro)&&!h.oculto)ui.lugar(c.nome,c.parte??'');viajando=false;if(!J.travado)J.salvar();
 };
 // Saídas do mapa: portas, corredores que continuam e a borda da zona.
 function verSaidas(){
   const c=J.cena,h=J.h;if(viajando||J.travado)return;
   for(const s of c.saidas)if(h.x>s.x0&&h.x<s.x1&&h.z>s.z0&&h.z<s.z1){
-    const p=s.porta;if(s.acao)return s.acao(s);
+    const p=s.porta;if(s.acao){J.travar(true);return s.acao(s)}
     const [id,cheg]=s.para;if(id==='quarto'||estado.roupa!=='pijama'||!(id==='predio'||s.rua))return J.irPara(id,cheg,{modo:p?.segue||s.zona?'zona':'porta'});
     if(!s.avisou){s.avisou=true;J.travar(true);ui.falar('Rachel','Sair de pijama? Nem pensar. Primeiro o guarda-roupa.',{aoFalar:h.falar}).then(()=>{J.andarAte(p.chega[0]-.0,p.chega[1]+.35).then(()=>{J.travar(false);s.avisou=false})})}
     return;
@@ -112,9 +113,9 @@ function verSaidas(){
 // ---- câmera: para no limite do mapa, como no modelo
 function mirar(){
   const c=J.cena,h=J.h,asp=innerWidth/innerHeight,z=[1,.74,1.22][estado.zoom],f=J.foco;
-  let alto=f?.alto??(c.dentro?limita(4.7/asp,c.alto,9.4):limita(4.9/asp,8.6,10.6))*(c.dentro&&estado.zoom===2?1:z);if(f&&asp<1)alto=Math.max(alto,3.1/asp);const larg=alto*asp;
-  let x=f?f.x:h.x,v=f?-f.z*SEN+(f.y??.6)*COS:-h.z*SEN+(h.y+.72)*COS;
-  const L=c.lim,m=c.dentro?.9:0,X0=L.x0-m,X1=L.x1+m,V1=c.dentro?2.7*COS-L.z0*SEN+.35:-L.z0*SEN,V0=-L.z1*SEN-(c.dentro?.55:0);
+  let alto=f?.alto??(c.dentro?limita(4.7/asp,c.alto,9.4):limita(6/asp,11,13))*(c.dentro&&estado.zoom===2?1:z);if(f&&asp<1)alto=Math.max(alto,3.1/asp);const larg=alto*asp;
+  let x=f?f.x:h.x,v=f?-f.z*SEN+(f.y??.6)*COS:-h.z*SEN+(h.y+.72)*COS+(c.dentro?0:alto*.10);
+  const L=c.lim,m=c.dentro?.9:0,X0=L.x0-m,X1=L.x1+m,V1=c.dentro?2.7*COS-L.z0*SEN+.35:-L.z0*SEN+(f?14:c.topo??0),V0=-L.z1*SEN-(c.dentro?.55:0);
   x=X1-X0<=larg?(X0+X1)/2:limita(x,X0+larg/2,X1-larg/2);v=V1-V0<=alto?(V0+V1)/2:limita(v,V0+alto/2,V1-alto/2);
   return [x,-v/SEN,alto];
 }
@@ -127,7 +128,7 @@ function escolherToque(){
   const h=J.h,c=J.cena;J.toque=null;if(J.sentada){ui.acao('Levantar','senta');return}
   if(J.travado||viajando||ui.ocupada){ui.acao('');return}
   let m=null,d0=9;for(const t of c.toques){if(!t.r||t.quando&&!t.quando())continue;const d=Math.hypot(h.x-t.x,h.z-t.z)/t.r;if(d<1&&d<d0){d0=d;m=t}}
-  let n=null,d1=1.25;for(const p of cenaPovo.lista){if(p.oculto||p.mudo)continue;const a=curto(Math.atan2(p.x-h.x,p.z-h.z)-h.giro),d=p.dJog+(Math.abs(a)>1.2?.5:0);if(d<d1){d1=d;n=p}}
+  let n=null,d1=1.25;for(const p of cenaPovo.lista){if(p.oculto||p.mudo)continue;const a=curto(Math.atan2(p.x-h.x,p.z-h.z)-h.giro),d=p.dJog+(Math.abs(a)>1.2?.5:0)-(p.longe?p.longe-1.25:0);if(d<d1){d1=d;n=p}}
   if(n&&(!m||d1<d0*m.r*.8)){J.toque={npc:n};ui.acao('Falar','fala')}else if(m){J.toque=m;ui.acao(m.nome,m.icone??(m.acao==='sentar'?'senta':'mao'))}else ui.acao('');
 }
 async function agir(){
@@ -163,7 +164,7 @@ function quadro(agora,manual){
   else if(J.travado||ui.ocupada||J.sentada)en={x:0,z:0,forca:0};
   h.passo(en,dt,J.semColisao?null:c.colisor,c.chaoEm);h.posar(dt,c.dentro?.06:.5);h.g=h.giro;h.homem=false;
   if(h.pisou)som.tocar(c.dentro?(estado.roupa==='pijama'?'passoMacio':'passoMadeira'):'passo');
-  for(const p of c.portas??[]){if(!p.folhas)continue;const d=Math.hypot(h.x-p.x,h.z-p.z),q=p.abrir??(!p.trancada&&!p.cabine&&p.para&&d<1.45?1:0);p.ab=(p.ab??0)+(q-(p.ab??0))*(1-Math.exp(-dt*9));for(const f of p.folhas)f.fase=p.ab*(p.folha==='elevador'||p.folha==='portaVidro'?.46:.94)}
+  for(const p of c.portas??[]){if(!p.folhas)continue;const d=Math.hypot(h.x-p.x,h.z-p.z),q=p.abrir??(p.npc>0||!p.trancada&&!p.cabine&&p.para&&d<1.45?1:0);p.ab=(p.ab??0)+(q-(p.ab??0))*(1-Math.exp(-dt*9));for(const f of p.folhas)f.fase=p.ab*(p.folha==='elevador'||p.folha==='portaVidro'?.46:.94)}
   viva.passo(dt);for(const f of c.atualizar)f(dt,J);
   const [x,z,a]=mirar(),k=1-Math.exp(-dt*(J.foco?2.2:7));camX+=(x-camX)*k;camZ+=(z-camZ)*k;camA+=(a-camA)*(1-Math.exp(-dt*(J.foco?2:5)));
   if(J.vivo){verSaidas();escolherToque();relogioPasso+=dt;if(relogioPasso>15){relogioPasso=0;if(!J.travado)J.salvar()}if(!c.dentro){const m=estaNoite()?'noite':'cidade';som.clima(m)}}
@@ -173,9 +174,10 @@ function quadro(agora,manual){
 // ---- menus
 async function pausa(){
   if(!J.vivo||viajando)return;if(ui.fecharJanela())return;if(ui.falando||J.travado)return;
-  J.travar(true);const v=await ui.abrir('Pausa',(c,fecha)=>{const g=ui.el('div','lista');for(const [id,n,f] of [['volta','Continuar',1],['ajustes','Configurações'],['titulo','Salvar e ir para o menu']]){const b=ui.el('button','bt'+(f?' forte':''),n);b.onclick=()=>fecha(id);g.append(b)}c.append(g)},{larga:'380px'});
-  if(v==='ajustes')await ajustes();if(v==='titulo'){J.salvar();location.reload();return}J.travar(false);
+  J.travar(true);const v=await ui.abrir('Pausa',(c,fecha)=>{const g=ui.el('div','lista');for(const [id,n,f] of [['volta','Continuar',1],['mapa','Mapa da cidade'],['ajustes','Configurações'],['titulo','Salvar e ir para o menu']]){const b=ui.el('button','bt'+(f?' forte':''),n);b.onclick=()=>fecha(id);g.append(b)}c.append(g)},{larga:'380px'});
+  if(v==='mapa')await verMapa();if(v==='ajustes')await ajustes();if(v==='titulo'){J.salvar();location.reload();return}J.travar(false);
 }
+const verMapa=()=>{const c=J.cena,fora=!!c.zona,m=cidades.find(m=>m.cidade===(fora?c.cidade:estado.cidade??1));return ui.abrir(m.nome,caixa=>{const t=ui.el('canvas');t.width=1500;t.height=m.zonas.some(z=>z.lin)?730:500;t.style.cssText='width:100%;border-radius:14px;display:block';desenharMapa(t,m,fora?{aqui:c.id,x:J.h.x,z:J.h.z}:{});caixa.append(t)},{larga:'1100px'})};
 const ajustes=()=>ui.abrir('Configurações',c=>{
   const g=ui.el('div','lista'),linha=(n,e)=>{const l=ui.el('label');l.append(ui.el('span','',n),e);g.append(l)},faixa=(v,fn)=>{const i=ui.el('input');i.type='range';i.min=0;i.max=1;i.step=.05;i.value=v;i.oninput=()=>fn(+i.value);return i};
   linha('Música',faixa(estado.som.m,v=>{estado.som.m=v;som.volume(v,estado.som.e);gravar(estado)}));linha('Efeitos',faixa(estado.som.e,v=>{estado.som.e=v;som.volume(estado.som.m,v);som.tocar('clique');gravar(estado)}));

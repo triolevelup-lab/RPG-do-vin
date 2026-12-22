@@ -3,6 +3,7 @@
 // calçada, atravessa na faixa, faz o que tinha para fazer e escolhe de novo.
 import {SEN,COS} from '../nucleo/render.mjs';
 import {moldes} from '../gente/npcs.mjs';
+import {sairDoPredio} from '../jogo/viagem.mjs';
 const sorteio=L=>L[Math.floor(Math.random()*L.length)],entre=(a,b)=>a+(b-a)*Math.random();
 export function cidadeViva(J,povo){
   let c=null,ctx=null,gente=[],rapido=0;const v={};
@@ -66,7 +67,7 @@ export function cidadeViva(J,povo){
       c.transito.semear();ctx.malha=c;
     }else for(const n of gente){n.vizinhos=gente;if(n.y0!==undefined)n.y=n.y0;if(n.vaivem){let i=0;n.alvo={x:n.vaivem[0][0],z:n.vaivem[0][1]};n.aoChegar=()=>{i=(i+1)%n.vaivem.length;n.alvo={x:n.vaivem[i][0],z:n.vaivem[i][1]};povo.descansar(n,1.5+Math.random()*3,Math.random()<.4?'telefone':null)}}}
     povo.povoar(c,gente);v.ausente=false;v.contexto={jog:J.h,povo:gente,ausente:false,noite:0,som:(t,k)=>{const d=Math.hypot(k.corpo.x-J.h.x,k.corpo.z-J.h.z);if(d<16)J.som.tocar(t==='buzina'?'buzina':'freio')}};
-    for(const f of c.solidos)if(f.casa!==undefined)f.some=tapa(f)?1:0;for(const a of c.arvores??[])a.some=cobre(a)?.6:0;
+    for(const f of c.solidos)if(f.casa!==undefined)f.some=tapa(f)?1:0;for(const p of c.portas??[]){const f=c.solidos.find(f=>f.vol&&p.x>f.vol[0][0]&&p.x<f.vol[0][1]&&p.z<=f.vol[0][3]&&p.z>f.vol[0][2]);if(f)f.porta=p}for(const a of c.arvores??[])a.some=cobre(a)?.6:0;
   };
   const SENTADO=.42;// altura do assento na pose gravada
   v.passo=dt=>{
@@ -87,7 +88,7 @@ export function cidadeViva(J,povo){
     }
     rapido-=dt;if(rapido<0){rapido=.6;encontros()}
     // o que tapa a Rachel some devagar
-    const k=1-Math.exp(-dt*9);for(const f of c.solidos)if(f.casa!==undefined){const a=tapa(f)?1:0;f.some+=(a-f.some)*k;if(Math.abs(a-f.some)<.012)f.some=a}
+    const k=1-Math.exp(-dt*9);for(const f of c.solidos)if(f.casa!==undefined){const a=tapa(f)?1:0;f.some+=(a-f.some)*k;if(Math.abs(a-f.some)<.012)f.some=a;if(f.porta)for(const q of f.porta.folhas)q.some=f.some}
     for(const a of c.arvores){const q=cobre(a)?.62:0;a.some+=(q-a.some)*k;if(Math.abs(q-a.some)<.012)a.some=q}
   };
   // Um prédio tapa quando a Rachel está atrás dele e a altura alcança os pés dela na tela.
@@ -99,5 +100,5 @@ export function cidadeViva(J,povo){
     if(h.x<L.x0-e)q=V.o?[V.o.id,h.x-.12,h.z]:null;else if(h.x>L.x1+e)q=V.l?[V.l.id,h.x+.12,h.z]:null;else if(h.z<L.z0-e)q=V.n?[V.n.id,h.x,h.z-.12]:null;else if(h.z>L.z1+e)q=V.s?[V.s.id,h.x,h.z+.12]:null;
     if(!q){h.x=Math.max(L.x0,Math.min(L.x1,h.x));h.z=Math.max(L.z0,Math.min(L.z1,h.z))}return q;
   };
-  v.gente=()=>gente;v.pensar=pensar;return v;
+  v.sairDoPredio=()=>sairDoPredio(J);v.gente=()=>gente;v.pensar=pensar;return v;
 }

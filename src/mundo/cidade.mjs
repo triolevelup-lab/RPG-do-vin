@@ -14,7 +14,7 @@ const raio={arvore1:.34,arvore2:.34,arvoreRosa:.34,arvoreRoxa:.34,arvoreOuro:.34
 const COBRE={arvore:[1.35,1.7,4.0],arvoreAlta:[.85,.9,4.4],palmeira:[1.35,2.9,4.3],quiosque:[1.7,0,3.6],parada:[2.35,0,2.9],letreiroParque:[2.1,2.4,3.4],letreiroJardim:[2.1,2.4,3.4],carrinho:[1.15,0,2.5],mesaCafe:[1.2,1.8,2.5],guardaSol:[1.2,1.6,2.2],totem:[.42,0,2.1],maquina:[.52,0,2.0],estatua:[1,0,3.6],holograma:[1.3,0,3.2],nome:[3.2,0,1.9]};
 export const ehArvore=t=>t.startsWith('arvore')||t==='palmeira';
 export function zona(def,mapa){
-  const ox=def.col*LARGO,oz=def.lin*FUNDO,L={x0:ox,x1:ox+LARGO,z0:oz,z1:oz+FUNDO},viz=mapa.vizinhos(def),c=novaCena(def.id,def.nome,L,{alto:11,porMetro:4,cidade:def.cidade,parte:mapa.nome,topo:def.lin===0?6.2:0});
+  const ox=def.col*LARGO,oz=def.lin*FUNDO,L={x0:ox,x1:ox+LARGO,z0:oz,z1:oz+FUNDO},viz=mapa.vizinhos(def),c=novaCena(def.id,def.nome,L,{alto:11,porMetro:4,cidade:def.cidade,parte:mapa.nome,topo:def.lin===0?6.2:1.55});
   c.zona=def;c.viz=viz;c.arvores=[];c.assentos=[];c.nos=[];c.ligas=[];c.faixas=[];c.gentes=[];c.portas=[];c.vias=def.via;c.reserva=[];
   const o=c.obra,P=def.cores??mapa.cores,X=x=>ox+x,W=z=>oz+z,vx=def.via?.x,N=!!def.via?.norte,S=!!def.via?.sul,Z={c,o,X,W,ox,oz,def,mapa};
   // ---- chão
@@ -26,7 +26,7 @@ export function zona(def,mapa){
   c.naRua=(x,z,f=0)=>{const a=x-ox,b=z-oz;return b>RUA0-f&&b<RUA1+f||vx!==undefined&&Math.abs(a-vx)<MEIA+f&&(N&&b<MEIO||S&&b>MEIO)};
   o.parte(naoSombra,()=>{
     o.chao(X(-1),W(RUA0-.2),X(LARGO+1),W(RUA1+.2),0,{cor:ASFALTO,tipo:T.asfalto});
-    if(N)o.chao(X(vx-MEIA-.2),W(-1),X(vx+MEIA+.2),W(RUA0-.2),0,{cor:ASFALTO,tipo:T.asfalto});
+    if(N)o.chao(X(vx-MEIA-.2),W(-4),X(vx+MEIA+.2),W(RUA0-.2),0,{cor:ASFALTO,tipo:T.asfalto});
     if(S)o.chao(X(vx-MEIA-.2),W(RUA1+.2),X(vx+MEIA+.2),W(FUNDO+1),0,{cor:ASFALTO,tipo:T.asfalto});
   });
   const quadra=(x0,z0,x1,z1,cantos)=>{// calçada com o canto da esquina arredondado
@@ -34,7 +34,7 @@ export function zona(def,mapa){
     canto(x0,z0,-1,-1,cantos.includes('a'));canto(x1,z0,1,-1,cantos.includes('b'));canto(x1,z1,1,1,cantos.includes('c'));canto(x0,z1,-1,1,cantos.includes('d'));
     const q=p;o.parte({},()=>{o.prisma(q,0,CALCADA,{cor:GUIA,tipo:T.fosco,linha:.6,topo:{cor:P.calcada??PEDRA,tipo:T.calcada,linha:0}})});
   };
-  if(N){quadra(-1,-1,vx-MEIA,RUA0,'c');quadra(vx+MEIA,-1,LARGO+1,RUA0,'d')}else quadra(-1,-1,LARGO+1,RUA0,'');
+  if(N){quadra(-1,-4,vx-MEIA,RUA0,'c');quadra(vx+MEIA,-4,LARGO+1,RUA0,'d')}else quadra(-1,-4,LARGO+1,RUA0,'');
   const FS=def.areia??FUNDO+1;if(S){quadra(-1,RUA1,vx-MEIA,FS,'b');quadra(vx+MEIA,RUA1,LARGO+1,FS,'a')}else quadra(-1,RUA1,LARGO+1,FS,'');
   // guia clara e linha de luz na beira da calçada
   const beira=(x0,z0,x1,z1)=>{const h=x1-x0>z1-z0;o.caixa(X((x0+x1)/2),.0,W((z0+z1)/2),h?x1-x0:.20,CALCADA+.012,h?.20:z1-z0,{cor:GUIA,linha:.5})};
@@ -43,7 +43,7 @@ export function zona(def,mapa){
   o.parte({semSombra:true},()=>{
     for(const [a,b] of trechosH(0,N)){beira(a,RUA0-.20,b,RUA0);luzGuia(a,RUA0+.01,b,RUA0+.06,P.guia??AZUL)}
     for(const [a,b] of trechosH(0,S)){beira(a,RUA1,b,RUA1+.20);luzGuia(a,RUA1-.06,b,RUA1-.01,P.guia??AZUL)}
-    for(const [v,a,b] of [[N,-1,RUA0-1.7],[S,RUA1+1.7,FUNDO+1]])if(v)for(const s of [-1,1]){beira(vx+s*(MEIA+.10)-.10,a,vx+s*(MEIA+.10)+.10,b);luzGuia(vx+s*(MEIA-.03)-.025,a,vx+s*(MEIA-.03)+.025,b,P.guia??AZUL)}
+    for(const [v,a,b] of [[N,-4,RUA0-1.7],[S,RUA1+1.7,FUNDO+1]])if(v)for(const s of [-1,1]){beira(vx+s*(MEIA+.10)-.10,a,vx+s*(MEIA+.10)+.10,b);luzGuia(vx+s*(MEIA-.03)-.025,a,vx+s*(MEIA-.03)+.025,b,P.guia??AZUL)}
   });
   // ---- pintura da rua
   const tinta=(x0,z0,x1,z1,cor=[.90,.88,.96])=>o.chao(X(x0),W(z0),X(x1),W(z1),.012,{cor,tipo:T.faixa});
@@ -54,7 +54,7 @@ export function zona(def,mapa){
   o.parte(naoSombra,()=>{
     const corta=passagens.filter(p=>p[0]==='h').map(p=>[p[1]-G-1.0,p[1]+G+1.0]);if(cruz)corta.push([vx-LADO,vx+LADO]);
     for(let x=0;x<LARGO;x+=3.2){if(!corta.some(([a,b])=>x+1.8>a&&x<b))tinta(x,MEIO-.07,x+1.8,MEIO+.07,[1,.84,.52])}
-    if(cruz)for(const [v,a,b] of [[N,-.5,13.2],[S,29,FUNDO+.5]])if(v)for(let z=a;z<b;z+=3.2)tinta(vx-.07,z,vx+.07,Math.min(b,z+1.8),[1,.84,.52]);
+    if(cruz)for(const [v,a,b] of [[N,-3.7,13.2],[S,29,FUNDO+.5]])if(v)for(let z=a;z<b;z+=3.2)tinta(vx-.07,z,vx+.07,Math.min(b,z+1.8),[1,.84,.52]);
     for(const [e,k] of passagens){
       if(e==='h'){for(let z=RUA0+.30;z<RUA1-.3;z+=.92)tinta(k-G,z,k+G,z+.50);if(!cruz||k<vx)tinta(k-G-.75,MEIO+.15,k-G-.45,RUA1-.15);if(!cruz||k>vx)tinta(k+G+.45,RUA0+.15,k+G+.75,MEIO-.15)}
       else{for(let x=vx-MEIA+.30;x<vx+MEIA-.3;x+=.92)tinta(x,k-G,x+.50,k+G);if(k<MEIO)tinta(vx-MEIA+.15,k-G-.75,vx-.15,k-G-.45);else tinta(vx+.15,k+G+.45,vx+MEIA-.15,k+G+.75)}
@@ -72,8 +72,8 @@ export function zona(def,mapa){
     if(COBRE[t]||ehArvore(t)){q.some=0;q.cobre=COBRE[t]??COBRE.arvore;c.arvores.push(q)}
     if(t==='poste')c.luz(q.x+Math.sin(g)*1.0,q.z+Math.cos(g)*1.0,5.6,op.luz??QUENTE,.95);if(t==='posteParque')c.luz(q.x,q.z,4.6,op.luz??[1,.84,.60],.85);
     if(t==='holograma')c.luz(q.x,q.z,5,[.55,.55,1],.9);if(t==='maquina')c.luz(q.x,q.z+.9,2.4,[.72,.80,1],.8);if(t==='totem')c.luz(q.x,q.z+.7,1.8,AZUL,.7);if(t==='canteiro')c.luz(q.x,q.z+.5,1.5,NEON,.4);if(t==='fonte')c.luz(q.x,q.z,5,AZUL,.7);if(t==='balizador')c.luz(q.x,q.z,1.2,AZUL,.4);if(t==='carrinho')c.luz(q.x,q.z+.8,2.8,QUENTE,.9);
-    if(t==='banco'){const s=Math.sin(g),k=Math.cos(g);for(const e of [-.42,.42])c.assentos.push({x:q.x+k*e+s*.02,z:q.z-s*e+k*.02,g,y:.39,banco:q});c.toque(q.x+s*.5,q.z+k*.5,.85,'Sentar','sentar',{lugar:{x:q.x+k*.0+s*.02,z:q.z+k*.02,g,y:.39,fundo:.0},icone:'senta',quando:()=>!q.cheio});}
-    if(t==='mesaCafe')for(const s of [-1,1])c.assentos.push({x:q.x+Math.cos(g)*s*.80,z:q.z-Math.sin(g)*s*.80,g:g-s*Math.PI/2,y:.39,cafe:true});
+    if(t==='banco'){const s=Math.sin(g),k=Math.cos(g);for(const e of [-.42,.42])c.assentos.push({x:q.x+k*e+s*.02,z:q.z-s*e+k*.02,g,y:.39,banco:q});c.toque(q.x+s*.5,q.z+k*.5,.85,'Sentar','sentar',{lugar:{x:q.x+k*.0+s*.02,z:q.z+k*.02,g,y:.39,fundo:.0},icone:'senta',quando:()=>!q.cheio});Z.no(x+s*1.15,z+k*1.15,{passeio:true});}
+    if(t==='mesaCafe')Z.no(x,z+1.5,{passeio:true});if(t==='mesaCafe')for(const s of [-1,1])c.assentos.push({x:q.x+Math.cos(g)*s*.80,z:q.z-Math.sin(g)*s*.80,g:g-s*Math.PI/2,y:.39,cafe:true});
     return q;
   };
   Z.grama=(x0,z0,x1,z1,op={})=>o.parte({semSombra:true},()=>{const cor=op.cor??P.grama??VERDE;o.caixa(X((x0+x1)/2),.05,W((z0+z1)/2),x1-x0+.24,.13,z1-z0+.24,{cor:GUIA,linha:.7,ch:.02});o.chao(X(x0),W(z0),X(x1),W(z1),.186,{cor,tipo:T.grama})

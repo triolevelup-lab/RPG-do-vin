@@ -3,6 +3,7 @@ import {poseDeJuntas} from '../gente/personagem.mjs';
 import {trajes} from '../gente/rachel.mjs';
 import {CAMA} from '../mundo/apartamento.mjs';
 import {espera} from './interface.mjs';
+import {pegarOnibus} from './viagem.mjs';
 const P=poseDeJuntas,R='Rachel';
 // Deitada de lado, de frente para a câmera; a raiz do corpo fica na beira da cama.
 const base=[CAMA.x+.10,CAMA.z+.98];
@@ -59,7 +60,7 @@ export function acoes(J){
     aquario:diz('Oi, Netuno. Oi, Saturno. Oi... você eu ainda não batizei.','Eles nadam o dia todo e nunca se atrasam para nada.'),estante:diz('Livros de papel. Pesam, ocupam espaço e eu adoro.'),
     telefone:()=>J.telefone(),camaVelha:diz('Minha cama antiga. Desmontei para consertar... há oito meses.'),caixas:diz('"Coisas importantes." A letra é minha, mas não faço ideia do que tem dentro.'),tvVelha:diz('Era da minha avó. Só pega um canal, e ninguém sabe qual é.'),
     trancada:diz('Trancada. Melhor não incomodar os vizinhos.','Dá para ouvir música do outro lado.','Ninguém atende.'),
-    descer:()=>descer(J),subir:()=>subir(J),sentar:t=>J.sentar(t)
+    descer:()=>descer(J),subir:()=>subir(J),onibus:()=>pegarOnibus(J),sentar:t=>J.sentar(t)
   };
 }
 export {trajes};

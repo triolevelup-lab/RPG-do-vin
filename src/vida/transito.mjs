@@ -54,6 +54,9 @@ export function transito(c,m){
     k.r=r;k.s=s;k.v=5;k.g=undefined;k.gira=0;k.parou=false;k.ritmo=.85+.3*Math.random();colocar(k);return true;
   }
   t.entrar=entrar;
+  // o ônibus da história precisa da pista livre: ninguém novo entra e quem está atrás sai
+  t.abrirCaminho=()=>{const xs=ox+def.parada;for(const k of t.carros)if(k.r&&k.r.e==='o'&&k.corpo.x<L.x0-2)sumir(k)};
+  t.estacionar=k=>{const r=rotas.find(r=>r.e==='o'&&r.s==='l');for(const q of t.carros)if(q.r&&Math.abs(q.corpo.z-zL)<1.5&&Math.abs(q.corpo.x-ox-def.parada)<9)sumir(q);k.r=r;k.s=ox+def.parada-(L.x0-fora);k.v=0;k.g=undefined;k.parou=true;k.descanso=7;k.ritmo=1;colocar(k)};
   const jogador={x:0,z:0};
   // Uma faixa está livre para o pedestre quando nenhum carro está em cima nem chegando sem tempo de parar.
   for(const fx of c.faixas)fx.livre=()=>{if(fx.folga>0)return false;for(const k of todos()){if(!k.r)continue;for(const f of k.r.faixas)if(f.fx===fx){const d=f.s0-(k.s+k.M.c/2);if(d<.0&&k.s-k.M.c/2<f.s1+.3)return false;if(d>=0&&d<k.v*k.v/9+k.v*.35&&k.v>1.2)return false}}return true};
@@ -64,7 +67,7 @@ export function transito(c,m){
     for(const fx of c.faixas){const p=jog.x>fx.x0-.5&&jog.x<fx.x1+.5&&jog.z>fx.z0-(fx.eixo==='h'?.75:.3)&&jog.z<fx.z1+(fx.eixo==='h'?.75:.3)&&(fx.eixo==='h'||jog.x>fx.x0-.75&&jog.x<fx.x1+.75);fx.jog=p&&!ctx.ausente;if(fx.dentro>0)fx.usada=true;else if(fx.usada&&!fx.espera){fx.usada=false;fx.folga=5}fx.folga=Math.max(0,fx.folga-dt);fx.quer=fx.jog||fx.dentro>0||fx.espera>0&&fx.folga<=0}
     const naPista=povo.filter(p=>!p.oculto&&c.naRua(p.x,p.z,-.1));
     for(const k of todos()){
-      if(!k.r){if(k.bus){if(k.guiado)continue;k.espera-=dt;if(k.espera>0)continue}else if(Math.random()>dt*.9)continue;entrar(k);continue}
+      if(!k.r){if(k.bus){if(k.guiado)continue;k.espera-=dt;if(k.espera>0)continue}else if(t.segura||Math.random()>dt*.9)continue;entrar(k);continue}
       if(k.guiado)continue;
       const M=k.M,P=k.r.pts,frente=k.s+M.c/2,freio=k.v*k.v/9+3.2;let alvo=(k.bus?6.2:7.4)*k.ritmo,motivo=0;
       const para=d=>{alvo=Math.min(alvo,Math.sqrt(Math.max(0,2*4.6*(d-.35))))};
@@ -84,7 +87,7 @@ export function transito(c,m){
         for(const p of naPista)if(Math.hypot(p.x-x,p.z-z)<M.w/2+.30){para(i*PASSO-frente-1.1);break busca}}
       // ponto de ônibus
       if(k.bus&&!k.parou){const d=ox+def.parada-k.corpo.x;if(d<freio+3)para(Math.max(0,d)+.35);if(d<.25&&k.v<.4){k.parou=true;k.descanso=7;k.v=0;ctx.som?.('onibus',k)}}
-      if(k.bus&&k.descanso>0){alvo=0;k.descanso-=dt;k.abre+=((k.descanso>1.4?1:0)-k.abre)*(1-Math.exp(-dt*4))}else if(k.bus)k.abre*=Math.exp(-dt*5);
+      if(k.bus&&k.descanso>0){alvo=0;if(!k.segura)k.descanso-=dt;k.abre+=((k.descanso>1.4?1:0)-k.abre)*(1-Math.exp(-dt*4))}else if(k.bus)k.abre*=Math.exp(-dt*5);
       k.freia=alvo<k.v-.3||k.v<.2;k.v+=Math.max(-9*dt,Math.min(3.2*dt,alvo-k.v));if(k.v<.02)k.v=0;
       k.parado=k.v<.1?k.parado+dt:0;if(gente&&k.parado>2.6&&k.parado<2.6+dt*1.5&&!ctx.jogNaFaixa)ctx.som?.('buzina',k);
       const ds=k.v*dt;k.s+=ds;k.anda=(k.anda??0)+ds;if(k.s>(P.length-1)*PASSO-M.c/2-.5){sumir(k);if(k.bus)k.espera=26+20*Math.random();continue}
