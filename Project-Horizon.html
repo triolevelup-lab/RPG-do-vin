@@ -4860,7 +4860,7 @@ function lamen(){
   K.painelRipado(o,0,-3.66,10.2,2.4,[.42,.27,.25]);K.balcao(o,c,-.4,-1.7,7.2,{cor:[.50,.28,.27]});o.caixa(-.4,0,-3.35,7.2,.9,.6,{cor:[.60,.60,.70],tipo:T.metal,ch:.02});c.bloco(-.4,-3.35,7.2,.6);for(const x of [-3,-1.6,1.2]){o.cilindro(x,.90,-3.35,.26,.34,{cor:C.metal,tipo:T.metal,lados:16});o.cilindro(x,1.235,-3.35,.235,.012,{cor:[.94,.74,.46],lados:16});K.fita(o,x,.86,-3.04,.4,.03,.01,[1,.52,.28])}
   for(let i=0;i<9;i++){const x=-4.4+i*1.1;o.torno(x,2.02,-1.5,[[0,.03],[.05,.13],[.20,.16],[.35,.12],[.40,.03]],{cor:i%2?[1,.42,.34]:[1,.72,.44],tipo:T.noturna,b:.8,lados:12});c.luz(x,-1.1,1.3,[1,.6,.4],.45)}o.caixa(3.9,1.18,-3.55,2.3,.74,.06,{cor:C.preto,tipo:T.brilho,ch:.02});escrever(o,'lamen',3.9,1.55,-3.51,.60,{max:2.1});
   const banco=(x,z)=>{o.cilindro(x,0,z,.17,.03,{cor:C.preto,tipo:T.metal,lados:12});o.cilindro(x,0,z,.035,.46,{cor:C.metal,tipo:T.metal,lados:7});o.cilindro(x,.44,z,.20,.07,{cor:[.78,.28,.30],tipo:T.tecido,lados:16,ch:.02})};for(let i=0;i<6;i++){const x=-3.4+i*1.2;banco(x,-.86);o.torno(x,1.03,-1.55,[[0,.08],[.10,.18],[.13,.18]],{cor:[.86,.30,.32],tipo:T.brilho,lados:14,topo:{cor:[.96,.80,.52]}});o.bola(x+.06,1.16,-1.53,.05,.03,.05,{cor:C.branco,lados:7,voltas:4})}
-  c.toque(1.4,-.5,1.0,'Pedir e sentar',async J=>{await J.ui.falar('Chef Kenji','Um especial da casa, saindo!');J.som.tocar('cafe');await J.fazer.sentar({lugar:{x:1.4,z:-.86,g:Math.PI,y:.51,fundo:0,fala:'Quente, salgado, perfeito. Por que eu não moro aqui?'}});return 'segue'},{icone:'senta'});
+  c.toque(1.4,-.5,1.0,'Pedir e sentar',async J=>{await J.ui.falar('Chef Kenji','Um especial da casa, saindo!');J.som.tocar('cafe');await J.fazer.sentar({lugar:{x:1.4,z:-.86,g:Math.PI,y:.51,fundo:0,tras:'gira',fala:'Quente, salgado, perfeito. Por que eu não moro aqui?'}});return 'segue'},{icone:'senta'});
   for(const [x,z] of [[-3.2,1.7],[3.2,1.7]]){o.caixa(x,.70,z,1.5,.06,.9,{cor:C.madeira,tipo:T.madeira,ch:.015,sem:''});for(const a of [-.6,.6])o.caixa(x+a,0,z,.08,.70,.7,{cor:C.preto});for(const s of [-1,1])for(const a of [-.4,.4]){const g=s>0?Math.PI:0;K.cadeira(o,null,x+a,z+s*.80,g,[.66,.30,.32])}c.bloco(x,z,1.5,.9);o.torno(x-.4,.76,z+.1,[[0,.08],[.10,.17],[.13,.17]],{cor:C.preto,tipo:T.brilho,lados:14,topo:{cor:[.96,.80,.52]}})}
   K.vaso(o,c,-4.8,3.0,1.1,3,3);K.vaso(o,c,4.8,3.0,1.1,3,5);
   c.gentes=[{molde:'otto',s:170,nome:'Chef Kenji',x:-.4,z:-2.45,g:0,faz:'parado',fixo:true,longe:1.9,conversa:atende(['Bem-vinda ao porto! Sente, coma, seja feliz. Nessa ordem.'],[['Qual é o segredo?',['Doze horas de fogo baixo e nenhuma pressa.','>Doze horas? Eu não espero nem o elevador.']],['O mar brilha mesmo?',['Todas as noites. Depois do jantar, atravesse a rua e olhe.']]],'Volte com fome!')},{molde:'bia',s:97,x:-3.4,z:-.86,g:Math.PI,faz:'sentado',y0:.09},{molde:'davi',s:33,x:-2.2,z:-.86,g:Math.PI,faz:'sentado',y0:.09,falas:['Terceira tigela. Não me julgue.']},{molde:'marina',s:64,x:3.6,z:.90,g:0,faz:'sentado',y0:.02,falas:['Venho de Nexus Prime só por este lámen. Vale cada minuto de ônibus.']}];return c;
@@ -5061,7 +5061,7 @@ function bytelabRefeitorio(){
     for(const [dx,s,q] of L){const X=x+dx,Zb=z+s*.20;o.caixa(X,.67,Zb,.44,.018,.32,{cor:q%2?[.96,.72,.44]:[.42,.78,.80],ch:.006});o.torno(X-.06,.688,Zb,[[0,.07],[.018,.12],[.022,.12]],{cor:BRANCO,tipo:T.brilho,lados:14});o.bola(X-.06,.71,Zb,.085,.035,.075,{cor:pratos[q%7],lados:8,voltas:5});o.cilindro(X+.14,.688,Zb-.08,.030,.09,{cor:[[1,.62,.44],[.70,.90,1],[.80,.60,1]][q%3],tipo:T.brilho,lados:8})}
     c.luz(x,z,2.4,[1,.84,.60],.8);o.torno(x+1.12,.67,z,[[0,.045],[.09,.065]],{cor:BRANCO,tipo:T.brilho,lados:11});for(let e=0;e<5;e++)o.bola(x+1.12+Math.sin(e*1.3)*.05,.82+.03*(e%2),z+Math.cos(e*1.3)*.05,.05,.05,.05,{cor:[[1,.70,.80],[1,.90,.60],[.50,.76,.56]][e%3],tipo:T.folha,s:e,lados:7,voltas:5})};
   mesa(-5.2,-.4,0,[[-.8,1,0],[.1,-1,1],[.85,1,2]]);mesa(-.6,-.4,1,[[-.7,-1,3],[.6,1,4]]);mesa(4.2,-.4,2,[[-.6,1,5],[.5,1,6],[.0,-1,1]]);mesa(-5.2,3.4,2,[[.2,1,2]]);mesa(-.6,3.4,0,[[-.7,1,0],[.7,-1,5]]);mesa(4.2,3.4,1,[]);
-  for(const [x,z] of [[-.6,3.4],[4.2,3.4],[-5.2,3.4]])c.toque(x-.1,z+.80+.42,.9,'Sentar','sentar',{lugar:{x:x-.1,z:z+.80,g:Math.PI,y:.44,fundo:.0},icone:'senta',semGiro:false});
+  for(const [x,z] of [[-.6,3.4],[4.2,3.4],[-5.2,3.4]])c.toque(x-.1,z+.80+.42,.9,'Sentar','sentar',{lugar:{x:x-.1,z:z+.80,g:Math.PI,y:.44,fundo:.0,tras:true},icone:'senta',semGiro:false});
   K.vaso(o,c,-9.4,-1.6,1.3,1,5);K.vaso(o,c,9.3,5.4,1.3,0,7);K.vaso(o,c,-9.3,5.5,1.2,3,9);jardineira(o,c,8.0,3.2,.55,3.4);
   o.caixa(8.9,0,-1.6,1.2,1.1,.5,{cor:[.36,.44,.72],tipo:T.brilho,ch:.03});for(const [i,k] of [[-1,[.46,.80,.56]],[0,[.96,.80,.40]],[1,[.46,.66,.96]]]){o.caixa(8.9+i*.38,.62,-1.345,.28,.20,.02,{cor:C.preto});o.caixa(8.9+i*.38,.90,-1.345,.28,.06,.02,{cor:k,tipo:T.neon,b:.5})}c.bloco(8.9,-1.6,1.2,.5);
   c.toque(8.9,-1.0,.8,'Lixeiras',fala('Orgânico, metal e papel. O difícil é achar onde vai o guardanapo.'));c.toque(9.1,Z+1.3,.9,'Máquina de bebidas',fala('Suco de nébula. Ninguém sabe do que é feito, e todo mundo toma.'));c.toque(2.5,Z+1.0,.9,'Café da empresa',fala('De graça e ruim. A combinação perfeita. O da Luna ganha fácil.'));
@@ -7239,6 +7239,15 @@ const base=[CAMA.x+.10,CAMA.z+.98];
 const deita=(em,mais={})=>P({em,raiz:[-.18,-.085,-.80],giro:[0,-34,86],fecha:1,mao:.4,...mais,j:{thighL:[0,-34,-4],thighR:[0,-20,4],shinL:[0,48,0],shinR:[0,34,0],armL:[0,-52,-30],forearmL:[0,-62,0],armR:[0,-46,34],forearmR:[0,-88,0],spine:[0,6,-2],head:[0,8,-6],...mais.j}});
 const sentaCama=(em,mais={})=>P({em,raiz:[0,-.125,-.36],giro:[0,2,0],mao:.3,...mais,j:{thighL:[-6,-76,0],thighR:[6,-76,0],shinL:[0,72,0],shinR:[0,72,0],armL:[0,-6,10],forearmL:[0,-24,0],armR:[0,-6,-10],forearmR:[0,-24,0],...mais.j}});
 const sentar=(d=.42,y=-.205)=>[P({em:0}),P({em:.55,raiz:[0,-.10,-.14],giro:[0,16,0],j:{thighL:[-3,-58,0],thighR:[3,-58,0],shinL:[0,60,0],shinR:[0,60,0],armL:[0,-24,6],armR:[0,-24,-6],forearmL:[0,-20,0],forearmR:[0,-20,0]}}),P({em:1.05,raiz:[0,y,-d],giro:[0,-4,0],mao:.35,sorri:.4,j:{thighL:[-5,-80,0],thighR:[5,-80,0],shinL:[0,78,0],shinR:[0,78,0],armL:[0,-20,7],armR:[0,-20,-7],forearmL:[-22,-44,0],forearmR:[22,-44,0],spine:[0,4,0],head:[0,3,0]}}),P({em:1.5,raiz:[0,y,-d],giro:[0,-7,0],mao:.35,sorri:.5,j:{thighL:[-5,-80,0],thighR:[7,-83,0],shinL:[0,76,0],shinR:[0,80,0],armL:[0,-18,9],armR:[0,-18,-9],forearmL:[-26,-46,0],forearmR:[26,-46,0],spine:[0,4,0],head:[0,1,0]}})];
+// Banco comprido de mesa: ela chega por trás, passa uma perna, depois a outra, e senta de frente para a mesa.
+const passarPerna=(d=.46,y=-.145)=>[P({em:0}),P({em:.32,raiz:[.05,.0,.05],giro:[0,-5,-5],mao:.45,j:{thighR:[6,-94,0],shinR:[0,96,0],thighL:[-2,2,0],shinL:[0,5,0],armL:[0,-8,30],armR:[0,-14,-30],forearmL:[0,-26,0],forearmR:[0,-30,0],spine:[0,8,5],head:[0,10,0]}}),
+  P({em:.66,raiz:[.02,-.045,d*.62],giro:[0,8,-2],mao:.45,j:{thighR:[6,-54,0],shinR:[0,34,0],thighL:[-4,30,0],shinL:[0,16,0],armL:[0,-18,24],armR:[0,-12,-24],forearmL:[0,-34,0],forearmR:[0,-30,0],spine:[0,8,2],head:[0,12,0]}}),
+  P({em:1.02,raiz:[-.02,-.03,d-.04],giro:[0,10,4],mao:.4,j:{thighR:[6,-52,0],shinR:[0,56,0],thighL:[-6,-104,0],shinL:[0,108,0],armL:[0,-24,18],armR:[0,-20,-20],forearmL:[0,-40,0],forearmR:[0,-38,0],spine:[0,8,-3],head:[0,10,0]}}),
+  ...[1.42,1.9].map((em,i)=>P({em,raiz:[0,y,d],giro:[0,-4+i*2,0],mao:.35,sorri:.4+.1*i,j:{thighL:[-5,-80,0],thighR:[5,-80,0],shinL:[0,78,0],shinR:[0,78,0],armL:[0,-34,8],armR:[0,-34,-8],forearmL:[-30,-50,0],forearmR:[30,-50,0],spine:[0,5,0],head:[0,4,0]}}))];
+// Banquinho de balcão: senta de lado e gira de frente para o balcão junto com o assento.
+const giraNoBanco=(d=.46,y=-.075)=>[P({em:0}),P({em:.30,raiz:[.04,-.03,d*.45],giro:[-38,6,0],j:{thighR:[4,-46,0],shinR:[0,52,0],thighL:[-3,4,0],shinL:[0,10,0],armL:[0,-10,18],armR:[0,-18,-18],forearmL:[0,-24,0],forearmR:[0,-24,0],spine:[0,8,0]}}),
+  P({em:.66,raiz:[0,y+.03,d-.02],giro:[-62,2,0],mao:.35,j:{thighL:[-6,-74,0],thighR:[6,-84,0],shinL:[0,58,0],shinR:[0,84,0],armL:[0,-14,16],armR:[0,-14,-16],forearmL:[0,-34,0],forearmR:[0,-34,0],spine:[0,6,0],head:[24,2,0]}}),
+  ...[1.25,1.7].map((em,i)=>P({em,raiz:[0,y,d],giro:[0,-4+i*2,0],mao:.35,sorri:.4+.1*i,j:{thighL:[-6,-80,0],thighR:[6,-80,0],shinL:[0,74,0],shinR:[0,74,0],armL:[0,-34,8],armR:[0,-34,-8],forearmL:[-30,-50,0],forearmR:[30,-50,0],spine:[0,5,0],head:[0,4,0]}}))];
 async function acordar(J){
   const {h,ui,som}=J,cob=J.cena.coberta;cob.x=CAMA.x+.44;cob.sx=cob.sy=1;J.travar(true);ui.mostrarHud(false);h.levar(base[0],base[1],0);h.piso=.44;
   const dormindo=[deita(0),deita(2.2,{j:{spine:[0,9,-2]}}),deita(4.4),deita(6.6,{j:{spine:[0,9,-2]}}),deita(60)];
@@ -7310,7 +7319,7 @@ function acoes(J){
 }
 {trajes};
 
-return {sentar,acordar,descer,subir,elevadorByte,acoes};
+return {sentar,passarPerna,giraNoBanco,acordar,descer,subir,elevadorByte,acoes};
 })();
 // src/jogo/objetos.mjs
 const M71=(()=>{
@@ -7985,7 +7994,7 @@ const {controles}=M65;
 const {interface_,espera,quadroLivre}=M41;
 const {som : fazerSom}=M66;
 const {ler,gravar,novo}=M67;
-const {acordar,acoes,sentar}=M70;
+const {acordar,acoes,sentar,passarPerna,giraNoBanco}=M70;
 const {objetos}=M71;
 const {beber,poseXicara}=M42;
 const {roteiro}=M72;
@@ -8062,8 +8071,9 @@ let guia=null;
 J.andarAte=(x,z,{perto=.10,correr=false,max=6}={})=>new Promise(ok=>{J.h.livre=true;guia={x,z,perto,correr,t:max,ok}});
 J.virarPara=g=>{const h=J.h,a=h.giro,d=curto(g-a);return J.animar(Math.min(.5,.12+Math.abs(d)*.14),k=>{h.levar(h.x,h.z,a+d*k)})};
 J.sentar=async t=>{
-  const s=t.lugar??J.cena.sentar,h=J.h,d=.60;J.travar(true);await J.andarAte(s.x+Math.sin(s.g)*d,s.z+Math.cos(s.g)*d,{max:2.5});J.semColisao=true;h.livre=false;await J.virarPara(s.g);
-  await h.encenar(sentar(d+(s.fundo??-.02),(s.y??.38)-.585),{entra:.12,sai:.55,segura:true});J.sentada=true;J.travado=false;h.livre=false;ui.acao('Levantar','senta');
+  // assento com mesa na frente (s.tras): chega por trás e passa as pernas por cima do banco
+  const s=t.lugar??J.cena.sentar,h=J.h,d=s.tras?-.46:.60,y=(s.y??.38)-.585;J.travar(true);await J.andarAte(s.x+Math.sin(s.g)*d,s.z+Math.cos(s.g)*d,{perto:s.tras?.05:.10,max:s.tras?1.4:2.5});J.semColisao=true;h.livre=false;await J.virarPara(s.g);
+  await h.encenar(s.tras?(s.tras==='gira'?giraNoBanco:passarPerna)(-d,y):sentar(d+(s.fundo??-.02),y),{entra:.12,sai:.55,segura:true});J.sentada=true;J.travado=false;h.livre=false;ui.acao('Levantar','senta');
   if(s.fala)await J.diz(s.fala);
 };
 async function levantar(){J.sentada=false;J.travado=true;await J.h.soltarPose();J.semColisao=false;J.travar(false)}

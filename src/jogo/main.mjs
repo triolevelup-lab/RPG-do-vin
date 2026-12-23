@@ -16,7 +16,7 @@ import {controles} from './controles.mjs';
 import {interface_,espera,quadroLivre} from './interface.mjs';
 import {som as fazerSom} from './som.mjs';
 import {ler,gravar,novo} from './guarda.mjs';
-import {acordar,acoes,sentar} from './historia.mjs';
+import {acordar,acoes,sentar,passarPerna,giraNoBanco} from './historia.mjs';
 import {objetos} from './objetos.mjs';
 import {beber,poseXicara} from './cafe.mjs';
 import {roteiro} from './roteiro.mjs';
@@ -93,8 +93,9 @@ let guia=null;
 J.andarAte=(x,z,{perto=.10,correr=false,max=6}={})=>new Promise(ok=>{J.h.livre=true;guia={x,z,perto,correr,t:max,ok}});
 J.virarPara=g=>{const h=J.h,a=h.giro,d=curto(g-a);return J.animar(Math.min(.5,.12+Math.abs(d)*.14),k=>{h.levar(h.x,h.z,a+d*k)})};
 J.sentar=async t=>{
-  const s=t.lugar??J.cena.sentar,h=J.h,d=.60;J.travar(true);await J.andarAte(s.x+Math.sin(s.g)*d,s.z+Math.cos(s.g)*d,{max:2.5});J.semColisao=true;h.livre=false;await J.virarPara(s.g);
-  await h.encenar(sentar(d+(s.fundo??-.02),(s.y??.38)-.585),{entra:.12,sai:.55,segura:true});J.sentada=true;J.travado=false;h.livre=false;ui.acao('Levantar','senta');
+  // assento com mesa na frente (s.tras): chega por trás e passa as pernas por cima do banco
+  const s=t.lugar??J.cena.sentar,h=J.h,d=s.tras?-.46:.60,y=(s.y??.38)-.585;J.travar(true);await J.andarAte(s.x+Math.sin(s.g)*d,s.z+Math.cos(s.g)*d,{perto:s.tras?.05:.10,max:s.tras?1.4:2.5});J.semColisao=true;h.livre=false;await J.virarPara(s.g);
+  await h.encenar(s.tras?(s.tras==='gira'?giraNoBanco:passarPerna)(-d,y):sentar(d+(s.fundo??-.02),y),{entra:.12,sai:.55,segura:true});J.sentada=true;J.travado=false;h.livre=false;ui.acao('Levantar','senta');
   if(s.fala)await J.diz(s.fala);
 };
 async function levantar(){J.sentada=false;J.travado=true;await J.h.soltarPose();J.semColisao=false;J.travar(false)}
