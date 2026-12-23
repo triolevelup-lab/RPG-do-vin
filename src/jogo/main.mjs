@@ -59,10 +59,10 @@ J.novoCorpo=()=>{const b=pessoas.atual().novoCorpo();b.encenarJa=p=>{b.encenar([
 const retratos=new Map(),roupa=id=>pessoas.de('rachel').roupa(id),elenco=()=>pessoas.atual().gente();
 function vestir(id){estado.roupa=id;const c=J.cena;if(c&&J.quem==='rachel')c.gente[1].malha=roupa(id)}
 let estudio=null;
-function retrato(id,w,h,alto,y){// desenha a Rachel sozinha num fundo liso e copia para um canvas
-  if(!estudio){const s=novaCena('estudio','',{x0:-3,x1:3,z0:-3,z1:3},{dentro:true,fundo:[.13,.10,.27]});s.obra.chao(-5,-6,5,3,0,{cor:[.30,.24,.48],tipo:T.fosco});estudio={fixos:[R.malhaMundo(s.obra.pronta())],pecas:[],gente:[],dentro:true,fundo:s.fundo,luz:R.mapaDeLuz(s.lim,[{x:-1,z:1,r:3,cor:[.6,.5,1],f:.4}],[])};estudio.boneca=pessoas.de('rachel').novoCorpo();estudio.boneca.levar(0,0,.12);for(let i=0;i<50;i++){estudio.boneca.passo({},1/60);estudio.boneca.posar(1/60)}estudio.ossos=R.texturaOssos(estudio.boneca.total,1,estudio.boneca.ossos)}
+function retrato(id,w,h,alto,y){// desenha a Rachel sozinha, quase de frente, para o corpo aparecer na proporção certa
+  if(!estudio){const s=novaCena('estudio','',{x0:-3,x1:3,z0:-3,z1:3},{dentro:true,fundo:[.33,.25,.56]});s.obra.chao(-5,-6,5,3,0,{cor:[.30,.24,.48],tipo:T.fosco});estudio={fixos:[R.malhaMundo(s.obra.pronta())],pecas:[],gente:[],dentro:true,fundo:s.fundo,luz:R.mapaDeLuz(s.lim,[{x:-1,z:1,r:3,cor:[.6,.5,1],f:.4}],[])};estudio.boneca=pessoas.de('rachel').novoCorpo();estudio.boneca.levar(0,0,.12);for(let i=0;i<50;i++){estudio.boneca.passo({},1/60);estudio.boneca.posar(1/60)}estudio.ossos=R.texturaOssos(estudio.boneca.total,1,estudio.boneca.ossos)}
   const b=estudio.boneca;b.g=b.giro;b.pisca=0;estudio.gente=[{malha:pessoas.de('rachel').cabeca(),ossos:estudio.ossos,lista:[b]},{malha:roupa(id),ossos:estudio.ossos,lista:[b]}];
-  const am=R.Q.sombra;R.Q.sombra=1024;R.medir(w,h);R.quadro(estudio,camera(0,y,0,alto,w/h),luzDaHora(11,1,true),{vinheta:0});
+  const am=R.Q.sombra;R.Q.sombra=1024;R.medir(w,h);R.quadro(estudio,camera(0,y,0,alto,w/h,.15),luzDaHora(11,1,true),{vinheta:0});
   const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(tela,0,0);R.Q.sombra=am;medir();if(J.cena&&cam)desenhar();return c;
 }
 // De lado, correndo, parada, pulando e comemorando: viram a bonequinha do jogo 2D do trabalho.
@@ -82,7 +82,7 @@ J.escolherRoupa=async()=>J.quem!=='rachel'?undefined:ui.abrir('Guarda-roupa',asy
   for(const t of trajes){
     const b=ui.el('button','roupa'+(t.id===estado.roupa?' usa':'')),d=ui.el('div');let v=ui.el('canvas');v.width=300;v.height=400;d.append(ui.el('b','',t.nome),ui.el('small','',t.texto));b.append(v,d);g.append(b);
     b.onclick=()=>{if(t.id===estado.roupa)return fecha();som.tocar('roupa');vestir(t.id);J.salvar();fecha(t.id)};
-    quadroLivre().then(async()=>{if(!retratos.has(t.id)){await E.trazer(pessoas.de('rachel').falta(t.id),{urgente:true});for(const x of trajes){if(x.id===t.id)break;while(!retratos.has(x.id))await espera(16)}retratos.set(t.id,retrato(t.id,300,400,2.15,.78))}v.replaceWith(retratos.get(t.id))});
+    quadroLivre().then(async()=>{if(!retratos.has(t.id)){await E.trazer(pessoas.de('rachel').falta(t.id),{urgente:true});for(const x of trajes){if(x.id===t.id)break;while(!retratos.has(x.id))await espera(16)}retratos.set(t.id,retrato(t.id,300,400,2.42,.82))}v.replaceWith(retratos.get(t.id))});
   }
 });
 J.retratoGrande=async()=>{const j=$('janela'),v=retrato(estado.roupa,560,640,1.02,1.30);v.style.cssText='height:min(343px,58vh);width:auto;aspect-ratio:7/8;border-radius:150px 150px 18px 18px;border:3px solid #9cc0ff;box-shadow:0 0 34px rgba(122,162,255,.7);align-self:start;margin-top:4vh';j.textContent='';j.append(v);j.hidden=false;$('fala').style.zIndex=99};

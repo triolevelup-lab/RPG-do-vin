@@ -2,7 +2,7 @@
 
 Jogo 3D de cidade futurista, inteiro em um arquivo HTML: **`Project-Horizon.html`**. Abra no navegador do celular ou do computador. Não precisa instalar nada nem de internet.
 
-A Rachel acorda, toma café, pega a moto e vai trabalhar na Bytelab. À noite, na outra cidade, o Makoto espera o trem.
+A Rachel acorda, toma café, pega a moto e vai trabalhar na Bytelab. À noite, na outra cidade, o Makoto espera o trem para voltar para casa, onde a família está esperando por ele.
 
 ## A história até aqui
 
@@ -12,12 +12,16 @@ A Rachel acorda, toma café, pega a moto e vai trabalhar na Bytelab. À noite, n
 4. **Bytelab**: estaciona, passa pela recepção, sobe de elevador e segue a setinha até a mesa dela.
 5. **Trabalho**: a cadeira gira, a tela mostra que ela está trabalhando e começa o jogo 2D das 20 cartas.
 6. **Makoto, Nova Prime, à noite**: sentado no banco da plataforma com o celular na mão, ele espera o trem para Nexus Prime. O controle passa para ele.
+7. **De volta a Nexus Prime**: ele desce do trem e segue a setinha até o Residencial Eclipse, o mesmo prédio da Rachel, no 15º andar.
+8. **Em casa**: a porta abre direto na sala, e o pai recebe o Makoto. A irmã mais velha assiste televisão, a mãe cozinha e a irmã mais nova estuda no quarto dela. Depois de cumprimentar as três, a casa fica livre para explorar.
 
-A partir daí a história é do Makoto. O jogo passa de um protagonista para o outro sozinho: não existe botão para trocar.
+A partir da cena 6 a história é do Makoto. O jogo passa de um protagonista para o outro sozinho: não existe botão para trocar.
 
 ## O que existe
 
 - **Apartamento da Rachel**: quarto, banheiro, corredor 1, banheiro de visita, sala de cinema, cozinha, corredor 2, quarto velho e sala de estar. Depois vêm o corredor do prédio e o elevador. Cada cômodo é um mapa, e só o mapa atual fica carregado.
+- **Casa do Makoto, no 15º andar**: sala com jardim de areia e bambu na entrada, cozinha com ilha, corredor verde e madeira, um banheiro no corredor e 4 quartos, um para cada dono. O dos pais e o da irmã mais velha têm banheiro. As portas mostram de quem é cada quarto.
+- **A família do Makoto**: pai, mãe, irmã mais velha e irmã mais nova. São modelos únicos, que nunca aparecem na rua. Cada um tem rotina, gestos, reações e conversas próprias: o pai lê e ajeita os óculos, a mãe mexe a panela, prova e corta legumes, a mais velha come pipoca e disfarça o que sente, a mais nova escreve, tem ideias e abraça o urso.
 - **Nexus Prime** (cidade 1): 6 zonas. **Nova Prime** (cidade 2): 6 zonas. As ruas e calçadas continuam de uma zona para a outra.
 - **Bytelab**: a empresa da Rachel, com recepção, refeitório, elevador e o nono andar cheio de mesas. Tem estacionamento e vaga de moto.
 - **Metrô nas duas cidades**: a escada desce da calçada para o saguão, com banheiro masculino e feminino, e para a plataforma. O trem flutua, chega de 3 em 3 minutos e as pessoas embarcam. Dentro do vagão, sentar abre o mapa para escolher a cidade.
@@ -53,11 +57,11 @@ node ferramentas/montar.mjs
 | --- | --- |
 | `src/nucleo` | desenho 3D, luz do dia e materiais |
 | `src/corpo`, `src/laboratorio` | corpo, esqueleto e animação dos personagens |
-| `src/gente` | Rachel, Makoto, roupas e aparência dos moradores |
+| `src/gente` | Rachel, Makoto, a família dele, roupas e aparência dos moradores |
 | `src/pecas` | prédios, carros, motos, trem, móveis, portas e letreiros |
-| `src/mundo` | apartamento, prédio, garagem, lojas, Bytelab, metrô e as duas cidades |
-| `src/vida` | trânsito, rotina e falas dos moradores |
-| `src/jogo` | menu, controles, história, moto, café, trem, jogo 2D, viagem, mapa e som |
+| `src/mundo` | apartamento da Rachel, casa do Makoto, prédio, garagem, lojas, Bytelab, metrô e as duas cidades |
+| `src/vida` | trânsito, rotina e falas dos moradores, e a vida da família em casa |
+| `src/jogo` | menu, controles, história, cenas em casa, moto, café, trem, jogo 2D, viagem, mapa e som |
 
 As proporções dos corpos ficam em dois lugares: `src/corpo/porte.mjs` (altura, pernas, braços, cabeça e ombros de mulheres e homens) e `src/corpo/silhueta.mjs` (volumes: cintura, quadril, busto). Mudar um número ali muda todo mundo de uma vez, com roupa, cabelo e animação acompanhando.
 
