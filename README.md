@@ -61,6 +61,14 @@ node ferramentas/montar.mjs
 
 O montador tem três regras: `import` em uma linha só, sem importação circular, e `export` direto em `const` ou `function`.
 
+Se mudar o modelo de um morador, rode também:
+
+```
+node ferramentas/escondidos.mjs
+```
+
+Ela refaz a lista do que nunca aparece em cada pessoa (como a pele embaixo da roupa), que o jogo deixa de desenhar. Leva uns 2 minutos por morador alterado. Sem isso o jogo continua certo, só fica um pouco mais pesado.
+
 ## Agentes
 
 Ficam em `.claude/agents/`:
