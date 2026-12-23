@@ -10734,7 +10734,7 @@ async function chegarEmCasa(J){
   // tapinha no ombro
   n.ato({mira:'ele',rosto:{sorri:.7},D:{mundo:()=>doCorpo(h,[.158,1.338+.024*Math.abs(sen(J.tempo*9)),.030]),palma:[.05,-.96,-.08],dedos:[-.62,-.20,.76],polo:[-.30,-1,-.25],fecha:.1,v:16},corpo:()=>({spine:[0,3,0]})});await pausa(J,.45);J.som.tocar('passoMacio');
   await fala(J,n,'Viagem boa? Comeu direito? Dormiu?');await aceno(J);await J.diz('Boa. Comi. Mais ou menos.');
-  n.ato({...G.ajeitaOculos});await fala(J,n,'Hum. Pelas minhas contas, você chegaria três minutos atrás.');n.ato(G.esperando);await J.diz('Você contou?');
+  n.ato({...G.ajeitaOculos});await fala(J,n,'Hum. Pelas minhas contas, você devia ter chegado há três minutos.');n.ato(G.esperando);await J.diz('Você contou?');
   n.toque(3.4,{...G.surpresoPai,sinal:'sGota'});await fala(J,n,'N-não. Eu só passei perto da porta. Quatro vezes.');
   n.ato(G.esperando);n.toque(6,G.sorrisoPai);await fala(J,n,'A sua mãe está na cozinha, a mais velha tomou conta da televisão e a mais nova estuda no quarto dela. Vá dar um oi.');
   await aceno(J);h.olhar=null;queixo(J,0);n.firme=false;J.foco=null;J.historia.ir('familia');J.travar(false);J.ui.lugar('Casa do Makoto','Residencial Eclipse, 15º andar');
