@@ -56,7 +56,9 @@ export function render(tela){
     W=tela.width=w;H=tela.height=h;telas();
   }
   // ---- guardar malhas
-  const malhaMundo=m=>{const g=guardarMalha(gl,{dados:m.dados,indices:m.indices,formato:FORMATO(gl),passo:PASSO});g.faixas=m.faixas;g.caixa=m.caixa;g.tris=m.indices.length/3;return g};
+  const malhaMundo=m=>{const g=guardarMalha(gl,{dados:m.dados,indices:m.indices,formato:FORMATO(gl),passo:PASSO});g.faixas=m.faixas;g.caixa=m.caixa;
+    // cada faixa diz onde começa e quanto tem em cada passe: 0 sombra, 1 cor, 2 contorno (veja pecas/passes.mjs)
+    for(const f of g.faixas)if(!f.de){f.de=[f.i0,f.i0,f.i0];f.tem=[f.semSombra?0:f.n,f.n,f.semLinha?0:f.n]}return g};
   const malhaPeca=m=>{const g=malhaMundo(m);g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*64);return g};
   const malhaGente=m=>{// m vem de prepararGente: cor, sombra e contorno na mesma lista
     const g=guardarMalha(gl,{dados:m.dados,indices:m.indices,passo:GENTE_PASSO,formato:[[0,3,gl.FLOAT,false,false,0],[1,4,gl.BYTE,true,false,12],[2,4,gl.UNSIGNED_BYTE,false,true,16],[3,4,gl.UNSIGNED_BYTE,true,false,20],[4,4,gl.UNSIGNED_BYTE,true,false,24],[5,2,gl.FLOAT,false,false,28]]});
@@ -151,9 +153,9 @@ export function render(tela){
     for(const m of fixos){
       let i0=-1,fim=0;gl.bindVertexArray(m.vao);
       for(const f of m.faixas){
-        const q=passe===0?(f.semSombra?-1:f.escurece):passe===2&&f.semLinha?-1:f.mostra;// 1 entra, 0 pode ir junto, -1 não pode
-        if(i0>=0&&(q<0||f.i0-fim>PONTE)){desenhar(m,i0,fim-i0);i0=-1}
-        if(q>0){if(i0<0)i0=f.i0;fim=f.i0+f.n}
+        const q=passe?f.mostra:f.escurece,a=f.de[passe],n=f.tem[passe];if(!n)continue;// 1 entra, 0 pode ir junto, -1 não pode
+        if(i0>=0&&(q<0||a-fim>PONTE)){desenhar(m,i0,fim-i0);i0=-1}
+        if(q>0){if(i0<0)i0=a;fim=a+n}
       }
       if(i0>=0)desenhar(m,i0,fim-i0);
     }
@@ -225,7 +227,7 @@ export function render(tela){
     // 4. o que está sumindo na frente da jogadora: primeiro a profundidade, depois a cor
     p=pm;gl.useProgram(p.p);gl.uniform1f(p.u('linha'),0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,letras);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
     if(cai.length)padrao();
-    for(let i=0;i<cai.length;i+=2){const m=cai[i],q=cai[i+1];gl.uniform1f(p.u('some'),q.some);gl.bindVertexArray(m.vao);soFundo();desenhar(m,q.i0,q.n);comCor();desenhar(m,q.i0,q.n);gl.depthMask(true)}
+    for(let i=0;i<cai.length;i+=2){const m=cai[i],q=cai[i+1],a=q.de[1],n=q.tem[1];gl.uniform1f(p.u('some'),q.some);gl.bindVertexArray(m.vao);soFundo();desenhar(m,a,n);comCor();desenhar(m,a,n);gl.depthMask(true)}
     for(let i=0;i<sumindo.length;i+=2){const m=sumindo[i].malha,o=sumindo[i+1];peca(UMA,0,o);UMA[11]=1;m.inst.encher(UMA,1);m.valem=-1;gl.uniform1f(p.u('some'),o.some);gl.bindVertexArray(m.vao);soFundo();desenhar(m,0,m.n,1);comCor();desenhar(m,0,m.n,1);gl.depthMask(true)}
     // 5. luz que só soma: poças, faróis e hologramas
     if(halos.length){gl.uniform1f(p.u('some'),0);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);for(const q of halos){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,q.n0)}gl.enable(gl.CULL_FACE);gl.depthMask(true)}

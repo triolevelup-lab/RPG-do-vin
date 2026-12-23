@@ -1,6 +1,7 @@
 // Leva uma cena para a placa de vídeo e tira a anterior. As peças repetidas ficam
 // guardadas enquanto a próxima cena também usar; o resto é solto na troca.
 import {obra} from '../pecas/obra.mjs';
+import {porPasse} from '../pecas/passes.mjs';
 import {colisor} from './cena.mjs';
 export function carga(R,catalogo,opcoes={}){
   const guardadas=new Map();let atual=null;
@@ -13,7 +14,7 @@ export function carga(R,catalogo,opcoes={}){
     return guardadas.get(tipo);
   }
   function ligar(c){
-    c.fixos=[R.malhaMundo(c.obra.pronta())];c.obra=null;c.solidos=c.fixos[0].faixas.filter(f=>f.some!==undefined||f.casa);
+    c.fixos=[R.malhaMundo(porPasse(c.obra.pronta()))];c.obra=null;c.solidos=c.fixos[0].faixas.filter(f=>f.some!==undefined||f.casa);
     c.pecas=[];for(const [tipo,lista] of c.pedidos??[])c.pecas.push({...peca(tipo),tipo,lista});
     // o ponto mais baixo onde uma sombra pode cair (a escada do metrô desce abaixo da rua)
     c.baixo=Math.min(0,c.fixos[0].caixa.y0);for(const p of c.pecas)for(const o of p.lista)if(o.y<c.baixo)c.baixo=o.y;

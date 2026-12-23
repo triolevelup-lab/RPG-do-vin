@@ -8,6 +8,7 @@ export function ler(){
     const d=JSON.parse(localStorage.getItem(CHAVE));
     if(d?.v===1){
       const e={...novo(),...d};if(!ROUPAS.includes(e.roupa))e.roupa='neon';/* essa roupa mudou de nome */
+      if(!['auto',0,1,2,3].includes(e.qualidade))e.qualidade='auto';
       if(d.comecou&&!d.etapa)e.etapa=e.roupa==='pijama'?'vestir':'cafe';/* partida de antes da história nova */
       return e;
     }
