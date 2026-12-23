@@ -11562,8 +11562,9 @@ function tutorial(J){
   T.voltar=async()=>{
     J.travar(true);som.tocar('estatica');await P.tv.chiado(1,520);const s={x:-1.42,z:-2.25,y:.47,g:-PI/2};
     await J.irPara('mkSala',[s.x+Math.sin(s.g)*SOFA,s.z+Math.cos(s.g)*SOFA,s.g],{modo:'porta',quieto:true,titulo:'De volta para casa',
-      // os botões de luta que ficam com o Makoto são preparados aqui, com a tela escura
-      antes:async()=>{K.soltar();L.soltar();await J.punhos.preparar();J.h=J.pessoas.atual().h();J.pessoas.soltar(J.h);J.foco=null},
+      // Os botões de luta que ficam com o Makoto são preparados aqui, com a tela escura. A luta só sai da memória
+      // depois: enquanto se espera, a zona ainda está sendo desenhada.
+      antes:async()=>{await J.punhos.preparar();K.soltar();L.soltar();J.h=J.pessoas.atual().h();J.pessoas.soltar(J.h);J.foco=null},
       arruma:(c,h)=>{const p=sentar(SOFA-.02,s.y-.585).at(-1);J.semColisao=true;h.livre=false;h.encenar([{...p,em:0},{...p,em:99}],{entra:0,segura:true});J.canal=1;noSofa()},
       depois:()=>{fim().catch(console.error)}});
   };
