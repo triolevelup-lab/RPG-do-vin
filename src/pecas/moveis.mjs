@@ -13,6 +13,9 @@ export function virar(o,c,x,z,q,fn){
   const v={...c,bloco:(a,b,w,d,e)=>{const [X,Z]=P(a,b);return c.bloco(X,Z,troca?d:w,troca?w:d,e)},redondo:(a,b,r,e)=>c.redondo(...P(a,b),r,e),luz:(a,b,r,cor,f,e={})=>{const [X,Z]=P(a,b);c.luz(X,Z,r,cor,f,troca?{...e,sx:e.sz,sz:e.sx}:e)}};
   o.em([x,0,z],g,()=>fn(v));
 }
+// moita com pontas: em cada anel uma folha sai e a outra entra, para não parecer bola
+export const moita=(o,x,y,z,k,cor,s,op={})=>{const n=op.lados??12,f=s*1.7,[rx,ry,rz]=op.r??[.24,.26,.22];o.bola(x,y,z,rx*k,ry*k,rz*k,{cor:p=>clarear(cor,.62+.66*Math.max(0,Math.min(1,(p[1]-y+ry*k)/(2*ry*k)))),tipo:T.folha,s:s&255,lados:n,voltas:op.voltas??6,vento:.06,fn:(P,g,i)=>{const e=1+((Math.round(g*n/Math.PI/2)+i)%2?.13:-.08)+.08*Math.sin(g*3+f+i);return [x+(P[0]-x)*e,y+(P[1]-y)*(1+.09*Math.sin(g*2+f)),z+(P[2]-z)*e]}});
+  if(op.flor)for(let q=0;q<4;q++){const g=f+q*1.9;o.bola(x+Math.sin(g)*rx*k*.55,y+ry*k*(.62+.22*(q%2)),z+rz*k*(.35+.35*Math.cos(g)),.042,.034,.042,{cor:q%2?[.80,.60,1]:[.96,.72,.92],lados:6,voltas:4,linha:.4,vento:.06})}};
 export function vaso(o,c,x,z,k=1,jeito=0,s=1){
   const r=sorte(s*13+7);
   o.torno(x,0,z,[[0,.15*k],[.02,.17*k],[.30*k,.21*k],[.34*k,.215*k],[.34*k,.19*k],[.30*k,.18*k]],{tipo:T.brilho,cor:jeito%2?C.branco:C.grafite,lados:14});
