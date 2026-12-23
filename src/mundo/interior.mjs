@@ -40,21 +40,21 @@ export function nomeNaPorta(o,id,x,z,alt=.23,max=2.2){const [a,b]=escrever(o,id,
 function porta(c,o,p,X,Z,op){
   const l=p.larg??1.15,cor=p.cor??C.neon,q={n:[p.em,-Z,0],s:[p.em,Z,Math.PI],o:[-X,p.em,Math.PI/2],l:[X,p.em,-Math.PI/2]}[p.lado],[x,z,g]=q;
   const folha=(px,pz,gi)=>{const f=c.por(p.velha?'portaVelha':p.folha??'portaCorrer',{x:px,z:pz,g:gi,sx:l,sy:1,sz:1,fase:0,porta:p});p.folhas??=[];p.folhas.push(f)};
-  const escuro=[.070,.055,.12];
+  const escuro=op.vao??[.070,.055,.12],bat=op.batente??C.grafite,mb=op.batente?T.madeira:T.metal;// bat: os batentes
   if(p.desenho){p.desenho(c,o,x,z,l);folha(x,z,0)
   }else if(p.lado==='n'){
     o.parte({},()=>{
-      o.caixa(x,0,z-.95,l+.3,.02,1.7,{cor:clarear(op.pisoCor??[.5,.45,.6],.7)});o.caixa(x,0,z-1.75,l+.4,2.2,.06,{cor:escuro});for(const s of [-1,1]){o.caixa(x+s*(l/2+.10),0,z-.95,.2,2.14,1.6,{cor:escuro});o.caixa(x+s*(l/2+.05),0,z+.03,.10,2.20,.12,{cor:C.grafite,tipo:T.metal,ch:.012})}
-      o.caixa(x,2.12,z+.03,l+.2,.10,.12,{cor:C.grafite,tipo:T.metal,ch:.012});if(!p.velha)led(o,[x-l/2,2.10,z+.075],[x+l/2,2.10,z+.075],cor,.014);
+      o.caixa(x,0,z-.95,l+.3,.02,1.7,{cor:clarear(op.pisoCor??[.5,.45,.6],.7)});o.caixa(x,0,z-1.75,l+.4,2.2,.06,{cor:escuro});for(const s of [-1,1]){o.caixa(x+s*(l/2+.10),0,z-.95,.2,2.14,1.6,{cor:escuro});o.caixa(x+s*(l/2+.05),0,z+.03,.10,2.20,.12,{cor:bat,tipo:mb,ch:.012})}
+      o.caixa(x,2.12,z+.03,l+.2,.10,.12,{cor:bat,tipo:mb,ch:.012});if(!p.velha&&!op.batente)led(o,[x-l/2,2.10,z+.075],[x+l/2,2.10,z+.075],cor,.014);
     });
     folha(x,z-.06,0);if(!p.velha)c.luz(x,z+.4,1.3,cor,.5);if(p.placa)nomeNaPorta(o,p.placa,x,z,.23,l*1.1);
   }else if(p.lado==='s'){
-    o.parte({},()=>{o.caixa(x,-.02,z+.45,l,.025,.95,{cor:clarear(op.pisoCor??[.5,.45,.6],.8)});for(const s of [-1,1])o.caixa(x+s*(l/2+.05),-.3,z+.06,.12,.66,.16,{cor:C.grafite,tipo:T.metal,ch:.015});fita(o,x,.006,z-.05,l-.1,.008,.05,cor);seta(o,x,z-.42,Math.PI,cor)});
+    o.parte({},()=>{o.caixa(x,-.02,z+.45,l,.025,.95,{cor:clarear(op.pisoCor??[.5,.45,.6],.8)});for(const s of [-1,1])o.caixa(x+s*(l/2+.05),-.3,z+.06,.12,.66,.16,{cor:bat,tipo:mb,ch:.015});fita(o,x,.006,z-.05,l-.1,.008,.05,cor);seta(o,x,z-.42,Math.PI,cor)});
     c.luz(x,z,1.3,cor,.55);
   }else{
     const s=p.lado==='o'?-1:1;
-    o.parte({},()=>{o.caixa(x+s*.45,-.02,z,.95,.025,l,{cor:clarear(op.pisoCor??[.5,.45,.6],.8)});for(const e of [-1,1]){o.caixa(x+s*.02,0,z+e*(l/2+.05),.36,2.18,.10,{cor:C.grafite,tipo:T.metal,ch:.015});}
-      o.caixa(x+s*.02,2.12,z,.36,.12,l+.2,{cor:C.grafite,tipo:T.metal,ch:.015});fita(o,x-s*.02,.006,z,.05,.008,l-.1,cor);seta(o,x-s*.45,z,s>0?Math.PI/2:-Math.PI/2,cor);fita(o,x-s*.165,.2,z-l/2-.05+.0,.012,1.8,.05,cor);
+    o.parte({},()=>{o.caixa(x+s*.45,-.02,z,.95,.025,l,{cor:clarear(op.pisoCor??[.5,.45,.6],.8)});for(const e of [-1,1]){o.caixa(x+s*.02,0,z+e*(l/2+.05),.36,2.18,.10,{cor:bat,tipo:mb,ch:.015});}
+      o.caixa(x+s*.02,2.12,z,.36,.12,l+.2,{cor:bat,tipo:mb,ch:.015});fita(o,x-s*.02,.006,z,.05,.008,l-.1,cor);seta(o,x-s*.45,z,s>0?Math.PI/2:-Math.PI/2,cor);if(op.batente)return;fita(o,x-s*.165,.2,z-l/2-.05+.0,.012,1.8,.05,cor);
       fita(o,x-s*.10,.12,z-l/2+.012,.06,1.96,.014,cor)});
     folha(x+s*.05,z,Math.PI/2);c.luz(x-s*.2,z,1.4,cor,.6);
   }

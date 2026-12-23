@@ -153,6 +153,14 @@ vec3 telaViva(vec2 q,uint jeito,float s,vec3 base){
     float x=q.x*14.+t*.4,i=floor(x);vec2 jn=vec2(fract(x)*5.,q.y*30.),jf=fract(jn);c=mix(c,mix(vec3(.13,.07,.27),vec3(.24,.12,.36),grao(vec2(i,7.)))+vec3(.95,.72,.42)*step(.62,grao(floor(jn)+i*9.))*step(.25,jf.x)*step(jf.x,.8)*step(.3,jf.y)*step(jf.y,.75)*.7,step(q.y,.18+.34*grao(vec2(i,2.)))*step(.04,fract(x)));
   }else if(jeito==5u){// losangos girando
     float a=t*.5,k=abs(p.x*cos(a)-p.y*sin(a))+abs(p.x*sin(a)+p.y*cos(a));c+=mix(base,vec3(1.),.2)*smoothstep(.08,.0,abs(fract(k*2.4-t*.35)-.5)-.10);
+  }else if(jeito==8u){// desenho animado: o herói corre, faz cara de bravo e vem a explosão
+    float k=mod(floor(tempo/3.4+s),3.),u=fract(tempo/3.4+s),an=atan(p.y,p.x*1.8),r=length(p*vec2(1.8,1.));vec2 a=p*vec2(1.8,1.);
+    if(k<.5){c=mix(vec3(1.,.84,.52),vec3(.30,.72,.78),q.y);c=mix(c,vec3(1.,.96,.78),step(length(a-vec2(1.05,.48)),.24));c=mix(c,vec3(.36,.68,.44),step(q.y,.42+.10*sin(q.x*6.+t*1.2)));c=mix(c,vec3(.14,.42,.28),step(q.y,.22+.06*sin(q.x*9.+t*3.6)));
+      vec2 h=a-vec2(-.2,-.20+.13*abs(sin(t*8.)));c=mix(c,vec3(.90,.24,.20),step(h.x,0.)*step(-.75,h.x)*step(abs(h.y-.10-.07*sin(h.x*9.+t*11.)),.06-.20*h.x));c=mix(c,vec3(.95,.95,.98),step(length(h*vec2(1.,.62)),.17));c=mix(c,vec3(1.,.80,.64),step(length(h-vec2(.05,.40)),.19));c=mix(c,vec3(.12,.10,.16),step(length(h-vec2(.02,.44)),.20)*step(.42-.5*h.x,h.y));}
+    else if(k<1.5){c=mix(vec3(1.,.58,.14),vec3(1.,.88,.42),step(.5,fract(an*4.+floor(t*9.)*.37)));vec2 h=a/(1.05+.35*u)-vec2(0.,-.12);c=mix(c,vec3(1.,.80,.64),step(length(h*vec2(1.12,1.)),.66));c=mix(c,vec3(.12,.10,.16),step(length(h*vec2(1.02,.96)),.74)*step(.18+.26*abs(fract(h.x*1.7+.25)-.5)*2.,h.y));
+      vec2 e=vec2(abs(h.x)-.26,h.y+.06);c=mix(c,vec3(1.),step(length(e*vec2(1.,.8)),.15));c=mix(c,vec3(.10,.42,.30),step(length(e*vec2(1.,.75)),.095));c=mix(c,vec3(.12,.10,.16),step(abs(e.y-.17-e.x*.55),.035)*step(abs(e.x),.19));c=mix(c,vec3(.62,.14,.14),step(length((h+vec2(0.,.44))*vec2(.9,1.)),.10+.05*sin(t*14.)));}
+    else{c=mix(vec3(.80,.18,.15),vec3(1.,.70,.20),step(.5,fract(an*2.5+t*.5)));float l=.30+1.1*u+.16*cos(an*9.+t*3.);c=mix(c,vec3(1.,.95,.70),step(r,l));c=mix(c,vec3(1.,.52,.14),step(r,l*.58));c=mix(c,vec3(1.),step(r,l*.25));}
+    c*=.86;
   }else if(jeito==7u){// relógio do trem: quanto falta vem na cópia; zero é "pode embarcar"
     c=mix(vec3(.030,.022,.085),vec3(.075,.050,.18),q.y);float n=tom.w;
     if(n>=1.){int T=int(n),mi=min(T/60,9),se=T%60;vec2 k=(q-vec2(.10,.20))/vec2(.17,.60);float v=digito(k,mi)+digito(k-vec2(2.05,0.),se/10)+digito(k-vec2(3.45,0.),se%10);
