@@ -58,6 +58,7 @@ export function beber(J){
 // A Luna conhece a Rachel: o de sempre, por conta da casa. Para quem chega pela primeira vez, ela explica.
 export async function conversaLuna(J,n){
   const d=t=>J.ui.falar(n.nome,t,{aoFalar:s=>n.falaT=s+.4}),ela=J.quem!=='makoto';
+  if(J.h.z<-2.6&&J.h.x<.4)return d(ela?'Rachel! Aqui atrás é só para quem trabalha. Dá a volta no balcão que eu te atendo.':'Ei, aqui atrás é só para quem trabalha. Dá a volta no balcão que eu te atendo.');
   if(J.objetos.cafe)return d(ela?'Ei, termina esse primeiro! O café não vai fugir.':'Aproveite enquanto está quente.');
   await d(ela?'Oi, Rachel! O de sempre?':'Oi! Primeira vez no Café Luar? O primeiro é por conta da casa.');
   for(let volta=0;;volta++){
