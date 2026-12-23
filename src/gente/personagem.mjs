@@ -95,7 +95,9 @@ export function jogadora(x,z,giro=0,quem={}){
     if(h.prepara>0){h.prepara-=dt;if(h.prepara<=0){h.prepara=0;h.vy=SALTO;h.noAr=h.pulou=true;tec.trocar(.05)}}
     h.agacha+=((h.prepara>0?1:0)-h.agacha)*(1-Math.exp(-dt*34));
     if(h.noAr){h.vy-=(h.vy>0?9.4:11.5)*dt;h.altura+=h.vy*dt;if(h.altura<=0&&h.vy<0){impacto=h.vy;h.altura=0;h.vy=0;h.noAr=false;pousou=true;tec.trocar(.06)}}
-    const nx=(h.x-de.x)/dt,nz=(h.z-de.z)/dt,s=Math.sin(h.giro),c=Math.cos(h.giro),ax=(nx-vx)/dt,az=(nz-vz)/dt;
+    // Bater em algo só tira velocidade: quem é empurrado para fora de um objeto não sai deslizando.
+    let nx=(h.x-de.x)/dt,nz=(h.z-de.z)/dt;const quis=Math.hypot(v.x,v.z)+.2,foi=Math.hypot(nx,nz);if(foi>quis){nx*=quis/foi;nz*=quis/foi}
+    const s=Math.sin(h.giro),c=Math.cos(h.giro),ax=(nx-vx)/dt,az=(nz-vz)/dt;
     aF=clamp(s*ax+c*az,-17,17);aL=clamp(c*ax-s*az,-17,17);vx=v.x=nx;vz=v.z=nz;
     const g0=h.giro,andou=Math.hypot(h.x-de.x,h.z-de.z);
     vira.x=curto(h.giro-h.yaw);musculo(vira,0,3.6,dt);h.giro=h.yaw+vira.x;

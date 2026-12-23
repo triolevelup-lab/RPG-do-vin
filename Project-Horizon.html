@@ -3531,7 +3531,9 @@ function jogadora(x,z,giro=0,quem={}){
     if(h.prepara>0){h.prepara-=dt;if(h.prepara<=0){h.prepara=0;h.vy=SALTO;h.noAr=h.pulou=true;tec.trocar(.05)}}
     h.agacha+=((h.prepara>0?1:0)-h.agacha)*(1-Math.exp(-dt*34));
     if(h.noAr){h.vy-=(h.vy>0?9.4:11.5)*dt;h.altura+=h.vy*dt;if(h.altura<=0&&h.vy<0){impacto=h.vy;h.altura=0;h.vy=0;h.noAr=false;pousou=true;tec.trocar(.06)}}
-    const nx=(h.x-de.x)/dt,nz=(h.z-de.z)/dt,s=Math.sin(h.giro),c=Math.cos(h.giro),ax=(nx-vx)/dt,az=(nz-vz)/dt;
+    // Bater em algo só tira velocidade: quem é empurrado para fora de um objeto não sai deslizando.
+    let nx=(h.x-de.x)/dt,nz=(h.z-de.z)/dt;const quis=Math.hypot(v.x,v.z)+.2,foi=Math.hypot(nx,nz);if(foi>quis){nx*=quis/foi;nz*=quis/foi}
+    const s=Math.sin(h.giro),c=Math.cos(h.giro),ax=(nx-vx)/dt,az=(nz-vz)/dt;
     aF=clamp(s*ax+c*az,-17,17);aL=clamp(c*ax-s*az,-17,17);vx=v.x=nx;vz=v.z=nz;
     const g0=h.giro,andou=Math.hypot(h.x-de.x,h.z-de.z);
     vira.x=curto(h.giro-h.yaw);musculo(vira,0,3.6,dt);h.giro=h.yaw+vira.x;
@@ -3591,21 +3593,24 @@ const lista=[
 ];
 const lugar=new Map();
 function pintarLetreiros(){
-  const W=2048,H=2048,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');let x=8,y=8,alt=0;
+  const W=2048,H=2048,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.textBaseline='middle';g.textAlign='center';
   // números de porta e de vaga são pequenos no jogo: ocupam metade. Mesma altura fica junta, sem sobra entre as linhas.
   const f=t=>`800 ${t}px "Avenir Next Condensed","Roboto Condensed","Arial Narrow",Inter,Roboto,Arial,sans-serif`,letra=(t,e)=>{g.font=f(t);try{g.letterSpacing=e+'px'}catch{}};
-  const medidos=lista.map(l=>{const k=/^(n1|vA|placaR)/.test(l.id)?.5:1;letra(64*k,5*k);let w=g.measureText(l.texto).width;if(l.sub){letra(24*k,6*k);w=Math.max(w,g.measureText(l.sub).width)}return {l,k,w:Math.ceil(w+40*k),h:(l.sub?112:84)*k}}).sort((a,b)=>b.h-a.h||b.w-a.w);
-  while(medidos.length){// em cada linha, encaixa o maior que ainda cabe
-    let i=medidos.findIndex(m=>x+m.w<=W-8);if(i<0){x=8;y+=alt+8;alt=0;i=0}
-    const [{l,k,w,h}]=medidos.splice(i,1);
+  const medir=e=>lista.map(l=>{const k=(/^(n1|vA|placaR)/.test(l.id)?.5:1)*e;letra(64*k,5*k);let w=g.measureText(l.texto).width;if(l.sub){letra(24*k,6*k);w=Math.max(w,g.measureText(l.sub).width)}return {l,k,w:Math.ceil(w+40*k),h:Math.ceil((l.sub?112:84)*k)}}).sort((a,b)=>b.h-a.h||b.w-a.w);
+  const arrumar=L=>{// em cada linha, encaixa o maior que ainda cabe. null: não coube na folha
+    const pronto=[];let x=8,y=8,alt=0;
+    while(L.length){let i=L.findIndex(m=>x+m.w<=W-8);if(i<0){if(x===8)return null;x=8;y+=alt+8;alt=0;continue}const [m]=L.splice(i,1);pronto.push({...m,x,y});x+=m.w+8;alt=Math.max(alt,m.h);if(y+alt>H)return null}
+    pintarLetreiros.usado=(y+alt)/H;return pronto;
+  };
+  // Cada aparelho desenha com as letras que tem. Se elas forem largas demais, todas diminuem um pouco até caber.
+  let e=1,arrumados;while(!(arrumados=arrumar(medir(e))))e*=.96;pintarLetreiros.escala=e;
+  for(const {l,k,w,h,x,y} of arrumados){
     if(l.fundo){g.fillStyle=l.fundo;g.fillRect(x,y,w,h)}
     letra(64*k,5*k);g.fillStyle=l.cor;g.fillText(l.texto,x+w/2+2*k,y+44*k);
     if(l.sub){letra(24*k,6*k);g.fillText(l.sub,x+w/2+3*k,y+92*k)}
-    lugar.set(l.id,{u0:x/W,u1:(x+w)/W,v0:1-(y+h)/H,v1:1-y/H,asp:w/h});x+=w+8;alt=Math.max(alt,h);
+    lugar.set(l.id,{u0:x/W,u1:(x+w)/W,v0:1-(y+h)/H,v1:1-y/H,asp:w/h});
   }
-  pintarLetreiros.usado=(y+alt)/H;
-  if(y+alt>H)throw Error('LETREIROS_NAO_CABEM');
   return c;
 }
 // Escreve um letreiro centrado em (x,y,z), virado para a frente. alt = altura em metros.
