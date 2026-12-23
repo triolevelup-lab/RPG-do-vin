@@ -178,7 +178,7 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
    --u é o tamanho, contado em combate/botoes.mjs; --pe é a folga embaixo com o celular em pé. */
 #hud{--u:1;--pe:0px;--baixo:calc(env(safe-area-inset-bottom) + var(--pe));--lado:env(safe-area-inset-right);--esq:max(14px,env(safe-area-inset-left));--topo:max(10px,env(safe-area-inset-top))}
 body.lutando #relogio,body.lutando #objetivo,body.lutando #bAcao,body.lutando #bBeber{display:none}
-body.lutando #lugar{top:max(84px,calc(env(safe-area-inset-top) + 72px))}
+body:has(#combate:not([hidden])) #lugar{display:none}
 .luta{position:absolute;inset:0;--cor:#ff8a2a;transition:opacity .25s}
 #hud.quieto .luta{opacity:0}#hud.quieto .luta button{pointer-events:none}
 .luta button{pointer-events:auto;touch-action:none}
