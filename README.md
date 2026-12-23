@@ -13,7 +13,7 @@ A Rachel acorda, toma café, pega a moto e vai trabalhar na Bytelab. À noite, n
 5. **Trabalho**: a cadeira gira, a tela mostra que ela está trabalhando e começa o jogo 2D das 20 cartas.
 6. **Makoto, Nova Prime, à noite**: sentado no banco da plataforma com o celular na mão, ele espera o trem para Nexus Prime. O controle passa para ele.
 
-Depois disso as duas cidades ficam livres. O menu de pausa troca entre a Rachel e o Makoto.
+A partir daí a história é do Makoto. O jogo passa de um protagonista para o outro sozinho: não existe botão para trocar.
 
 ## O que existe
 
@@ -58,6 +58,8 @@ node ferramentas/montar.mjs
 | `src/mundo` | apartamento, prédio, garagem, lojas, Bytelab, metrô e as duas cidades |
 | `src/vida` | trânsito, rotina e falas dos moradores |
 | `src/jogo` | menu, controles, história, moto, café, trem, jogo 2D, viagem, mapa e som |
+
+As proporções dos corpos ficam em dois lugares: `src/corpo/porte.mjs` (altura, pernas, braços, cabeça e ombros de mulheres e homens) e `src/corpo/silhueta.mjs` (volumes: cintura, quadril, busto). Mudar um número ali muda todo mundo de uma vez, com roupa, cabelo e animação acompanhando.
 
 O montador tem três regras: `import` em uma linha só, sem importação circular, e `export` direto em `const` ou `function`.
 

@@ -60,7 +60,7 @@ function thumbTurns(s,dirs){
 }
 const thumbs=[-1,1].map(s=>[thumbTurns(s,opposition),thumbTurns(s,folded)]);
 export function poseHand(rig,s,a,h){
-  rig.sockets['hand'+a][1]=trs(local(s,[h.fit?.center??19,84,0]));
+  const mao=rig.porte?.mao??1;rig.sockets['hand'+a][1]=trs(local(s,[(h.fit?.center??19)*mao,84*mao,0]));
   const set=(id,j,q)=>{rig.get(digitId(id,j,a)).currentLocal.q=q};
   digits.forEach(({id,spread},i)=>{
     const value=h.amount[i],grip=Math.min(1,value/.78),tight=smooth(.78,1,value);

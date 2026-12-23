@@ -2,7 +2,8 @@
 // modela as pessoas. Roda em segundo plano (veja nucleo/equipe.mjs) ou, sem isso, aqui mesmo.
 // Só pode usar módulos que não tocam na página: o montador leva este pedaço inteiro para o Worker.
 import {makeRig} from '../laboratorio/skeleton/rig.mjs';
-import {moldar} from './npcs.mjs';
+import {moldar,ehHomem} from './npcs.mjs';
+import {porteDe} from '../corpo/porte.mjs';
 import {gravar} from './movimentos.mjs';
 import {partesDoCorpo} from './aparencia.mjs';
 import {trajeRachel,cabecaRachel} from './rachel.mjs';
@@ -27,7 +28,8 @@ function firme(fazer){
   CONTAS.forEach((n,i)=>{const f=era[i];Math[n]=n==='hypot'?(a=0,b=0,c=0,...mais)=>{let s=a*a+b*b+c*c;for(const v of mais)s+=v*v;return f32(raiz(s))}:n==='pow'||n==='atan2'?(a,b)=>f32(f(a,b)):a=>f32(f(a))});
   try{return fazer()}finally{CONTAS.forEach((n,i)=>{Math[n]=era[i]})}
 }
-const modelar=(nome,detalhes,vistos)=>firme(()=>{rig??=makeRig();return prepararGente(malha[nome](...detalhes),vistos)});
+// As peças são modeladas no molde do Character Engine e só no fim passam para o porte de cada corpo.
+const modelar=(nome,detalhes,vistos)=>firme(()=>{rig??=makeRig();const homem=nome==='molde'?ehHomem(detalhes[0]):detalhes[0]==='makoto';return prepararGente(porteDe(homem).vestir(malha[nome](...detalhes)),vistos)});
 // A malha com tudo, antes de tirar o que nunca aparece (é daqui que parte ferramentas/escondidos.mjs).
 export const inteira=(nome,...detalhes)=>modelar(nome,detalhes);
 // pedido: [o que fazer, detalhes...]

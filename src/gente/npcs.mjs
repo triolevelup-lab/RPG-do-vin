@@ -6,7 +6,7 @@ import {bind} from '../laboratorio/deformation/skin.mjs';
 import {smooth,mix,clamp} from '../laboratorio/core/math/math.mjs';
 import {curva,atelie,peleAVista,semente} from '../corpo/atelie.mjs';
 import {raioDe} from '../corpo/medidas.mjs';
-import {silhueta} from '../corpo/silhueta.mjs';
+import {silhueta,FORMAS} from '../corpo/silhueta.mjs';
 import {M} from '../nucleo/tintas.mjs';
 import {compactar} from './aparencia.mjs';
 import {P,k} from './fatias.mjs';
@@ -122,11 +122,12 @@ const fazer={
     T.calca({folga:.014,boca:.004,cor:k(P.baixo),mat:M.couro});T.cinto(.742,.034,k(0,.22),.040);T.maos(k(0,.26),M.couro);T.sapato({alto:.25,cor:k(0,.24),sola:k(0,.5)});return null}
 };
 export function moldar(rig,id){
-  const base=shape(ehHomem(id)?'base-02':'base-01'),T=ferramentas(rig,base),visivel=fazer[id](T),pele=[];
+  const base=shape(ehHomem(id)?'base-02':'base-01'),T=ferramentas(rig,base),visivel=fazer[id](T),pele=[],forma=silhueta(rig,T.forma??FORMAS[ehHomem(id)?'homem':'mulher']);
+  if(id==='motoqueiro')T.a.afinar(forma);
   if(visivel){
-    T.maos();T.a.afinar(ehHomem(id)?()=>{}:silhueta(rig));
+    T.maos();T.a.afinar(forma);
     const corpo=surface('body',y=>bodyField(y,base),[-.46,.0,-.22],[.46,1.25,.26],.026);corpo.shapeId=base.id;bind(corpo,rig);
-    const vis=peleAVista(corpo,visivel);if(!ehHomem(id))silhueta(rig)(corpo.positions,corpo.normals,corpo.joints,corpo.weights);
+    const vis=peleAVista(corpo,visivel);forma(corpo.positions,corpo.normals,corpo.joints,corpo.weights);
     const cab=bind(makeHead(.0235,base),rig,'head');
     pele.push({malha:{...corpo,indices:vis.indices},mat:M.pele,cor:k(0),fatia:P.pele},{malha:cab,mat:M.rosto,cor:k(0),fatia:P.pele},{malha:olhosLeves(rig,base),mat:M.olho,cor:k(0),fatia:P.olho});
   }

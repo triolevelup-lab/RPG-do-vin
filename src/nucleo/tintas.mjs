@@ -2,6 +2,7 @@
 // Regras do modelo: luz da esquerda e da frente, sombra fria e roxa, luz quente,
 // contorno escuro com a cor da própria peça. O canal alfa guarda o quanto brilha.
 import {T} from '../pecas/obra.mjs';
+import {porteDe} from '../corpo/porte.mjs';
 
 export const RUIDO=`
 float grao(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -243,6 +244,7 @@ void main(){
 
 // ---------------------------------------------------------------- pessoas
 export const M={pano:0,preto:1,couro:2,cabelo:3,metal:4,gema:5,pelo:6,neon:7,pele:11,forro:12,rosto:14,olho:15};
+const real=v=>Number(v).toFixed(5),noRosto=homem=>{const p=porteDe(homem);return `vec3(base.x,base.y-${real(p.queixo)},base.z)*${real(1/p.cabeca)}+vec3(0.,${real(p.QUEIXO)},0.)`};
 export const genteV=`
 layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in uvec4 aJ;layout(location=3) in vec4 aW;layout(location=4) in vec4 aCor;layout(location=5) in vec2 aUV;
 layout(location=6) in vec4 iP;layout(location=7) in vec4 iA;layout(location=8) in vec4 iB;
@@ -300,13 +302,14 @@ void main(){
   float pin=nevoa3(base*vec3(21.,13.,21.))*.62+nevoa3(base*vec3(52.,30.,52.))*.38-.5;
   if(material==${M.pele}||material==${M.rosto}){
     vec3 g=lin(corF);c=g*mix(vec3(.56,.36,.44),vec3(.82,.65,.62),smoothstep(-.48,.05,l));c=mix(c,g*vec3(1.,.98,.99),smoothstep(.02,.13,l));c=mix(c,g*vec3(1.08,1.13,1.15),smoothstep(.40,.87,l));
-    c+=.05*pow(h,18.);c=srgb(c);
+    c+=.05*pow(h,18.);c=srgb(c);bool homem=dado.z>.5;
     if(material==${M.rosto}){
-      bool homem=dado.z>.5;vec2 p=vec2(abs(base.x),base.y-1.29);float cora=length((p-vec2(.122,-.046))/vec2(.056,.028));
-      c=mix(c,vec3(.97,.44,.43)*mix(.75,1.,smoothstep(-.3,.3,l)),(homem?.16:.36)*(1.-smoothstep(0.,1.,cora))*step(.10,base.z));
-      float or=length((p-vec2(.21,-.002))/vec2(.024,.041));c=mix(c,corF*vec3(.80,.52,.50),.6*(1.-smoothstep(.48,1.,or))*step(.022,base.z));
-      if(base.z>.146){float b=length(vec2(base.x*1.25,(base.y-1.214-(homem?3.:7.)*base.x*base.x*(1.-dado.w)+.4*dado.w*(base.x*base.x*6.-.010))*mix(8.,2.6,dado.w)));c=mix(c,vec3(.45,.15,.16),1.-smoothstep(mix(.016,.020,dado.w),mix(.024,.026,dado.w),b));}
-    }else c*=1.-.16*smoothstep(.975,1.12,base.y)*step(abs(base.x),.12);
+      // o rosto foi desenhado no tamanho do molde (veja corpo/porte.mjs)
+      vec3 f=homem?${noRosto(true)}:${noRosto(false)};vec2 p=vec2(abs(f.x),f.y-1.29);float cora=length((p-vec2(.122,-.046))/vec2(.056,.028));
+      c=mix(c,vec3(.97,.44,.43)*mix(.75,1.,smoothstep(-.3,.3,l)),(homem?.16:.36)*(1.-smoothstep(0.,1.,cora))*step(.10,f.z));
+      float or=length((p-vec2(.21,-.002))/vec2(.024,.041));c=mix(c,corF*vec3(.80,.52,.50),.6*(1.-smoothstep(.48,1.,or))*step(.022,f.z));
+      if(f.z>.146){float b=length(vec2(f.x*1.25,(f.y-1.214-(homem?3.:7.)*f.x*f.x*(1.-dado.w)+.4*dado.w*(f.x*f.x*6.-.010))*mix(8.,2.6,dado.w)));c=mix(c,vec3(.45,.15,.16),1.-smoothstep(mix(.016,.020,dado.w),mix(.024,.026,dado.w),b));}
+    }else{float q=base.y-(homem?${real(porteDe(true).queixo)}:${real(porteDe(false).queixo)});c*=1.-.20*smoothstep(-.085,-.010,q)*step(abs(base.x),.075);}// sombra do queixo no pescoço
   }else if(material==${M.preto}){
     float lado=sign(base.x),a1=base.x*lado*.55+base.y*.83,a2=base.y*.55-base.x*lado*.83,r=nevoa3(vec3(a2*46.,a1*9.,base.z*17.))*.72+nevoa3(vec3(a2*90.,a1*20.,base.z*30.))*.28,k=l+pin*.30;
     vec3 claro=c*1.35+vec3(.030,.025,.048);c=mix(c*.52,c,smoothstep(-.35,.05,k));c=mix(c,claro,smoothstep(.30,.62,k)*.8);

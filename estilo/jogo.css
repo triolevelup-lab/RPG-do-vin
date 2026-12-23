@@ -78,6 +78,7 @@ button:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
 .cidade em{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:8px;background:#0c0830cc;font-style:normal;font-size:13px;font-weight:650}
 .cidade.vai{border-color:#b99bff;box-shadow:0 0 22px rgba(150,120,255,.35)}
 .lista{display:grid;gap:10px}
+.lista.duas{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
 .lista label{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:14px;min-height:44px}
 input[type=range]{width:100%;accent-color:#a780ff;height:34px}
 .grupo{display:flex;gap:8px;flex-wrap:wrap}

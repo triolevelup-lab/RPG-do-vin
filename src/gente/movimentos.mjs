@@ -1,6 +1,7 @@
 // Os movimentos do povo, gravados uma vez e tocados pela placa de vídeo: cada linha da
 // textura é um quadro com todos os ossos. Assim uma multidão não pesa no processador.
-import {makeRig,fk,socket} from '../laboratorio/skeleton/rig.mjs';
+import {fk,socket} from '../laboratorio/skeleton/rig.mjs';
+import {porteDe} from '../corpo/porte.mjs';
 import {handState,grasp} from '../laboratorio/animation/grasp.mjs';
 import {trs,mix,axis,Z} from '../laboratorio/core/math/math.mjs';
 import {corpo} from '../corpo/corpo.mjs';
@@ -30,7 +31,7 @@ const gestos={
 export const SENTADOS=new Set(['sentado','digita','sentaFone']);
 // Devolve {dados,linhas,total,trechos}: trechos[nome]={de,n,dura,passo} (passo = metros por ciclo)
 export function gravar(homem){
-  const rig=makeRig(),maos={R:handState(),L:handState()};grasp(maos.R,'hold','sword',true);
+  const rig=porteDe(homem).rig(),maos={R:handState(),L:handState()};grasp(maos.R,'hold','sword',true);
   const total=rig.bones.length+1,L=[],trechos={},maosD=[],id=[1,0,0,0,0,1,0,0,0,0,1,0];
   // maosD: onde a mão direita está em cada quadro, para prender xícara, celular ou bandeja nela
   const guardar=()=>{const h=socket(rig,'handR'),l=new Float32Array(total*12);rig.bones.forEach((b,i)=>{const m=b.skin;l.set([m[0],m[4],m[8],m[12],m[1],m[5],m[9],m[13],m[2],m[6],m[10],m[14]],i*12)});l.set(id,(total-1)*12);l.mao=[h[12],h[13],h[14]];return l};

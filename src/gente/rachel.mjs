@@ -5,7 +5,7 @@ import {bodyField,feminine} from '../laboratorio/modules/body.mjs';
 import {smooth,mix,clamp} from '../laboratorio/core/math/math.mjs';
 import {curva,atelie,peleAVista,semente} from '../corpo/atelie.mjs';
 import {amostra,raioDe,cranioF as cranio} from '../corpo/medidas.mjs';
-import {silhueta} from '../corpo/silhueta.mjs';
+import {silhueta,FORMAS} from '../corpo/silhueta.mjs';
 import {M} from '../nucleo/tintas.mjs';
 import {compactar,peca} from './aparencia.mjs';
 
@@ -91,7 +91,7 @@ const onda=(x,k)=>Math.sin(x)*k;
 const noBraco=(x,y)=>Math.abs(x)>.217-(y-.8)*.18;
 
 export function trajeRachel(rig,partes,id){
-  const cad=cadeiasRachel(),a=atelie(rig,cad),corpoPeso=a.pesoDoCorpo(MODELO),fino=silhueta(rig),nome=o=>rig.bones[o].id;
+  const cad=cadeiasRachel(),a=atelie(rig,cad),corpoPeso=a.pesoDoCorpo(MODELO),fino=silhueta(rig,FORMAS.cheia),nome=o=>rig.bones[o].id;
   const so=(re,falta)=>(v,l)=>{const q=l.filter(([o])=>re.test(nome(o)));return q.reduce((s,w)=>s+w[1],0)>.02?q:[[typeof falta==='function'?falta(v):falta,1]]};
   const tronco=so(/^(pelvis|spine|chest|neck|clavicle[LR])$/,'chest');
   // Cada perna da calça obedece só à perna dela; senão o pano liga as duas.
@@ -124,7 +124,7 @@ export function trajeRachel(rig,partes,id){
     calca([.128,.118,.142],{folga:.016,boca:.020,joelho:.007});
     a.afinar(fino);
     cinto(.742,.034,[.15,.13,.17]);
-    {const z=raioDe(feminine,0,.758)*.86+.030,q=(x,y)=>[x,.759+y,z-.9*x*x,.0056],P=corpoPeso([0,.752,.12]);a.tubo([q(-.036,-.024),q(.036,-.024),q(.036,.024),q(-.036,.024),q(-.036,-.024)],{lados:5,mat:M.metal,cor:prata,peso:P});a.tubo([[-.034,.759,z+.004,.004],[.034,.759,z+.004,.004]],{lados:5,mat:M.metal,cor:prata,peso:P})}
+    {const z=raioDe(feminine,0,.758)*.90+.030,q=(x,y)=>[x,.759+y,z-.9*x*x,.0056],P=corpoPeso([0,.752,.12]);a.tubo([q(-.036,-.024),q(.036,-.024),q(.036,.024),q(-.036,.024),q(-.036,-.024)],{lados:5,mat:M.metal,cor:prata,peso:P});a.tubo([[-.034,.759,z+.004,.004],[.034,.759,z+.004,.004]],{lados:5,mat:M.metal,cor:prata,peso:P})}
     for(const s of [-1,1]){
       const l=s<0?'R':'L',P=(v)=>umaPerna(v,corpoPeso([clamp(v[0],-.18,.18),v[1],v[2]*.7]));
       // bolso de carga: bolsa, tampa e botão
@@ -175,9 +175,9 @@ export function trajeRachel(rig,partes,id){
     // capuz dobrado nas costas
     a.aneis([[1.075,.122],[1.095,.142],[1.125,.150],[1.150,.140],[1.158,.120],[1.140,.108]],{lados:30,fecha:false,aberta:true,mat:M.pano,cor:(v,q)=>q[1]>.7?escuro:lilas,peso:[['chest',.75],['neck',.25]],fn:(q,g,i)=>{const t=smooth(.2,-1,Math.cos(g));return [q[0]*(1+.10*t),q[1]-.030*Math.cos(g)*(i>1)+.012*t,q[2]*(1+.38*t)+.004]}});
     a.folha(12,8,(u,v,c)=>{const x=mix(-.098,.098,u)*mix(.72,1,v),y=mix(.845,.735,v);return naFrente(x,y,(c?.034:.050)-.010*(2*u-1)**6)},{mat:M.pano,cor:lilas.map(c=>c*.93),peso:v=>corpoPeso(v)});
-    for(const s of [-1,1])a.tubo(curva([[s*.040,1.068],[s*.046,1.02],[s*.042,.965]].map(([x,y])=>[...naFrente(x,y,.040),.0042]),3),{lados:5,mat:M.pano,cor:[.97,.96,1],peso:v=>corpoPeso(v)});
+    for(const s of [-1,1])a.tubo(curva([[s*.040,1.068],[s*.046,1.02],[s*.042,.965]].map(([x,y])=>[...naFrente(x,y,.050),.0050]),3),{lados:5,mat:M.pano,cor:[.97,.96,1],peso:v=>corpoPeso(v)});
     {// planeta do Horizon no peito
-      const c=naFrente(0,.955,.040);a.bola(c,[.026,.026,.010],{mat:M.pano,cor:[.46,.32,.78],peso:corpoPeso(c),lados:14,voltas:6});const L=[];for(let i=0;i<=20;i++){const g=i/20*TAU;L.push([c[0]+Math.cos(g)*.044,c[1]+Math.sin(g)*.010+Math.cos(g)*.012,c[2]+.007+Math.sin(g)*-.010,.0030])}a.tubo(L,{lados:5,mat:M.pano,cor:[.98,.93,1],peso:corpoPeso(c)})}
+      const c=naFrente(0,.955,.062);a.bola(c,[.026,.026,.012],{mat:M.pano,cor:[.46,.32,.78],peso:corpoPeso(c),lados:14,voltas:6});const L=[];for(let i=0;i<=20;i++){const g=i/20*TAU;L.push([c[0]+Math.cos(g)*.044,c[1]+Math.sin(g)*.010+Math.cos(g)*.012,c[2]+.007+Math.sin(g)*-.010,.0030])}a.tubo(L,{lados:5,mat:M.pano,cor:[.98,.93,1],peso:corpoPeso(c)})}
     calca(v=>v[1]<.115?jeans.map(c=>c*1.45):jeans,{folga:.013,boca:.010,mat:M.pano,joelho:.005,barra:.085});
     a.afinar(fino);
     calcado({alto:.120,cor:v=>v[2]>.175?[.96,.96,1]:[.90,.86,.98],f:.007,s:.006});cadarco([.62,.50,.86],.114,4,.012,.058);
@@ -185,15 +185,16 @@ export function trajeRachel(rig,partes,id){
     visivel=(x,y)=>(Math.abs(x)>.27&&y<.712)||y>1.09;
   }else{
     const preto=[.150,.135,.175],roxo=[.420,.265,.610],branco=[.95,.93,1];
-    // regatinha preta com alças e short solto com cordão
-    const decote=(x,z)=>z>0?1.012+.020*smooth(.03,.12,Math.abs(x)):1.000;
-    a.roupa(campo(.0105),[-.25,.72,-.19],[.25,1.09,.21],.0125,{modelo:MODELO,mat:M.preto,cor:preto,peso:tronco,corta:v=>Math.min(v[1]-.748,decote(v[0],v[2])-v[1],.156+(1.0-v[1])*.24-Math.abs(v[0])),desloca:v=>onda(v[1]*52+v[0]*26,.0022)*smooth(.98,.84,v[1])});
-    a.roupa(y=>{const f=bodyField(y,feminine),e=.016+.016*smooth(.62,.47,y);return (x,z)=>y<.575?Math.max(f(x,z)-e,.012-Math.abs(x)):f(x,z)-e},[-.26,.43,-.20],[.26,.82,.20],.0145,{modelo:MODELO,mat:M.pano,cor:v=>v[1]<.492||v[1]>.758?branco:roxo,peso:umaPerna,corta:v=>Math.min(v[1]-.478,.776-v[1],.225-Math.abs(v[0])),desloca:v=>onda(v[1]*44+Math.atan2(v[0],v[2])*6,.0032)*smooth(.75,.55,v[1])});
+    // camiseta larga de algodão com gola redonda e uma lua no peito; short folgado
+    const naManga=v=>noBraco(Math.abs(v[0]),v[1]);
+    a.roupa(campo((x,y)=>noBraco(x,y)?.022+.014*smooth(.99,.89,y):.024+.016*smooth(.94,.74,y)),[-.40,.64,-.21],[.40,1.15,.25],.0140,{modelo:MODELO,mat:M.pano,cor:v=>v[1]<(naManga(v)?.908:.712)?roxo:preto,peso:semAsa,
+      corta:v=>Math.min(v[1]-(naManga(v)?.888:.690),1.106-v[1]),desloca:v=>{const x=Math.abs(v[0]),y=v[1];return onda(y*40+x*30+v[2]*20,.0038)*smooth(1.0,.82,y)}});
+    a.aneis([[1.078,.106],[1.092,.114],[1.108,.110],[1.110,.100]],{lados:26,fecha:false,aberta:true,mat:M.pano,cor:roxo,peso:[['neck',.35],['chest',.65]],fn:(q,g)=>[q[0]*1.03,q[1]-.020*Math.cos(g),q[2]+.006]});
+    {const L=[];for(let i=0;i<=14;i++){const g=mix(-2.2,2.2,i/14)+Math.PI,e=Math.sin(Math.PI*i/14);L.push([...naFrente(.010+Math.cos(g)*.030,.945+Math.sin(g)*.030,.038),.005,.0035+.0110*e])}a.tubo(L,{lados:6,guia:[0,0,1],mat:M.pano,cor:branco,peso:v=>corpoPeso(v)})}
+    a.roupa(y=>{const f=bodyField(y,feminine),e=.018+.018*smooth(.62,.45,y);return (x,z)=>y<.575?Math.max(f(x,z)-e,.012-Math.abs(x)):f(x,z)-e},[-.26,.39,-.20],[.26,.82,.20],.0145,{modelo:MODELO,mat:M.pano,cor:v=>v[1]<.446?branco:roxo,peso:umaPerna,corta:v=>Math.min(v[1]-.432,.760-v[1],.228-Math.abs(v[0])),desloca:v=>onda(v[1]*44+Math.atan2(v[0],v[2])*6,.0032)*smooth(.75,.55,v[1])});
     a.afinar(fino);
-    for(const s of [-1,1])a.tubo(curva([[s*.096,1.020,.118,.0085,.004],[s*.104,1.072,.070,.0085,.004],[s*.106,1.092,.0,.0085,.004],[s*.100,1.060,-.066,.0085,.004],[s*.090,.995,-.104,.0085,.004]],3),{lados:6,guia:[1,0,0],mat:M.preto,cor:preto,peso:[['chest',.8],[s<0?'clavicleR':'clavicleL',.2]]});
-    {const c=naFrente(0,.765,.010),P=corpoPeso([0,.765,.12]);for(const s of [-1,1]){a.tubo(curva([[0,.765,c[2],.0038],[s*.022,.778,c[2]+.006,.0038],[s*.034,.766,c[2]+.004,.0038],[s*.010,.762,c[2]+.004,.0038]],3),{lados:5,mat:M.pano,cor:branco,peso:P});a.tubo(curva([[0,.765,c[2]+.004,.0036],[s*.014,.735,c[2]+.010,.0036],[s*.020,.700,c[2]+.012,.0040]],3),{lados:5,mat:M.pano,cor:branco,peso:P})}}
     colar();a.afinar(fino);
-    visivel=(x,y)=>Math.abs(x)>.150&&y>.90||Math.abs(x)>.205||y>.985||y<.515;
+    visivel=(x,y)=>Math.abs(x)>.205&&y<.955||y>1.055||y<.470;
   }
   const modelo=partes.corpo,corpo={...modelo,positions:modelo.positions.slice(),normals:modelo.normals.slice()};
   fino(corpo.positions,corpo.normals,corpo.joints,corpo.weights);

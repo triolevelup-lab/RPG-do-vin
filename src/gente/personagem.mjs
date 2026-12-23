@@ -1,8 +1,9 @@
 // A jogadora: corpo, técnica de movimento e molas do Character Engine, sem luta.
 // Anda de mãos livres, pula, senta, deita e acorda (encenação por chaves de pose).
-import {makeRig,fk} from '../laboratorio/skeleton/rig.mjs';
+import {fk} from '../laboratorio/skeleton/rig.mjs';
 import {handState,grasp} from '../laboratorio/animation/grasp.mjs';
-import {slerp,mix,clamp,smooth,axis,qmul,trs,X,Y,Z} from '../laboratorio/core/math/math.mjs';
+import {slerp,mix,clamp,smooth,axis,qmul,turn,trs,X,Y,Z} from '../laboratorio/core/math/math.mjs';
+import {porteDe,apoiar} from '../corpo/porte.mjs';
 import {corpo,curto,pose,onde} from '../corpo/corpo.mjs';
 import {andarComMassa,solto,musculo} from '../corpo/fisica.mjs';
 import {molas} from '../corpo/molas.mjs';
@@ -49,12 +50,14 @@ export function lerPoses(L,t){
 export const cruzarPoses=(a,b,k)=>k>=1?b:k<=0?a:lerPoses([{...a,em:0},{...b,em:1}],acha(k));
 const acha=k=>{let a=0,b=1;for(let i=0;i<14;i++){const m=(a+b)/2;if(m*m*(3-2*m)<k)a=m;else b=m}return (a+b)/2};// lerPoses já suaviza; aqui desfaz para não suavizar duas vezes
 const DEDOS=/^(index|middle|ring|little|pinky|thumb|finger)/;
-// Aplica a pose sobre o esqueleto com peso w (0 = técnica normal, 1 = só a pose).
+// Aplica a pose sobre o esqueleto com peso w (0 = técnica normal, 1 = só a pose). "raiz" conta da
+// bacia do molde (.69): é a altura do assento ou da cama. O chão, quem acerta é "apoiar".
+const PARADO=[0,0,0,1];
 export function aplicarPose(rig,P,w){
+  const giros=id=>id==='pelvis'?qmul(P.giro,P.j.pelvis??PARADO):P.j[id]??PARADO,bacia=[P.raiz[0],.69+P.raiz[1],P.raiz[2]];bacia[1]+=apoiar(rig,giros,bacia,turn,qmul);
   for(const b of rig.bones){
     if(b.id==='root'||DEDOS.test(b.id))continue;
-    let q=P.j[b.id]??[0,0,0,1],t=b.restLocal.t;
-    if(b.id==='pelvis'){q=qmul(P.giro,q);t=b.restLocal.t.map((v,i)=>v+P.raiz[i])}
+    const q=giros(b.id),t=bacia;
     const c=b.currentLocal;b.currentLocal={...c,q:w>=1?q:slerp(c.q,q,w),t:b.id==='pelvis'?(w>=1?t:c.t.map((v,i)=>mix(v,t[i],w))):c.t};
   }
 }
@@ -62,8 +65,8 @@ export function aplicarPose(rig,P,w){
 // quem: {jeito,ficha,cadeias,homem,salto} troca a Rachel por outra pessoa no mesmo motor.
 export function jogadora(x,z,giro=0,quem={}){
   const {jeito=jeitoRachel,ficha=FICHA,cadeias=cadeiasRachel,homem=false,ritmo=1}=quem;
-  const rig=makeRig(),maos={R:handState(),L:handState()};grasp(maos.R,'hold','sword',true);
-  const cad=cadeias();let n=rig.bones.length;for(const c of cad){c.primeiro=n;n+=c.pontos.length-1}
+  const porte=porteDe(homem),rig=porte.rig(),maos={R:handState(),L:handState()};grasp(maos.R,'hold','sword',true);
+  const cad=cadeias().map(porte.cadeia);let n=rig.bones.length;for(const c of cad){c.primeiro=n;n+=c.pontos.length-1}
   const total=n+1,tec=corpo(rig,jeito,maos,ficha,null),fios=molas(rig,cad,total);
   const v={x:0,z:0},vira=solto(),linhas=new Float32Array(total*12);
   const h={rig,x,z,y:0,chao:0,giro,yaw:giro,total,tec,ossos:linhas,vel:0,altura:0,vy:0,noAr:false,encena:null,w:0,pisca:0,sorri:0,livre:true,pisou:false,olhar:null,prepara:0,agacha:0,pulou:false,homem,mao:null,maoW:0,gole:0,pega:[0,0],raiz:null,firmes:null};

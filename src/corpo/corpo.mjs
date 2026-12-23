@@ -287,7 +287,7 @@ export function noAr(e,j,saida){
 
 // ---------------------------------------------------------------- o corpo
 export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
-  const b=n=>rig.get(n),at=n=>b(n).at,j=jeito;
+  const b=n=>rig.get(n),at=n=>b(n).at,j=jeito,porte=rig.porte,PE=porte?.pe??1,PEITO=at('chest'),doPeito=porte?.doPeito??(p=>sub(p,PEITO));
   const e={vel:0,fase:0,tempo:j.semente??0,guarda:0,peso:1,alvoPeso:1,trocaPeso:3,vy:0,pe:{calcanhar:1},solto:{}};
   let saida=new Float64Array(CANAIS),fonte=new Float64Array(CANAIS);
   const antes=new Float64Array(CANAIS),ritmo=new Float64Array(CANAIS);
@@ -385,22 +385,23 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
     // --- quadril
     const [gy,gx,gz]=V('g'),q=V('q');
     const Wq=ypr(gy,gx+F.frente.x*.45-queda*.8,gz+F.lado.x*.6);
-    const centro=[q[0]+F.bx.x,at('pelvis')[1]+q[1]+queda,q[2]+F.bz.x+queda*.25];
+    // perna comprida dobra muito mais o joelho com a mesma descida: o quadril fica mais alto
+    const centro=[q[0]+F.bx.x,at('pelvis')[1]+q[1]+queda+(porte?.012:0),q[2]+F.bz.x+queda*.25];
     // --- pés: onde o tornozelo precisa ficar
     const pes=lados.map(l=>{
       const [x,y,z,g,p0]=V(l.s<0?'pd':'pe',5),salto=j.salto*(1-smooth(.02,.10,y)*.3);
       const p=Math.max(p0,-.5)+salto*(p0>=0?1:.4),G=axis(Y,g),R=axis(X,p);
-      const pivo=p>0?[0,0,.118]:[0,0,-.066];
+      const pivo=[0,0,(p>0?.118:-.066)*PE];
       const torn=add([x,Math.max(0,y),z],turn(G,add(pivo,turn(R,sub([0,l.tornozelo,0],pivo)))));
       return {l,G,R,p,torn,y,g};
     });
     // O quadril desce até as duas pernas alcançarem o chão, sem esticar de vez.
     let falta=0;
     for(const f of pes){
-      const h=add(centro,turn(Wq,f.l.coxaDe)),L=(f.l.coxa+f.l.canela)*.985;
+      const h=add(centro,turn(Wq,f.l.coxaDe)),L=(f.l.coxa+f.l.canela)*(porte?.995:.985);
       const dx=f.torn[0]-h[0],dz=f.torn[2]-h[2],alc=f.torn[1]+Math.sqrt(Math.max(.04,L*L-dx*dx-dz*dz));
       // Chegando no limite da perna ele já vem baixando, em vez de bater no limite.
-      const sobra=alc-h[1],m=.035,baixa=sobra>m?0:sobra<-m?sobra:-((m-sobra)**2)/(4*m);
+      const sobra=alc-h[1],m=porte?.016:.035,baixa=sobra>m?0:sobra<-m?sobra:-((m-sobra)**2)/(4*m);
       falta=Math.min(falta,baixa*(1-smooth(.03,.12,f.y)*(o.ar?1:.75)));
     }
     // O peso do corpo não deixa o quadril dar soquinho: ele chega lá em dois quadros.
@@ -439,7 +440,7 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
     b('neck').currentLocal={...b('neck').restLocal,q:Qn};
     b('head').currentLocal={...b('head').restLocal,q:qmul(conj(Qn),rel)};
     // --- braços
-    const noPeito=p=>add(pPeito,turn(Wp,sub(p,at('chest'))));
+    const noPeito=p=>add(pPeito,turn(Wp,doPeito(p)));
     let D=V('D'),Qa=unit(V('a',4));
     const preso=clamp(v[O.k],0,1);
     if(preso>0){D=lerp3(D,noPeito(D),preso);Qa=slerp(Qa,qmul(Wp,Qa),preso)}
@@ -600,7 +601,7 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
     return l.g+=clamp(curto(g-l.g),-max*dt,max*dt);
   }
   const lerp3=(a,c,t)=>[mix(a[0],c[0],t),mix(a[1],c[1],t),mix(a[2],c[2],t)];
-  const pegada=(s,m)=>[-s*(m[s<0?'R':'L'].fit?.center??19)/1000,-.084,0];
+  const pegada=(s,m)=>[-s*(m[s<0?'R':'L'].fit?.center??19)/1000,-.084,0].map(v=>v*(porte?.mao??1));
   Object.assign(fora,{estado:e,mover,posar,trocar,bater,medida,canais:()=>saida});
   return fora;
 }

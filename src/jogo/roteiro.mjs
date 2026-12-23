@@ -33,7 +33,7 @@ export function roteiro(J){
   r.pegouCafe=async()=>{if(E.etapa!=='cafe'||E.quem!=='rachel')return;await J.diz('Agora é pegar a minha moto na garagem do prédio e ir para o trabalho.');r.ir('moto')};
   r.montou=async()=>{if(E.etapa==='moto'||E.etapa==='cafe'){await J.diz('Bom dia, minha linda. Vamos trabalhar?');r.ir('empresa')}};
   // o Makoto desce em Nexus Prime: a partir daqui ele anda por onde quiser
-  r.chegouDeTrem=async d=>{if(E.etapa!=='trem'||E.quem!=='makoto'||d.cidade!==1)return;await J.diz('Cheguei. Primeiro eu observo. Depois eu ando.');r.ir('livre')};
+  r.chegouDeTrem=async d=>{if(E.etapa!=='trem'||E.quem!=='makoto'||d.cidade!==1)return;await J.diz('Cheguei. Primeiro eu observo. Depois eu ando.');r.ir('casa')};
   r.chegouNaEmpresa=()=>{if(['cafe','moto','empresa'].includes(E.etapa))r.ir('mesa')};
   return r;
 }

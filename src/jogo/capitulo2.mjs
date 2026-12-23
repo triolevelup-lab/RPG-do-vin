@@ -10,7 +10,7 @@ const sentado=(em,{a=0,b=0,lado=0,olha=0,pende=0,mao=.7,...mais}={})=>P({em,raiz
 const digitando=Array.from({length:260},(_,i)=>{const lendo=i%23>15,k=lendo?0:1;return sentado(i*.24,{a:k*(i%2?-5:1.5),b:k*(i%2?1.5:-5),lado:2.5*Math.sin(i*.21),olha:lendo?-3:1.5*Math.sin(i*.9),pende:2*Math.sin(i*.13)})});
 const ergue=(lado,olha=-12)=>[sentado(0),sentado(.55,{lado,olha,j:{spine:[lado*.18,4,0]}}),sentado(30,{lado,olha,j:{spine:[lado*.18,4,0]}})];
 export async function comecoDoMakoto(J){
-  await J.trocarPessoa('makoto',{cena:'m2plat',chegada:[LUGAR.x,LUGAR.z+FRENTE,0],titulo:'Enquanto isso, em Nova Prime...',etapa:'trem',hora:Math.max(J.estado.hora,20.3),fica:{etapa:'livre',cena:'bytelabAndar',x:8.25,z:-4.30,g:0},
+  await J.passarPara('makoto',{cena:'m2plat',chegada:[LUGAR.x,LUGAR.z+FRENTE,0],titulo:'Enquanto isso, em Nova Prime...',etapa:'trem',hora:Math.max(J.estado.hora,20.3),fica:{etapa:'livre',cena:'bytelabAndar',x:8.25,z:-4.30,g:0},
     arruma:(c,h)=>{
       J.trem.guardar(0);J.trem.por(CICLO-30);J.trem.prende(CICLO-13);
       J.semColisao=true;h.livre=false;h.encenar(digitando,{entra:0,segura:true});J.objetos.fone={};J.ui.mostrarHud(false);J.foco={x:LUGAR.x+.12,z:LUGAR.z+.25,y:.30,alto:2.9};

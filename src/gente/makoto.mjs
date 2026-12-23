@@ -122,7 +122,7 @@ function oculos(a){
 
 // ---------------------------------------------------------------- roupa
 // Alto e magro: o modelo é forte demais para ele, então braços, pernas e tronco afinam.
-const MAGRO={tronco:[[.52,.94,.94],[.64,.93,.93],[.74,.91,.91],[.82,.88,.90],[.92,.86,.90],[1.00,.87,.92],[1.08,.89,.94],[1.15,.84,.88],[1.22,.94,.96],[1.28,1,1]],membro:{thigh:[.92,.88,.88],shin:[.86,.88,.94],arm:[.80,.74,.74],forearm:[.74,.76,.94]},pe:.92};
+const MAGRO={tronco:[[.52,.90,.92],[.64,.88,.90],[.74,.85,.89],[.82,.83,.88],[.92,.82,.88],[1.00,.83,.90],[1.08,.84,.92],[1.15,.82,.87],[1.22,.94,.96],[1.28,1,1]],membro:{thigh:[.86,.80,.80],shin:[.80,.82,.90],arm:[.74,.70,.72],forearm:[.68,.70,.92]},pe:.92};
 export function trajeMakoto(rig,partes){
   const cad=cadeiasMakoto(),a=atelie(rig,cad),fino=silhueta(rig,MAGRO),corpoPeso=a.pesoDoCorpo(MODELO),nome=o=>rig.bones[o].id,onda=(x,k)=>Math.sin(x)*k;
   const noBraco=(x,y)=>x>.222-(y-.8)*.18,naManga=(x,y)=>y<1.02&&x>.222-(y-.8)*.18+.0075*smooth(.86,.80,y);
