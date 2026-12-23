@@ -31,7 +31,7 @@ export function elenco(R,estado,equipe){
     prontos.set(id,p);return p;
   }
   // volta a pessoa para o estado de quem acabou de chegar: em pé, mãos livres e à vista
-  const soltar=h=>{h.encena=null;h.w=0;h.firmes=null;h.raiz=null;h.segurar(null);h.maoW=0;h.gole=0;h.pega=[0,0];h.oculto=false;h.piso=0;h.olhar=null;h.sorri=0};
+  const soltar=h=>{h.encena=null;h.w=0;h.firmes=null;h.raiz=null;h.segurar(null);h.maoW=0;h.gole=0;h.pega=[0,0];h.oculto=false;h.piso=0;h.olhar=null;h.extra=null;h.sorri=0};
   // Tira a pessoa da memória da placa. Só para quem não vai aparecer tão cedo (os heróis depois da luta).
   const largar=id=>{prontos.get(id)?.soltar();prontos.delete(id)};
   return {de,soltar,largar,atual:()=>de(estado.quem)};

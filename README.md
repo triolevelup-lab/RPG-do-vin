@@ -2,7 +2,7 @@
 
 Jogo 3D de cidade futurista, inteiro em um arquivo HTML: **`Project-Horizon.html`**. Abra no navegador do celular ou do computador. Não precisa instalar nada nem de internet.
 
-A Rachel acorda, toma café, pega a moto e vai trabalhar na Bytelab. À noite, na outra cidade, o Makoto espera o trem para voltar para casa, onde a família está esperando por ele.
+A Rachel acorda, toma café, pega a moto e vai trabalhar na Bytelab. À noite, na outra cidade, o Makoto espera o trem para voltar para casa, onde a família está esperando por ele. E, quando ele senta para ver televisão, um plantão leva o jogo para a primeira luta.
 
 ## A história até aqui
 
@@ -13,9 +13,13 @@ A Rachel acorda, toma café, pega a moto e vai trabalhar na Bytelab. À noite, n
 5. **Trabalho**: a cadeira gira, a tela mostra que ela está trabalhando e começa o jogo 2D das 20 cartas.
 6. **Makoto, Nova Prime, à noite**: sentado no banco da plataforma com o celular na mão, ele espera o trem para Nexus Prime. O controle passa para ele.
 7. **De volta a Nexus Prime**: ele desce do trem e segue a setinha até o Residencial Eclipse, o mesmo prédio da Rachel, no 15º andar.
-8. **Em casa**: a porta abre direto na sala, e o pai recebe o Makoto. A irmã mais velha assiste televisão, a mãe cozinha e a irmã mais nova estuda no quarto dela. Depois de cumprimentar as três, a casa fica livre para explorar.
+8. **Em casa**: a porta abre direto na sala, e o pai recebe o Makoto. A irmã mais velha assiste televisão, a mãe cozinha e a irmã mais nova estuda no quarto dela.
+9. **No sofá**: ele senta ao lado da irmã mais velha, e a televisão corta para um plantão.
+10. **O repórter**: um corrompido atacou uma parte de Nexus Prime, e a organização mandou uma equipe. Só falta o nome da organização na ficha dele.
+11. **Tutorial do Capítulo 1, A Primeira Luta**: na zona destruída, Crane, Reika e Kasumi enfrentam cinco corrompidos e, depois, os dois que só observavam lá do fundo.
+12. **De volta ao sofá**: "Nossa...". A história para aqui por enquanto, e a casa fica livre para explorar.
 
-A partir da cena 6 a história é do Makoto. O jogo passa de um protagonista para o outro sozinho: não existe botão para trocar.
+A partir da cena 6 a história é do Makoto. O jogo passa de um protagonista para o outro sozinho: não existe botão para trocar. Só dentro da luta dá para mudar de herói, tocando no rosto dele lá em cima.
 
 ## O que existe
 
@@ -32,6 +36,12 @@ A partir da cena 6 a história é do Makoto. O jogo passa de um protagonista par
 - **Dia e noite**: 1 segundo real vale 1 minuto no jogo. À noite acendem janelas, postes, letreiros e faróis.
 - **4 roupas da Rachel**: a principal, duas novas e o pijama. A troca é no guarda-roupa.
 - **Dois personagens**: Rachel e Makoto, cada um com o seu jeito de falar.
+- **Combate com três heróis**, cada um com golpes, poderes e jeito próprios. Os dois que não estão no seu controle lutam sozinhos e ajudam.
+  - **Crane, energia cinética**: Lançador Futurista, Lançador Carregado, Onda de Choque, Absorção e mais.
+  - **Reika Seo-jin, intangibilidade**: só luta de perto. Fantasma, Mão Fantasma, Travessia e Chão Falso.
+  - **Kasumi Rei, corpo treinado**: arco, lâmina e pistola. Foco, Chuva de Flechas, Flecha Perfurante e Corte Relâmpago.
+- **Base de poderes (o botão "+")**: mostra só quem você controla. Escolhe qual poder fica em cada botão e quais armas a pessoa usa; sem arma, ela luta com as mãos. Alguns poderes ficam trancados no tutorial.
+- **Corrompidos**: três tipos comuns, que rodeiam, esperam a vez e perdem a paciência, e dois chefes. Marca no chão avisa o golpe forte.
 
 ## Controles
 
@@ -44,6 +54,10 @@ A partir da cena 6 a história é do Makoto. O jogo passa de um protagonista par
 | Beber o café | tocar ou segurar o botão da xícara | C |
 | Pilotar a moto | o mesmo direcional; parada, o botão desce | WASD ou setas; E desce |
 | Pausa e mapa | botão de menu | Esc ou M |
+| Bater ou atirar (na luta) | botão grande; segurar não para | J |
+| Poderes (na luta) | os três botões em volta | 1, 2 e 3 |
+| Mudar de herói (na luta) | tocar no rosto dele | Tab |
+| Base de poderes (na luta) | botão + | B |
 
 ## Como mudar o jogo
 
@@ -57,11 +71,12 @@ node ferramentas/montar.mjs
 | --- | --- |
 | `src/nucleo` | desenho 3D, luz do dia e materiais |
 | `src/corpo`, `src/laboratorio` | corpo, esqueleto e animação dos personagens |
-| `src/gente` | Rachel, Makoto, a família dele, roupas e aparência dos moradores |
+| `src/gente` | Rachel, Makoto, a família dele, os três heróis, os corrompidos, armas, roupas e aparência dos moradores |
 | `src/pecas` | prédios, carros, motos, trem, móveis, portas e letreiros |
-| `src/mundo` | apartamento da Rachel, casa do Makoto, prédio, garagem, lojas, Bytelab, metrô e as duas cidades |
+| `src/mundo` | apartamento da Rachel, casa do Makoto, prédio, garagem, lojas, Bytelab, metrô, as duas cidades, o estúdio de tevê e a zona destruída |
+| `src/combate` | a luta: golpes, poderes, armas, inteligência, efeitos 2D, coisas que quebram e a tela |
 | `src/vida` | trânsito, rotina e falas dos moradores, e a vida da família em casa |
-| `src/jogo` | menu, controles, história, cenas em casa, moto, café, trem, jogo 2D, viagem, mapa e som |
+| `src/jogo` | menu, controles, história, cenas em casa, moto, café, trem, jogo 2D, viagem, mapa, som, o plantão da tevê e o tutorial |
 
 As proporções dos corpos ficam em dois lugares: `src/corpo/porte.mjs` (altura, pernas, braços, cabeça e ombros de mulheres e homens) e `src/corpo/silhueta.mjs` (volumes: cintura, quadril, busto). Mudar um número ali muda todo mundo de uma vez, com roupa, cabelo e animação acompanhando.
 
@@ -81,3 +96,5 @@ Ficam em `.claude/agents/`:
 
 - **otimizador**: mede o jogo, acha o que pesa e corrige sem tirar nada que o jogador vê.
 - **avaliador-de-estruturas**: fotografa prédios, carros e móveis de rua, dá nota e corrige o que estiver feio.
+- **cacador-de-travamentos**: par do otimizador. Joga de verdade, acha o que prende o jogador, o que falha calado e o que cresce na memória.
+- **efeitos-de-combate**: desenha os efeitos 2D dos poderes e da destruição, fotografa quadro a quadro e corrige.

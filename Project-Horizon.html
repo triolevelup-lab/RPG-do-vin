@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a0820">
 <title>Project Horizon</title>
-<meta name="claude:search" content="Project Horizon, jogo 3D de cidade futurista no navegador. A Rachel acorda no apartamento, toma café, pilota a moto até a empresa Bytelab e joga um mini jogo de cartas; o Makoto volta de metrô para casa, onde o pai, a mãe e as duas irmãs esperam por ele. Duas cidades vivas com trânsito, moradores, lojas, ônibus, trem e ciclo de dia e noite. Visual anime em roxo e azul neon, câmera de cima, no estilo RPG de mundo aberto. Joga com toque ou teclado.">
+<meta name="claude:search" content="Project Horizon, jogo 3D de cidade futurista no navegador. A Rachel acorda no apartamento, toma café, pilota a moto até a empresa Bytelab e joga um mini jogo de cartas; o Makoto volta de metrô para casa, onde o pai, a mãe e as duas irmãs esperam por ele, até um plantão na TV levar à primeira luta. Combate com três heróis (Crane, Reika e Kasumi), poderes, armas e chefes. Duas cidades vivas com trânsito, moradores, lojas, ônibus, trem e ciclo de dia e noite. Visual anime em roxo e azul neon, câmera de cima, no estilo RPG de mundo aberto. Joga com toque ou teclado.">
 <style>
 :root{--neon:#7aa2ff;--neon2:#b886ff;--rosa:#ff8ad8;--ink:#0a0820;--painel:rgba(16,12,40,.90);--claro:#efe9ff;--fraco:#a99fd0;--borda:rgba(184,134,255,.42);--fonte:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -11106,7 +11106,7 @@ function elenco(R,estado,equipe){
     prontos.set(id,p);return p;
   }
   // volta a pessoa para o estado de quem acabou de chegar: em pé, mãos livres e à vista
-  const soltar=h=>{h.encena=null;h.w=0;h.firmes=null;h.raiz=null;h.segurar(null);h.maoW=0;h.gole=0;h.pega=[0,0];h.oculto=false;h.piso=0;h.olhar=null;h.sorri=0};
+  const soltar=h=>{h.encena=null;h.w=0;h.firmes=null;h.raiz=null;h.segurar(null);h.maoW=0;h.gole=0;h.pega=[0,0];h.oculto=false;h.piso=0;h.olhar=null;h.extra=null;h.sorri=0};
   // Tira a pessoa da memória da placa. Só para quem não vai aparecer tão cedo (os heróis depois da luta).
   const largar=id=>{prontos.get(id)?.soltar();prontos.delete(id)};
   return {de,soltar,largar,atual:()=>de(estado.quem)};
@@ -11451,15 +11451,17 @@ function tutorial(J){
   };
   // Os dois sentados lado a lado e vistos de lado: ela está na frente, então o quadro desce até os ombros dela.
   const noSofa=()=>{J.foco={x:-1.95,z:0,y:(2.44-1.05)/COS,alto:2.1}};
+  // sentado, ele vira só o pescoço: positivo é para o lado da câmera, onde ela está
+  const virarRosto=(giro,frente=0)=>{const h=J.h,V=h.extra??={neck:[0,0,0],head:[0,0,0]},[a,b,c]=[V.neck[0],V.head[0],V.head[1]];return J.animar(.32,k=>{V.neck[0]=a+(giro*.4-a)*k;V.head[0]=b+(giro*.6-b)*k;V.head[1]=c+(frente-c)*k}).then(()=>{if(!giro&&!frente&&h.extra===V)h.extra=null})};
   const doSofa=J.fazer.sentar;J.fazer.sentar=t=>na('sofa')&&J.cena.id==='mkSala'?comEla(t):doSofa(t);
   async function comEla(t){
-    const n=quem(J,'velha'),h=J.h;T.adiantar();n.mudo=true;
+    const n=quem(J,'velha');T.adiantar();n.mudo=true;
     await J.sentar(t);J.sentada=false;J.travar(true);J.semRelogio=true;J.salvar();
     n.falando=true;noSofa();n.ato(G.tedio);n.toque(2.4,{...G.hmph,sinal:'sPontos'});await fala(J,n,'Vai me atrapalhar de novo?');
-    h.olhar=n;await J.diz('Só vim ver televisão.');
+    virarRosto(46,-3);await J.diz('Só vim ver televisão.');
     n.toque(3,{...G.vergonha});await fala(J,n,'...Então fica quieto. E a pipoca fica no meio.');
     // a tevê corta o desenho no meio
-    h.olhar=null;som.tocar('plantao');J.canal=1;n.toque(1.4,{...G.assusta,mira:null,sinal:'sSusto'});await pausa(J,.7);
+    virarRosto(0);som.tocar('plantao');J.canal=1;n.toque(1.4,{...G.assusta,mira:null,sinal:'sSusto'});await pausa(J,.7);
     n.toque(3,{...G.brava,sinal:'sRaiva'});await fala(J,n,'Ei! Bem na melhor parte do meu desen... do meu documentário!');
     n.falando=false;n.ato(G.tedio);await J.diz('Espera. É um plantão.');
     J.foco={x:-5.72,z:-3.22,y:1.16,alto:1.9};await pausa(J,1.15);som.tocar('estatica');await P.tv.chiado(1,420);
@@ -11536,10 +11538,10 @@ function tutorial(J){
       depois:()=>{fim().catch(console.error)}});
   };
   async function fim(){
-    const n=quem(J,'velha'),h=J.h;n.mudo=true;n.vez=null;n.ato({...G.tedio,corpo:null});for(let i=0;i<2;i++)await quadroLivre();
-    await P.tv.chiado(0,620);P.tv.fim();await pausa(J,1.1);h.olhar=n;await J.diz('Nossa...');
+    const n=quem(J,'velha');n.mudo=true;n.vez=null;n.ato({...G.tedio,corpo:null});for(let i=0;i<2;i++)await quadroLivre();
+    await P.tv.chiado(0,620);P.tv.fim();await pausa(J,.7);virarRosto(34,-6);await pausa(J,.4);await J.diz('Nossa...');
     n.falando=true;n.ato(G.canal(n),99);await pausa(J,.45);J.canal=0;som.tocar('tv');await fala(J,n,'Pronto, acabou. Agora fica quieto que o meu documentário voltou.');
-    h.olhar=null;n.falando=n.mudo=false;J.familia.voltar(n);J.foco=null;J.semRelogio=false;E.viu.luta=true;J.historia.ir('livre',false);J.ficarSentado();
+    virarRosto(0);n.falando=n.mudo=false;J.familia.voltar(n);J.foco=null;J.semRelogio=false;E.viu.luta=true;J.historia.ir('livre',false);J.ficarSentado();
     ui.aviso('Fim desta parte! A história do Makoto continua na próxima atualização. Enquanto isso, a casa é sua.',7000);
   }
   // Quem saiu no meio da luta volta direto para o começo dela.
