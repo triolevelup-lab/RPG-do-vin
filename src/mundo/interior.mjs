@@ -56,10 +56,10 @@ function porta(c,o,p,X,Z,op){
   }
   if(p.para){
     const m=.34,f=.62;p.zona=p.lado==='n'?[x-l/2,z-1.3,x+l/2,z+.02]:p.lado==='s'?[x-l/2,z+.10,x+l/2,z+1.4]:p.lado==='o'?[x-1.4,z-l/2,x-.08,z+l/2]:[x+.08,z-l/2,x+1.4,z+l/2];
-    c.saida(...p.zona,p.para,{porta:p});
+    c.saida(...p.zona,p.para,{porta:p,moto:p.moto});
     // depois do vão existe uma parede invisível, para ninguém cair fora do mapa
     if(p.lado==='s')c.bloco(x,z+1.8,l+1,.5,{escuro:0});else if(p.lado==='n')c.bloco(x,z-1.75,l+1,.5,{escuro:0});else c.bloco(x+(p.lado==='o'?-1.8:1.8),z,.5,l+1,{escuro:0});
   }else if(p.lado==='n')c.bloco(x,z-.25,l,.5,{escuro:0});
-  p.x=x;p.z=z;p.chega={n:[x,z+.75,0],s:[x,z-.75,Math.PI],o:[x+.75,z,Math.PI/2],l:[x-.75,z,-Math.PI/2]}[p.lado];
+  const e=p.longe??.75;p.x=x;p.z=z;p.chega={n:[x,z+e,0],s:[x,z-e,Math.PI],o:[x+e,z,Math.PI/2],l:[x-e,z,-Math.PI/2]}[p.lado];
 }
 function seta(o,x,z,g,cor){o.em([x,.008,z],g,()=>{for(const k of [0,.16])o.facetas([{p:[[-.16,0,-.02+k],[0,0,-.14+k],[0,0,-.08+k],[-.16,0,.04+k]]},{p:[[0,0,-.14+k],[.16,0,-.02+k],[.16,0,.04+k],[0,0,-.08+k]]}].map(q=>({p:q.p.slice().reverse()})),{tipo:T.neon,cor,b:.5,linha:0})})}

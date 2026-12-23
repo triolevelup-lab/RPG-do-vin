@@ -1,7 +1,7 @@
 // Cidade 2: Nova Prime. Seis zonas claras, com palmeiras e o mar que brilha de noite.
 import {T,misturar,clarear} from '../pecas/obra.mjs';
 import {mapaDaCidade} from './cidade.mjs';
-import {parados} from './nexus.mjs';
+import {parados,motoParada,bolsaoDeMotos} from './estacionados.mjs';
 const TURQ=[.36,.92,.90],CORAL=[1,.52,.44],OURO=[1,.78,.42],AZUL=[.42,.72,1],ROXO=[.70,.46,1],ROSA=[1,.54,.80];
 const branco=[.86,.86,.92],areia=[.88,.78,.70],mar=[.52,.74,.80],salmao=[.90,.66,.62],ceu=[.66,.76,.92],ardosia=[.36,.42,.56];
 export const cores={calcada:[.76,.71,.72],grama:[.42,.66,.46],guia:TURQ};
@@ -52,7 +52,7 @@ const orbita={id:'c2z2',col:0,lin:0,nome:'Bairro Órbita',via:{x:28,sul:true},ar
     for(const [x,s] of [[3,1],[20,-1]]){o.parte({},()=>{o.cilindro(Z.X(x),.12,Z.W(36.3),.08,2.9,{cor:[.20,.18,.30],tipo:T.metal,lados:8});o.caixa(Z.X(x+s*.3),2.5,Z.W(36.3),.06,.8,1.3,{cor:[.95,.95,1],tipo:T.brilho,sem:''});o.torno(Z.X(x+s*.62),2.62,Z.W(36.3),[[0,.24],[.04,.24]],{cor:CORAL,tipo:T.neon,b:.6,lados:14,fecha:false})});c.redondo(Z.X(x),Z.W(36.3),.14)}
     for(const x of [6,17])Z.por('posteParque',x,30.2);for(const x of [6,17])Z.por('posteParque',x,42.6);Z.por('banco',11.5,30.2,0);
     Z.piso(35.4,29,63,43,[.80,.72,.70],T.piso,12);for(const [t,x,z,k] of [['carrinho',40,32],['quiosque',48,32.6],['carrinho',56.6,32]])Z.por(t,x,z,0);for(const [x,z,k] of [[39,37.4,TURQ],[45,39.4,CORAL],[51,37.2,OURO],[57,39.2,ROXO]])Z.por('mesaCafe',x,z,0,{cor:k});
-    for(const [x,z] of [[36.8,41.6],[62,41.6],[62,30.6]])Z.por('palmeira',x,z,x);for(const x of [42,54])Z.por('posteParque',x,35.4);
+    for(const [x,z] of [[36.8,41.6],[62,41.6],[62,30.6]])Z.por('palmeira',x,z,x);for(const x of [42,54])Z.por('posteParque',x,35.4);bolsaoDeMotos(Z,52.2,30.4,[['scooter',[.42,.80,.72]],['scooter',[.96,.70,.80]]],0,TURQ);
     Z.fila('cerca',1.8,43.7,21,43.7);Z.fila('cerca',35,43.7,64,43.7);
     Z.gente(8,34,{molde:'davi',s:12,faz:'parado',g:1.2,falas:['Falta um para completar o time. Você joga?','Brincadeira, faltam nove.']});Z.gente(14.6,38,{molde:'caio',s:18,faz:'acena',g:-1.9});Z.conversa(50,34.8,.2,{molde:'marina'},{molde:'lia'});Z.gente(48,31.4,{molde:'nina',s:27,nome:'Yumi',fixo:true,falas:['Raspadinha que muda de cor! A língua muda junto, já aviso.']});
     for(const [x,z] of [[37,36],[43,35.4],[52,35],[60,36],[42,41.6],[54,41.6],[22,33],[22,40]])Z.no(x,z,{passeio:true});
@@ -70,6 +70,7 @@ const egide={id:'c2z3',col:2,lin:0,nome:'Distrito Égide',via:{x:33,sul:true},ar
     Z.piso(1,29,26,43,[.70,.68,.76],T.piso,14);Z.por('estatua',13.4,36,0,{sx:1.3,sy:1.2});for(const [x,z,g] of [[7,33,.8],[20,33,-.8],[7,39.4,2.3],[20,39.4,-2.3]])Z.por('banco',x,z,g);for(const [x,z] of [[3,31],[24,31],[3,41.4],[24,41.4]])Z.por('arvoreOuro',x,z,x);for(const x of [9.6,17.2])Z.por('posteParque',x,30.4);for(const x of [9.6,17.2])Z.por('posteParque',x,41.8);for(const x of [11,15.8])Z.por('canteiro',x,42.6,0);
     o.parte({semSombra:true,semLinha:true},()=>{o.chao(Z.X(41),Z.W(30),Z.X(61.4),Z.W(43),.128,{cor:[.40,.39,.50],tipo:T.asfalto});for(let i=0;i<=7;i++)o.chao(Z.X(41.2+i*2.85)-.05,Z.W(31),Z.X(41.2+i*2.85)+.05,Z.W(36),.135,{cor:[.95,.93,1],tipo:T.faixa})});
     parados(c,[['carroSuv',Z.X(42.6),Z.W(33.4),0,[.90,.90,.96]],['carroSedan',Z.X(45.5),Z.W(33.4),Math.PI,[1,.62,.50]],['carroMini',Z.X(51.2),Z.W(33.2),0,[.36,.80,.78]],['carroSedan',Z.X(56.9),Z.W(33.4),0,[.38,.40,.62]]]);for(let i=0;i<7;i++)Z.por('carregador',42.6+i*2.85,30.4,0);
+    motoParada(c,Z.X(47.6),Z.W(33.6),0,{cor:[.40,.74,.62]});motoParada(c,Z.X(49.0),Z.W(33.6),0,{tipo:'scooter',cor:[1,.62,.50]});bolsaoDeMotos(Z,52.6,39.2,[['scooter',[.98,.80,.40]],['moto',[.30,.52,.92]],['scooter',[.94,.92,1]]],0,TURQ);
     for(const x of [44,50,56])Z.por('palmeira',x,41.8,x);Z.por('maquina',60.6,38.4,0);Z.por('bicicletas',47,39.4,0);
     Z.fila('cerca',.2,43.7,26,43.7);Z.fila('cerca',40.2,43.7,62.4,43.7);
     Z.conversa(10.4,38.4,.3,{molde:'otto'},{molde:'bia'});Z.gente(16.2,33.2,{molde:'robo',s:6,faz:'parado',g:.4});Z.gente(53.4,36.6,{molde:'caio',s:38,faz:'telefone',g:-2.6});

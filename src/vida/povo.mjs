@@ -1,5 +1,5 @@
 // A vida das pessoas: quem existe em cada mapa, o que está fazendo e por onde anda.
-import {moldes,moldar,paletaDe,folhaDePaletas,ehHomem} from '../gente/npcs.mjs';
+import {moldes,daRua,moldar,paletaDe,folhaDePaletas,ehHomem} from '../gente/npcs.mjs';
 import {gravar} from '../gente/movimentos.mjs';
 import {makeRig} from '../laboratorio/skeleton/rig.mjs';
 import {falasDaRua,nomes} from './falas.mjs';
@@ -10,7 +10,7 @@ export function povo(R){
   // Etapas de preparo, uma por vez, para a barra de carregamento andar.
   p.etapas=()=>[()=>{const f=gravar(false);mov=[f,null]},()=>{mov[1]=gravar(true);tex=mov.map(m=>R.texturaOssos(m.total,m.linhas,m.dados));mov.forEach(m=>m.dados=null)},...moldes.map(m=>()=>malhas.set(m,R.malhaGente(moldar(rig,m))))];
   p.nascer=o=>{
-    const s=o.s??Math.floor(Math.random()*1e4),molde=o.molde??moldes[s%7],h=ehHomem(molde),L=nomes[molde==='robo'?2:h?1:0];
+    const s=o.s??Math.floor(Math.random()*1e4),molde=o.molde??daRua[s%7],h=ehHomem(molde),L=nomes[molde==='robo'?2:h?1:0];
     const n={molde,s,homem:h,nome:o.nome??L[(s*7)%L.length],x:0,y:0,z:0,g:0,k:molde==='robo'?1:.96+(s%7)*.013,pisca:0,sorri:0,l0:0,l1:0,lm:0,faz:'parado',base:'parado',t:(s%10)/10,vel:0,pisc:s%5,pausa:0,falas:o.falas??falasDaRua(s,molde),...o};
     n.anim=n.base=n.faz==='rota'||n.faz==='vai'?'anda':n.faz==='conversa'?'escuta':n.faz;n.q0=0;n.mist=0;return n;
   };
@@ -34,7 +34,7 @@ export function povo(R){
   p.passo=(dt,ctx)=>{
     const {jog,faixas,perto=1e9}=ctx;
     for(const n of lista){
-      if(n.oculto)continue;
+      if(n.oculto||n.piloto)continue;
       n.dJog=Math.hypot(n.x-jog.x,n.z-jog.z);
       if(n.guia){const q=n.guia,dx=q.x-n.x,dz=q.z-n.z,d=Math.hypot(dx,dz);
         if(d<.03||q.fim){q.fim=true;n.x=q.x;n.z=q.z;n.vel=0;p.trocar(n,n.gesto??n.base);const a=q.g===undefined?0:curto(q.g-n.g);if(q.g!==undefined)virar(n,q.g,dt,9);if(Math.abs(a)<.06){if(q.g!==undefined)n.g=n.g0=q.g;n.guia=null;q.ok()}}
@@ -55,6 +55,8 @@ export function povo(R){
       if(ctx.chao&&n.base!=='sentado')n.y=ctx.chao(n.x,n.z);animar(n,dt);
     }
   };
+  // Quem pilota moto acompanha a moto: nove inclinações gravadas e uma parada, com o pé no chão.
+  p.pilotar=dt=>{for(const n of lista){const k=n.piloto;if(!k)continue;n.oculto=!k.r;if(n.oculto)continue;const a=mov[1].trechos.pilota,u=Math.max(0,Math.min(8,(k.inc+.4)*10)),i=Math.min(7,Math.floor(u));n.x=k.corpo.x;n.z=k.corpo.z;n.g=k.g??0;n.y=k.q.y;n.dJog=99;if(k.pe>.02){n.l0=a.de+Math.round(u);n.l1=a.de+9;n.lm=k.pe}else{n.l0=a.de+i;n.l1=a.de+i+1;n.lm=u-i}}};
   // Anda pelos pontos da calçada. Na faixa, espera o carro parar.
   function andar(n,dt,ctx){
     const {jog,malhaViaria}=ctx;let quer=n.passo??1.2;
@@ -69,7 +71,7 @@ export function povo(R){
       }
       // desvia de quem vem na frente
       let lado=0;const olhar=(x,z,r)=>{const ex=x-n.x,ez=z-n.z,f=ex*dx+ez*dz,s=ex*-dz+ez*dx;if(f>0&&f<1.5&&Math.abs(s)<r){lado+=(s>0?-1:1)*(1-f/1.5);if(f<.62&&Math.abs(s)<r*.8)quer*=.15}};
-      olhar(jog.x,jog.z,.55);if(n.vizinhos&&!(n.fura>0))for(const v of n.vizinhos)if(v!==n&&!v.oculto)olhar(v.x,v.z,.45);
+      olhar(jog.x,jog.z,.55);if(n.vizinhos&&!(n.fura>0))for(const v of n.vizinhos)if(v!==n&&!v.oculto&&!v.piloto)olhar(v.x,v.z,.45);
       // aglomerou e ninguém sai do lugar: passa de lado
       n.fura=(n.fura??0)-dt;if(!(n.faixa&&!n.naFaixa)&&n.vel<.35){n.preso=(n.preso??0)+dt;if(n.preso>.9){n.preso=0;n.fura=1.6}}else n.preso=0;
       const g=Math.atan2(dx-dz*lado*.8*-1,dz+dx*lado*.8*-1);

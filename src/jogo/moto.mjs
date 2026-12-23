@@ -17,7 +17,7 @@ export function motoDaRachel(J){
     if(!(m.montada||e?.cena===c.id&&e.x!==null))return;const f=()=>({x:-999,y:0,z:-999,g:0,a:1,fase:0});
     m.copias={corpo:c.por('motoRachel',f()),frente:c.por('motoRachelF',f()),rf:c.por('rodaRachel',f()),rt:c.por('rodaRachel',{...f(),sx:1.15}),facho:c.por('facho',{...f(),y:.03,sx:.72,sz:1.0,cor:[1,.96,.90],a:0}),brasa:c.por('poca',{...f(),y:.03,sx:.7,sz:.6,cor:[1,.16,.30],a:0}),anel:c.por('poca',{...f(),y:.028,sx:1.0,sz:1.0,cor:[.62,.36,1],a:0})};
     if(!m.montada){m.inc=PARADA;m.vira=.30;m.ligada=0;m.v=0}
-    c.toques.push(m.toque={r:1.15,nome:'Subir na moto',icone:'moto',acao:()=>m.montar(),quando:()=>aqui()&&!m.montada&&J.quem==='rachel',x:-999,z:-999,semGiro:true});colocar();
+    c.toques.push(m.toque={r:1.5,nome:'Subir na moto',icone:'moto',acao:()=>m.montar(),quando:()=>aqui()&&!m.montada&&J.quem==='rachel',x:-999,z:-999,semGiro:true});colocar();
   };
   function lugar(){return m.montada||m.ocupada&&m.livre?{x:J.h.x,z:J.h.z,g:J.h.giro}:casa()}
   function colocar(){
@@ -33,7 +33,7 @@ export function motoDaRachel(J){
     if(m.montada||m.ocupada||!aqui())return;const h=J.h,e=casa();m.ocupada=true;J.travar(true);
     if(J.objetos.cafe){await J.diz('Primeiro termino o café. Pilotar com uma mão só, nem pensar.');J.beberTudo=true;await J.beber.terminar();J.beberTudo=false}
     const [px,pz]=doLado(e);J.semColisao=!J.cena.colisor.livre(px,pz,.2);await J.andarAte(px,pz,{perto:.05,max:3.5});J.semColisao=true;await J.virarPara(e.g);h.por(px,pz,e.g);
-    const foco=J.foco,f0=J.focoAuto;J.foco={x:e.x,z:e.z,y:.75,alto:Math.min(J.altura?.()??8,6.2)};
+    const foco=J.foco;J.foco={x:e.x,z:e.z,y:.75,alto:6.2};
     // a animação começa com ela em pé do lado; no meio do caminho a raiz passa para o centro da moto
     const L=paraPose(subida,LADO,ATRAS);h.firmes=pontosDaMoto(m.vira,1,pesos(0));const fim=h.encenar(L,{entra:.22,segura:true});let trocou=false;const enc=h.encena;
     m.cena=t=>{
@@ -66,7 +66,7 @@ export function motoDaRachel(J){
     const h=J.h,g0=h.giro;let g=g0,{x:ex=0,z:ez=0,forca=0}=en;const quer=(ex||ez)&&forca>.12&&!J.travado,alvo=quer?Math.atan2(ex,ez):g,erro=curto(alvo-g),ab=Math.abs(erro);
     // força do direcional vira velocidade; em curva fechada ela alivia
     let vmax=quer?TOPO*lim((forca-.05)/.80,.25,1)*(1-.66*suave(.5,2.3,ab)):0;
-    for(const n of J.viva.gente?.()??[]){if(n.oculto)continue;const dx=n.x-h.x,dz=n.z-h.z,f=Math.sin(g)*dx+Math.cos(g)*dz,l=Math.abs(Math.cos(g)*dx-Math.sin(g)*dz);if(f>.2&&f<1.1+m.v*.7&&l<.62)vmax=Math.min(vmax,Math.max(0,(f-1.25)*2.6))}
+    for(const n of J.viva.gente?.()??[]){if(n.oculto||n.piloto)continue;const dx=n.x-h.x,dz=n.z-h.z,f=Math.sin(g)*dx+Math.cos(g)*dz,l=Math.abs(Math.cos(g)*dx-Math.sin(g)*dz);if(f>.2&&f<1.1+m.v*.7&&l<.62)vmax=Math.min(vmax,Math.max(0,(f-1.25)*2.6))}
     m.freia=vmax<m.v-.25;const sobe=4.6-2.0*m.v/TOPO,desce=quer?7.5:4.2;m.v+=lim(vmax-m.v,-desce*dt,sobe*dt);if(m.v<.03&&!quer)m.v=0;
     const wmax=Math.min(3.1,.55+m.v/.95)*(m.preso>.3?1.7:1),w=quer?lim(erro*5.2,-wmax,wmax):0;m.w=(m.w??0)+(w-(m.w??0))*(1-Math.exp(-dt*12));g+=m.w*dt;
     const s=Math.sin(g),c=Math.cos(g),de={x:h.x,z:h.z};let x=h.x+s*m.v*dt,z=h.z+c*m.v*dt;
@@ -88,10 +88,12 @@ export function motoDaRachel(J){
   m.passo=dt=>{
     if(m.cena&&J.h.encena)m.cena(J.h.encena.t);
     if(m.montada&&!m.ocupada){Object.assign(casa(),{cena:J.cena.id,x:J.h.x,z:J.h.z,g:J.h.giro})}
+    const v=m.montada||m.ocupada;if(v!==m.naTela){m.naTela=v;document.getElementById('hud').classList.toggle('montada',v)}
     colocar();
   };
   // parada, ela também ocupa lugar: ninguém atravessa
   m.barrar=()=>{if(m.montada||m.ocupada||!aqui()||!m.copias)return;const e=casa(),L=J.cena.colisor.moveis,s=Math.sin(e.g),c=Math.cos(e.g);for(const k of [-.62,-.2,.2,.62])L.push({x:e.x+s*k,z:e.z+c*k,r:.20})};
+  m.parar=()=>{m.v=0;m.w=0;m.vira=0;m.chao=1;m.inc=PARADA*.65;m.preso=0;J.h.vel=0};
   m.pertoDeParar=()=>m.montada&&!m.ocupada&&m.v<1.3;
   return m;
 }

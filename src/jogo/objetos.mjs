@@ -31,7 +31,7 @@ export function objetos(J){
     // ---- celular
     fone.oculto=!o.fone;if(o.fone){const p=mao(h);fone.x=p[0];fone.y=p[1]+.03;fone.z=p[2];fone.g=h.giro;fone.fase=.55}
     // ---- setinha acima da cabeça: vira devagar para onde é preciso ir
-    const a=o.alvo?.();seta.oculto=!a||J.travado||!!J.montada;
+    const a=o.alvo?.();seta.oculto=!a||J.travado;
     if(a){const dx=a.x-h.x,dz=a.z-h.z,g=Math.atan2(dx,dz);if(giroSeta===null)giroSeta=g;giroSeta+=Math.atan2(Math.sin(g-giroSeta),Math.cos(g-giroSeta))*(1-Math.exp(-dt*9));const q=.05*Math.sin(t*4.2);seta.x=h.x+Math.sin(giroSeta)*q;seta.z=h.z+Math.cos(giroSeta)*q;seta.y=h.y+1.86+.02*Math.sin(t*2.6);seta.g=giroSeta;if(Math.hypot(dx,dz)<.9)seta.oculto=true}
   };
   return o;

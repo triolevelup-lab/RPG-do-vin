@@ -87,8 +87,8 @@ export function zona(def,mapa){
     const z0=Math.min(...w.map(p=>p[1])),z1=Math.max(...w.map(p=>p[1]));for(let z=z0;z<z1;z+=.8){const zz=z+.4,xs=[];w.forEach((a,i)=>{const b=w[(i+1)%w.length];if((a[1]>zz)!==(b[1]>zz))xs.push(a[0]+(zz-a[1])/(b[1]-a[1])*(b[0]-a[0]))});if(xs.length>1){const a=Math.min(...xs),b=Math.max(...xs);c.bloco((a+b)/2,zz,b-a,.8,{escuro:0})}}
     c.luz((Math.min(...w.map(p=>p[0]))+Math.max(...w.map(p=>p[0])))/2,(z0+z1)/2,(z1-z0)*.9,[.40,.62,1],.5)};
   Z.fila=(t,x0,z0,x1,z1,op={})=>{const l=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(l/2)),g=-Math.atan2(z1-z0,x1-x0),k=l/n/2;for(let i=0;i<n;i++)c.por(t,{x:X(x0+(x1-x0)*(i+.5)/n),z:W(z0+(z1-z0)*(i+.5)/n),y:CALCADA,g,sx:k,sy:1,sz:1,...op});c.bloco(X((x0+x1)/2),W((z0+z1)/2),Math.abs(x1-x0)+.12,Math.abs(z1-z0)+(t==='cerca'?.44:.14),{escuro:t==='cerca'?1:.3})};
-  Z.predio=(x,w,p)=>{const q={x:X(x+w/2),z:W(p.zf??LOTE),w:w-.08,...p};if(p.lado!=='sul'&&!p.zf)Z.reservar('n',x+w/2+(p.dx??0)-1.7,x+w/2+(p.dx??0)+1.7);const r=erguer(o,c,q);
-    if(p.terreo!=='garagem'){const n=Z.no(x+w/2+(p.dx??0),(p.zf??LOTE)+1.0,{porta:p.id??true});c.nos[n].abre=c.portas.at(-1)}return r};
+  Z.predio=(x,w,p)=>{const q={x:X(x+w/2),z:W(p.zf??LOTE),w:w-.08,...p};if(p.lado!=='sul'&&!p.zf){const m=p.terreo==='entrada'?3.4:1.7;Z.reservar('n',x+w/2+(p.dx??0)-m,x+w/2+(p.dx??0)+m)};const r=erguer(o,c,q);
+    if(p.terreo!=='garagem'&&p.terreo!=='entrada'){const n=Z.no(x+w/2+(p.dx??0),(p.zf??LOTE)+1.0,{porta:p.id??true});c.nos[n].abre=c.portas.at(-1)}return r};
   Z.no=(x,z,op={})=>{c.nos.push({x:X(x),z:W(z),liga:[],...op});return c.nos.length-1};
   Z.gente=(x,z,op)=>{const q={x:X(x),z:W(z),g:0,...op};c.gentes.push(q);return q};
   Z.conversa=(x,z,g=0,a={},b={})=>{const par={x:X(x),z:W(z),t:2,vez:0},s=Math.sin(g)*.46,k=Math.cos(g)*.46;Z.gente(x-k,z+s,{faz:'conversa',par,lado:0,g:Math.PI/2+g,...a});Z.gente(x+k,z-s,{faz:'conversa',par,lado:1,g:-Math.PI/2+g,...b});c.redondo(X(x),W(z),.12,{escuro:0})};

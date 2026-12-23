@@ -1,8 +1,11 @@
 // Carros: cada um segue uma linha pela pista, guarda distância, respeita o sinal e
 // para na faixa quando alguém quer atravessar.
 import {medidasCarro as MC} from '../pecas/carros.mjs';
+import {medidasMoto as MM} from '../pecas/motos.mjs';
 import {sorte} from '../pecas/obra.mjs';
+const MOTO={f:MM.f,t:MM.t,b:0,r:MM.r,w:MM.w,c:MM.c},lim=(v,a)=>Math.max(-a,Math.min(a,v));
 const CORES=[[.58,.34,.82],[.90,.90,.98],[.28,.36,.58],[.34,.68,.74],[.84,.34,.44],[.22,.20,.28],[.96,.60,.40],[.62,.64,.76],[.42,.46,.86]];
+const CORES_MOTO=[[.86,.30,.40],[.30,.52,.92],[.95,.62,.26],[.24,.22,.30],[.40,.74,.62],[.62,.36,.86]];
 const PASSO=.5;
 function linha(pts){// pontos a cada meio metro, com direção
   const p=[];let falta=0;for(let i=1;i<pts.length;i++){const [ax,az]=pts[i-1],[bx,bz]=pts[i],l=Math.hypot(bx-ax,bz-az);let t=falta;while(t<l){p.push([ax+(bx-ax)*t/l,az+(bz-az)*t/l]);t+=PASSO}falta=t-l}
@@ -31,12 +34,20 @@ export function transito(c,m){
   const novo=(tipo,cor)=>{const M=MC[tipo],k={tipo,M,v:0,s:0,r:null,q:c.por(tipo,{x:-999,z:-999,y:0,g:0,cor}),rodas:[],corpo:{x:-999,z:-999,g:0,w:M.w,d:M.c},parado:0,gira:0};
     for(let i=0;i<4;i++)k.rodas.push(c.por('roda',{x:-999,z:-999,y:M.r,g:0,sx:M.r/.325*(i%2?.9:-.9)*(i%2?1:-1),sy:M.r/.325,sz:M.r/.325,fase:0}));
     k.facho=c.por('facho',{x:-999,z:-999,y:.03,g:0,sx:tipo==='onibus'?1.5:1.1,sz:1.05,cor:[1,.96,.88],a:.55});k.brasa=c.por('poca',{x:-999,z:-999,y:.03,g:0,sx:1.3,sz:.9,cor:[1,.16,.24],a:.4});return k};
+  // Motos: duas rodas, inclinam na curva e quem pilota é um morador de capacete (cidadeViva cuida dele).
+  const novaMoto=cor=>{const fora=()=>({x:-999,z:-999,y:0,g:0,a:1,fase:1});return {tipo:'moto',moto:true,M:MOTO,v:0,s:0,r:null,q:c.por('moto',{...fora(),cor}),rodas:[c.por('rodaMoto',fora()),c.por('rodaMoto',fora())],corpo:{x:-999,z:-999,g:0,w:MOTO.w,d:MOTO.c},parado:0,gira:0,inc:0,pe:0,
+    facho:c.por('facho',{x:-999,z:-999,y:.03,g:0,sx:.72,sz:1,cor:[1,.96,.88],a:.5}),brasa:c.por('poca',{x:-999,z:-999,y:.03,g:0,sx:.7,sz:.6,cor:[1,.16,.24],a:.4})}};
+  for(let i=0;i<(def.motos??2);i++)t.carros.push(novaMoto(CORES_MOTO[(i*3+def.col*2+def.lin+def.cidade*2)%6]));
   const n=def.carros??8;for(let i=0;i<n;i++){const tp=tipos[(i*5+def.col+def.lin*2)%tipos.length];t.carros.push(novo(tp,tp==='carroTaxi'?[1,.80,.26]:CORES[Math.floor(R()*CORES.length)]))}
   if(def.parada!==undefined){t.onibus=novo('onibus',[1,1,1]);t.onibus.bus=true;t.onibus.portas=[3.28,-2.0].map(d=>({d,q:c.por('portaOnibus',{x:-999,z:-999,y:.46,g:0,fase:0})}));t.onibus.abre=0;t.onibus.espera=14}
   for(let i=0;i<3;i++){const v={q:c.por('voador',{x:-999,z:0,y:9,g:0,cor:CORES[(i*4+def.col)%9]}),t:R()*22,v:0};t.voadores.push(v)}
   const colocar=k=>{
     const M=k.M,P=k.r.pts,em=s=>{const u=Math.max(0,Math.min(P.length-1.001,s/PASSO)),i=Math.floor(u),f=u-i,a=P[i],b=P[i+1]??a;return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
     const [fx,fz]=em(k.s+M.f),[tx,tz]=em(k.s+M.t),g=Math.atan2(fx-tx,fz-tz),s=Math.sin(g),co=Math.cos(g),l=M.f-M.t,x=fx-s*M.f,z=fz-co*M.f,q=k.q;k.dg=Math.atan2(Math.sin(g-(k.g??g)),Math.cos(g-(k.g??g)));k.g=g;
+    if(k.moto){
+      const dt=t.dt||0,a=1+(k.inc+=(lim(dt?-k.dg/dt*k.v*.085:0,.38)*(1-k.pe)-.06*k.pe-k.inc)*(1-Math.exp(-dt*7))),r=(k.anda??0)/M.r;Object.assign(q,{x,z,g,a});Object.assign(k.corpo,{x,z,g});
+      k.rodas.forEach((w,i)=>{const e=i?M.t:M.f;w.x=x+s*e;w.z=z+co*e;w.g=g;w.a=a;w.fase=r});k.facho.x=x+s*.92;k.facho.z=z+co*.92;k.facho.g=g;k.brasa.x=x-s*1.05;k.brasa.z=z-co*1.05;k.brasa.g=g;k.brasa.a=k.freia?.75:.32;return;
+    }
     q.x=x;q.z=z;q.g=g;Object.assign(k.corpo,{x,z,g});k.gira+=k.dg*2.4;k.gira*=.86;let i=0;
     for(const e of [M.f,M.t])for(const b of [-1,1]){const w=k.rodas[i++];w.x=x+s*e+co*b*M.b;w.z=z+co*e-s*b*M.b;w.g=g+(e===M.f?Math.max(-.5,Math.min(.5,k.gira*6)):0);w.fase=(k.anda??0)/M.r}
     k.facho.x=x+s*M.c*.48;k.facho.z=z+co*M.c*.48;k.facho.g=g;k.brasa.x=x-s*M.c*.56;k.brasa.z=z-co*M.c*.56;k.brasa.g=g;k.brasa.a=k.freia?.75:.32;
@@ -51,7 +62,7 @@ export function transito(c,m){
   function entrar(k,s0){
     const op=k.bus?rotas.filter(r=>r.e==='o'&&r.s==='l'):rotas,r=op[Math.floor(Math.random()*op.length)],s=s0??0,[x,z]=r.pts[Math.min(r.pts.length-1,Math.floor(s/PASSO))];
     for(const q of todos())if(q!==k&&q.r&&Math.hypot(q.corpo.x-x,q.corpo.z-z)<(q.M.c+k.M.c)/2+3)return false;
-    k.r=r;k.s=s;k.v=5;k.g=undefined;k.gira=0;k.parou=false;k.ritmo=.85+.3*Math.random();colocar(k);return true;
+    k.r=r;k.s=s;k.v=5;k.g=undefined;k.gira=0;k.inc=k.pe=0;k.parou=false;k.ritmo=.85+.3*Math.random();colocar(k);return true;
   }
   t.entrar=entrar;
   // o ônibus da história precisa da pista livre: ninguém novo entra e quem está atrás sai
@@ -63,35 +74,36 @@ export function transito(c,m){
   // Uma faixa está livre para o pedestre quando nenhum carro está em cima nem chegando sem tempo de parar.
   for(const fx of c.faixas)fx.livre=()=>{if(fx.corrente){const outra=fx.corrente==='h'?2:0;if(t.fase!==outra||t.relogio>TEMPOS[outra]-2.8)return false}else if(fx.folga>0||fx.aberta>3.5)return false;for(const k of todos()){if(!k.r)continue;for(const f of k.r.faixas)if(f.fx===fx){const d=f.s0-(k.s+k.M.c/2);if(d<.0&&k.s-k.M.c/2<f.s1+.3)return false;if(d>=0&&d<k.v*k.v/9+k.v*.35+.75&&k.v>.25)return false}}return true};
   t.passo=(dt,ctx)=>{
-    const {jog,povo=[],noite=0}=ctx;jogador.x=jog.x;jogador.z=jog.z;t.relogio+=dt;
+    const {jog,povo=[],raio=0}=ctx;t.dt=dt;jogador.x=jog.x;jogador.z=jog.z;t.relogio+=dt;
     if(cruz){if(t.relogio>TEMPOS[t.fase]){t.relogio=0;t.fase=(t.fase+1)%4;t.sinal=t.fase===0?'h':t.fase===2?'v':'-'}
       for(const s of sinais){const h=s.e==='o'||s.e==='l',meu=h?0:2,est=t.fase===meu?2:t.fase===meu+1?1:0,on=s.i===est;s.q.cor=on?s.cor:[.16,.14,.18];s.q.sx=s.q.sy=on?1.12:.9}}
     for(const fx of c.faixas){const p=jog.x>fx.x0-.5&&jog.x<fx.x1+.5&&jog.z>fx.z0-(fx.eixo==='h'?.75:.3)&&jog.z<fx.z1+(fx.eixo==='h'?.75:.3)&&(fx.eixo==='h'||jog.x>fx.x0-.75&&jog.x<fx.x1+.75);fx.jog=p&&!ctx.ausente;if(fx.dentro>0){fx.usada=true;fx.aberta=(fx.aberta??0)+dt}else fx.aberta=0;if(fx.dentro>0);else if(fx.usada&&!fx.espera){fx.usada=false;fx.folga=5}fx.folga=Math.max(0,fx.folga-dt);fx.quer=fx.jog||fx.dentro>0||!fx.corrente&&fx.espera>0&&fx.folga<=0}
-    const naPista=povo.filter(p=>!p.oculto&&c.naRua(p.x,p.z,-.1));
+    const naPista=povo.filter(p=>!p.oculto&&!p.piloto&&c.naRua(p.x,p.z,-.1));
     for(const k of todos()){
       if(!k.r){if(k.bus){if(k.guiado)continue;k.espera-=dt;if(k.espera>0)continue}else if(t.segura||Math.random()>dt*.9)continue;entrar(k);continue}
       if(k.guiado)continue;
-      const M=k.M,P=k.r.pts,frente=k.s+M.c/2,freio=k.v*k.v/9+3.2;let alvo=(k.bus?6.2:7.4)*k.ritmo,motivo=0;
+      const M=k.M,P=k.r.pts,frente=k.s+M.c/2,freio=k.v*k.v/9+3.2;let alvo=(k.bus?6.2:k.moto?8.2:7.4)*k.ritmo;
       const para=d=>{alvo=Math.min(alvo,Math.sqrt(Math.max(0,2*4.6*(d-.35))))};
       // curva
       if(k.r.curva&&frente>k.r.cx0-5&&k.s-M.c/2<k.r.cx1)alvo=Math.min(alvo,3.4);
       // sinal, cruzamento e faixas
       for(const f of k.r.faixas){const d=f.s0-.75-frente;if(d<-.6)continue;if(d>freio+2)continue;
         if(f.sinal){const pode=verde(k.r.e)&&[...t.donos].every(o=>o===k||!choca.get(k.r.e+k.r.s+o.r.e+o.r.s));if(!pode&&(d>k.v*k.v/16||k.v<1)){t.donos.delete(k);para(d);continue}}
-        if(f.fx.quer&&(d>k.v*k.v/15||k.v<1)){if(f.sinal)t.donos.delete(k);para(d);motivo=1;continue}
+        if(f.fx.quer&&(d>k.v*k.v/15||k.v<1)){if(f.sinal)t.donos.delete(k);para(d);continue}
         if(f.sinal&&d<1.2)t.donos.add(k)}
       if(t.donos.has(k)&&k.s-M.c/2>k.r.cx1)t.donos.delete(k);
       // quem está na frente: carro, pessoa ou a Rachel
       const ate=Math.min(P.length-1,Math.ceil((frente+freio+1)/PASSO));let gente=false;
       busca:for(let i=Math.ceil((frente+.1)/PASSO);i<=ate;i++){const [x,z]=P[i];
         for(const o of todos())if(o!==k&&o.r&&Math.abs(o.corpo.x-x)<7&&Math.abs(o.corpo.z-z)<7&&bate(o,x,z,.62)){para(i*PASSO-frente-.9);break busca}
-        if(!ctx.ausente&&Math.hypot(jog.x-x,jog.z-z)<M.w/2+.35){para(i*PASSO-frente-1.1);gente=true;break}
+        if(!ctx.ausente&&Math.hypot(jog.x-x,jog.z-z)<M.w/2+.35+raio*.45){para(i*PASSO-frente-1.1-raio*.6);gente=true;break}
         for(const p of naPista)if(Math.hypot(p.x-x,p.z-z)<M.w/2+.30){para(i*PASSO-frente-1.1);break busca}}
       // ponto de ônibus
       if(k.bus&&!k.parou){const d=ox+def.parada-k.corpo.x;if(d<freio+3)para(Math.max(0,d)+.35);if(d<.25&&k.v<.4){k.parou=true;k.descanso=7;k.v=0;ctx.som?.('onibus',k)}}
       if(k.bus&&k.descanso>0){alvo=0;if(!k.segura)k.descanso-=dt;k.abre+=((k.descanso>1.4?1:0)-k.abre)*(1-Math.exp(-dt*4))}else if(k.bus)k.abre*=Math.exp(-dt*5);
       k.freia=alvo<k.v-.3||k.v<.2;k.v+=Math.max(-9*dt,Math.min(3.2*dt,alvo-k.v));if(k.v<.02)k.v=0;
       k.parado=k.v<.1?k.parado+dt:0;if(gente&&k.parado>2.6&&k.parado<2.6+dt*1.5&&!ctx.jogNaFaixa)ctx.som?.('buzina',k);
+      if(k.moto)k.pe+=((k.v<.4?1:0)-k.pe)*(1-Math.exp(-dt*7));
       const ds=k.v*dt;k.s+=ds;k.anda=(k.anda??0)+ds;if(k.s>(P.length-1)*PASSO-M.c/2-.5){sumir(k);if(k.bus)k.espera=26+20*Math.random();continue}
       colocar(k);
     }

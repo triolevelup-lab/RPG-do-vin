@@ -1,17 +1,19 @@
 // Cidade 1: Nexus Prime. Cinco zonas roxas e azuis em volta do prédio da Rachel.
 import {T,misturar} from '../pecas/obra.mjs';
 import {mapaDaCidade} from './cidade.mjs';
+import {parados,motoParada,bolsaoDeMotos} from './estacionados.mjs';
 const ROXO=[.72,.44,1],AZUL=[.40,.74,1],ROSA=[1,.50,.80],OURO=[1,.76,.40],VERM=[1,.34,.36],MENTA=[.44,1,.78];
 const lilas=[.56,.50,.74],anil=[.40,.42,.66],pedra=[.66,.64,.76],vinho=[.54,.40,.56],noite=[.27,.25,.42],creme=[.80,.75,.80];
 export const cores={calcada:[.60,.58,.71],grama:[.40,.61,.44],guia:AZUL};
 const arv=['arvoreRoxa','arvore2','arvoreRosa','arvore1'];
-export const parados=(c,L)=>{for(const [t,x,z,g,cor] of L){c.por(t,{x,z,y:.12,g,cor});const m={carroMini:[1.62,3.05,.98,-.98,.70,.30],carroSedan:[1.82,4.35,1.36,-1.32,.80,.325],carroSuv:[1.9,4.2,1.32,-1.28,.84,.375]}[t],s=Math.sin(g),k=Math.cos(g),v=Math.abs(s)>.7;for(const e of [m[2],m[3]])for(const b of [-1,1])c.por('roda',{x:x+s*e+k*b*m[4],z:z+k*e-s*b*m[4],y:.12+m[5],g,sx:m[5]/.325*.9*b,sy:m[5]/.325,sz:m[5]/.325});c.bloco(x,z,v?m[1]:m[0],v?m[0]:m[1])}};
 
 const eclipse={id:'c1z1',col:1,lin:0,nome:'Bairro Eclipse',via:{x:36,sul:true},arvores:arv,carros:9,
   monta(Z){
     const {o,c}=Z;
     Z.predio(0,9.5,{id:'flora',placa:'flores',mostra:'flores',cor:[.74,.58,.72],neon:ROSA,toldo:[.94,.58,.74],andares:2,jeito:'reto',fac:4,s:2,sacada:2,nome:'Flora',fechada:'A Flora abre mais tarde. O cheiro já está maravilhoso.'});
-    Z.predio(9.5,10.5,{cor:anil,neon:AZUL,terreo:'portaria',andares:4,jeito:'degrau',fac:0,s:5,tela:1,telaL:4,telaA:2.1});
+    // anexo do Eclipse: a garagem, com a rampinha que corta a calçada
+    Z.predio(9.5,10.5,{id:'garagem',cor:anil,neon:AZUL,terreo:'entrada',porta:5.4,placa:'garagemE',andares:4,jeito:'degrau',fac:0,s:5,tela:1,telaL:4,telaA:2.1,para:['garagem','rua'],nome:'Garagem Eclipse',verbo:'Entrar na garagem'});
+    o.parte({semSombra:true,semLinha:true},()=>{const y=.132;o.chao(Z.X(12),Z.W(14.02),Z.X(17.5),Z.W(17.42),y,{cor:[.36,.34,.45],tipo:T.asfalto});for(const x of [12.08,17.42])o.chao(Z.X(x)-.06,Z.W(14.05),Z.X(x)+.06,Z.W(17.4),y+.006,{cor:[1,.84,.42],tipo:T.faixa});for(let i=0;i<2;i++)o.facetas([{p:[[-.42,0,.34],[0,0,-.12],[0,0,-.42],[-.42,0,.04]]},{p:[[0,0,-.12],[.42,0,.34],[.42,0,.04],[0,0,-.42]]}].map(q=>({p:q.p.map(([a,,b])=>[Z.X(14.75)+a,y+.008,Z.W(15.2+i*1.1)+b])})),{cor:[.95,.93,1],tipo:T.faixa,linha:0})});
     Z.predio(20,14,{id:'predio',placa:'predio',terreo:'portaria',porta:2.2,cor:lilas,neon:ROXO,andares:5,jeito:'curvo',fac:4,s:3,sacada:4,para:['elevador',null],acao:()=>globalThis.HORIZONTE.fazer.subir(),nome:'Residencial Eclipse',verbo:'Voltar para casa'});
     Z.predio(34,10,{id:'livros',placa:'livros',mostra:'livros',cor:vinho,neon:OURO,luz:[1,.80,.54],andares:3,jeito:'reto',fac:0,s:7,vertical:'sonhe',para:['livros','rua'],nome:'Livraria Página'});
     Z.predio(44,10.5,{id:'x',cor:noite,neon:ROSA,mostra:'tech',andares:4,jeito:'dupla',fac:2,s:8,tela:0,telaL:3.6,telaA:2.4,telaX:-1.4,anuncio:'beba',placa:'orbe',placaL:3,nome:'Orbe',fechada:'Vitrine linda. "Voltamos às dez."'});
@@ -26,6 +28,7 @@ const eclipse={id:'c1z1',col:1,lin:0,nome:'Bairro Eclipse',via:{x:36,sul:true},a
     Z.predio(47,13,{zf:38.2,d:6.4,id:'cafe',placa:'cafe',mostra:'cafe',toldo:[.62,.42,.86],cor:[.70,.56,.66],neon:OURO,luz:[1,.80,.52],andares:0,topo:'jardim',s:6,para:['cafe','rua'],nome:'Café Luar'});
     for(const x of [49,58.4])Z.por('mesaCafe',x,41.2,0,{cor:[.70,.48,.90]});for(const x of [45.2,62.2])Z.por('canteiro',x,41.8,Math.PI/2);Z.por('posteParque',45.4,30,0);Z.por('posteParque',62,30,0);
     Z.fila('cerca',.2,43.7,29,43.7);Z.fila('cerca',43,43.7,64,43.7);Z.fila('cerca',63.6,38.8,63.6,43.6);
+    bolsaoDeMotos(Z,54,30.3,[['scooter',[.96,.70,.80]],['moto',[.95,.62,.26]],['scooter',[.42,.80,.72]]]);
     Z.conversa(17.4,29.4,0,{molde:'lia'},{molde:'caio'});Z.gente(12.8,33.4,{faz:'telefone',molde:'davi',g:2});
     for(const [x,z] of [[10,29.6],[20,29.6],[12,42.4],[18,42.4],[54,42.6],[45.8,36],[61.6,36],[46,29.4],[62,29.4]])Z.no(x,z,{passeio:true});
     Z.gente(8.8,15.4,{molde:'nina',s:21,nome:'Dona Celeste',falas:['Rachel! Bom dia, meu bem.','Estas violetas só abrem quando a cidade acorda. Já reparou?'],rotina:[[6,[6.6,15.4],'parado'],[12,[14.8,32.0],'parado'],[18,[52,42.3],'parado']]});
@@ -45,7 +48,8 @@ const horizon={id:'c1z2',col:0,lin:0,nome:'Avenida Horizon',via:{x:40,sul:true},
     // estacionamento com carregadores
     o.parte({semSombra:true,semLinha:true},()=>{o.chao(Z.X(48.5),Z.W(31),Z.X(63.4),Z.W(43),.128,{cor:[.34,.32,.43],tipo:T.asfalto});for(let i=0;i<=5;i++)o.chao(Z.X(49+i*2.8)-.05,Z.W(37.6),Z.X(49+i*2.8)+.05,Z.W(42.6),.135,{cor:[.9,.88,.96],tipo:T.faixa})});
     parados(c,[['carroSedan',Z.X(50.4),Z.W(40.2),Math.PI,[.34,.68,.74]],['carroMini',Z.X(53.2),Z.W(40),0,[1,.66,.76]],['carroSuv',Z.X(58.8),Z.W(40.2),Math.PI,[.26,.24,.34]],['carroMini',Z.X(61.6),Z.W(40),Math.PI,[.92,.92,.98]]]);for(let i=0;i<5;i++)Z.por('carregador',50.4+i*2.8,42.9,Math.PI);
-    Z.por('maquina',49.4,30.2,0);Z.por('bicicletas',53,30,0);
+    motoParada(c,Z.X(55.3),Z.W(40.4),Math.PI,{cor:[.24,.22,.30]});motoParada(c,Z.X(56.7),Z.W(40.4),Math.PI,{tipo:'scooter',cor:[.98,.80,.40]});
+    Z.por('maquina',49.4,30.2,0);Z.por('bicicletas',53,30,0);bolsaoDeMotos(Z,58.6,30.4,[['moto',[.30,.52,.92]],['scooter',[.94,.92,1]],['moto',[.86,.30,.40]]]);
     Z.fila('cerca',1.8,43.7,33,43.7);Z.fila('cerca',47,43.7,64,43.7);
     Z.conversa(14,32,.4,{molde:'marina'},{molde:'otto'});Z.conversa(20.6,40.4,-.3,{molde:'bia'},{molde:'nina'});Z.gente(22.6,33.6,{molde:'robo',s:3,faz:'parado',g:-.6});
     for(const [x,z] of [[9.6,29.6],[24.6,29.6],[9.8,36],[24.4,36],[12,42.4],[22,42.4],[47.4,33],[56,34.6]])Z.no(x,z,{passeio:true});
@@ -65,7 +69,7 @@ const vektor={id:'c1z3',col:2,lin:0,nome:'Distrito Vektor',faixas:[31],arvores:[
     Z.piso(0,34.6,64,38.5,[.62,.54,.60],T.madeira);
     Z.grama(4,29.6,16,33.6);Z.grama(40,29.6,58,33.6);for(const [t,x,z] of [['arvore2',6,31.4],['arvoreRosa',10.4,32],['arvore2',14.2,31.4],['arvoreRosa',42.4,31.4],['arvore2',47.6,32],['arvoreRosa',52.4,31.4],['arvore2',56.4,32]])Z.por(t,x,z,x);
     for(const x of [5,13,41,49,57])Z.por('banco',x,35.4,0);for(const x of [9,17.8,37.6,45,53,61])Z.por('posteParque',x,38,0);
-    Z.por('carrinho',23.4,33,0);Z.por('mesaCafe',20.2,35.6,0,{cor:[.94,.50,.52]});Z.por('mesaCafe',27,36,0,{cor:[1,.80,.46]});Z.por('maquina',34.4,30.4,0);Z.por('totem',36,30.2);Z.por('bicicletas',30.6,30.4,0);
+    Z.por('carrinho',23.4,33,0);Z.por('mesaCafe',20.2,35.6,0,{cor:[.94,.50,.52]});Z.por('mesaCafe',27,36,0,{cor:[1,.80,.46]});Z.por('maquina',34.4,30.4,0);Z.por('totem',36,30.2);Z.por('bicicletas',30.6,30.4,0);bolsaoDeMotos(Z,38.1,30.6,[['moto',[.86,.30,.40]],['moto',[.24,.23,.31]]]);
     Z.gente(23.4,31.7,{molde:'otto',s:8,nome:'Seu Bento',faz:'parado',falas:['Bolinho quente! Saiu agora!','O segredo é o recheio. O outro segredo é que eu não conto o primeiro.']});Z.gente(23.2,34.9,{faz:'telefone',g:Math.PI,s:15});
     Z.conversa(50.6,37.2,.2,{molde:'caio'},{molde:'bia'});Z.gente(17,15.3,{molde:'bia',s:44,nome:'Kira',falas:['A Vektor recebeu lâminas novas. Vim só olhar. Pela terceira vez hoje.'],rotina:[[6,[16.4,15.3],'parado'],[13,[20.4,34.2],'parado'],[18,[33,37.6],'telefone']]});
     for(const [x,z] of [[3,37],[12,37],[20,37.4],[31,37],[31,29.4],[40,37],[52,36.6],[61,37]])Z.no(x,z,{passeio:true});
@@ -113,6 +117,7 @@ const estacao={id:'c1z5',col:1,lin:1,nome:'Estação Central',via:{x:36,norte:tr
     Z.por('nome',36,34.6,0);Z.bloco(36,34.6,6.4,.9);for(const x of [31.6,40.4])Z.por('arvoreRosa',x,39.6,x);Z.por('banco',36,38.2,0);Z.por('canteiro',36,42.6,0);
     // pracinha das comidas
     Z.piso(43.4,29,61.6,43,[.72,.62,.68],T.piso,12);Z.por('carrinho',47,31.6,0);Z.por('quiosque',56,32,0);for(const [x,z,k] of [[46,36.8,[.94,.50,.52]],[52,38.6,[.62,.48,.92]],[58,37,[1,.78,.44]],[49,41.2,[.40,.74,.80]]])Z.por('mesaCafe',x,z,0,{cor:k});for(const [x,z] of [[44.4,34],[60.6,34],[44.4,42],[60.6,42]])Z.por('posteParque',x,z);Z.por('arvoreRosa',55,41.6,1);Z.por('arvoreRosa',60,40,2);
+    bolsaoDeMotos(Z,51.6,30.3,[['scooter',[.94,.50,.44]],['scooter',[.62,.72,.96]]]);
     Z.fila('cerca',.2,43.7,29.4,43.7);Z.fila('cerca',42.6,43.7,62.6,43.7);Z.fila('cerca',.4,37,.4,43.5);
     Z.gente(7.8,27.6+.35,{molde:'nina',s:31,faz:'parado',g:0,falas:['O ônibus para Nova Prime passa rapidinho.','Leve um casaco. O vento do mar de lá é gelado.']});Z.gente(11.6,28,{faz:'telefone',molde:'caio',s:19,g:.3});Z.conversa(22.4,31.2,.1,{molde:'lia'},{molde:'davi'});
     Z.gente(47,30.3,{molde:'marina',s:27,nome:'Aiko',falas:['Lámen de bolso! Quer dizer... de copo.','O de verdade fica em Nova Prime, no porto. Mas não conte que eu falei.'],fixo:true});

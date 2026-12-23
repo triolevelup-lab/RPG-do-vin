@@ -11,7 +11,7 @@ function formas(z){
   try{z.monta(Z)}catch(e){console.warn('mapa',z.id,e)}guardado.set(z.id,F);return F;
 }
 const verde={arvoreRosa:'#f3a6cd',arvoreRoxa:'#b79af0',arvoreOuro:'#f2cf7c',palmeira:'#63c99a',arvoreAlta:'#58b08c'};
-export function desenharMapa(tela,mapa,{aqui,x,z,nomes=true}={}){
+export function desenharMapa(tela,mapa,{aqui,x,z,moto,nomes=true}={}){
   const g=tela.getContext('2d'),W=tela.width,H=tela.height,cols=Math.max(...mapa.zonas.map(q=>q.col))+1,lins=Math.max(...mapa.zonas.map(q=>q.lin))+1,m=W*.03,e=Math.min((W-2*m)/(cols*LARGO),(H-2*m)/(lins*FUNDO)),ox=(W-cols*LARGO*e)/2,oz=(H-lins*FUNDO*e)/2,mar=mapa.cidade===2;
   const f=g.createLinearGradient(0,0,0,H);f.addColorStop(0,mar?'#1c2a63':'#1d1450');f.addColorStop(1,mar?'#0f5c7a':'#120c38');g.fillStyle=f;g.fillRect(0,0,W,H);
   for(const q of mapa.zonas){
@@ -33,5 +33,6 @@ export function desenharMapa(tela,mapa,{aqui,x,z,nomes=true}={}){
       let par=0;for(const s of formas(q))if(s[0]==='p'&&s[5].para&&s[5].nome){const t2=Math.max(8,e*2.5);g.font=`650 ${t2}px Inter,Roboto,Arial,sans-serif`;const X2=ox+(q.col*LARGO+s[1]+s[3]/2)*e,Y2=oz+(q.lin*FUNDO+s[2]+s[4]*(par++%2?.68:.30))*e;g.lineWidth=3;g.strokeStyle='rgba(12,8,40,.9)';g.strokeText(s[5].nome,X2,Y2);g.fillStyle='#fff';g.fillText(s[5].nome,X2,Y2)}
       if(q.parada!==undefined){const X2=ox+(q.col*LARGO+q.parada)*e,Y2=oz+(q.lin*FUNDO+27)*e,r=Math.max(7,e*2.4);g.fillStyle='#3d74f2';g.beginPath();g.arc(X2,Y2,r,0,7);g.fill();g.fillStyle='#fff';g.fillRect(X2-r*.5,Y2-r*.42,r,r*.7);g.fillRect(X2-r*.36,Y2+r*.28,r*.22,r*.2);g.fillRect(X2+r*.14,Y2+r*.28,r*.22,r*.2)}}
   }
+  if(moto){const X=ox+moto.x*e,Y=oz+moto.z*e,r=Math.max(8,e*2.2);g.fillStyle='#7a3df0';g.strokeStyle='#fff';g.lineWidth=Math.max(1.5,r*.16);g.beginPath();g.arc(X,Y,r,0,7);g.fill();g.stroke();g.beginPath();for(const s of [-1,1]){g.moveTo(X+s*r*.42+r*.22,Y+r*.2);g.arc(X+s*r*.42,Y+r*.2,r*.22,0,7)}g.moveTo(X-r*.42,Y+r*.2);g.lineTo(X-r*.1,Y-r*.16);g.lineTo(X+r*.26,Y-r*.16);g.lineTo(X+r*.42,Y+r*.2);g.moveTo(X+r*.26,Y-r*.16);g.lineTo(X+r*.2,Y-r*.42);g.lineTo(X+r*.4,Y-r*.42);g.stroke()}
   if(x!==undefined){const X=ox+x*e,Y=oz+z*e,r=Math.max(5,e*1.7);g.fillStyle='rgba(255,120,210,.35)';g.beginPath();g.arc(X,Y,r*2,0,7);g.fill();g.fillStyle='#ff6fc6';g.strokeStyle='#fff';g.lineWidth=Math.max(1.5,r*.35);g.beginPath();g.arc(X,Y,r,0,7);g.fill();g.stroke()}
 }

@@ -49,6 +49,23 @@ function terreoPortaria(o,w,D,p,neon){
   if(p.placa){escrever(o,p.placa,dx,3.13,.045,.60,{max:Math.min(w*.86,6.6)})}
 }
 function terreoGaragem(o,w,D,p,neon){const {cor2}=p;o.caixa(0,0,-D/2,w,TERREO,D,{cor:cor2,tipo:T.brilho,sem:'b'});const n=Math.max(1,Math.floor(w/3.6));for(let k=0;k<n;k++){const X=-w/2+(k+.5)*w/n;o.caixa(X,0,.02,2.9,2.5,.06,{cor:GRAF});for(let i=0;i<9;i++)o.caixa(X,.06+i*.265,.055,2.7,.23,.05,{cor:clarear(METAL,.92),tipo:T.metal,ch:.01});led(o,X,2.56,.06,2.9,.05,.05,neon,.8);for(const s of [-1,1])for(let i=0;i<4;i++)o.caixa(X+s*1.42,.1+i*.3,.09,.10,.15,.03,{cor:i%2?PRETO:[1,.80,.30]})}if(p.placa)escrever(o,p.placa,0,3.0,.03,.44,{max:w*.8})}
+// Entrada da garagem: vão largo e fundo, com arcos de luz, portão enrolado em cima e colunas listradas.
+function terreoEntrada(o,w,D,p,neon){
+  const {cor2,porta:l=5.4,dx=0}=p,F=3.5,h=2.62,a=dx-l/2,b=dx+l/2,CH=[.23,.215,.31];
+  o.caixa(0,0,-D/2-F/2,w,TERREO,D-F,{cor:cor2,tipo:T.fosco,sem:'b'});
+  for(const [i,j] of [[-w/2,a],[b,w/2]]){const m=(i+j)/2,k=j-i;o.caixa(m,0,-F/2,k,TERREO,F,{cor:cor2,tipo:T.brilho,sem:'bn'});if(k>1.4){o.caixa(m,.55,.015,k-.7,1.5,.03,{cor:GRAF,tipo:T.metal});for(let q=0;q<6;q++)o.caixa(m,.66+q*.23,.04,k-.86,.10,.03,{cor:clarear(METAL,.8),tipo:T.metal,sem:''})}led(o,m,.06,.006,k,.03,.02,neon,.5)}
+  o.caixa(dx,h,-F/2,l,TERREO-h,F,{cor:cor2,tipo:T.brilho,sem:'n'});
+  o.chao(a,-F,b,.02,.014,{cor:CH,tipo:T.asfalto});o.placa([a,0,-F+.02],[b,0,-F+.02],h,{cor:[.17,.16,.30],tipo:T.noturna,b:.35});
+  for(let k=0;k<4;k++){const z=-.55-k*.88;for(const s of [-1,1])led(o,dx+s*(l/2-.03),.12,z,.05,h-.2,.07,neon,.85-.1*k);led(o,dx,h-.07,z,l,.05,.07,neon,.7)}
+  // no piso, setas de luz chamando para dentro e a parede do fundo listrada
+  for(const s of [-1,1])led(o,dx+s*(l/2-.22),.016,-F/2,.07,.010,F-.3,neon,.8);
+  for(let k=0;k<3;k++)for(const s of [-1,1])o.facetas([{p:s<0?[[-.62,0,.30],[0,0,-.16],[0,0,-.36],[-.62,0,.10]]:[[0,0,-.16],[.62,0,.30],[.62,0,.10],[0,0,-.36]]}].map(q=>({p:q.p.map(([X,,Z])=>[dx+X,.020,-.55-k*.98+Z])})),{cor:neon,tipo:T.neon,b:.85-.12*k,linha:0});
+  for(let q=0,n=Math.round(l/.45);q<n;q++)o.caixa(a+(q+.5)*l/n,.02,-F+.05,l/n,.30,.03,{cor:q%2?[.10,.09,.14]:[1,.80,.30],tipo:T.fosco,linha:0});led(o,dx,.34,-F+.07,l,.05,.03,neon,.8);
+  o.em([a,h-.17,-.42],[0,0,-Math.PI/2],()=>o.torno(0,0,0,[[0,.23],[l,.23]],{cor:METAL,tipo:T.metal,lados:12}));for(let q=0;q<2;q++)o.caixa(dx,h-.40-q*.02,-.24+q*.06,l,.10,.05,{cor:clarear(METAL,.9),tipo:T.metal,sem:''});
+  for(const s of [-1,1]){const X=dx+s*(l/2+.13);o.caixa(X,0,.05,.26,h,.24,{cor:GRAF,tipo:T.metal,ch:.02});for(let q=0;q<5;q++)o.caixa(X,.08+q*.30,.178,.24,.15,.012,{cor:q%2?[.10,.09,.14]:[1,.80,.30],tipo:T.fosco,linha:0});led(o,X,1.72,.178,.06,.82,.02,neon,.9);o.torno(X,0,.42,[[0,.10],[.62,.085],[.70,.05]],{cor:[1,.80,.30],tipo:T.brilho,lados:12});o.torno(X,.30,.42,[[0,.098],[.14,.094]],{cor:[.10,.09,.14],lados:12,fecha:false})}
+  o.caixa(dx,h,.05,l+.52,.24,.24,{cor:GRAF,tipo:T.metal,ch:.02,sem:''});led(o,dx,h+.02,.176,l+.3,.05,.02,neon,.9);
+  if(p.placa)escrever(o,p.placa,dx,3.18,.05,.62,{max:Math.min(w*.8,6)});
+}
 const sacadas=(o,w,y,n,andares,neon,s)=>{const r=sorte(s);for(let f=1;f<andares;f++)for(let i=0;i<n;i++){if(r()<.18)continue;const l=w/n*.74,X=-w/2+(i+.5)*w/n,Y=y+f*ANDAR+.10;o.caixa(X,Y,.42,l,.12,.86,{cor:clarear(METAL,1.2),ch:.015,sem:''});o.caixa(X,Y+.12,.82,l,.66,.03,{cor:[.40,.50,.74],tipo:T.vidro,sem:''});for(const q of [-1,1])o.caixa(X+q*l/2,Y+.12,.42,.03,.66,.82,{cor:[.40,.50,.74],tipo:T.vidro,sem:''});o.caixa(X,Y+.78,.82,l+.04,.04,.06,{cor:GRAF,tipo:T.metal,sem:''});if(r()<.6)moita(o,X-l*.3,Y+.12,.62,.20,f*7+i);if(r()<.4)led(o,X,Y+.02,.865,l,.03,.01,neon,.5)}};
 const telhados={
   ar(o,w,D,y,r){for(let i=0;i<Math.min(4,w/2.4);i++){const X=-w/2+1.2+i*2.3,Z=-D*(.3+.4*r());o.caixa(X,y,Z,1.15,.75,.95,{cor:[.72,.72,.82],ch:.04});o.torno(X,y+.75,Z,[[0,.36],[.06,.36]],{cor:GRAF,lados:14});o.torno(X,y+.80,Z,[[0,.10],[.03,.10]],{cor:METAL,tipo:T.metal,lados:8})}o.tubo([[-w*.3,y+.3,-D*.8],[w*.3,y+.3,-D*.8],[w*.3,y+.0,-D*.5]],.13,{cor:METAL,tipo:T.metal,lados:7})},
@@ -67,7 +84,7 @@ export function erguer(o,c,p){
     const corpo=(X,y,Z,l,h,f,k,op={})=>o.caixa(X,y,Z,l,h,f,{cor:k,tipo:T.fachada,x:(op.fac??fac)|((op.n??Math.floor(s*7)%3)<<4),s:s*17&255,b:.5,sem:'b',topo:{cor:misturar(k,[.40,.38,.52],.6),tipo:T.fosco}});
     const beiral=(X,y,Z,l,f,k=p.cor2,h=.24)=>o.caixa(X,y,Z,l+.16,h,f+.16,{cor:clarear(k,1.25),tipo:T.fosco,ch:.03,sem:''});
     o.parte({some:0,casa:1,vol,id:p.id},()=>{
-      ({loja:terreoLoja,portaria:terreoPortaria,garagem:terreoGaragem})[terreo](o,w,D,p,neon);
+      ({loja:terreoLoja,portaria:terreoPortaria,garagem:terreoGaragem,entrada:terreoEntrada})[terreo](o,w,D,p,neon);
       const y=TERREO,h=andares*ANDAR;let yt=H,wt=w,Dt=D,zt=0;
       if(andares>0){
         if(jeito==='reto'){corpo(0,y,-D/2,w,h,D,cor);for(const q of [-1,1])o.caixa(q*(w/2-.13),y,.02,.26,h,.16,{cor:clarear(cor,1.16)});for(let f=1;f<andares;f++)o.caixa(0,y+f*ANDAR-.09,.03,w,.16,.12,{cor:clarear(cor,1.12)})}
@@ -85,7 +102,12 @@ export function erguer(o,c,p){
     });
   });
   // colisão: o vão da porta fica aberto para entrar
-  const dx=p.dx??0,l=terreo==='garagem'?0:(p.porta??(terreo==='portaria'?1.9:1.5));
+  const dx=p.dx??0,l=terreo==='garagem'||terreo==='entrada'?0:(p.porta??(terreo==='portaria'?1.9:1.5));
+  if(terreo==='entrada'){// passa a pé e de moto
+    const v=p.porta??5.4,F=1.9;c.bloco((x0+x+dx-v/2)/2,z-F/2,x+dx-v/2-x0,F);c.bloco((x1+x+dx+v/2)/2,z-F/2,x1-x-dx-v/2,F);c.bloco(x,z-F-(D-F)/2,w,D-F);for(const s of [-1,1])c.redondo(x+dx+s*(v/2+.13),z+.42,.10,{escuro:0});
+    const q={id:p.id,x:x+dx,z:z-.2,folhas:[],para:p.para,chega:[x+dx,z+1.7,0],nome:p.nome,larg:v,moto:true};(c.portas??=[]).push(q);c.saida(x+dx-v/2,z-F,x+dx+v/2,z-.55,p.para,{porta:q,moto:true});
+    for(const s of [-1,1])c.luz(x+dx+s*v*.25,z-.4,3.2,neon,.9);
+  }else
   if(l&&p.para){c.bloco((x0+x+dx-l/2)/2,z-.31,x+dx-l/2-x0,.62);c.bloco((x1+x+dx+l/2)/2,z-.31,x1-x-dx-l/2,.62);c.bloco(x,z-.62-(D-.62)/2,w,D-.62)}else c.bloco(x,z-D/2,w,D);
   // porta de correr e luz da vitrine
   if(l){const q={id:p.id,x:x+dx,z:z-.2,folha:'portaVidro',folhas:[],para:p.para,trancada:!p.para,chega:[x+dx,z+.75,0],nome:p.nome,larg:l,loja:terreo==='loja'};q.folhas.push(c.por('portaVidro',{x:x+dx,y:Y0,z:z-.42,g:0,sx:l,sy:terreo==='portaria'?1.17:1.11,sz:1,fase:0,porta:q}));(c.portas??=[]).push(q);

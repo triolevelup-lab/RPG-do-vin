@@ -9,7 +9,7 @@ const texto={
 const destino={cafe:['c1z1','cafe'],moto:['c1z1','garagem'],empresa:['c1z6','bytelab'],mesa:['bytelabAndar','mesa']};
 export function roteiro(J){
   const r={},E=J.estado;
-  r.texto=()=>E.etapa==='trem'?(E.quem==='makoto'?texto.trem:''):E.quem==='makoto'?'':texto[E.etapa]??'';
+  r.texto=()=>E.etapa==='moto'&&J.cena?.id==='garagem'&&E.moto?.cena==='garagem'?'Procure a sua moto: ela é roxa e preta':E.etapa==='trem'?(E.quem==='makoto'?texto.trem:''):E.quem==='makoto'?'':texto[E.etapa]??'';
   r.mostrar=()=>J.ui.objetivo(r.texto());
   r.ir=(etapa,avisa=true)=>{E.etapa=etapa;r.mostrar();if(avisa&&r.texto())J.som.tocar('achado');J.salvar()};
   // ---- setinha

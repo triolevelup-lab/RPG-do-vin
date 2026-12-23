@@ -2,7 +2,7 @@
 // Cada morador escolhe um destino (loja, banco, passeio, outra zona), anda até lá pela
 // calçada, atravessa na faixa, faz o que tinha para fazer e escolhe de novo.
 import {SEN,COS} from '../nucleo/render.mjs';
-import {moldes} from '../gente/npcs.mjs';
+import {daRua} from '../gente/npcs.mjs';
 import {sairDoPredio} from '../jogo/viagem.mjs';
 const sorteio=L=>L[Math.floor(Math.random()*L.length)],entre=(a,b)=>a+(b-a)*Math.random();
 const enxerga=(c,a,b)=>{const d=Math.hypot(a.x-b.x,a.z-b.z),n=Math.ceil(d/.45);for(let i=0;i<=n;i++){const u=i/Math.max(1,n);if(c.naRua(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u,-.15))return false}return true};
@@ -58,7 +58,10 @@ export function cidadeViva(J,povo){
       ligar(c);const n0=noite(),h=J.estado.hora;
       gente=gente.filter((g,i)=>g.fixo||g.rotina||!n0||i%2);
       const quantos=(c.zona.gente??13)*(n0?.55:h<7?.7:1);
-      for(let i=0;i<quantos;i++){const s=Math.floor(Math.random()*9973),n=povo.nascer({s,molde:Math.random()<.09?'robo':moldes[s%7],faz:'rota',x:0,z:0});gente.push(n)}
+      // cada zona usa só alguns moldes: ruas diferentes, gente diferente e menos desenhos por quadro
+      const M=c.zona.moldes??daRua.slice(0,7);
+      for(let i=0;i<quantos;i++){const s=Math.floor(Math.random()*9973),n=povo.nascer({s,molde:Math.random()<.09?'robo':M[s%M.length],faz:'rota',x:0,z:0});gente.push(n)}
+      for(const k of c.transito.carros)if(k.moto)gente.push(povo.nascer({s:Math.floor(Math.random()*9973),molde:'motoqueiro',piloto:k,mudo:true,oculto:true}));
       const N=c.nos.map((q,i)=>[q,i]).filter(([q])=>q.bom&&!q.fora&&!q.porta);
       for(const n of gente){n.vizinhos=gente;
         if(n.rotina){const q=vez(n);n.x=c.zona.col*64+q[1][0];n.z=c.zona.lin*44+q[1][1];n.faz=n.base=n.anim=q[2];n.g0=n.g=0;n.lugarDe=q;n.em=perto(n.x,n.z)}
@@ -73,14 +76,14 @@ export function cidadeViva(J,povo){
   const SENTADO=.42;// altura do assento na pose gravada
   v.passo=dt=>{
     if(!c)return;const h=J.h,m=c.colisor.moveis;m.length=0;
-    for(const n of gente){if(n.oculto)continue;if(n.base!=='sentado')m.push({x:n.x,z:n.z,r:.20})}
+    for(const n of gente){if(n.oculto||n.piloto)continue;if(n.base!=='sentado')m.push({x:n.x,z:n.z,r:.20})}
     if(c.transito)for(const k of [...c.transito.carros,...(c.transito.onibus?[c.transito.onibus]:[])])if(k.r&&Math.abs(k.corpo.x-h.x)<9)m.push(k.corpo);
     povo.passo(dt,ctx);
     for(const p of c.portas??[])if(p.npc>0)p.npc-=dt;
     if(!c.zona)return;
-    v.contexto.ausente=v.ausente;v.contexto.noite=0;c.transito.passo(dt,v.contexto);
+    v.contexto.ausente=v.ausente;v.contexto.raio=J.montada?1:0;c.transito.passo(dt,v.contexto);povo.pilotar(dt);
     for(const n of gente){
-      if(n.falando)continue;n.papo=(n.papo??0)-dt;
+      if(n.falando||n.piloto)continue;n.papo=(n.papo??0)-dt;
       if(n.oculto){n.volta-=dt;if(n.volta<0){if(n.sai){const p=n.sai;n.sai=null;abre(p,2.2);n.oculto=false;n.x=p.x;n.z=p.z-.15;n.vel=0;n.g=0;const i=c.nos.findIndex(q=>q.abre===p);reto(n,p.x,p.z+.9,n=>{n.em=i;pensar(n)})}else chegarDeFora(n)}continue}
       if(n.pensa!==undefined){n.pensa-=dt;if(n.pensa<=0){n.pensa=undefined;pensar(n)}continue}
       if(n.assento){n.fica-=dt;if(n.fica<0)levantar(n);continue}

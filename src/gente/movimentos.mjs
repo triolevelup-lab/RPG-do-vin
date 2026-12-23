@@ -2,9 +2,11 @@
 // textura é um quadro com todos os ossos. Assim uma multidão não pesa no processador.
 import {makeRig,fk,socket} from '../laboratorio/skeleton/rig.mjs';
 import {handState,grasp} from '../laboratorio/animation/grasp.mjs';
-import {trs,mix,smooth} from '../laboratorio/core/math/math.mjs';
+import {trs,mix,axis,Z} from '../laboratorio/core/math/math.mjs';
 import {corpo} from '../corpo/corpo.mjs';
 import {jeitoRachel,poseDeJuntas,lerPoses,aplicarPose} from './personagem.mjs';
+import {sentadaNaMoto,pontosDaMoto} from './piloto.mjs';
+import {alcancar} from '../corpo/alcance.mjs';
 const jeitoHomem={...jeitoRachel,largura:.95,rebola:.35,torce:.80,joelho:1,semente:2.1,coluna:{...jeitoRachel.coluna,quadril:[.026,.020,.020],ombros:[.075,.090,.100]},bracos:{...jeitoRachel.bracos,andar:[[.300,.275],[.690,.712],[-.080,.130]]}};
 const FICHA={corpo:60,barriga:[.150,.125],tronco:640,braco:760,arma:{massa:.01,comprimento:.1,meio:.02,inercia:.29,corpo:60}};
 const J=poseDeJuntas;
@@ -49,6 +51,11 @@ export function gravar(homem){
     // os gestos partem da pose viva: só as juntas citadas mudam
     const t=novo(),dt=1/24;for(let i=0;i<30;i++)mover(t,dt,0);const n=Math.round(dura*8);trechos[nome]={de:L.length,n,dura,passo:0};
     for(let i=0;i<n;i++){for(let j=0;j<3;j++)mover(t,dt,0);const p=lerPoses(poses,dura*i/n);aplicarParcial(rig,p,nome==='sentado');fk(rig,trs([0,0,0]));L.push(guardar())}
+  }
+  if(homem){// pilotando moto: da curva para a esquerda à curva para a direita, e parado com o pé no chão
+    const t=novo();for(let i=0;i<30;i++)mover(t,1/24,0);trechos.pilota={de:L.length,n:10,dura:1,passo:0};
+    for(let i=0;i<10;i++){const pe=i===9?1:0,inc=pe?-.06:-.4+i*.1,anda=1-pe;mover(t,1/24,0);
+      aplicarPose(rig,sentadaNaMoto(0,{raiz:[.045*pe,-.028*pe-.010*anda,-.025*anda],giro:[0,6*anda,-inc*14],j:{spine:[0,8+6*anda,-inc*12],head:[0,-15-12*anda,-inc*22]}}),1);fk(rig,trs([0,0,0]));for(const q of pontosDaMoto(0,pe))alcancar(rig,q);fk(rig,trs([0,0,0],axis(Z,inc)));L.push(guardar())}
   }
   const dados=new Float32Array(L.length*total*12);L.forEach((l,i)=>{dados.set(l,i*total*12);maosD.push(l.mao)});
   return {dados,linhas:L.length,total,trechos,maos:maosD};
