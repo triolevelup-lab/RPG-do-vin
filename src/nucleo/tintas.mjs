@@ -281,6 +281,8 @@ export const genteF=`
 in vec3 N,base,wp,wn;in vec4 cor;in vec2 uv;flat in int material;flat in vec4 dado;flat in vec2 fx;
 uniform float linha;uniform mat4 vista;uniform float some;uniform vec4 aura;out vec4 saida;
 ${RUIDO}${LUZ}
+// sorriso (0 a 1) ou, negativo, raiva: a parte quebrada diz quanta e a inteira abre a boca, em décimos
+float raiva(float w){return w<0.?fract(-w)/.98:0.;}
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
 vec3 srgb(vec3 c){c=max(c,vec3(0.));return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
 void main(){
@@ -292,12 +294,14 @@ void main(){
     saida=vec4(t*(mix(sombraCor,solCor,.6)*.7+.3),0.);return;
   }
   if(material==${M.olho}){
-    // Olho: contorno, íris com degradê e dois brilhos. dado.y fecha a pálpebra.
-    vec2 p=(uv-.5)*2.;p.x*=sign(base.x);bool homem=dado.z>.5,mau=dado.z>2.5||dado.z<-.5;float pisca=dado.y;
-    float lash=p.y-.62+.24*p.x*p.x-.08*p.x,sob=homem?abs(p.y-.83+.11*p.x*p.x-.10*p.x):abs(p.y-.88+.25*p.x*p.x+.045*p.x);
+    // Olho: contorno, íris com degradê e dois brilhos. dado.y fecha a pálpebra; a raiva inclina a
+    // sobrancelha e corta o olho por cima, descendo na direção do nariz.
+    vec2 p=(uv-.5)*2.;p.x*=sign(base.x);bool homem=dado.z>.5,mau=dado.z>2.5||dado.z<-.5;float pisca=dado.y,ira=raiva(dado.w);
+    float cima=.62-.24*p.x*p.x+.08*p.x+ira*(.30*p.x-.16),lash=p.y-cima,sob=abs(p.y-(homem?.83-.11*p.x*p.x+.10*p.x:.88-.25*p.x*p.x-.045*p.x)-ira*(.38*p.x-(homem?.13:.10)));
     vec3 tinta=vec3(.16,.085,.10),iris=corF;
-    if(sob<(homem?.066:.040)&&abs(p.x)<.64)c=tinta*1.5;
+    if(sob<(homem?.066:.040)*(1.+.45*ira)&&p.x<.64&&p.x>-.64-.14*ira)c=tinta*1.5;
     else if(pisca>.90){if(abs(lash+.68-.48*p.x*p.x)>.065||abs(p.x)>.74)discard;c=tinta;}
+    else if(ira>.05&&lash>.115)discard;
     else{
       p.y=(p.y+.058)/(1.-pisca*.98);float fora=length(vec2(p.x*1.23,p.y*1.33));
       if(fora>1.&&(homem||!(abs(lash)<.095&&abs(p.x)<.92&&pisca<.1)))discard;
@@ -308,11 +312,11 @@ void main(){
         else if(length(vec2((p.x+.035)*2.7,p.y*2.0))<1.)c=iris*.16;if(ir>.88)c=iris*.26;
         if(length((p-vec2(-.21*sign(base.x),.255))*vec2(.80,1.))<.15||length(p-vec2(.21*sign(base.x),-.36))<.075)c=vec3(1.);
       }
-      if((fora>.86&&p.y>-.16)||p.y>.62-.24*p.x*p.x+.08*p.x||fora>1.)c=tinta*.75;
+      if((fora>.86&&p.y>-.16)||p.y>cima||fora>1.)c=tinta*.75;
     }
     if(mau&&pisca<.9){// olho de corrompido: fundo escuro, íris acesa e a pupila em fenda
       float ir=length(vec2((p.x+.035)*1.75,p.y*1.45)),q=length(vec2(p.x*1.23,p.y*1.33));
-      if(q<.86||ir<1.){c=mix(vec3(.10,.07,.12),vec3(.20,.12,.20),smoothstep(-.6,.6,p.y));float a=1.-smoothstep(.62,1.05,ir);c=mix(c,corF,a);if(length(vec2((p.x+.035)*6.,p.y*2.1))<1.)c=corF*.12;else if(ir<.42)c=mix(c,vec3(1.),.45);
+      if((q<.86||ir<1.)&&lash<.02){c=mix(vec3(.10,.07,.12),vec3(.20,.12,.20),smoothstep(-.6,.6,p.y));float a=1.-smoothstep(.62,1.05,ir);c=mix(c,corF,a);if(length(vec2((p.x+.035)*6.,p.y*2.1))<1.)c=corF*.12;else if(ir<.42)c=mix(c,vec3(1.),.45);
         saida=vec4(mix(c,vec3(1.),fx.x*.8),a*.75);return;}
     }
     vec3 L=mix(sombraCor,solCor,.75)*.8+.2+postes(wp,vec3(0.,0.,1.))*.6;c*=min(L,vec3(1.08));c+=aura.rgb*aura.a*.12;saida=vec4(mix(c,vec3(1.),fx.x),.4*fx.x);if(some>0.)saida.a=1.-some*.55;return;
@@ -328,15 +332,18 @@ void main(){
       c=mix(vec3(dot(c,vec3(.33))),c,.72);float v=abs(nevoa3(base*vec3(15.,9.,15.))-.5),v2=abs(nevoa3(base*vec3(31.,17.,31.)+7.)-.5);c=mix(c,vec3(.150,.105,.175),.62*(1.-smoothstep(.004,.030,v))*smoothstep(.40,.62,nevoa3(base*6.+3.))+.25*(1.-smoothstep(.0,.025,v2)));}
     if(material==${M.rosto}){
       // o rosto foi desenhado no tamanho do molde (veja corpo/porte.mjs)
-      vec3 f=homem?${noRosto(true)}:${noRosto(false)};vec2 p=vec2(abs(f.x),f.y-1.29);float cora=length((p-vec2(.122,-.046))/vec2(.056,.028));
+      vec3 f=homem?${noRosto(true)}:${noRosto(false)};vec2 p=vec2(abs(f.x),f.y-1.29);float ira=raiva(dado.w),ri=max(dado.w,0.);float cora=length((p-vec2(.122,-.046))/vec2(.056,.028));
       if(mau){float o=length((p-vec2(.088,.004))/vec2(.074,.072));c=mix(c,vec3(.17,.11,.19),.62*(1.-smoothstep(.45,1.,o))*step(.05,f.z));}
-      else c=mix(c,vec3(.97,.44,.43)*mix(.75,1.,smoothstep(-.3,.3,l)),(homem?.16:.36)*(1.-smoothstep(0.,1.,cora))*step(.10,f.z));
+      else c=mix(c,vec3(.97,.44,.43)*mix(.75,1.,smoothstep(-.3,.3,l)),(homem?.16+.26*ira:.36)*(1.-smoothstep(0.,1.,cora))*step(.10,f.z));
       float or=length((p-vec2(.21,-.002))/vec2(.024,.041));c=mix(c,corF*vec3(.80,.52,.50),.6*(1.-smoothstep(.48,1.,or))*step(.022,f.z));
       if(mau){if(f.z>.090){// sorriso largo de dentes à mostra, que sobe pelas bochechas
-        float x=abs(f.x),w=.092,m=f.y-1.200-2.7*x*x-1.1*x*x*x*9.,a=(.011+.017*dado.w)*sqrt(max(0.,1.-(x/w)*(x/w)));
-        if(x<w&&abs(m)<a+.0045){c=vec3(.085,.035,.060);if(abs(m)<a){float d=abs(fract(f.x*58.+.5)-.5);c=mix(vec3(.80,.78,.74),vec3(.95,.94,.90),smoothstep(-.01,.012,m));if(d>.42||abs(m)<.0014+.004*dado.w*dado.w)c=vec3(.16,.07,.10);}}
+        float x=abs(f.x),w=.092,m=f.y-1.200-2.7*x*x-1.1*x*x*x*9.,a=(.011+.017*ri)*sqrt(max(0.,1.-(x/w)*(x/w)));
+        if(x<w&&abs(m)<a+.0045){c=vec3(.085,.035,.060);if(abs(m)<a){float d=abs(fract(f.x*58.+.5)-.5);c=mix(vec3(.80,.78,.74),vec3(.95,.94,.90),smoothstep(-.01,.012,m));if(d>.42||abs(m)<.0014+.004*ri*ri)c=vec3(.16,.07,.10);}}
         else if(abs(x-w)<.010&&abs(m)<.010)c=mix(c,vec3(.13,.07,.12),.7);}
-      }else if(f.z>.146){float b=length(vec2(f.x*1.25,(f.y-1.214-(homem?3.:7.)*f.x*f.x*(1.-dado.w)+.4*dado.w*(f.x*f.x*6.-.010))*mix(8.,2.6,dado.w)));c=mix(c,vec3(.45,.15,.16),1.-smoothstep(mix(.016,.020,dado.w),mix(.024,.026,dado.w),b));}
+      }else if(ira>.02&&f.z>.120){// boca de bravo: cantos para baixo; no grito, aberta, com dentes em cima e a língua
+        float g=floor(-dado.w)*.1,x=abs(f.x),w=mix(.019+.006*ira,.041,g),k=sqrt(max(0.,1.-(x/w)*(x/w))),m=f.y-1.212+6.*x*x*ira*(1.-g),t=.0030+.011*g*k,b=-(.0030+.037*g*k);
+        if(x<w&&m<t&&m>b)c=g<.08?vec3(.45,.15,.16):m>t-.0034||m<b+.0034||x>w-.0040?vec3(.27,.08,.10):g>.25&&m>t-.0125?vec3(.97,.95,.93):length(vec2(f.x,(m-b-.002)*1.5))<.020?vec3(.90,.45,.43):vec3(.43,.10,.13);
+      }else if(f.z>.146){float b=length(vec2(f.x*1.25,(f.y-1.214-(homem?3.:7.)*f.x*f.x*(1.-ri)+.4*ri*(f.x*f.x*6.-.010))*mix(8.,2.6,ri)));c=mix(c,vec3(.45,.15,.16),1.-smoothstep(mix(.016,.020,ri),mix(.024,.026,ri),b));}
     }else{float q=base.y-(homem?${real(porteDe(true).queixo)}:${real(porteDe(false).queixo)});c*=1.-.20*smoothstep(-.085,-.010,q)*step(abs(base.x),.075);}// sombra do queixo no pescoço
   }else if(material==${M.preto}){
     float lado=sign(base.x),a1=base.x*lado*.55+base.y*.83,a2=base.y*.55-base.x*lado*.83,r=nevoa3(vec3(a2*46.,a1*9.,base.z*17.))*.72+nevoa3(vec3(a2*90.,a1*20.,base.z*30.))*.28,k=l+pin*.30;

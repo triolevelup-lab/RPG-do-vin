@@ -142,7 +142,8 @@ export function jogadora(x,z,giro=0,quem={}){
     const m=fios.pele;for(let i=0;i<total;i++){const o=i*16,q=i*12;linhas[q]=m[o];linhas[q+1]=m[o+4];linhas[q+2]=m[o+8];linhas[q+3]=m[o+12];linhas[q+4]=m[o+1];linhas[q+5]=m[o+5];linhas[q+6]=m[o+9];linhas[q+7]=m[o+13];linhas[q+8]=m[o+2];linhas[q+9]=m[o+6];linhas[q+10]=m[o+10];linhas[q+11]=m[o+14]}
     piscar-=dt;if(piscar<-.16)piscar=2+3.2*Math.abs(Math.sin(relogio*3.7));
     const pi=piscar<0?Math.sin(clamp(-piscar/.16,0,1)*Math.PI):0;h.pisca=Math.max(pi,P?P.fecha*h.w:0,h.rosto?.fecha??0);
-    fala=Math.max(0,fala-dt);h.sorri=fala>0?.35+.35*Math.sin(relogio*17)*Math.sin(relogio*7.3):Math.max(P?P.sorri*h.w:0,h.noAr?.75:0,h.rosto?.sorri??0);
+    fala=Math.max(0,fala-dt);const abre=fala>0?.35+.35*Math.sin(relogio*17)*Math.sin(relogio*7.3):0,ira=Math.min(1,h.rosto?.brava??0);
+    h.sorri=ira>.02?-(Math.round(10*Math.min(1,abre*(.45+.85*(h.rosto.grito??0))))+ira*.98):abre?abre:Math.max(P?P.sorri*h.w:0,h.noAr?.75:0,h.rosto?.sorri??0);
     h.y=h.chao+h.altura;
   };
   return h;

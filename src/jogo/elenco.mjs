@@ -4,11 +4,12 @@ import {jogadora} from '../gente/personagem.mjs';
 import {jeitoMakoto,fichaMakoto,cadeiasMakoto} from '../gente/makoto.mjs';
 import {FAMILIA} from '../gente/familia.mjs';
 import {HEROIS} from '../gente/herois.mjs';
+import {REPORTER} from '../gente/reporter.mjs';
 const FICHAS={
   rachel:{nome:'Rachel',completo:'Rachel Sinclair',corpo:{}},
   makoto:{nome:'Makoto',completo:'Makoto',corpo:{jeito:jeitoMakoto,ficha:fichaMakoto,cadeias:cadeiasMakoto,homem:2}}
 };
-for(const [id,f] of Object.entries({...FAMILIA,...HEROIS}))FICHAS[id]={nome:f.nome,completo:f.nome,corpo:{jeito:f.jeito,ficha:f.ficha,cadeias:f.cadeias,homem:f.homem,k:f.k}};
+for(const [id,f] of Object.entries({...FAMILIA,...HEROIS,...REPORTER}))FICHAS[id]={nome:f.nome,completo:f.nome,corpo:{jeito:f.jeito,ficha:f.ficha,cadeias:f.cadeias,homem:f.homem,k:f.k}};
 export function elenco(R,estado,equipe){
   const prontos=new Map();
   function de(id){

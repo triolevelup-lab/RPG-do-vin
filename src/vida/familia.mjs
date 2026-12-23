@@ -24,7 +24,7 @@ const COLO={pai:{d:.52,y:.505,deita:-15,coxaL:-73,coxaR:-79,canelaL:66,canelaR:7
 
 function ator(J,id){
   const p=J.pessoas.de(id),h=p.h(),mao=(lado,osso,s)=>({lado,osso,p:[0,0,0],q:[0,0,0,1],polo:[s*.5,-.8,-.3],w:0,desde:0,ultimo:null});
-  const n={id,p,h,nome:p.nome,x:0,z:0,g:0,dJog:99,falando:false,oculto:false,mudo:false,longe:0,t:Math.random()*9,tf:0,D:mao('R','handR',-1),E:mao('L','handL',1),faz:{},camada:null,extra:{},rosto:{fecha:0,sorri:0},olha:[0,0],mirando:null,rota:null,vez:null,espera:0,caminho:null,sentada:false,tenho:{},sinais:{},sinal_:null,chamou:0,atencao:0,pulo:false};
+  const n={id,p,h,nome:p.nome,x:0,z:0,g:0,dJog:99,falando:false,oculto:false,mudo:false,longe:0,t:Math.random()*9,tf:0,D:mao('R','handR',-1),E:mao('L','handL',1),faz:{},camada:null,extra:{},rosto:{fecha:0,sorri:0,brava:0,grito:0},olha:[0,0],mirando:null,rota:null,vez:null,espera:0,caminho:null,sentada:false,tenho:{},sinais:{},sinal_:null,chamou:0,atencao:0,pulo:false};
   n.conversa=(J,n)=>falas[id]?.(J,n);
   Object.defineProperty(n,'falaT',{set:s=>h.falar(s),get:()=>0});
   h.firmes=[];h.extra=n.extra;h.rosto=n.rosto;
@@ -75,7 +75,7 @@ function ator(J,id){
     }
     const kv=1-Math.exp(-dt*(C?.rapido?16:6.5));n.olha[0]+=(yaw-n.olha[0])*kv;n.olha[1]+=(arf-n.olha[1])*kv;soma(V,'neck',[n.olha[0]*.34,n.olha[1]*.30,0]);soma(V,'head',[n.olha[0]*.66,n.olha[1]*.70,0]);
     const ke=1-Math.exp(-dt*(C?.v??A.v??10));for(const b of new Set([...Object.keys(n.extra),...Object.keys(V)])){const a=n.extra[b]??=[0,0,0],q=V[b]??[0,0,0],k=b==='head'||b==='neck'?1-Math.exp(-dt*22):ke;for(let i=0;i<3;i++)a[i]+=(q[i]-a[i])*k}
-    const r=C?.rosto??vale(A.rosto,n.tf)??{};n.rosto.fecha+=((r.fecha??0)-n.rosto.fecha)*(1-Math.exp(-dt*16));n.rosto.sorri+=((r.sorri??0)-n.rosto.sorri)*(1-Math.exp(-dt*12));
+    const r=C?.rosto??vale(A.rosto,n.tf)??{};n.rosto.fecha+=((r.fecha??0)-n.rosto.fecha)*(1-Math.exp(-dt*16));n.rosto.sorri+=((r.sorri??0)-n.rosto.sorri)*(1-Math.exp(-dt*12));n.rosto.brava+=((r.brava??0)-n.rosto.brava)*(1-Math.exp(-dt*14));n.rosto.grito=r.grito??0;
     h.posar(dt,.06);n.g=h.g=h.giro;
     // o que está na mão
     for(const q in n.tenho){const c=n.tenho[q],u=C?.usa?.[q]??A.usa?.[q];c.oculto=!u;if(!u)continue;const k=(u.k??1.22)*h.k;
@@ -155,10 +155,10 @@ const pipoca=n=>({seg:5.4,mira:TELA,
 const torcendo=n=>({seg:3.2,mira:TELA,v:16,D:{junto:'chest',em:t=>[-.085,.045+.028*sen(t*15),.235],palma:[.9,.1,-.3],dedos:[.15,.95,.2],polo:[-.8,-.6,0],fecha:1,v:26},E:{junto:'chest',em:t=>[.085,.045+.028*sen(t*15+.5),.235],palma:[-.9,.1,-.3],dedos:[-.15,.95,.2],polo:[.8,-.6,0],fecha:1,v:26},corpo:t=>({spine:[0,9,0],chest:[0,8+1.5*sen(t*15),0],head:[0,-7,0],shinL:[0,14,0],shinR:[0,14,0]}),rosto:{sorri:.6}});
 const rindo=n=>({seg:2.3,mira:TELA,D:{junto:'head',em:[-.004,-.040,.182],palma:[.05,.18,-.98],dedos:[.93,.34,0],polo:[-.75,-.65,.15],fecha:.4},E:{junto:'chest',em:[-.02,-.205,.155],palma:[-.1,.1,-1],dedos:[-.95,.15,0],polo:[.8,-.6,0]},corpo:t=>({chest:[0,4+3.4*Math.abs(sen(t*12)),0],head:[0,3+2*sen(t*12),4]}),rosto:{fecha:1,sorri:1}});
 export const canal=n=>({seg:2.2,mira:TELA,D:{junto:'chest',em:t=>[-.110,.055,.345+.018*Math.max(0,sen(t*9))],palma:[1,.05,-.15],dedos:[.16,.06,1],polo:[-.75,-.65,0],fecha:.85,v:18},E:cruzado.E,corpo:t=>({chest:[0,2,0],head:[0,0,-5]}),usa:{controle:{mao:'handR'}}});
-export const hmph={...cruzado,mira:null,rapido:true,rosto:{fecha:1},corpo:t=>({neck:[14*suave(t*5),-5*suave(t*5),0],head:[24*suave(t*5),-12*suave(t*5),5],chest:[5*suave(t*5),-3,0]}),v:14};
+export const hmph={...cruzado,mira:null,rapido:true,rosto:{fecha:1,brava:.55},corpo:t=>({neck:[14*suave(t*5),-5*suave(t*5),0],head:[24*suave(t*5),-12*suave(t*5),5],chest:[5*suave(t*5),-3,0]}),v:14};
 export const vergonha={D:{junto:'head',em:[-.040,.052,.158],palma:[.42,.05,-.90],dedos:[.30,.95,0],polo:[-.7,-.7,.2],fecha:.12},E:cruzado.E,mira:null,rosto:{sorri:.1},corpo:t=>({head:[16,8,-5],chest:[4,3,0]}),v:12};
 export const assusta={mira:'ele',rapido:true,v:18,D:{junto:'chest',em:[-.150,.055,.215],palma:[.1,.1,1],dedos:[-.12,.98,.12],polo:[-.9,-.4,0],fecha:.12,v:18},E:{junto:'chest',em:[.150,.055,.215],palma:[-.1,.1,1],dedos:[.12,.98,.12],polo:[.9,-.4,0],fecha:.12,v:18},corpo:()=>({spine:[0,-4,0],chest:[0,-7,0],head:[0,-5,0]})};
-export const brava={mira:'ele',rapido:true,v:18,D:{junto:'chest',em:t=>[-.120,.075+.016*sen(t*17),.330],palma:[.85,-.35,-.1],dedos:[.10,.12,1],polo:[-.8,-.6,0],fecha:.72,v:20},E:cruzado.E,corpo:t=>({spine:[0,7,0],chest:[0,5,0],head:[0,1,3*sen(t*13)]})};
+export const brava={mira:'ele',rapido:true,v:18,D:{junto:'chest',em:t=>[-.120,.075+.016*sen(t*17),.330],palma:[.85,-.35,-.1],dedos:[.10,.12,1],polo:[-.8,-.6,0],fecha:.72,v:20},E:cruzado.E,rosto:{brava:1,grito:.5},corpo:t=>({spine:[0,7,0],chest:[0,5,0],head:[0,1,3*sen(t*13)]})};
 function*velha(n){
   let k=0;for(;;){
     k++;yield n.ato(tedio,3.6+2*Math.random());
@@ -234,7 +234,7 @@ export function familia(J){
   // parar entre o sofá e a tevê irrita a dona do controle
   let parado=0;function frenteDaTv(n,dt){
     const h=J.h,x=h.x,z=h.z,dentro=x>-5.2&&x<-2.05&&Math.abs(z-(-1.30-(-1.42-x)*.46))<.42;parado=dentro&&!J.travado?parado+dt:0;
-    if(parado>1.3){parado=-6;n.toque(2.2,{D:{junto:'chest',em:t=>[-.16+.13*sen(t*9),.06,.30],palma:[.8,-.2,.5],dedos:t=>[.55*sen(t*9),.25,.9],polo:[-.8,-.6,0],v:24},E:cintura,mira:'ele',rosto:{},sinal:'sRaiva',corpo:t=>({spine:[0,6,0],chest:[0,4,0]})});J.ui.aviso('“Você é de vidro? Sai da frente da tevê!”',2400)}
+    if(parado>1.3){parado=-6;n.toque(2.2,{D:{junto:'chest',em:t=>[-.16+.13*sen(t*9),.06,.30],palma:[.8,-.2,.5],dedos:t=>[.55*sen(t*9),.25,.9],polo:[-.8,-.6,0],v:24},E:cintura,mira:'ele',rosto:{brava:1},sinal:'sRaiva',corpo:t=>({spine:[0,6,0],chest:[0,4,0]})});J.ui.aviso('“Você é de vidro? Sai da frente da tevê!”',2400)}
   }
   return f;
 }

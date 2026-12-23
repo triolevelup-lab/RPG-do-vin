@@ -10,12 +10,13 @@ import {trajeRachel,cabecaRachel} from './rachel.mjs';
 import {trajeMakoto,cabecaMakoto} from './makoto.mjs';
 import {FAMILIA} from './familia.mjs';
 import {HEROIS} from './herois.mjs';
+import {REPORTER} from './reporter.mjs';
 import {CORROMPIDOS} from './corrompidos.mjs';
 import {arma} from './armas.mjs';
 import {prepararGente,emOrdem} from './leve.mjs';
 import {VISTOS} from './vistos.mjs';
 const FEITIO={rachel:['base-01',cabecaRachel,trajeRachel],makoto:['base-02',cabecaMakoto,trajeMakoto]};
-for(const [id,f] of Object.entries({...FAMILIA,...HEROIS}))FEITIO[id]=[f.modelo,f.cabeca,f.traje];
+for(const [id,f] of Object.entries({...FAMILIA,...HEROIS,...REPORTER}))FEITIO[id]=[f.modelo,f.cabeca,f.traje];
 for(const [id,f] of Object.entries(CORROMPIDOS))FEITIO[id]=[f.modelo,f.molde];
 let rig=null;const partes=new Map();// corpo, cabeça e olhos de cada base servem a todo mundo que a usa
 const doCorpo=quem=>{const m=FEITIO[quem][0];if(!partes.has(m))partes.set(m,partesDoCorpo(rig,m));return partes.get(m)};
