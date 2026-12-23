@@ -4,7 +4,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {join,dirname,resolve,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const raiz=fileURLToPath(new URL('../',import.meta.url)),fontes=join(raiz,'src')+'/';
-const saida=join(raiz,'Project-Horizon.html'),blocos=[],vistos=new Map(),abertos=new Set();
+const saida=join(raiz,'Project-Horizon.html'),blocos=[],vistos=new Map(),ofertas=new Map(),abertos=new Set();
 async function juntar(caminho){
   if(!caminho.startsWith(fontes))throw Error('FORA_DAS_PASTAS '+caminho);
   if(vistos.has(caminho))return vistos.get(caminho);
@@ -13,6 +13,8 @@ async function juntar(caminho){
   let codigo=await readFile(caminho,'utf8');
   for(const m of codigo.matchAll(/^import (\{[^}]+\}) from '([^']+)';/gm)){
     const nome=await juntar(resolve(dirname(caminho),m[2]));
+    // um nome que o outro arquivo não oferece viraria "undefined" calado no meio do jogo
+    for(const n of m[1].slice(1,-1).split(','))if(n.trim()&&!ofertas.get(nome).has(n.trim().split(/\s/)[0]))throw Error(`${relative(raiz,caminho)} pede "${n.trim()}", que não existe em ${m[2]}`);
     codigo=codigo.replace(m[0],()=>`const ${m[1].replace(/\bas\b/g,':')}=${nome};`);
   }
   for(const m of codigo.matchAll(/^import \* as (\w+) from '([^']+)';/gm)){
@@ -36,7 +38,7 @@ async function juntar(caminho){
   if(/^import /m.test(codigo))throw Error('IMPORT '+caminho);
   const nome='M'+vistos.size;
   blocos.push(`// ${relative(raiz,caminho)}\nconst ${nome}=(()=>{\n${codigo}\nreturn {${[...new Set(saem)].join(',')}};\n})();`);
-  vistos.set(caminho,nome);abertos.delete(caminho);
+  vistos.set(caminho,nome);ofertas.set(nome,new Set(saem));abertos.delete(caminho);
   return nome;
 }
 // A oficina e tudo de que ela precisa vêm antes do resto: o jogo recorta o próprio código até

@@ -33,13 +33,21 @@ export const PODERES={
   mira:{nome:'Mira Perfeita',texto:'Ainda trancado.',trancado:true,icone:'cadeado'},
   limite:{nome:'Limite Quebrado',texto:'Ainda trancado.',trancado:true,icone:'cadeado'}
 };
-// Quem luta: cores do poder (corpo, miolo, sombra), o que sabe e com o que começa.
+// Quem luta: cores do poder (corpo, miolo, sombra), o que sabe e com o que começa. semArmas é o que o inventário
+// diz de quem luta de mãos vazias.
 export const LUTA={
   crane:{poder:'Energia cinética',frase:'Deixe comigo. Eu resolvo.',resumo:'Guarda o movimento, multiplica e solta de uma vez.',cor:[1,.46,.10],nucleo:[1,.93,.72],escuro:[.34,.07,.02],css:'#ff8a2a',vida:620,combo:'punhos',postura:'punhos',
     armas:{longe:['lancador'],perto:[]},poderes:['carregado','pisao','absorver','arranque','meteoro','colapso'],comeca:{longe:'lancador',perto:null,poderes:['carregado','pisao','absorver']}},
   reika:{poder:'Intangibilidade',frase:'O invisível também protege. E eu sou a prova disso.',resumo:'O corpo dela atravessa as coisas. Os golpes, não.',cor:[.62,.30,1],nucleo:[.95,.92,1],escuro:[.13,.04,.30],css:'#a873ff',vida:540,combo:'reika',postura:'reika',
-    armas:{longe:[],perto:[]},poderes:['fantasma','maoFantasma','travessia','afundar','vazio','ausencia'],comeca:{longe:null,perto:null,poderes:['fantasma','maoFantasma','travessia']}},
+    armas:{longe:[],perto:[]},poderes:['fantasma','maoFantasma','travessia','afundar','vazio','ausencia'],comeca:{longe:null,perto:null,poderes:['fantasma','maoFantasma','travessia']},
+    semArmas:['Reika não carrega armas. O corpo dela atravessa as coisas, e é com ele que ela luta: soco, chute e a mão que aparece do lado de dentro.','De perto ela emenda socos e chutes. De longe o botão grande continua no punho: ela bate no ar, então chegue perto.']},
   kasumi:{poder:'Aprimoramento físico',frase:'O alvo nunca escapa.',resumo:'Força, reflexo e mira além do normal. Treinada com arco, lâmina e arma de fogo.',cor:[.42,.74,1],nucleo:[.94,.99,1],escuro:[.05,.12,.28],css:'#8fd0ff',vida:500,combo:'kasumi',postura:'kasumi',
-    armas:{longe:['arco','pistola','fuzilK'],perto:['lamina','faca']},poderes:['foco','chuva','perfurante','relampago','mira','limite'],comeca:{longe:'arco',perto:'lamina',poderes:['foco','chuva','perfurante']}}
+    armas:{longe:['arco','pistola','fuzilK'],perto:['lamina','faca']},poderes:['foco','chuva','perfurante','relampago','mira','limite'],comeca:{longe:'arco',perto:'lamina',poderes:['foco','chuva','perfurante']}},
+  // Os dois da história. O punho já é deles, mas as habilidades ainda não foram decididas: "segredo" diz quantas
+  // aparecem no inventário, todas com nome e descrição em "???". Quando existirem, entram em "poderes" como as outras.
+  makoto:{segredo:6,o:'o',poder:'???',sobre:'Calmo, observador, inteligente e determinado.',cor:[.72,.92,.78],nucleo:[1,1,1],escuro:[.05,.15,.10],css:'#4fce86',combo:'punhos',postura:'punhos',armas:{longe:[],perto:[]},poderes:[],comeca:{poderes:[null,null,null]},
+    semArmas:['Makoto ainda não tem nenhuma arma.','Dois socos e um chute, um depois do outro. Toque no punho para bater, ou segure para não parar.']},
+  rachel:{segredo:6,o:'a',poder:'???',cor:[.84,.76,1],nucleo:[1,1,1],escuro:[.12,.06,.22],css:'#b886ff',combo:'punhos',postura:'punhos',armas:{longe:[],perto:[]},poderes:[],comeca:{poderes:[null,null,null]},
+    semArmas:['Rachel ainda não tem nenhuma arma.','Dois socos e um chute, um depois do outro. Toque no punho para bater, ou segure para não parar.']}
 };
-export const TIME=['crane','reika','kasumi'];
+export const TIME=['crane','reika','kasumi'],DUPLA=['makoto','rachel'];

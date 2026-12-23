@@ -13,8 +13,9 @@ export function interface_(som){
   ui.lugar=(a,b='')=>{const l=$('lugar');l.querySelector('b').textContent=a;l.querySelector('span').textContent=b;l.classList.add('vivo');clearTimeout(lugarT);lugarT=setTimeout(()=>l.classList.remove('vivo'),3200)};
   ui.objetivo=t=>{const o=$('objetivo');o.textContent=t;o.hidden=!t};
   // O aviso espera a conversa acabar: os dois nunca disputam a tela, e o tempo dele só corre quando dá para ler.
-  ui.aviso=(t,ms=2600)=>{const a=$('aviso');clearInterval(avisoT);a.hidden=true;if(!t)return;
-    const ver=()=>{if(falando||performance.now()-(ui.fechou??-999)<260){a.hidden=true;return}if(a.hidden){a.textContent=t;a.hidden=false}ms-=100;if(ms<=0){a.hidden=true;clearInterval(avisoT)}};avisoT=setInterval(ver,100);ver()};
+  // Um aviso novo toma o lugar do que estava; com "depois" ele espera a vez.
+  const naFila=[];ui.aviso=(t,ms=2600,depois=false)=>{const a=$('aviso');if(depois&&avisoT){naFila.push([t,ms]);return}clearInterval(avisoT);avisoT=0;a.hidden=true;if(!t)return;
+    const ver=()=>{if(falando||performance.now()-(ui.fechou??-999)<260){a.hidden=true;return}if(a.hidden){a.textContent=t;a.hidden=false}ms-=100;if(ms<=0){clearInterval(avisoT);avisoT=0;a.hidden=true;if(naFila.length)ui.aviso(...naFila.shift())}};avisoT=setInterval(ver,100);ver()};
   let ultimaAcao='';ui.acao=(nome,icone='mao')=>{const k=nome?nome+icone:'';if(k===ultimaAcao)return;ultimaAcao=k;const b=$('bAcao');if(!nome){b.hidden=true;return}b.querySelector('span').textContent=nome;b.querySelector('i').style.setProperty('--ic',icones[icone]??icones.mao);b.hidden=false;b.setAttribute('aria-label',nome)};
   // Fala: letra por letra; um toque completa, outro continua.
   ui.falar=(quem,texto,{opcoes,aoFalar,solta=false}={})=>new Promise(ok=>{
@@ -49,6 +50,7 @@ export function interface_(som){
   });
   ui.fecharJanela=()=>{if(janela){janela.fechar();return true}return false};
   const G=$('carga'),dicas=['Segure e puxe o lado esquerdo da tela para andar. Puxe até o fim para correr.','Com dois dedos você aproxima e afasta a câmera.','Os carros param quando alguém pisa na faixa.','À noite, vale a pena olhar a cidade do parque.','O ponto de ônibus leva você para a outra cidade.','O trem do metrô passa de três em três minutos.','No trem, sente-se para abrir o mapa das cidades.','A escada do metrô desce da rua direto para a estação.','A moto anda duas vezes mais rápido do que correr.','Segure o botão do café para tomar tudo de uma vez.','O botão de pulo também funciona correndo.','No guarda-roupa do quarto dá para trocar de roupa.','Nas lojas de armas você pode olhar cada peça de perto.'];
+  ui.novaDica=t=>{if(!dicas.includes(t))dicas.push(t)};
   ui.carregar=(titulo,comLogo=false,dica='',cima='')=>{G.querySelector('h3').textContent=titulo;G.querySelector('small').textContent=cima;const i=G.querySelector('img');i.hidden=!comLogo;if(comLogo)i.src=globalThis.ARTE?.logo??'';G.querySelector('p').textContent=dica||dicas[Math.floor(Math.random()*dicas.length)];G.querySelector('.barra i').style.width='0';G.style.opacity=1;G.hidden=false;return {vai:async k=>{G.querySelector('.barra i').style.width=Math.round(k*100)+'%';await quadroLivre()},fim:async()=>{G.querySelector('.barra i').style.width='100%';await espera(260);G.style.opacity=0;await espera(330);G.hidden=true}}};
   ui.escuro=async(v,ms=200,cor)=>{const e=$('escuro');e.style.background=cor??'#07051a';e.style.transition=`opacity ${ms}ms`;e.style.opacity=v;await espera(ms+20)};
   ui.menu=(itens)=>new Promise(ok=>{const m=$('menu');m.textContent='';m.style.backgroundImage=globalThis.ARTE?`url(${ARTE.menu})`:'';const g=el('img');g.src=globalThis.ARTE?.logo??'';g.alt='Project Horizon: Echoes of Tomorrow';const L=el('div','itens');for(const [id,nome,forte] of itens){const b=el('button','bt'+(forte?' forte':''),nome);b.onclick=()=>{ok(id);som.ligar();som.tocar('clique')};L.append(b)}m.append(g,L);m.style.opacity=1;m.hidden=false});

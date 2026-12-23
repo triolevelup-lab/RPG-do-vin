@@ -37,6 +37,7 @@ export function fotografo(J){
       const c=L.armas.nova(id);if(!c)return null;L.armas.solta(c,0,0,0,q,1);const [g]=L.armas.gente([id]);L.armas.mandar();
       const foto=disparar(w,h,camera(x,y,0,alto,w/h,.14),[{...g,lista:[c.item],semSombra:true}],fundo);L.armas.guardar(c);return foto;
     },
+    largar(id){const f=corpos.get(id);if(f){R.soltarTextura(f.tex);corpos.delete(id)}},
     // devolve a tela do jogo ao tamanho dela
     fim(){J.medir()},
     soltar(){for(const f of corpos.values())R.soltarTextura(f.tex);corpos.clear();if(est){for(const m of est.fixos)m.soltar();R.soltarTextura(est.luz.t)}est=null}

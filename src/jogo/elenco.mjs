@@ -1,12 +1,12 @@
 // Quem dá para controlar. Cada pessoa tem corpo, cabeça, roupas e jeito de andar próprios,
 // e só é construída quando vai aparecer: quem não está em cena não pesa.
-import {jogadora} from '../gente/personagem.mjs';
+import {jogadora,jeitoRachel} from '../gente/personagem.mjs';
 import {jeitoMakoto,fichaMakoto,cadeiasMakoto} from '../gente/makoto.mjs';
 import {FAMILIA} from '../gente/familia.mjs';
 import {HEROIS} from '../gente/herois.mjs';
 import {REPORTER} from '../gente/reporter.mjs';
 const FICHAS={
-  rachel:{nome:'Rachel',completo:'Rachel Sinclair',corpo:{}},
+  rachel:{nome:'Rachel',completo:'Rachel Sinclair',corpo:{jeito:jeitoRachel}},
   makoto:{nome:'Makoto',completo:'Makoto',corpo:{jeito:jeitoMakoto,ficha:fichaMakoto,cadeias:cadeiasMakoto,homem:2}}
 };
 for(const [id,f] of Object.entries({...FAMILIA,...HEROIS,...REPORTER}))FICHAS[id]={nome:f.nome,completo:f.nome,corpo:{jeito:f.jeito,ficha:f.ficha,cadeias:f.cadeias,homem:f.homem,k:f.k}};
@@ -22,7 +22,8 @@ export function elenco(R,estado,equipe){
       falta:(r=estado.roupa)=>{const k=traje(r),L=[];if(!cabeca)L.push([['cabeca',id],m=>{cabeca??=R.malhaGente(m)}]);if(!roupas.has(k))L.push([['roupa',id,k],m=>{if(!roupas.has(k))roupas.set(k,R.malhaGente(m))}]);return L},
       cabeca:()=>{if(!cabeca)equipe.ja(p.falta());return cabeca},
       roupa:(r=estado.roupa)=>{const k=traje(r);if(!roupas.has(k))equipe.ja(p.falta(r));return roupas.get(k)},
-      novoCorpo:()=>jogadora(0,0,0,f.corpo),
+      // cada corpo tem o seu jeito: quem luta troca de postura sem mudar a dos outros
+      novoCorpo:()=>jogadora(0,0,0,{...f.corpo,jeito:{...f.corpo.jeito}}),
       h:()=>h??=p.novoCorpo(),
       ossos:()=>ossos??=R.texturaOssos(p.h().total,1,p.h().ossos),
       gente:()=>[{malha:p.cabeca(),ossos:p.ossos(),lista:[p.h()]},{malha:p.roupa(),ossos:p.ossos(),lista:[p.h()]}],
@@ -34,5 +35,5 @@ export function elenco(R,estado,equipe){
   const soltar=h=>{h.encena=null;h.w=0;h.firmes=null;h.raiz=null;h.segurar(null);h.maoW=0;h.gole=0;h.pega=[0,0];h.oculto=false;h.piso=0;h.olhar=null;h.extra=null;h.sorri=0};
   // Tira a pessoa da memória da placa. Só para quem não vai aparecer tão cedo (os heróis depois da luta).
   const largar=id=>{prontos.get(id)?.soltar();prontos.delete(id)};
-  return {de,soltar,largar,atual:()=>de(estado.quem)};
+  return {de,soltar,largar,nome:id=>FICHAS[id].nome,atual:()=>de(estado.quem)};
 }

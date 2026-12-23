@@ -1,13 +1,15 @@
-// A base de poderes: a janela do "+". Mostra só o herói que está sendo controlado: os poderes dele, qual
-// fica em cada um dos três botões e as armas que ele carrega. A luta espera parada enquanto está aberta.
+// O inventário: a janela do "+". Mostra só quem está sendo controlado: os poderes, qual deles fica em cada um
+// dos três botões e as armas que carrega. O jogo espera parado enquanto está aberta.
 import {tocavel} from '../jogo/controles.mjs';
 import {ARMAS,PODERES} from './arsenal.mjs';
 import {ICONES} from './icones.mjs';
-const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+import {el} from './botoes.mjs';
 const ic=(n,c='ic')=>{const e=el('i',c);e.style.setProperty('--ic',ICONES[n]);return e};
 // Como cada arma pousa para a foto: para onde vão o eixo y e o eixo z dela na tela, o meio e o tamanho.
 const POSE={lancador:{y:[1,0],z:[0,1],m:[-.004,-.06],t:.66,g:-14},arco:{y:[-1,0],z:[0,1],m:[-.177,0],t:.92,g:-58},pistola:{y:[-1,0],z:[0,1],m:[-.08,-.015],t:.25,g:12},fuzilK:{y:[-1,0],z:[0,1],m:[-.149,0],t:.60,g:14},lamina:{y:[0,-1],z:[1,0],m:[0,.271],t:.52,g:28},faca:{y:[0,-1],z:[1,0],m:[0,.095],t:.23,g:28}};
 const NOTAS={lancador:[.80,.75,.45],arco:[.90,1,.60],pistola:[.36,.92,.95],lamina:[.66,.16,.85],fuzilK:[.55,.95,1],faca:[.48,.12,1]};
+// O pedaço do corpo que aparece no retrato: altura do quadro e do meio dele, em metros.
+const RETRATO={crane:{alto:1.72,y:1.10},reika:{alto:1.72,y:1.04},kasumi:{alto:1.60,y:.98},makoto:{alto:1.72,y:1.04},rachel:{alto:1.68,y:.98}};
 function giroDe(p){// matriz de eixos para quatérnio
   const a=p.g*Math.PI/180,r=([x,y])=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a),0],Y=r(p.y),Z=r(p.z),X=[Y[1]*Z[2]-Y[2]*Z[1],Y[2]*Z[0]-Y[0]*Z[2],Y[0]*Z[1]-Y[1]*Z[0]],t=X[0]+Y[1]+Z[2];
   if(t>0){const s=Math.sqrt(t+1)*2;return [(Y[2]-Z[1])/s,(Z[0]-X[2])/s,(X[1]-Y[0])/s,s/4]}
@@ -23,7 +25,7 @@ export function base(J,T){
     if(!L.armas.tipo(id).malha)return null;const c=T.fotos.arma(id,{w:300,h:180,alto:p.t,q,x:x*Math.cos(a)-y*Math.sin(a),y:x*Math.sin(a)+y*Math.cos(a),fundo:[.13,.11,.20]});fotos.set(id,c);return c;
   }
   const copia=c=>{const d=el('canvas');if(!c)return d;d.width=c.width;d.height=c.height;d.getContext('2d').drawImage(c,0,0);return d};
-  function retrato(){const e=raiz.querySelector('aside canvas'),c=T.fotos.pessoa(f.id,{w:360,h:480,alto:f.id==='kasumi'?1.60:1.72,y:f.id==='crane'?1.10:f.id==='reika'?1.04:.98,giro:.38,armas:f.armas,fundo:f.ficha.escuro.map((v,i)=>.06+v*.55+f.ficha.cor[i]*.05)});T.fotos.fim();e.replaceWith(c)}
+  function retrato(){const e=raiz.querySelector('aside canvas'),c=T.fotos.pessoa(f.id,{w:360,h:480,...(RETRATO[f.id]??{alto:1.72,y:.98}),giro:.38,armas:f.armas,fundo:f.ficha.escuro.map((v,i)=>.06+v*.55+f.ficha.cor[i]*.05)});T.fotos.fim();e.replaceWith(c)}
 
   // ---------------------------------------------------------------- poderes
   const onde=id=>f.poderes.indexOf(id);
@@ -42,12 +44,20 @@ export function base(J,T){
     const p=el('div','por');p.append(el('span','',onde(sel)>=0?'Está no botão '+(onde(sel)+1)+'. Toque de novo para tirar.':'Colocar no botão'));for(let i=0;i<3;i++){const b=el('button',onde(sel)===i?'sel':'',i+1);b.setAttribute('aria-label','Colocar no botão '+(i+1));tocavel(b,()=>onde(sel)===i?tirar(i):colocar(sel,i));p.append(b)}det[1].append(p);
   }
 
+  // Quem ainda não tem habilidades decididas: a mesma tela, com tudo no lugar e nada revelado.
+  function segredos(lista,det){
+    sel=typeof sel==='number'?sel:0;const vagas=el('div','vagas');vagas.append(el('span','','Seus botões'));
+    f.poderes.forEach((_,i)=>{const b=el('button');b.append(ic('segredo'),el('em','',i+1));b.setAttribute('aria-label','Botão '+(i+1)+': ainda não se sabe');tocavel(b,()=>{clique();sel=i;desenhar()});vagas.append(b)});
+    const g=el('div','cartas segredo');for(let i=0;i<f.ficha.segredo;i++){const b=el('button',i===sel?'sel':''),d=el('div');d.append(el('b','','???'),el('small','','Recarga ???'));b.append(ic('segredo'),d);tocavel(b,()=>{clique();sel=i;desenhar()});g.append(b)}
+    lista.append(vagas,g);const h=el('div','topo'),n=el('div','notas');h.append(ic('segredo'),el('h4','','???'));for(const a of ['Recarga','Alcance']){const q=el('span');q.append(el('small','',a),el('b','','???'));n.append(q)}det[0].append(h,el('p','','???'),n);
+  }
+
   // ---------------------------------------------------------------- armas
   const vagaDe=id=>f.ficha.armas.longe.includes(id)?'longe':'perto';
   function equipar(id){const v=vagaDe(id);if(f.acao&&!f.caido)f.largar(0);f.equipar(v,f.armas[v]===id?null:id);J.som.tocar(f.armas[v]?'encaixa':'volta');T.trocou();retrato();desenhar()}
   function armas(lista,det){
     const todas=[...f.ficha.armas.longe,...f.ficha.armas.perto];
-    if(!todas.length){lista.append(el('p','nada','Reika não carrega armas. O corpo dela atravessa as coisas, e é com ele que ela luta: soco, chute e a mão que aparece do lado de dentro.'));const h=el('div','topo');h.append(ic('punho'),el('h4','','Mãos livres'));det[0].append(h,el('p','','De perto ela emenda socos e chutes. De longe o botão grande continua no punho: ela bate no ar, então chegue perto.'));return}
+    if(!todas.length){const [falta,maos]=f.ficha.semArmas,h=el('div','topo');lista.append(el('p','nada',falta));h.append(ic('punho'),el('h4','','Mãos livres'));det[0].append(h,el('p','',maos));return}
     sel=todas.includes(sel)?sel:f.armas.longe??f.armas.perto??todas[0];
     const g=el('div','cartas armas');for(const id of todas){const A=ARMAS[id],usa=f.tem(id),b=el('button',(id===sel?'sel ':'')+(A.trancado?'tranca ':'')+(usa?'usa':'')),d=el('div');d.append(el('b','',A.nome),el('small','',A.trancado?'Trancada':usa?'Equipada':vagaDe(id)==='longe'?'De longe':'De perto'));b.append(copia(fotoDaArma(id)),d);if(A.trancado)b.append(ic('cadeado','tr'));else if(usa)b.append(el('em','','✓'));tocavel(b,()=>{clique();sel=id;desenhar()});g.append(b)}
     lista.append(g,el('p','resumo',`Longe: ${f.armas.longe?ARMAS[f.armas.longe].nome:'nada, só o punho'} · Perto: ${f.armas.perto?ARMAS[f.armas.perto].nome:f.armas.longe==='lancador'?'Lançador':'socos e chutes'}`));
@@ -58,19 +68,19 @@ export function base(J,T){
   }
   function desenhar(){
     const lista=raiz.querySelector('.lista-b'),det=[...raiz.querySelector('.detalhe').children],y=lista.scrollTop;lista.textContent=det[0].textContent=det[1].textContent='';for(const b of raiz.querySelectorAll('nav [data-aba]'))b.classList.toggle('sel',b.dataset.aba===aba);
-    (aba==='poderes'?poderes:armas)(lista,det);lista.scrollTop=y;det[0].scrollTop=0;
+    (aba!=='poderes'?armas:f.ficha.segredo?segredos:poderes)(lista,det);lista.scrollTop=y;det[0].scrollTop=0;
   }
 
   // Abre para o herói pedido e devolve quando a pessoa fechar.
   B.abrir=(quem,qual='poderes')=>new Promise(ok=>{
     f=quem;aba=qual;sel=null;J.pausado=true;J.som.tocar('clique');
     raiz=el('div');raiz.id='base';raiz.style.setProperty('--cor',f.ficha.css);const p=el('div','painel'),lado=el('aside'),q=el('div','quem'),nav=el('nav');
-    q.append(el('b','',f.nome),el('span','',f.ficha.poder),el('p','','“'+f.ficha.frase+'”'));lado.append(el('canvas'),q);
+    q.append(el('b','',f.nome),el('span','',f.ficha.poder));const dito=f.ficha.frase?'“'+f.ficha.frase+'”':f.ficha.sobre;if(dito)q.append(el('p','',dito));lado.append(el('canvas'),q);nav.append(el('h3','','Inventário'));
     for(const [id,n] of [['poderes','Poderes'],['armas','Armas']]){const b=el('button','',n);b.dataset.aba=id;tocavel(b,()=>{if(aba===id)return;clique();aba=id;sel=null;desenhar()});nav.append(b)}
-    const x=el('button','fecha','✕');x.setAttribute('aria-label','Voltar para a luta');nav.append(x);const det=el('section','detalhe');det.append(el('div','texto'),el('div','pe'));p.append(lado,nav,el('section','lista-b'),det);raiz.append(p);document.body.append(raiz);
+    const x=el('button','fecha','✕');x.setAttribute('aria-label','Fechar o inventário');nav.append(x);const det=el('section','detalhe');det.append(el('div','texto'),el('div','pe'));p.append(lado,nav,el('section','lista-b'),det);raiz.append(p);document.body.append(raiz);
     fechar=()=>{if(!raiz)return;raiz.remove();raiz=fechar=null;J.ui.fechou=performance.now();J.som.tocar('volta');J.pausado=false;ok()};
     tocavel(x,()=>fechar());raiz.addEventListener('pointerdown',e=>{if(e.target===raiz)fechar()});
-    retrato();desenhar();const L2=L.armas.falta(['fuzilK','faca']);if(f.id==='kasumi'&&L2.length)J.equipe.trazer(L2).then(()=>{if(raiz&&aba==='armas')desenhar()}).catch(()=>{});
+    retrato();desenhar();const L2=f.id==='kasumi'?L.armas.falta(['fuzilK','faca']):[];if(L2.length)J.equipe.trazer(L2).then(()=>{if(raiz&&aba==='armas')desenhar()}).catch(()=>{});
   });
   B.fechar=()=>{if(!fechar)return false;fechar();return true};
   Object.defineProperty(B,'aberta',{get:()=>!!raiz});

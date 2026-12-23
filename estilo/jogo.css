@@ -165,60 +165,83 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
 #mini button[data-k=p] i{border-bottom:24px solid #fff;top:-20px}
 @keyframes salta{40%{scale:1.16}}
 
-/* a tela do combate */
+/* os botões de luta. A mesma tela serve dentro da luta (#combate) e na vida normal depois do tutorial (#livre).
+   --u é o tamanho, contado em combate/botoes.mjs; --pe é a folga embaixo com o celular em pé. */
+#hud{--u:1;--pe:0px;--baixo:calc(env(safe-area-inset-bottom) + var(--pe));--lado:env(safe-area-inset-right);--esq:max(14px,env(safe-area-inset-left));--topo:max(10px,env(safe-area-inset-top))}
 body.lutando #relogio,body.lutando #objetivo,body.lutando #bAcao,body.lutando #bBeber{display:none}
 body.lutando #lugar{top:max(84px,calc(env(safe-area-inset-top) + 72px))}
-#combate{position:absolute;inset:0;--u:1;--cor:#ff8a2a;transition:opacity .25s}
-#hud.quieto #combate{opacity:0}#hud.quieto #combate button{pointer-events:none}
-#combate button{pointer-events:auto;touch-action:none}
-#combate .perigo{position:absolute;inset:0;opacity:0;transition:opacity .3s;background:radial-gradient(115% 105% at 50% 50%,rgba(150,8,28,0) 58%,rgba(190,10,34,.62))}
-#combate .bate,#combate .pod{position:absolute;border-radius:50%;transition:transform .07s,filter .2s}
-#combate .bate{border:calc(2.5px*var(--u)) solid color-mix(in srgb,var(--cor) 45%,#fff);background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--cor) 82%,#fff),color-mix(in srgb,var(--cor) 70%,#0a0616) 46%,color-mix(in srgb,var(--cor) 26%,#0a0616) 86%);box-shadow:0 4px 18px rgba(6,3,20,.65),0 0 18px color-mix(in srgb,var(--cor) 55%,transparent)}
-#combate .bate i{position:absolute;inset:23%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;filter:drop-shadow(0 1px 0 rgba(0,0,0,.4))}
-#combate .bate.longe::after{content:"";position:absolute;inset:7%;border-radius:50%;border:calc(1.8px*var(--u)) dashed rgba(255,255,255,.55);animation:roda 9s linear infinite}
-#combate .bate.preso{transform:scale(.90)}
-#combate .pod{border:calc(2px*var(--u)) solid color-mix(in srgb,var(--cor) 60%,#fff);background:radial-gradient(circle at 36% 28%,color-mix(in srgb,var(--cor) 50%,#1a1230),#120c26 82%);box-shadow:0 3px 12px rgba(6,3,20,.6),0 0 10px color-mix(in srgb,var(--cor) 38%,transparent)}
-#combate .pod:active{transform:scale(.90)}
-#combate .pod i{position:absolute;inset:20%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
-#combate .pod u{position:absolute;inset:0;z-index:1;border-radius:50%;--n:0;background:conic-gradient(rgba(7,4,20,.80) calc(var(--n)*360deg),transparent 0);opacity:0}
-#combate .pod.espera u{opacity:1}#combate .pod.espera i{opacity:.55}
-#combate .pod b{position:absolute;inset:0;z-index:2;display:grid;place-content:center;font-size:calc(17px*var(--u));font-weight:800;text-shadow:0 1px 4px #000,0 0 2px #000;font-variant-numeric:tabular-nums}
-#combate .pod span{position:absolute;z-index:2;left:50%;bottom:calc(-5px*var(--u));transform:translateX(-50%);padding:0 calc(5px*var(--u));border-radius:6px;background:rgba(10,6,28,.86);font-size:calc(9px*var(--u));line-height:calc(12.5px*var(--u));font-weight:650;white-space:nowrap}
-#combate .pod span:empty{display:none}
-#combate .pod.vazio{border-style:dashed;opacity:.72}#combate .pod.falta{filter:grayscale(.85) brightness(.75)}
-#combate .pod.usa{box-shadow:0 0 0 calc(3px*var(--u)) color-mix(in srgb,var(--cor) 70%,#fff),0 0 20px var(--cor);animation:pisca .7s ease-in-out infinite alternate}
-#combate .pod.foi{animation:solta .32s}#combate .nao{animation:nega .26s}
-#combate .mais{position:absolute;left:max(14px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 76px*var(--u));width:calc(42px*var(--u));height:calc(42px*var(--u));border-radius:calc(13px*var(--u));border:2px solid color-mix(in srgb,var(--cor) 60%,#fff);background:linear-gradient(150deg,color-mix(in srgb,var(--cor) 46%,#1a1230),#120c26 80%);box-shadow:0 3px 12px rgba(6,3,20,.6)}
-#combate .mais i{position:absolute;inset:22%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
-#combate .mais:active{transform:scale(.92)}
-#combate .time{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;gap:calc(7px*var(--u));align-items:flex-start}
-.heroi{position:relative;width:calc(44px*var(--u));padding:0;text-align:center;opacity:.86;transition:transform .15s,opacity .15s}
-.heroi canvas{display:block;width:100%;aspect-ratio:1;border-radius:calc(10px*var(--u));border:calc(2px*var(--u)) solid color-mix(in srgb,var(--cor) 55%,#241c40);background:#1b1436;box-shadow:0 2px 9px rgba(6,3,20,.55)}
-.heroi .vida{position:absolute;left:calc(4px*var(--u));right:calc(4px*var(--u));top:calc(44px*var(--u) - 9px);height:5px;border-radius:3px;background:rgba(8,4,22,.85);overflow:hidden}
-.heroi .vida i{display:block;height:100%;transform-origin:0 50%;background:linear-gradient(90deg,#4fe39a,#a8ffb8);transition:transform .15s}
-.heroi b{display:block;margin-top:2px;font-size:calc(10.5px*var(--u));font-weight:700;line-height:1.15;text-shadow:0 1px 4px #0a0820,0 0 3px #0a0820}
-.heroi s{position:absolute;left:0;right:0;top:0;height:calc(44px*var(--u));display:grid;place-content:center;text-decoration:none;font-size:calc(19px*var(--u));font-weight:800;text-shadow:0 1px 5px #000}
-.heroi.eu{opacity:1;transform:translateY(1px) scale(1.07);z-index:1}.heroi.eu canvas{border-color:#fff;box-shadow:0 0 0 calc(2px*var(--u)) var(--cor),0 0 14px var(--cor)}
-.heroi.fraco .vida i{background:linear-gradient(90deg,#ff3a4a,#ff9a5a)}
-.heroi.caiu canvas{filter:grayscale(1) brightness(.45)}.heroi.doi canvas{animation:doi .28s}
-#combate .inimigos{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);margin-left:calc(46px*var(--u));display:flex;gap:calc(10px*var(--u))}
-.conta{display:flex;align-items:center;gap:6px;height:calc(28px*var(--u));padding:0 calc(12px*var(--u));border-radius:9px;background:rgba(16,9,26,.80);border:1px solid rgba(255,90,110,.40);font-size:calc(12px*var(--u));font-weight:650}
-.conta i{width:calc(9px*var(--u));height:calc(9px*var(--u));transform:rotate(45deg);border-radius:2px;background:#ff3148;box-shadow:0 0 7px #ff3148;transition:.3s}.conta span+i{margin-left:4px}.conta i.fora{background:#3a3044;box-shadow:none;transform:rotate(45deg) scale(.7)}
-.chefe{display:flex;align-items:center;gap:calc(6px*var(--u));width:calc(min(176px,27vw)*var(--u))}
-.chefe canvas{width:calc(30px*var(--u));height:calc(30px*var(--u));flex:none;border-radius:8px;border:2px solid var(--cor);box-shadow:0 0 8px color-mix(in srgb,var(--cor) 60%,transparent)}
-.chefe div{flex:1;min-width:0}.chefe b{display:block;font-size:calc(11.5px*var(--u));font-weight:700;line-height:1.2;text-shadow:0 1px 4px #0a0820,0 0 3px #0a0820}
-.chefe u{position:relative;display:block;height:calc(9px*var(--u));margin-top:2px;border-radius:3px;background:rgba(10,4,16,.88);border:1px solid rgba(255,255,255,.28);overflow:hidden}
-.chefe u *{position:absolute;inset:0;transform-origin:0 50%}.chefe s{background:#fff3d6}.chefe i{background:linear-gradient(180deg,color-mix(in srgb,var(--cor) 60%,#fff),var(--cor) 55%,color-mix(in srgb,var(--cor) 60%,#000))}
-.chefe.furia u{border-color:#fff;box-shadow:0 0 10px var(--cor)}.chefe.fora{opacity:.35;filter:grayscale(1)}
-#combate .combo{position:absolute;right:calc(20px*var(--u) + env(safe-area-inset-right));top:calc(60px*var(--u));text-align:right;text-shadow:0 2px 6px #0a0820,0 0 3px #0a0820;color:#fff}
-#combate .combo b{font-size:calc(30px*var(--u));font-weight:850;font-style:italic;line-height:1;color:color-mix(in srgb,var(--cor) 45%,#fff)}#combate .combo span{margin-left:5px;font-size:calc(12px*var(--u));font-weight:700}
-#combate .combo.pula b{display:inline-block;animation:salta .16s}
-#combate .dica{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(46vw,440px);padding:8px 14px;border-radius:12px;background:rgba(16,10,34,.90);border:1.5px solid color-mix(in srgb,var(--cor) 60%,transparent);font-size:calc(13.5px*var(--u));font-weight:600;line-height:1.32;text-align:center}
-#combate .dica.entra{animation:sobe .22s}
-#combate .dica .ic{display:inline-block;width:1.25em;height:1.25em;margin:0 .22em;vertical-align:-.28em;background:color-mix(in srgb,var(--cor) 55%,#fff);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.luta{position:absolute;inset:0;--cor:#ff8a2a;transition:opacity .25s}
+#hud.quieto .luta{opacity:0}#hud.quieto .luta button{pointer-events:none}
+.luta button{pointer-events:auto;touch-action:none}
+/* o de bater fica no canto, o pulo em cima dele e os três poderes em arco do lado do polegar */
+.luta .bate{right:calc(var(--lado) + 16px*var(--u));bottom:calc(var(--baixo) + 22px*var(--u));width:calc(82px*var(--u));height:calc(82px*var(--u))}
+.luta .pod{width:calc(48px*var(--u));height:calc(48px*var(--u))}
+.luta .pod:nth-of-type(2){right:calc(var(--lado) + 106.6px*var(--u));bottom:calc(var(--baixo) + 6.2px*var(--u))}
+.luta .pod:nth-of-type(3){right:calc(var(--lado) + 110.8px*var(--u));bottom:calc(var(--baixo) + 59.9px*var(--u))}
+.luta .pod:nth-of-type(4){right:calc(var(--lado) + 80.4px*var(--u));bottom:calc(var(--baixo) + 104.2px*var(--u))}
+body:is(.lutando,.livre) #bPulo{right:calc(var(--lado) + 30px*var(--u));bottom:calc(var(--baixo) + 117px*var(--u));width:calc(52px*var(--u));height:calc(52px*var(--u))}
+.luta .perigo{position:absolute;inset:0;opacity:0;transition:opacity .3s;background:radial-gradient(115% 105% at 50% 50%,rgba(150,8,28,0) 58%,rgba(190,10,34,.62))}
+.luta .bate,.luta .pod{position:absolute;border-radius:50%;transition:transform .07s,filter .2s}
+.luta .bate{border:calc(2.5px*var(--u)) solid color-mix(in srgb,var(--cor) 45%,#fff);background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--cor) 82%,#fff),color-mix(in srgb,var(--cor) 70%,#0a0616) 46%,color-mix(in srgb,var(--cor) 26%,#0a0616) 86%);box-shadow:0 4px 18px rgba(6,3,20,.65),0 0 18px color-mix(in srgb,var(--cor) 55%,transparent)}
+.luta .bate i{position:absolute;inset:23%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;filter:drop-shadow(0 1px 0 rgba(0,0,0,.4))}
+.luta .bate.longe::after{content:"";position:absolute;inset:7%;border-radius:50%;border:calc(1.8px*var(--u)) dashed rgba(255,255,255,.55);animation:roda 9s linear infinite}
+.luta .bate.preso{transform:scale(.90)}
+.luta .pod{border:calc(2px*var(--u)) solid color-mix(in srgb,var(--cor) 60%,#fff);background:radial-gradient(circle at 36% 28%,color-mix(in srgb,var(--cor) 50%,#1a1230),#120c26 82%);box-shadow:0 3px 12px rgba(6,3,20,.6),0 0 10px color-mix(in srgb,var(--cor) 38%,transparent)}
+.luta .pod:active{transform:scale(.90)}
+.luta .pod i{position:absolute;inset:20%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.luta .pod u{position:absolute;inset:0;z-index:1;border-radius:50%;--n:0;background:conic-gradient(rgba(7,4,20,.80) calc(var(--n)*360deg),transparent 0);opacity:0}
+.luta .pod.espera u{opacity:1}.luta .pod.espera i{opacity:.55}
+.luta .pod b{position:absolute;inset:0;z-index:2;display:grid;place-content:center;font-size:calc(17px*var(--u));font-weight:800;text-shadow:0 1px 4px #000,0 0 2px #000;font-variant-numeric:tabular-nums}
+.luta .pod span{position:absolute;z-index:2;left:50%;bottom:calc(-5px*var(--u));transform:translateX(-50%);padding:0 calc(5px*var(--u));border-radius:6px;background:rgba(10,6,28,.86);font-size:calc(9px*var(--u));line-height:calc(12.5px*var(--u));font-weight:650;white-space:nowrap}
+.luta .pod span:empty{display:none}
+.luta .pod.vazio{border-style:dashed;opacity:.72}.luta .pod.falta{filter:grayscale(.85) brightness(.75)}
+.luta .pod.usa{box-shadow:0 0 0 calc(3px*var(--u)) color-mix(in srgb,var(--cor) 70%,#fff),0 0 20px var(--cor);animation:pisca .7s ease-in-out infinite alternate}
+.luta .pod.foi{animation:solta .32s}.luta .nao{animation:nega .26s}
+.luta .mais{position:absolute;left:var(--esq);top:calc(var(--topo) + 76px*var(--u));width:calc(42px*var(--u));height:calc(42px*var(--u));border-radius:calc(13px*var(--u));border:2px solid color-mix(in srgb,var(--cor) 60%,#fff);background:linear-gradient(150deg,color-mix(in srgb,var(--cor) 46%,#1a1230),#120c26 80%);box-shadow:0 3px 12px rgba(6,3,20,.6)}
+.luta .mais i{position:absolute;inset:22%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.luta .mais:active{transform:scale(.92)}
+.luta .time{position:absolute;left:var(--esq);top:var(--topo);display:flex;gap:calc(7px*var(--u));align-items:flex-start}
+.luta .heroi{position:relative;width:calc(44px*var(--u));padding:0;text-align:center;opacity:.86;transition:transform .15s,opacity .15s}
+.luta .heroi canvas{display:block;width:100%;aspect-ratio:1;border-radius:calc(10px*var(--u));border:calc(2px*var(--u)) solid color-mix(in srgb,var(--cor) 55%,#241c40);background:#1b1436;box-shadow:0 2px 9px rgba(6,3,20,.55)}
+.luta .heroi .vida{position:absolute;left:calc(4px*var(--u));right:calc(4px*var(--u));top:calc(44px*var(--u) - 9px);height:5px;border-radius:3px;background:rgba(8,4,22,.85);overflow:hidden}
+.luta .heroi .vida i{display:block;height:100%;transform-origin:0 50%;background:linear-gradient(90deg,#4fe39a,#a8ffb8);transition:transform .15s}
+.luta .heroi b{display:block;margin-top:2px;font-size:calc(10.5px*var(--u));font-weight:700;line-height:1.15;text-shadow:0 1px 4px #0a0820,0 0 3px #0a0820}
+.luta .heroi s{position:absolute;left:0;right:0;top:0;height:calc(44px*var(--u));display:grid;place-content:center;text-decoration:none;font-size:calc(19px*var(--u));font-weight:800;text-shadow:0 1px 5px #000}
+.luta .heroi.eu{opacity:1;transform:translateY(1px) scale(1.07);z-index:1}.luta .heroi.eu canvas{border-color:#fff;box-shadow:0 0 0 calc(2px*var(--u)) var(--cor),0 0 14px var(--cor)}
+.luta .heroi.fraco .vida i{background:linear-gradient(90deg,#ff3a4a,#ff9a5a)}
+.luta .heroi.caiu canvas{filter:grayscale(1) brightness(.45)}.luta .heroi.doi canvas{animation:doi .28s}
+.luta .inimigos{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);margin-left:calc(46px*var(--u));display:flex;gap:calc(10px*var(--u))}
+.luta .conta{display:flex;align-items:center;gap:6px;height:calc(28px*var(--u));padding:0 calc(12px*var(--u));border-radius:9px;background:rgba(16,9,26,.80);border:1px solid rgba(255,90,110,.40);font-size:calc(12px*var(--u));font-weight:650}
+.luta .conta i{width:calc(9px*var(--u));height:calc(9px*var(--u));transform:rotate(45deg);border-radius:2px;background:#ff3148;box-shadow:0 0 7px #ff3148;transition:.3s}.luta .conta span+i{margin-left:4px}.luta .conta i.fora{background:#3a3044;box-shadow:none;transform:rotate(45deg) scale(.7)}
+.luta .chefe{display:flex;align-items:center;gap:calc(6px*var(--u));width:calc(min(176px,27vw)*var(--u))}
+.luta .chefe canvas{width:calc(30px*var(--u));height:calc(30px*var(--u));flex:none;border-radius:8px;border:2px solid var(--cor);box-shadow:0 0 8px color-mix(in srgb,var(--cor) 60%,transparent)}
+.luta .chefe div{flex:1;min-width:0}.luta .chefe b{display:block;font-size:calc(11.5px*var(--u));font-weight:700;line-height:1.2;text-shadow:0 1px 4px #0a0820,0 0 3px #0a0820}
+.luta .chefe u{position:relative;display:block;height:calc(9px*var(--u));margin-top:2px;border-radius:3px;background:rgba(10,4,16,.88);border:1px solid rgba(255,255,255,.28);overflow:hidden}
+.luta .chefe u *{position:absolute;inset:0;transform-origin:0 50%}.luta .chefe s{background:#fff3d6}.luta .chefe i{background:linear-gradient(180deg,color-mix(in srgb,var(--cor) 60%,#fff),var(--cor) 55%,color-mix(in srgb,var(--cor) 60%,#000))}
+.luta .chefe.furia u{border-color:#fff;box-shadow:0 0 10px var(--cor)}.luta .chefe.fora{opacity:.35;filter:grayscale(1)}
+.luta .combo{position:absolute;right:calc(20px*var(--u) + env(safe-area-inset-right));top:calc(60px*var(--u));text-align:right;text-shadow:0 2px 6px #0a0820,0 0 3px #0a0820;color:#fff}
+.luta .combo b{font-size:calc(30px*var(--u));font-weight:850;font-style:italic;line-height:1;color:color-mix(in srgb,var(--cor) 45%,#fff)}.luta .combo span{margin-left:5px;font-size:calc(12px*var(--u));font-weight:700}
+.luta .combo.pula b{display:inline-block;animation:salta .16s}
+.luta .dica{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(46vw,440px);padding:8px 14px;border-radius:12px;background:rgba(16,10,34,.90);border:1.5px solid color-mix(in srgb,var(--cor) 60%,transparent);font-size:calc(13.5px*var(--u));font-weight:600;line-height:1.32;text-align:center}
+.luta .dica.entra{animation:sobe .22s}
+.luta .dica .ic{display:inline-block;width:1.25em;height:1.25em;margin:0 .22em;vertical-align:-.28em;background:color-mix(in srgb,var(--cor) 55%,#fff);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 #gaveta{position:fixed;left:0;bottom:0;opacity:.01;pointer-events:none}#gaveta i{position:absolute;left:0;bottom:0;width:44px;height:44px;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;background:#fff}
-#combate .olha,#bPulo.olha{animation:olha .8s ease-in-out infinite alternate}
-#combate .heroi.olha{animation:none}#combate .heroi.olha canvas{animation:olha .8s ease-in-out infinite alternate}
+.luta .olha,#bPulo.olha{animation:olha .8s ease-in-out infinite alternate}
+.luta .heroi.olha{animation:none}.luta .heroi.olha canvas{animation:olha .8s ease-in-out infinite alternate}
+/* quem ainda está trancado: foto apagada e um cadeadinho no canto */
+.luta .tranca{opacity:1}.luta .tranca canvas{filter:grayscale(.35) brightness(.72);border-color:#8f86ad}.luta .tranca b{color:#e6ddfa}
+.luta .cad{position:absolute;right:calc(-5px*var(--u));top:calc(-3px*var(--u));width:calc(20px*var(--u));height:calc(20px*var(--u));border-radius:50%;background:#140c2e;box-shadow:0 0 0 calc(1.5px*var(--u)) #d8cdf2,0 2px 6px rgba(4,2,16,.7)}
+.luta .cad::after{content:"";position:absolute;inset:19%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+/* fora da luta os botões de sempre dão lugar: usar as coisas fica à esquerda dos poderes, com o nome em cima */
+.luta .segredo{border-style:dashed;border-color:color-mix(in srgb,var(--cor) 40%,#b9b0d2)}.luta .segredo i{inset:25%;opacity:.86}
+body.livre #bAcao{right:calc(var(--lado) + 174px*var(--u));bottom:calc(var(--baixo) + 18px*var(--u));width:calc(62px*var(--u));height:calc(62px*var(--u))}
+body.livre #bAcao i{inset:23%}
+body.livre #bAcao span{right:0;top:auto;bottom:calc(100% + 7px);transform:none;padding:calc(5px*var(--u)) calc(11px*var(--u));font-size:calc(13.5px*var(--u))}
+body.livre #bBeber{right:calc(var(--lado) + 181px*var(--u));bottom:calc(var(--baixo) + 126px*var(--u));width:calc(48px*var(--u));height:calc(48px*var(--u))}body.livre #bBeber i{inset:22%}
+body.livre #lugar{left:calc(var(--esq) + 112px*var(--u))}
+body.livre #objetivo{left:calc(var(--esq) + 52px*var(--u));top:calc(var(--topo) + 80px*var(--u));max-width:min(38vw,300px)}
+@media (orientation:landscape) and (max-height:560px){body.livre #aviso{left:auto;right:calc(var(--lado) + 248px*var(--u));transform:none;max-width:max(236px,calc(100vw - 248px*var(--u) - 176px))}}
+@media (orientation:portrait){body.livre #lugar{left:calc(var(--esq) + 54px*var(--u));top:calc(var(--topo) + 78px*var(--u))}body.livre #objetivo{left:var(--esq);top:calc(var(--topo) + 128px*var(--u));max-width:70vw}body.livre #aviso{top:calc(var(--topo) + 132px*var(--u))}}
 @keyframes olha{to{box-shadow:0 0 0 6px rgba(255,255,255,.85),0 0 22px 8px var(--cor,#fff)}}
 @keyframes roda{to{transform:rotate(1turn)}}
 @keyframes pisca{to{filter:brightness(1.35)}}
@@ -234,6 +257,7 @@ body.lutando #lugar{top:max(84px,calc(env(safe-area-inset-top) + 72px))}
 #base .quem{position:absolute;left:0;right:0;bottom:0;padding:34px 12px 9px;background:linear-gradient(0deg,rgba(8,5,20,.95) 34%,rgba(8,5,20,0))}
 #base .quem b{display:block;font-size:16.5px;font-weight:750;line-height:1.1}#base .quem span{display:block;margin-top:1px;font-size:12px;font-weight:650;color:var(--claro2)}#base .quem p{margin:4px 0 0;font-size:11.5px;line-height:1.3;color:#d5cbee}
 #base nav{grid-column:2/4;display:flex;align-items:center;gap:8px;padding:7px 9px 6px 11px;border-bottom:1px solid rgba(255,255,255,.09)}
+#base nav h3{margin:0 4px 0 0;font-size:15.5px;font-weight:750;color:var(--claro2)}
 #base nav button{height:34px;padding:0 16px;border-radius:10px;font-size:14.5px;font-weight:700;color:#cfc4ea;border:1.5px solid transparent}
 #base nav button.sel{color:#fff;background:color-mix(in srgb,var(--cor) 30%,transparent);border-color:color-mix(in srgb,var(--cor) 65%,#fff)}
 #base nav .fecha{margin-left:auto;width:42px;height:34px;padding:0;color:#fff;border-color:rgba(255,255,255,.3);font-size:16px}
@@ -267,5 +291,5 @@ body.lutando #lugar{top:max(84px,calc(env(safe-area-inset-top) + 72px))}
 #base .barras{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:6px}#base .barras span{display:block;font-size:10.5px;line-height:1.25;color:#cbbfe8}#base .barras u{display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.10);overflow:hidden}#base .barras i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--cor),color-mix(in srgb,var(--cor) 45%,#fff))}
 #base .pe .bt{width:100%;min-height:36px;font-size:14.5px;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.08)}#base .pe .bt.forte{background:linear-gradient(90deg,color-mix(in srgb,var(--cor) 75%,#201040),color-mix(in srgb,var(--cor) 50%,#201040));border-color:var(--claro2)}
 @media (orientation:portrait){#base .painel{grid-template:26% auto minmax(0,1.2fr) minmax(0,1fr)/minmax(0,1fr);height:min(780px,100%)}#base aside{grid-row:auto;border-right:0;border-bottom:1px solid color-mix(in srgb,var(--cor) 40%,transparent)}#base nav{grid-column:auto}#base .detalhe{border-left:0;border-top:1px solid rgba(255,255,255,.1)}#base aside canvas{object-position:50% 16%}#base .cartas b{font-size:14px}#base .cartas small{font-size:12px}#base .texto p{font-size:14px}
-  #combate .inimigos{top:calc(max(10px,env(safe-area-inset-top)) + 128px);margin-left:0}#combate .dica{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 178px);max-width:88vw;width:max-content}.chefe{width:42vw}}
+  #combate .inimigos{top:calc(max(10px,env(safe-area-inset-top)) + 128px);margin-left:0}#combate .dica{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 178px);max-width:88vw;width:max-content}#combate .chefe{width:42vw}}
 @media (min-height:430px) and (orientation:landscape){#base .cartas{gap:9px}#base .cartas button{min-height:58px}#base .cartas b{font-size:14.5px}#base .cartas small{font-size:12px}#base .texto p{font-size:14.5px}#base h4{font-size:19px}#base .quem b{font-size:21px}#base .quem span{font-size:14px}#base .quem p{font-size:13px}#base .vagas{margin-bottom:11px}#base .vagas button{width:46px;height:46px}#base .vagas .ic{width:28px;height:28px}#base .por button{width:46px;height:44px}#base .por span{font-size:13px}#base .notas small,#base .notas b{font-size:13px}}

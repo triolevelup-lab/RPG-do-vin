@@ -53,9 +53,9 @@ export const FORMAS={
 };
 const NOMES=Object.keys(FORMAS),CASA_DE={};NOMES.forEach((n,i)=>{CASA_DE[n]=i});
 if(NOMES.length>CASAS*CASAS)throw Error('FORMAS DEMAIS');
-function pintar(){
+function pintar(so){
   const d=new Uint8Array(LADO*LADO*4);
-  NOMES.forEach((nome,i)=>{const cx=(i%CASAS)*CASA,cy=(i/CASAS|0)*CASA,f=FORMAS[nome],m=CASA/2-MARGEM;
+  NOMES.forEach((nome,i)=>{if(so&&!so.includes(nome))return;const cx=(i%CASAS)*CASA,cy=(i/CASAS|0)*CASA,f=FORMAS[nome],m=CASA/2-MARGEM;
     for(let y=0;y<CASA;y++)for(let x=0;x<CASA;x++){const u=(x+.5-CASA/2)/m,v=(y+.5-CASA/2)/m;if(Math.abs(u)>1.04||Math.abs(v)>1.04)continue;const q=((cy+y)*LADO+cx+x)*4,[a,b,c]=f(u,v),cheio=nome==='quadro'?1:lim((1.03-Math.max(nome==='faixa'?0:Math.abs(u),Math.abs(v)))*24);d[q]=lim(b)*255;d[q+1]=lim(c)*255;d[q+2]=0;d[q+3]=lim(a)*cheio*255}});
   return d;
 }
@@ -73,14 +73,15 @@ void main(){
   s=vec4(c*a,soma>.5?nuc.a*a:a);
 }`;
 
-export function pincel(R){
+// so: quando só algumas formas vão ser usadas, as outras nem são pintadas.
+export function pincel(R,so){
   const {gl}=R,p=programa(gl,V,F,'efeitos'),vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer(),dados=new ArrayBuffer(CABE*4*PASSO),f=new Float32Array(dados),u8=new Uint8Array(dados),u16=new Uint16Array(dados);
   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,dados.byteLength,gl.DYNAMIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,PASSO,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.UNSIGNED_SHORT,true,PASSO,12);
   for(let i=0;i<3;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.UNSIGNED_BYTE,true,PASSO,16+i*4)}
   const I=new Uint16Array(CABE*6);for(let i=0;i<CABE;i++)I.set([i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3],i*6);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);gl.bindVertexArray(null);
-  const t=textura(gl,LADO,LADO,{dados:pintar()});gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  const t=textura(gl,LADO,LADO,{dados:pintar(so)});gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // o que cobre entra pela frente da lista; o que soma luz, por trás: cada um sai num desenho
   let cobre=0,soma=CABE,S=.5055,C=.8628;
   // Nada é criado aqui dentro: estas contas rodam centenas de vezes por quadro.

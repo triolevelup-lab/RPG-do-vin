@@ -32,6 +32,7 @@ import {ligarCasa} from './casa.mjs';
 import {tutorial as fazerTutorial} from './tutorial.mjs';
 import {luta as fazerLuta} from '../combate/luta.mjs';
 import {telaDeCombate} from '../combate/tela.mjs';
+import {punhos as fazerPunhos} from '../combate/punhos.mjs';
 
 const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);
@@ -46,16 +47,16 @@ addEventListener('resize',()=>{medir();if(J.pausado&&cam)desenhar()});medir();
 // depois de uma foto fora da tela, volta ao tamanho certo e redesenha
 J.medir=()=>{medir();if(J.cena&&cam)desenhar()};
 const ctl=controles(area,{acao:()=>agir(),pulo:()=>ui.falando||J.sentada?agir():pular(),menu:()=>pausa(),zoom:d=>{estado.zoom=d===0?(estado.zoom+1)%3:limita(estado.zoom+d,0,2)}});
-tocavel($('bAcao'),()=>agir());tocavel($('bMenu'),()=>pausa());tocavel($('bPulo'),()=>pular());
+tocavel($('bAcao'),()=>agir());tocavel($('bMenu'),()=>pausa());tocavel($('bPulo'),()=>J.sentada?agir():pular());
 // ---- pulo: vale andando, correndo ou parada
 let querPular=0;
-function pular(){if(J.travado||J.sentada||ui.ocupada||viajando||J.montada)return;querPular=luta.ligada?.30:.14}
+function pular(){if(J.travado||J.sentada||J.pausado||ui.ocupada||viajando||J.montada)return;querPular=luta.ligada||punhos.batendo()?.30:.14}
 const O=J.objetos=objetos(J),gole=J.beber=beber(J),H=J.historia=roteiro(J);O.alvo=()=>H.alvo();J.trem=relogioDoTrem(J);const moto=J.moto=motoDaRachel(J);
 // Quem a gente controla fala com o próprio nome e o próprio jeito.
-const E=J.equipe=equipe(),pessoas=J.pessoas=montarElenco(R,estado,E),luta=J.luta=fazerLuta(J),combate=J.combate=telaDeCombate(J);
+const E=J.equipe=equipe(),pessoas=J.pessoas=montarElenco(R,estado,E),luta=J.luta=fazerLuta(J),combate=J.combate=telaDeCombate(J),punhos=J.punhos=fazerPunhos(J,combate);
 Object.defineProperty(J,'quem',{get:()=>estado.quem});J.nome=()=>pessoas.atual().nome;J.diz=t=>ui.falar(J.nome(),t,{aoFalar:J.h.falar});
 {const falar=ui.falar;ui.falar=(quem,texto,op)=>falar(quem==='Rachel'?J.nome():quem,op?.cru?texto:voz(texto,J.quem,estado.hora),op)}
-J.travar=v=>{J.travado=v;ctl.travar(v);$('hud').classList.toggle('quieto',v);if(J.h)J.h.livre=!v;if(v)ui.acao('')};
+J.travar=v=>{J.travado=v;ctl.travar(v);$('hud').classList.toggle('quieto',v);if(J.h)J.h.livre=!v;if(v){ui.acao('');punhos.parar()}};
 J.salvar=()=>{const c=J.cena,h=J.h;if(!c||!h||!J.vivo||c.semSalvar)return;estado.cena=c.id;estado.x=h.x;estado.z=h.z;estado.g=h.giro;estado.montada=!!J.montada;gravar(estado)};
 
 // ---- quem aparece na tela
@@ -106,7 +107,7 @@ J.sentar=async t=>{
   await h.encenar(s.tras?(s.tras==='gira'?giraNoBanco:passarPerna)(-d,y):sentar(d+(s.fundo??-.02),y),{entra:.12,sai:.55,segura:true});J.ficarSentado();
   if(s.fala)await J.diz(s.fala);
 };
-J.ficarSentado=()=>{J.sentada=true;J.travado=false;ctl.travar(false);J.h.livre=false;ui.acao('Levantar','senta')};
+J.ficarSentado=()=>{J.sentada=true;J.travado=false;ctl.travar(false);$('hud').classList.remove('quieto');J.h.livre=false;ui.acao('Levantar','senta')};
 async function levantar(){if(!J.sentada)return;J.sentada=false;J.travado=true;await J.h.soltarPose();J.semColisao=false;J.travar(false)}
 // Rede de segurança: quem está livre e empurra o analógico tem de sair do lugar. Se uma pose ficou presa
 // no corpo, ela é solta; se a pessoa ficou dentro de um móvel, vai para o ponto livre mais perto.
@@ -188,7 +189,7 @@ function escolherToque(){
   if(n&&(!m||!m.antes&&d1<d0*m.r*.8)){J.toque={npc:n};ui.acao('Falar','fala')}else if(m){J.toque=m;ui.acao(m.nome,m.icone??(m.acao==='sentar'?'senta':'mao'))}else ui.acao('');
 }
 async function agir(){
-  if(ui.avancar())return;if(luta.ligada)return combate.bater();if(ui.janelaAberta||viajando||performance.now()-(ui.fechou??-999)<260)return;if(J.sentada)return levantar();
+  if(ui.avancar())return;if(luta.ligada)return combate.bater();if(J.pausado||ui.janelaAberta||viajando||performance.now()-(ui.fechou??-999)<260)return;if(J.sentada)return levantar();
   const t=J.toque;if(!t||J.travado)return;som.tocar('clique');J.travar(true);const h=J.h;
   if(t.npc){await conversar(t.npc);J.travar(false);return}
   if(t.acao==='sentar')return fazer.sentar(t);
@@ -221,10 +222,11 @@ function quadro(agora,manual){
   let en=ctl.ler();
   if(guia){const dx=guia.x-h.x,dz=guia.z-h.z,d=Math.hypot(dx,dz);guia.t-=dt;if(d<guia.perto||guia.t<0){const ok=guia.ok;guia=null;en={x:0,z:0};h.livre=!J.travado;ok()}else en={x:dx/d,z:dz/d,forca:guia.correr?.95:limita(d*1.2,.3,.62),correr:guia.correr}}
   else if(J.travado||ui.ocupada||J.sentada)en={x:0,z:0,forca:0};
-  if(J.vivo&&!luta.ligada)vigiar(en,dt);
-  if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
+  if(J.vivo&&!luta.ligada&&!punhos.batendo())vigiar(en,dt);
+  if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado&&punhos.solta()){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
   if(luta.ligada){luta.passo(dt,en);combate.passo(dt)}
-  else{if(J.montada&&!moto.ocupada){moto.pilotar(en,dt,c.colisor,c.chaoEm);h.passo({},dt,null,c.chaoEm)}else h.passo(en,dt,J.semColisao?null:c.colisor,c.chaoEm);gole.passo(dt);moto.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro}
+  else{if(J.montada&&!moto.ocupada){moto.pilotar(en,dt,c.colisor,c.chaoEm);h.passo({},dt,null,c.chaoEm)}else{const col=J.semColisao?null:c.colisor;punhos.mover(en,dt,col,c.chaoEm)||h.passo(en,dt,col,c.chaoEm)}gole.passo(dt);moto.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro}
+  punhos.passo(dt);
   if(h.pulou){som.tocar('pulo');O.poeira(h,4,.55)}if(h.pousou){som.tocar('pouso');O.poeira(h,9)}O.passo(dt);
   if(h.pisou)som.tocar(c.dentro?(estado.roupa==='pijama'&&J.quem==='rachel'?'passoMacio':c.passo??'passoMadeira'):'passo');
   for(const p of c.portas??[]){if(!p.folhas)continue;const d=Math.hypot(h.x-p.x,h.z-p.z),q=p.abrir??(p.npc>0||!p.trancada&&!p.cabine&&p.para&&d<1.45?1:0);p.ab=(p.ab??0)+(q-(p.ab??0))*(1-Math.exp(-dt*9));for(const f of p.folhas)f.fase=p.ab*(p.folha==='elevador'||p.folha==='portaVidro'||p.folha==='portaClara'?.46:.94)}
@@ -256,7 +258,7 @@ const creditos=()=>ui.abrir('Créditos',c=>{c.append(ui.el('p','','Project Horiz
 
 // O menu não usa nada em 3D: aparece na hora, e a cidade vai ficando pronta atrás dele.
 let letreiros=null;const pintar=()=>letreiros??=(async()=>{try{await Promise.race([document.fonts?.ready,espera(2500)])}catch{}await quadroLivre();await quadroLivre();R.usarLetras(pintarLetreiros())})();
-function adiantar(){pintar();E.trazer([...pessoas.atual().falta(estado.comecou?estado.roupa:'pijama'),...cenaPovo.falta(),...(estado.quem==='makoto'?lar.falta():[])]).catch(console.error);tutorial.adiantar()}
+function adiantar(){pintar();E.trazer([...pessoas.atual().falta(estado.comecou?estado.roupa:'pijama'),...cenaPovo.falta(),...(estado.quem==='makoto'?lar.falta():[]),...(punhos.liberado()?punhos.falta():[])]).catch(console.error);tutorial.adiantar()}
 // O que não dá para faltar ao entrar num mapa. Sem Worker, espera tudo: melhor do que engasgar jogando.
 async function aprontar(roupa,c,vai=()=>{}){
   await pintar();const cena=c?.(),moldes=cena?viva.moldesDe(cena):[],L=[...pessoas.atual().falta(roupa),...(cena?lar.faltaEm(cena.id):[]),...(E.sozinha?cenaPovo.falta():moldes.length?cenaPovo.falta(moldes):[])];
@@ -284,7 +286,7 @@ async function abrir(){
     }else{
       // a tela de carregar já está pronta por baixo do menu; o trabalho anda enquanto ele some
       const L2=ui.carregar('Voltando para a cidade'),fechou=ui.fecharMenu();await L2.vai(.08);await quadroLivre();
-      let id=estado.cena,c;if(!lugares[id]){id='quarto';estado.x=null}J.h=pessoas.atual().h();await aprontar(estado.roupa,()=>c=montarCena(id),k=>L2.vai(.15+.5*k));abrirCena(id,{},c);const n=c.nasce??[0,0,0];J.h.levar(estado.x??n[0],estado.z??n[1],estado.g??n[2]);mirarJa();J.vivo=true;if(estado.montada&&estado.moto?.cena===id&&J.quem==='rachel')moto.jaMontada();else if(estado.cafe){O.cafe={...estado.cafe,em:null};J.h.segurar(poseXicara)}H.mostrar();await L2.vai(.8);for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await fechou;await L2.fim();ui.mostrarHud(true);J.travar(false);ui.lugar(c.nome,c.parte??'');lar.aoEntrar(c);
+      let id=estado.cena,c;if(!lugares[id]){id='quarto';estado.x=null}J.h=pessoas.atual().h();await aprontar(estado.roupa,()=>c=montarCena(id),k=>L2.vai(.15+.5*k));if(punhos.liberado())await punhos.preparar(k=>L2.vai(.65+.1*k));abrirCena(id,{},c);const n=c.nasce??[0,0,0];J.h.levar(estado.x??n[0],estado.z??n[1],estado.g??n[2]);mirarJa();J.vivo=true;if(estado.montada&&estado.moto?.cena===id&&J.quem==='rachel')moto.jaMontada();else if(estado.cafe){O.cafe={...estado.cafe,em:null};J.h.segurar(poseXicara)}H.mostrar();await L2.vai(.8);for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await fechou;await L2.fim();ui.mostrarHud(true);J.travar(false);ui.lugar(c.nome,c.parte??'');lar.aoEntrar(c);
     }
     break;
   }

@@ -174,60 +174,83 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
 #mini button[data-k=p] i{border-bottom:24px solid #fff;top:-20px}
 @keyframes salta{40%{scale:1.16}}
 
-/* a tela do combate */
+/* os botões de luta. A mesma tela serve dentro da luta (#combate) e na vida normal depois do tutorial (#livre).
+   --u é o tamanho, contado em combate/botoes.mjs; --pe é a folga embaixo com o celular em pé. */
+#hud{--u:1;--pe:0px;--baixo:calc(env(safe-area-inset-bottom) + var(--pe));--lado:env(safe-area-inset-right);--esq:max(14px,env(safe-area-inset-left));--topo:max(10px,env(safe-area-inset-top))}
 body.lutando #relogio,body.lutando #objetivo,body.lutando #bAcao,body.lutando #bBeber{display:none}
 body.lutando #lugar{top:max(84px,calc(env(safe-area-inset-top) + 72px))}
-#combate{position:absolute;inset:0;--u:1;--cor:#ff8a2a;transition:opacity .25s}
-#hud.quieto #combate{opacity:0}#hud.quieto #combate button{pointer-events:none}
-#combate button{pointer-events:auto;touch-action:none}
-#combate .perigo{position:absolute;inset:0;opacity:0;transition:opacity .3s;background:radial-gradient(115% 105% at 50% 50%,rgba(150,8,28,0) 58%,rgba(190,10,34,.62))}
-#combate .bate,#combate .pod{position:absolute;border-radius:50%;transition:transform .07s,filter .2s}
-#combate .bate{border:calc(2.5px*var(--u)) solid color-mix(in srgb,var(--cor) 45%,#fff);background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--cor) 82%,#fff),color-mix(in srgb,var(--cor) 70%,#0a0616) 46%,color-mix(in srgb,var(--cor) 26%,#0a0616) 86%);box-shadow:0 4px 18px rgba(6,3,20,.65),0 0 18px color-mix(in srgb,var(--cor) 55%,transparent)}
-#combate .bate i{position:absolute;inset:23%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;filter:drop-shadow(0 1px 0 rgba(0,0,0,.4))}
-#combate .bate.longe::after{content:"";position:absolute;inset:7%;border-radius:50%;border:calc(1.8px*var(--u)) dashed rgba(255,255,255,.55);animation:roda 9s linear infinite}
-#combate .bate.preso{transform:scale(.90)}
-#combate .pod{border:calc(2px*var(--u)) solid color-mix(in srgb,var(--cor) 60%,#fff);background:radial-gradient(circle at 36% 28%,color-mix(in srgb,var(--cor) 50%,#1a1230),#120c26 82%);box-shadow:0 3px 12px rgba(6,3,20,.6),0 0 10px color-mix(in srgb,var(--cor) 38%,transparent)}
-#combate .pod:active{transform:scale(.90)}
-#combate .pod i{position:absolute;inset:20%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
-#combate .pod u{position:absolute;inset:0;z-index:1;border-radius:50%;--n:0;background:conic-gradient(rgba(7,4,20,.80) calc(var(--n)*360deg),transparent 0);opacity:0}
-#combate .pod.espera u{opacity:1}#combate .pod.espera i{opacity:.55}
-#combate .pod b{position:absolute;inset:0;z-index:2;display:grid;place-content:center;font-size:calc(17px*var(--u));font-weight:800;text-shadow:0 1px 4px #000,0 0 2px #000;font-variant-numeric:tabular-nums}
-#combate .pod span{position:absolute;z-index:2;left:50%;bottom:calc(-5px*var(--u));transform:translateX(-50%);padding:0 calc(5px*var(--u));border-radius:6px;background:rgba(10,6,28,.86);font-size:calc(9px*var(--u));line-height:calc(12.5px*var(--u));font-weight:650;white-space:nowrap}
-#combate .pod span:empty{display:none}
-#combate .pod.vazio{border-style:dashed;opacity:.72}#combate .pod.falta{filter:grayscale(.85) brightness(.75)}
-#combate .pod.usa{box-shadow:0 0 0 calc(3px*var(--u)) color-mix(in srgb,var(--cor) 70%,#fff),0 0 20px var(--cor);animation:pisca .7s ease-in-out infinite alternate}
-#combate .pod.foi{animation:solta .32s}#combate .nao{animation:nega .26s}
-#combate .mais{position:absolute;left:max(14px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 76px*var(--u));width:calc(42px*var(--u));height:calc(42px*var(--u));border-radius:calc(13px*var(--u));border:2px solid color-mix(in srgb,var(--cor) 60%,#fff);background:linear-gradient(150deg,color-mix(in srgb,var(--cor) 46%,#1a1230),#120c26 80%);box-shadow:0 3px 12px rgba(6,3,20,.6)}
-#combate .mais i{position:absolute;inset:22%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
-#combate .mais:active{transform:scale(.92)}
-#combate .time{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;gap:calc(7px*var(--u));align-items:flex-start}
-.heroi{position:relative;width:calc(44px*var(--u));padding:0;text-align:center;opacity:.86;transition:transform .15s,opacity .15s}
-.heroi canvas{display:block;width:100%;aspect-ratio:1;border-radius:calc(10px*var(--u));border:calc(2px*var(--u)) solid color-mix(in srgb,var(--cor) 55%,#241c40);background:#1b1436;box-shadow:0 2px 9px rgba(6,3,20,.55)}
-.heroi .vida{position:absolute;left:calc(4px*var(--u));right:calc(4px*var(--u));top:calc(44px*var(--u) - 9px);height:5px;border-radius:3px;background:rgba(8,4,22,.85);overflow:hidden}
-.heroi .vida i{display:block;height:100%;transform-origin:0 50%;background:linear-gradient(90deg,#4fe39a,#a8ffb8);transition:transform .15s}
-.heroi b{display:block;margin-top:2px;font-size:calc(10.5px*var(--u));font-weight:700;line-height:1.15;text-shadow:0 1px 4px #0a0820,0 0 3px #0a0820}
-.heroi s{position:absolute;left:0;right:0;top:0;height:calc(44px*var(--u));display:grid;place-content:center;text-decoration:none;font-size:calc(19px*var(--u));font-weight:800;text-shadow:0 1px 5px #000}
-.heroi.eu{opacity:1;transform:translateY(1px) scale(1.07);z-index:1}.heroi.eu canvas{border-color:#fff;box-shadow:0 0 0 calc(2px*var(--u)) var(--cor),0 0 14px var(--cor)}
-.heroi.fraco .vida i{background:linear-gradient(90deg,#ff3a4a,#ff9a5a)}
-.heroi.caiu canvas{filter:grayscale(1) brightness(.45)}.heroi.doi canvas{animation:doi .28s}
-#combate .inimigos{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);margin-left:calc(46px*var(--u));display:flex;gap:calc(10px*var(--u))}
-.conta{display:flex;align-items:center;gap:6px;height:calc(28px*var(--u));padding:0 calc(12px*var(--u));border-radius:9px;background:rgba(16,9,26,.80);border:1px solid rgba(255,90,110,.40);font-size:calc(12px*var(--u));font-weight:650}
-.conta i{width:calc(9px*var(--u));height:calc(9px*var(--u));transform:rotate(45deg);border-radius:2px;background:#ff3148;box-shadow:0 0 7px #ff3148;transition:.3s}.conta span+i{margin-left:4px}.conta i.fora{background:#3a3044;box-shadow:none;transform:rotate(45deg) scale(.7)}
-.chefe{display:flex;align-items:center;gap:calc(6px*var(--u));width:calc(min(176px,27vw)*var(--u))}
-.chefe canvas{width:calc(30px*var(--u));height:calc(30px*var(--u));flex:none;border-radius:8px;border:2px solid var(--cor);box-shadow:0 0 8px color-mix(in srgb,var(--cor) 60%,transparent)}
-.chefe div{flex:1;min-width:0}.chefe b{display:block;font-size:calc(11.5px*var(--u));font-weight:700;line-height:1.2;text-shadow:0 1px 4px #0a0820,0 0 3px #0a0820}
-.chefe u{position:relative;display:block;height:calc(9px*var(--u));margin-top:2px;border-radius:3px;background:rgba(10,4,16,.88);border:1px solid rgba(255,255,255,.28);overflow:hidden}
-.chefe u *{position:absolute;inset:0;transform-origin:0 50%}.chefe s{background:#fff3d6}.chefe i{background:linear-gradient(180deg,color-mix(in srgb,var(--cor) 60%,#fff),var(--cor) 55%,color-mix(in srgb,var(--cor) 60%,#000))}
-.chefe.furia u{border-color:#fff;box-shadow:0 0 10px var(--cor)}.chefe.fora{opacity:.35;filter:grayscale(1)}
-#combate .combo{position:absolute;right:calc(20px*var(--u) + env(safe-area-inset-right));top:calc(60px*var(--u));text-align:right;text-shadow:0 2px 6px #0a0820,0 0 3px #0a0820;color:#fff}
-#combate .combo b{font-size:calc(30px*var(--u));font-weight:850;font-style:italic;line-height:1;color:color-mix(in srgb,var(--cor) 45%,#fff)}#combate .combo span{margin-left:5px;font-size:calc(12px*var(--u));font-weight:700}
-#combate .combo.pula b{display:inline-block;animation:salta .16s}
-#combate .dica{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(46vw,440px);padding:8px 14px;border-radius:12px;background:rgba(16,10,34,.90);border:1.5px solid color-mix(in srgb,var(--cor) 60%,transparent);font-size:calc(13.5px*var(--u));font-weight:600;line-height:1.32;text-align:center}
-#combate .dica.entra{animation:sobe .22s}
-#combate .dica .ic{display:inline-block;width:1.25em;height:1.25em;margin:0 .22em;vertical-align:-.28em;background:color-mix(in srgb,var(--cor) 55%,#fff);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.luta{position:absolute;inset:0;--cor:#ff8a2a;transition:opacity .25s}
+#hud.quieto .luta{opacity:0}#hud.quieto .luta button{pointer-events:none}
+.luta button{pointer-events:auto;touch-action:none}
+/* o de bater fica no canto, o pulo em cima dele e os três poderes em arco do lado do polegar */
+.luta .bate{right:calc(var(--lado) + 16px*var(--u));bottom:calc(var(--baixo) + 22px*var(--u));width:calc(82px*var(--u));height:calc(82px*var(--u))}
+.luta .pod{width:calc(48px*var(--u));height:calc(48px*var(--u))}
+.luta .pod:nth-of-type(2){right:calc(var(--lado) + 106.6px*var(--u));bottom:calc(var(--baixo) + 6.2px*var(--u))}
+.luta .pod:nth-of-type(3){right:calc(var(--lado) + 110.8px*var(--u));bottom:calc(var(--baixo) + 59.9px*var(--u))}
+.luta .pod:nth-of-type(4){right:calc(var(--lado) + 80.4px*var(--u));bottom:calc(var(--baixo) + 104.2px*var(--u))}
+body:is(.lutando,.livre) #bPulo{right:calc(var(--lado) + 30px*var(--u));bottom:calc(var(--baixo) + 117px*var(--u));width:calc(52px*var(--u));height:calc(52px*var(--u))}
+.luta .perigo{position:absolute;inset:0;opacity:0;transition:opacity .3s;background:radial-gradient(115% 105% at 50% 50%,rgba(150,8,28,0) 58%,rgba(190,10,34,.62))}
+.luta .bate,.luta .pod{position:absolute;border-radius:50%;transition:transform .07s,filter .2s}
+.luta .bate{border:calc(2.5px*var(--u)) solid color-mix(in srgb,var(--cor) 45%,#fff);background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--cor) 82%,#fff),color-mix(in srgb,var(--cor) 70%,#0a0616) 46%,color-mix(in srgb,var(--cor) 26%,#0a0616) 86%);box-shadow:0 4px 18px rgba(6,3,20,.65),0 0 18px color-mix(in srgb,var(--cor) 55%,transparent)}
+.luta .bate i{position:absolute;inset:23%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;filter:drop-shadow(0 1px 0 rgba(0,0,0,.4))}
+.luta .bate.longe::after{content:"";position:absolute;inset:7%;border-radius:50%;border:calc(1.8px*var(--u)) dashed rgba(255,255,255,.55);animation:roda 9s linear infinite}
+.luta .bate.preso{transform:scale(.90)}
+.luta .pod{border:calc(2px*var(--u)) solid color-mix(in srgb,var(--cor) 60%,#fff);background:radial-gradient(circle at 36% 28%,color-mix(in srgb,var(--cor) 50%,#1a1230),#120c26 82%);box-shadow:0 3px 12px rgba(6,3,20,.6),0 0 10px color-mix(in srgb,var(--cor) 38%,transparent)}
+.luta .pod:active{transform:scale(.90)}
+.luta .pod i{position:absolute;inset:20%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.luta .pod u{position:absolute;inset:0;z-index:1;border-radius:50%;--n:0;background:conic-gradient(rgba(7,4,20,.80) calc(var(--n)*360deg),transparent 0);opacity:0}
+.luta .pod.espera u{opacity:1}.luta .pod.espera i{opacity:.55}
+.luta .pod b{position:absolute;inset:0;z-index:2;display:grid;place-content:center;font-size:calc(17px*var(--u));font-weight:800;text-shadow:0 1px 4px #000,0 0 2px #000;font-variant-numeric:tabular-nums}
+.luta .pod span{position:absolute;z-index:2;left:50%;bottom:calc(-5px*var(--u));transform:translateX(-50%);padding:0 calc(5px*var(--u));border-radius:6px;background:rgba(10,6,28,.86);font-size:calc(9px*var(--u));line-height:calc(12.5px*var(--u));font-weight:650;white-space:nowrap}
+.luta .pod span:empty{display:none}
+.luta .pod.vazio{border-style:dashed;opacity:.72}.luta .pod.falta{filter:grayscale(.85) brightness(.75)}
+.luta .pod.usa{box-shadow:0 0 0 calc(3px*var(--u)) color-mix(in srgb,var(--cor) 70%,#fff),0 0 20px var(--cor);animation:pisca .7s ease-in-out infinite alternate}
+.luta .pod.foi{animation:solta .32s}.luta .nao{animation:nega .26s}
+.luta .mais{position:absolute;left:var(--esq);top:calc(var(--topo) + 76px*var(--u));width:calc(42px*var(--u));height:calc(42px*var(--u));border-radius:calc(13px*var(--u));border:2px solid color-mix(in srgb,var(--cor) 60%,#fff);background:linear-gradient(150deg,color-mix(in srgb,var(--cor) 46%,#1a1230),#120c26 80%);box-shadow:0 3px 12px rgba(6,3,20,.6)}
+.luta .mais i{position:absolute;inset:22%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.luta .mais:active{transform:scale(.92)}
+.luta .time{position:absolute;left:var(--esq);top:var(--topo);display:flex;gap:calc(7px*var(--u));align-items:flex-start}
+.luta .heroi{position:relative;width:calc(44px*var(--u));padding:0;text-align:center;opacity:.86;transition:transform .15s,opacity .15s}
+.luta .heroi canvas{display:block;width:100%;aspect-ratio:1;border-radius:calc(10px*var(--u));border:calc(2px*var(--u)) solid color-mix(in srgb,var(--cor) 55%,#241c40);background:#1b1436;box-shadow:0 2px 9px rgba(6,3,20,.55)}
+.luta .heroi .vida{position:absolute;left:calc(4px*var(--u));right:calc(4px*var(--u));top:calc(44px*var(--u) - 9px);height:5px;border-radius:3px;background:rgba(8,4,22,.85);overflow:hidden}
+.luta .heroi .vida i{display:block;height:100%;transform-origin:0 50%;background:linear-gradient(90deg,#4fe39a,#a8ffb8);transition:transform .15s}
+.luta .heroi b{display:block;margin-top:2px;font-size:calc(10.5px*var(--u));font-weight:700;line-height:1.15;text-shadow:0 1px 4px #0a0820,0 0 3px #0a0820}
+.luta .heroi s{position:absolute;left:0;right:0;top:0;height:calc(44px*var(--u));display:grid;place-content:center;text-decoration:none;font-size:calc(19px*var(--u));font-weight:800;text-shadow:0 1px 5px #000}
+.luta .heroi.eu{opacity:1;transform:translateY(1px) scale(1.07);z-index:1}.luta .heroi.eu canvas{border-color:#fff;box-shadow:0 0 0 calc(2px*var(--u)) var(--cor),0 0 14px var(--cor)}
+.luta .heroi.fraco .vida i{background:linear-gradient(90deg,#ff3a4a,#ff9a5a)}
+.luta .heroi.caiu canvas{filter:grayscale(1) brightness(.45)}.luta .heroi.doi canvas{animation:doi .28s}
+.luta .inimigos{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);margin-left:calc(46px*var(--u));display:flex;gap:calc(10px*var(--u))}
+.luta .conta{display:flex;align-items:center;gap:6px;height:calc(28px*var(--u));padding:0 calc(12px*var(--u));border-radius:9px;background:rgba(16,9,26,.80);border:1px solid rgba(255,90,110,.40);font-size:calc(12px*var(--u));font-weight:650}
+.luta .conta i{width:calc(9px*var(--u));height:calc(9px*var(--u));transform:rotate(45deg);border-radius:2px;background:#ff3148;box-shadow:0 0 7px #ff3148;transition:.3s}.luta .conta span+i{margin-left:4px}.luta .conta i.fora{background:#3a3044;box-shadow:none;transform:rotate(45deg) scale(.7)}
+.luta .chefe{display:flex;align-items:center;gap:calc(6px*var(--u));width:calc(min(176px,27vw)*var(--u))}
+.luta .chefe canvas{width:calc(30px*var(--u));height:calc(30px*var(--u));flex:none;border-radius:8px;border:2px solid var(--cor);box-shadow:0 0 8px color-mix(in srgb,var(--cor) 60%,transparent)}
+.luta .chefe div{flex:1;min-width:0}.luta .chefe b{display:block;font-size:calc(11.5px*var(--u));font-weight:700;line-height:1.2;text-shadow:0 1px 4px #0a0820,0 0 3px #0a0820}
+.luta .chefe u{position:relative;display:block;height:calc(9px*var(--u));margin-top:2px;border-radius:3px;background:rgba(10,4,16,.88);border:1px solid rgba(255,255,255,.28);overflow:hidden}
+.luta .chefe u *{position:absolute;inset:0;transform-origin:0 50%}.luta .chefe s{background:#fff3d6}.luta .chefe i{background:linear-gradient(180deg,color-mix(in srgb,var(--cor) 60%,#fff),var(--cor) 55%,color-mix(in srgb,var(--cor) 60%,#000))}
+.luta .chefe.furia u{border-color:#fff;box-shadow:0 0 10px var(--cor)}.luta .chefe.fora{opacity:.35;filter:grayscale(1)}
+.luta .combo{position:absolute;right:calc(20px*var(--u) + env(safe-area-inset-right));top:calc(60px*var(--u));text-align:right;text-shadow:0 2px 6px #0a0820,0 0 3px #0a0820;color:#fff}
+.luta .combo b{font-size:calc(30px*var(--u));font-weight:850;font-style:italic;line-height:1;color:color-mix(in srgb,var(--cor) 45%,#fff)}.luta .combo span{margin-left:5px;font-size:calc(12px*var(--u));font-weight:700}
+.luta .combo.pula b{display:inline-block;animation:salta .16s}
+.luta .dica{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(46vw,440px);padding:8px 14px;border-radius:12px;background:rgba(16,10,34,.90);border:1.5px solid color-mix(in srgb,var(--cor) 60%,transparent);font-size:calc(13.5px*var(--u));font-weight:600;line-height:1.32;text-align:center}
+.luta .dica.entra{animation:sobe .22s}
+.luta .dica .ic{display:inline-block;width:1.25em;height:1.25em;margin:0 .22em;vertical-align:-.28em;background:color-mix(in srgb,var(--cor) 55%,#fff);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 #gaveta{position:fixed;left:0;bottom:0;opacity:.01;pointer-events:none}#gaveta i{position:absolute;left:0;bottom:0;width:44px;height:44px;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;background:#fff}
-#combate .olha,#bPulo.olha{animation:olha .8s ease-in-out infinite alternate}
-#combate .heroi.olha{animation:none}#combate .heroi.olha canvas{animation:olha .8s ease-in-out infinite alternate}
+.luta .olha,#bPulo.olha{animation:olha .8s ease-in-out infinite alternate}
+.luta .heroi.olha{animation:none}.luta .heroi.olha canvas{animation:olha .8s ease-in-out infinite alternate}
+/* quem ainda está trancado: foto apagada e um cadeadinho no canto */
+.luta .tranca{opacity:1}.luta .tranca canvas{filter:grayscale(.35) brightness(.72);border-color:#8f86ad}.luta .tranca b{color:#e6ddfa}
+.luta .cad{position:absolute;right:calc(-5px*var(--u));top:calc(-3px*var(--u));width:calc(20px*var(--u));height:calc(20px*var(--u));border-radius:50%;background:#140c2e;box-shadow:0 0 0 calc(1.5px*var(--u)) #d8cdf2,0 2px 6px rgba(4,2,16,.7)}
+.luta .cad::after{content:"";position:absolute;inset:19%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+/* fora da luta os botões de sempre dão lugar: usar as coisas fica à esquerda dos poderes, com o nome em cima */
+.luta .segredo{border-style:dashed;border-color:color-mix(in srgb,var(--cor) 40%,#b9b0d2)}.luta .segredo i{inset:25%;opacity:.86}
+body.livre #bAcao{right:calc(var(--lado) + 174px*var(--u));bottom:calc(var(--baixo) + 18px*var(--u));width:calc(62px*var(--u));height:calc(62px*var(--u))}
+body.livre #bAcao i{inset:23%}
+body.livre #bAcao span{right:0;top:auto;bottom:calc(100% + 7px);transform:none;padding:calc(5px*var(--u)) calc(11px*var(--u));font-size:calc(13.5px*var(--u))}
+body.livre #bBeber{right:calc(var(--lado) + 181px*var(--u));bottom:calc(var(--baixo) + 126px*var(--u));width:calc(48px*var(--u));height:calc(48px*var(--u))}body.livre #bBeber i{inset:22%}
+body.livre #lugar{left:calc(var(--esq) + 112px*var(--u))}
+body.livre #objetivo{left:calc(var(--esq) + 52px*var(--u));top:calc(var(--topo) + 80px*var(--u));max-width:min(38vw,300px)}
+@media (orientation:landscape) and (max-height:560px){body.livre #aviso{left:auto;right:calc(var(--lado) + 248px*var(--u));transform:none;max-width:max(236px,calc(100vw - 248px*var(--u) - 176px))}}
+@media (orientation:portrait){body.livre #lugar{left:calc(var(--esq) + 54px*var(--u));top:calc(var(--topo) + 78px*var(--u))}body.livre #objetivo{left:var(--esq);top:calc(var(--topo) + 128px*var(--u));max-width:70vw}body.livre #aviso{top:calc(var(--topo) + 132px*var(--u))}}
 @keyframes olha{to{box-shadow:0 0 0 6px rgba(255,255,255,.85),0 0 22px 8px var(--cor,#fff)}}
 @keyframes roda{to{transform:rotate(1turn)}}
 @keyframes pisca{to{filter:brightness(1.35)}}
@@ -243,6 +266,7 @@ body.lutando #lugar{top:max(84px,calc(env(safe-area-inset-top) + 72px))}
 #base .quem{position:absolute;left:0;right:0;bottom:0;padding:34px 12px 9px;background:linear-gradient(0deg,rgba(8,5,20,.95) 34%,rgba(8,5,20,0))}
 #base .quem b{display:block;font-size:16.5px;font-weight:750;line-height:1.1}#base .quem span{display:block;margin-top:1px;font-size:12px;font-weight:650;color:var(--claro2)}#base .quem p{margin:4px 0 0;font-size:11.5px;line-height:1.3;color:#d5cbee}
 #base nav{grid-column:2/4;display:flex;align-items:center;gap:8px;padding:7px 9px 6px 11px;border-bottom:1px solid rgba(255,255,255,.09)}
+#base nav h3{margin:0 4px 0 0;font-size:15.5px;font-weight:750;color:var(--claro2)}
 #base nav button{height:34px;padding:0 16px;border-radius:10px;font-size:14.5px;font-weight:700;color:#cfc4ea;border:1.5px solid transparent}
 #base nav button.sel{color:#fff;background:color-mix(in srgb,var(--cor) 30%,transparent);border-color:color-mix(in srgb,var(--cor) 65%,#fff)}
 #base nav .fecha{margin-left:auto;width:42px;height:34px;padding:0;color:#fff;border-color:rgba(255,255,255,.3);font-size:16px}
@@ -276,7 +300,7 @@ body.lutando #lugar{top:max(84px,calc(env(safe-area-inset-top) + 72px))}
 #base .barras{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:6px}#base .barras span{display:block;font-size:10.5px;line-height:1.25;color:#cbbfe8}#base .barras u{display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.10);overflow:hidden}#base .barras i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--cor),color-mix(in srgb,var(--cor) 45%,#fff))}
 #base .pe .bt{width:100%;min-height:36px;font-size:14.5px;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.08)}#base .pe .bt.forte{background:linear-gradient(90deg,color-mix(in srgb,var(--cor) 75%,#201040),color-mix(in srgb,var(--cor) 50%,#201040));border-color:var(--claro2)}
 @media (orientation:portrait){#base .painel{grid-template:26% auto minmax(0,1.2fr) minmax(0,1fr)/minmax(0,1fr);height:min(780px,100%)}#base aside{grid-row:auto;border-right:0;border-bottom:1px solid color-mix(in srgb,var(--cor) 40%,transparent)}#base nav{grid-column:auto}#base .detalhe{border-left:0;border-top:1px solid rgba(255,255,255,.1)}#base aside canvas{object-position:50% 16%}#base .cartas b{font-size:14px}#base .cartas small{font-size:12px}#base .texto p{font-size:14px}
-  #combate .inimigos{top:calc(max(10px,env(safe-area-inset-top)) + 128px);margin-left:0}#combate .dica{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 178px);max-width:88vw;width:max-content}.chefe{width:42vw}}
+  #combate .inimigos{top:calc(max(10px,env(safe-area-inset-top)) + 128px);margin-left:0}#combate .dica{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 178px);max-width:88vw;width:max-content}#combate .chefe{width:42vw}}
 @media (min-height:430px) and (orientation:landscape){#base .cartas{gap:9px}#base .cartas button{min-height:58px}#base .cartas b{font-size:14.5px}#base .cartas small{font-size:12px}#base .texto p{font-size:14.5px}#base h4{font-size:19px}#base .quem b{font-size:21px}#base .quem span{font-size:14px}#base .quem p{font-size:13px}#base .vagas{margin-bottom:11px}#base .vagas button{width:46px;height:46px}#base .vagas .ic{width:28px;height:28px}#base .por button{width:46px;height:44px}#base .por span{font-size:13px}#base .notas small,#base .notas b{font-size:13px}}
 </style>
 </head>
@@ -7853,8 +7877,9 @@ function interface_(som){
   ui.lugar=(a,b='')=>{const l=$('lugar');l.querySelector('b').textContent=a;l.querySelector('span').textContent=b;l.classList.add('vivo');clearTimeout(lugarT);lugarT=setTimeout(()=>l.classList.remove('vivo'),3200)};
   ui.objetivo=t=>{const o=$('objetivo');o.textContent=t;o.hidden=!t};
   // O aviso espera a conversa acabar: os dois nunca disputam a tela, e o tempo dele só corre quando dá para ler.
-  ui.aviso=(t,ms=2600)=>{const a=$('aviso');clearInterval(avisoT);a.hidden=true;if(!t)return;
-    const ver=()=>{if(falando||performance.now()-(ui.fechou??-999)<260){a.hidden=true;return}if(a.hidden){a.textContent=t;a.hidden=false}ms-=100;if(ms<=0){a.hidden=true;clearInterval(avisoT)}};avisoT=setInterval(ver,100);ver()};
+  // Um aviso novo toma o lugar do que estava; com "depois" ele espera a vez.
+  const naFila=[];ui.aviso=(t,ms=2600,depois=false)=>{const a=$('aviso');if(depois&&avisoT){naFila.push([t,ms]);return}clearInterval(avisoT);avisoT=0;a.hidden=true;if(!t)return;
+    const ver=()=>{if(falando||performance.now()-(ui.fechou??-999)<260){a.hidden=true;return}if(a.hidden){a.textContent=t;a.hidden=false}ms-=100;if(ms<=0){clearInterval(avisoT);avisoT=0;a.hidden=true;if(naFila.length)ui.aviso(...naFila.shift())}};avisoT=setInterval(ver,100);ver()};
   let ultimaAcao='';ui.acao=(nome,icone='mao')=>{const k=nome?nome+icone:'';if(k===ultimaAcao)return;ultimaAcao=k;const b=$('bAcao');if(!nome){b.hidden=true;return}b.querySelector('span').textContent=nome;b.querySelector('i').style.setProperty('--ic',icones[icone]??icones.mao);b.hidden=false;b.setAttribute('aria-label',nome)};
   // Fala: letra por letra; um toque completa, outro continua.
   ui.falar=(quem,texto,{opcoes,aoFalar,solta=false}={})=>new Promise(ok=>{
@@ -7889,6 +7914,7 @@ function interface_(som){
   });
   ui.fecharJanela=()=>{if(janela){janela.fechar();return true}return false};
   const G=$('carga'),dicas=['Segure e puxe o lado esquerdo da tela para andar. Puxe até o fim para correr.','Com dois dedos você aproxima e afasta a câmera.','Os carros param quando alguém pisa na faixa.','À noite, vale a pena olhar a cidade do parque.','O ponto de ônibus leva você para a outra cidade.','O trem do metrô passa de três em três minutos.','No trem, sente-se para abrir o mapa das cidades.','A escada do metrô desce da rua direto para a estação.','A moto anda duas vezes mais rápido do que correr.','Segure o botão do café para tomar tudo de uma vez.','O botão de pulo também funciona correndo.','No guarda-roupa do quarto dá para trocar de roupa.','Nas lojas de armas você pode olhar cada peça de perto.'];
+  ui.novaDica=t=>{if(!dicas.includes(t))dicas.push(t)};
   ui.carregar=(titulo,comLogo=false,dica='',cima='')=>{G.querySelector('h3').textContent=titulo;G.querySelector('small').textContent=cima;const i=G.querySelector('img');i.hidden=!comLogo;if(comLogo)i.src=globalThis.ARTE?.logo??'';G.querySelector('p').textContent=dica||dicas[Math.floor(Math.random()*dicas.length)];G.querySelector('.barra i').style.width='0';G.style.opacity=1;G.hidden=false;return {vai:async k=>{G.querySelector('.barra i').style.width=Math.round(k*100)+'%';await quadroLivre()},fim:async()=>{G.querySelector('.barra i').style.width='100%';await espera(260);G.style.opacity=0;await espera(330);G.hidden=true}}};
   ui.escuro=async(v,ms=200,cor)=>{const e=$('escuro');e.style.background=cor??'#07051a';e.style.transition=`opacity ${ms}ms`;e.style.opacity=v;await espera(ms+20)};
   ui.menu=(itens)=>new Promise(ok=>{const m=$('menu');m.textContent='';m.style.backgroundImage=globalThis.ARTE?`url(${ARTE.menu})`:'';const g=el('img');g.src=globalThis.ARTE?.logo??'';g.alt='Project Horizon: Echoes of Tomorrow';const L=el('div','itens');for(const [id,nome,forte] of itens){const b=el('button','bt'+(forte?' forte':''),nome);b.onclick=()=>{ok(id);som.ligar();som.tocar('clique')};L.append(b)}m.append(g,L);m.style.opacity=1;m.hidden=false});
@@ -11075,13 +11101,13 @@ return {TOPO,motoDaRachel};
 const M96=(()=>{
 // Quem dá para controlar. Cada pessoa tem corpo, cabeça, roupas e jeito de andar próprios,
 // e só é construída quando vai aparecer: quem não está em cena não pesa.
-const {jogadora}=M26;
+const {jogadora,jeitoRachel}=M26;
 const {jeitoMakoto,fichaMakoto,cadeiasMakoto}=M32;
 const {FAMILIA}=M34;
 const {HEROIS}=M35;
 const {REPORTER}=M36;
 const FICHAS={
-  rachel:{nome:'Rachel',completo:'Rachel Sinclair',corpo:{}},
+  rachel:{nome:'Rachel',completo:'Rachel Sinclair',corpo:{jeito:jeitoRachel}},
   makoto:{nome:'Makoto',completo:'Makoto',corpo:{jeito:jeitoMakoto,ficha:fichaMakoto,cadeias:cadeiasMakoto,homem:2}}
 };
 for(const [id,f] of Object.entries({...FAMILIA,...HEROIS,...REPORTER}))FICHAS[id]={nome:f.nome,completo:f.nome,corpo:{jeito:f.jeito,ficha:f.ficha,cadeias:f.cadeias,homem:f.homem,k:f.k}};
@@ -11097,7 +11123,8 @@ function elenco(R,estado,equipe){
       falta:(r=estado.roupa)=>{const k=traje(r),L=[];if(!cabeca)L.push([['cabeca',id],m=>{cabeca??=R.malhaGente(m)}]);if(!roupas.has(k))L.push([['roupa',id,k],m=>{if(!roupas.has(k))roupas.set(k,R.malhaGente(m))}]);return L},
       cabeca:()=>{if(!cabeca)equipe.ja(p.falta());return cabeca},
       roupa:(r=estado.roupa)=>{const k=traje(r);if(!roupas.has(k))equipe.ja(p.falta(r));return roupas.get(k)},
-      novoCorpo:()=>jogadora(0,0,0,f.corpo),
+      // cada corpo tem o seu jeito: quem luta troca de postura sem mudar a dos outros
+      novoCorpo:()=>jogadora(0,0,0,{...f.corpo,jeito:{...f.corpo.jeito}}),
       h:()=>h??=p.novoCorpo(),
       ossos:()=>ossos??=R.texturaOssos(p.h().total,1,p.h().ossos),
       gente:()=>[{malha:p.cabeca(),ossos:p.ossos(),lista:[p.h()]},{malha:p.roupa(),ossos:p.ossos(),lista:[p.h()]}],
@@ -11109,7 +11136,7 @@ function elenco(R,estado,equipe){
   const soltar=h=>{h.encena=null;h.w=0;h.firmes=null;h.raiz=null;h.segurar(null);h.maoW=0;h.gole=0;h.pega=[0,0];h.oculto=false;h.piso=0;h.olhar=null;h.extra=null;h.sorri=0};
   // Tira a pessoa da memória da placa. Só para quem não vai aparecer tão cedo (os heróis depois da luta).
   const largar=id=>{prontos.get(id)?.soltar();prontos.delete(id)};
-  return {de,soltar,largar,atual:()=>de(estado.quem)};
+  return {de,soltar,largar,nome:id=>FICHAS[id].nome,atual:()=>de(estado.quem)};
 }
 
 return {elenco};
@@ -11504,7 +11531,7 @@ function tutorial(J){
       const t0=conta.tiro,disco=L.eu.id==='crane';await dica([K.icone(disco?'disco':'arco'),disco?'De longe o botão vira a arma: o disco vai e volta.':'De longe o botão vira a arma dela.'],['bater'],()=>conta.tiro>t0||!L.eu.armas.longe);
       const p0=conta.poder;await dica(['Os três botões em volta são os poderes de quem você controla.'],['poderes'],()=>conta.poder>p0);
       const q0=conta.trocou;await dica(['Toque em um rosto lá em cima para lutar com outra pessoa.'],['time'],()=>conta.trocou>q0);
-      const b0=conta.base;await dica([K.icone('mais'),'Aqui ficam os poderes e as armas de quem você controla.'],['mais'],()=>conta.base>b0,12);
+      const b0=conta.base;await dica([K.icone('mais'),'Aqui fica o inventário: os poderes e as armas de quem você controla.'],['mais'],()=>conta.base>b0,12);
     })().catch(console.error);
     await ate(acabou);K.mostrar();K.dizer('');await pausa(J,1.7);
     // ---- os dois do fundo resolvem descer
@@ -11513,7 +11540,7 @@ function tutorial(J){
     await close(kasumi,'O alvo nunca escapa.',{g:-.40});await close(reika,'O invisível também protege. E eu sou a prova disso.',{g:.40});
     for(const f of L.herois)f.virar(PI);foco(2.0,-3.0,1.15,6.4);J.focoJa();await pausa(J,.7);await Promise.all([a,b].map((f,i)=>desce(f,...POUSO[i],i*.22)));await pausa(J,.45);
     J.cena.clima='chefes';K.chefes();for(const f of [a,b])f.naLuta=true;comeca();K.dizer('Os dois de uma vez! Saia de cima da marca no chão antes do golpe.',5);
-    await ate(()=>!vivos(true));K.dizer('');J.cena.clima='silencio';som.tocar('venceu');await pausa(J,2.1);
+    await ate(()=>!vivos(true));K.dizer('');J.equipe.trazer(J.punhos.falta()).catch(console.error);J.cena.clima='silencio';som.tocar('venceu');await pausa(J,2.1);
     // ---- acabou
     para();for(const f of L.herois)if(f.caido)f.levantar(1);await pausa(J,.4);formar([[.55,1.55,.3],[-.85,1.85,.5],[1.95,1.95,-.4]]);
     await close(crane,'Pronto. Eu disse que resolvia.',{g:.3,alto:2.5});await close(reika,'Nós resolvemos.',{g:.5});
@@ -11533,7 +11560,8 @@ function tutorial(J){
   T.voltar=async()=>{
     J.travar(true);som.tocar('estatica');await P.tv.chiado(1,520);const s={x:-1.42,z:-2.25,y:.47,g:-PI/2};
     await J.irPara('mkSala',[s.x+Math.sin(s.g)*SOFA,s.z+Math.cos(s.g)*SOFA,s.g],{modo:'porta',quieto:true,titulo:'De volta para casa',
-      antes:async()=>{K.soltar();L.soltar();J.h=J.pessoas.atual().h();J.pessoas.soltar(J.h);J.foco=null},
+      // os botões de luta que ficam com o Makoto são preparados aqui, com a tela escura
+      antes:async()=>{K.soltar();L.soltar();await J.punhos.preparar();J.h=J.pessoas.atual().h();J.pessoas.soltar(J.h);J.foco=null},
       arruma:(c,h)=>{const p=sentar(SOFA-.02,s.y-.585).at(-1);J.semColisao=true;h.livre=false;h.encenar([{...p,em:0},{...p,em:99}],{entra:0,segura:true});J.canal=1;noSofa()},
       depois:()=>{fim().catch(console.error)}});
   };
@@ -11542,7 +11570,7 @@ function tutorial(J){
     await P.tv.chiado(0,620);P.tv.fim();await pausa(J,.7);virarRosto(34,-6);await pausa(J,.4);await J.diz('Nossa...');
     n.falando=true;n.ato(G.canal(n),99);await pausa(J,.45);J.canal=0;som.tocar('tv');await fala(J,n,'Pronto, acabou. Agora fica quieto que o meu documentário voltou.');
     virarRosto(0);n.falando=n.mudo=false;J.familia.voltar(n);J.foco=null;J.semRelogio=false;E.viu.luta=true;J.historia.ir('livre',false);J.ficarSentado();
-    ui.aviso('Fim desta parte! A história do Makoto continua na próxima atualização. Enquanto isso, a casa é sua.',7000);
+    J.punhos.apresentar();ui.aviso('Agora os botões de luta são do Makoto também.',4600);ui.aviso('Fim desta parte! A história do Makoto continua na próxima atualização.',6000,true);
   }
   // Quem saiu no meio da luta volta direto para o começo dela.
   T.noMeio=()=>na('luta');T.assistir=P.assistir;T.tv=P.tv;
@@ -12044,18 +12072,26 @@ const PODERES={
   mira:{nome:'Mira Perfeita',texto:'Ainda trancado.',trancado:true,icone:'cadeado'},
   limite:{nome:'Limite Quebrado',texto:'Ainda trancado.',trancado:true,icone:'cadeado'}
 };
-// Quem luta: cores do poder (corpo, miolo, sombra), o que sabe e com o que começa.
+// Quem luta: cores do poder (corpo, miolo, sombra), o que sabe e com o que começa. semArmas é o que o inventário
+// diz de quem luta de mãos vazias.
 const LUTA={
   crane:{poder:'Energia cinética',frase:'Deixe comigo. Eu resolvo.',resumo:'Guarda o movimento, multiplica e solta de uma vez.',cor:[1,.46,.10],nucleo:[1,.93,.72],escuro:[.34,.07,.02],css:'#ff8a2a',vida:620,combo:'punhos',postura:'punhos',
     armas:{longe:['lancador'],perto:[]},poderes:['carregado','pisao','absorver','arranque','meteoro','colapso'],comeca:{longe:'lancador',perto:null,poderes:['carregado','pisao','absorver']}},
   reika:{poder:'Intangibilidade',frase:'O invisível também protege. E eu sou a prova disso.',resumo:'O corpo dela atravessa as coisas. Os golpes, não.',cor:[.62,.30,1],nucleo:[.95,.92,1],escuro:[.13,.04,.30],css:'#a873ff',vida:540,combo:'reika',postura:'reika',
-    armas:{longe:[],perto:[]},poderes:['fantasma','maoFantasma','travessia','afundar','vazio','ausencia'],comeca:{longe:null,perto:null,poderes:['fantasma','maoFantasma','travessia']}},
+    armas:{longe:[],perto:[]},poderes:['fantasma','maoFantasma','travessia','afundar','vazio','ausencia'],comeca:{longe:null,perto:null,poderes:['fantasma','maoFantasma','travessia']},
+    semArmas:['Reika não carrega armas. O corpo dela atravessa as coisas, e é com ele que ela luta: soco, chute e a mão que aparece do lado de dentro.','De perto ela emenda socos e chutes. De longe o botão grande continua no punho: ela bate no ar, então chegue perto.']},
   kasumi:{poder:'Aprimoramento físico',frase:'O alvo nunca escapa.',resumo:'Força, reflexo e mira além do normal. Treinada com arco, lâmina e arma de fogo.',cor:[.42,.74,1],nucleo:[.94,.99,1],escuro:[.05,.12,.28],css:'#8fd0ff',vida:500,combo:'kasumi',postura:'kasumi',
-    armas:{longe:['arco','pistola','fuzilK'],perto:['lamina','faca']},poderes:['foco','chuva','perfurante','relampago','mira','limite'],comeca:{longe:'arco',perto:'lamina',poderes:['foco','chuva','perfurante']}}
+    armas:{longe:['arco','pistola','fuzilK'],perto:['lamina','faca']},poderes:['foco','chuva','perfurante','relampago','mira','limite'],comeca:{longe:'arco',perto:'lamina',poderes:['foco','chuva','perfurante']}},
+  // Os dois da história. O punho já é deles, mas as habilidades ainda não foram decididas: "segredo" diz quantas
+  // aparecem no inventário, todas com nome e descrição em "???". Quando existirem, entram em "poderes" como as outras.
+  makoto:{segredo:6,o:'o',poder:'???',sobre:'Calmo, observador, inteligente e determinado.',cor:[.72,.92,.78],nucleo:[1,1,1],escuro:[.05,.15,.10],css:'#4fce86',combo:'punhos',postura:'punhos',armas:{longe:[],perto:[]},poderes:[],comeca:{poderes:[null,null,null]},
+    semArmas:['Makoto ainda não tem nenhuma arma.','Dois socos e um chute, um depois do outro. Toque no punho para bater, ou segure para não parar.']},
+  rachel:{segredo:6,o:'a',poder:'???',cor:[.84,.76,1],nucleo:[1,1,1],escuro:[.12,.06,.22],css:'#b886ff',combo:'punhos',postura:'punhos',armas:{longe:[],perto:[]},poderes:[],comeca:{poderes:[null,null,null]},
+    semArmas:['Rachel ainda não tem nenhuma arma.','Dois socos e um chute, um depois do outro. Toque no punho para bater, ou segure para não parar.']}
 };
-const TIME=['crane','reika','kasumi'];
+const TIME=['crane','reika','kasumi'],DUPLA=['makoto','rachel'];
 
-return {ARMAS,PODERES,LUTA,TIME};
+return {ARMAS,PODERES,LUTA,TIME,DUPLA};
 })();
 // src/combate/lutador.mjs
 const M105=(()=>{
@@ -13163,9 +13199,9 @@ const FORMAS={
 };
 const NOMES=Object.keys(FORMAS),CASA_DE={};NOMES.forEach((n,i)=>{CASA_DE[n]=i});
 if(NOMES.length>CASAS*CASAS)throw Error('FORMAS DEMAIS');
-function pintar(){
+function pintar(so){
   const d=new Uint8Array(LADO*LADO*4);
-  NOMES.forEach((nome,i)=>{const cx=(i%CASAS)*CASA,cy=(i/CASAS|0)*CASA,f=FORMAS[nome],m=CASA/2-MARGEM;
+  NOMES.forEach((nome,i)=>{if(so&&!so.includes(nome))return;const cx=(i%CASAS)*CASA,cy=(i/CASAS|0)*CASA,f=FORMAS[nome],m=CASA/2-MARGEM;
     for(let y=0;y<CASA;y++)for(let x=0;x<CASA;x++){const u=(x+.5-CASA/2)/m,v=(y+.5-CASA/2)/m;if(Math.abs(u)>1.04||Math.abs(v)>1.04)continue;const q=((cy+y)*LADO+cx+x)*4,[a,b,c]=f(u,v),cheio=nome==='quadro'?1:lim((1.03-Math.max(nome==='faixa'?0:Math.abs(u),Math.abs(v)))*24);d[q]=lim(b)*255;d[q+1]=lim(c)*255;d[q+2]=0;d[q+3]=lim(a)*cheio*255}});
   return d;
 }
@@ -13183,14 +13219,15 @@ void main(){
   s=vec4(c*a,soma>.5?nuc.a*a:a);
 }`;
 
-function pincel(R){
+// so: quando só algumas formas vão ser usadas, as outras nem são pintadas.
+function pincel(R,so){
   const {gl}=R,p=programa(gl,V,F,'efeitos'),vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer(),dados=new ArrayBuffer(CABE*4*PASSO),f=new Float32Array(dados),u8=new Uint8Array(dados),u16=new Uint16Array(dados);
   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,dados.byteLength,gl.DYNAMIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,PASSO,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.UNSIGNED_SHORT,true,PASSO,12);
   for(let i=0;i<3;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.UNSIGNED_BYTE,true,PASSO,16+i*4)}
   const I=new Uint16Array(CABE*6);for(let i=0;i<CABE;i++)I.set([i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3],i*6);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);gl.bindVertexArray(null);
-  const t=textura(gl,LADO,LADO,{dados:pintar()});gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  const t=textura(gl,LADO,LADO,{dados:pintar(so)});gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // o que cobre entra pela frente da lista; o que soma luz, por trás: cada um sai num desenho
   let cobre=0,soma=CABE,S=.5055,C=.8628;
   // Nada é criado aqui dentro: estas contas rodam centenas de vezes por quadro.
@@ -13335,6 +13372,8 @@ function luta(J){
   // ---------------------------------------------------------------- quem o jogador controla
   L.controlar=(f,quieto)=>{
     if(!f||f.caido||L.eu===f)return false;const v=L.eu;L.eu=f;J.h=f.h;if(v){v.entrada={x:0,z:0,forca:0};v.quer=0}
+    // o golpe que a pessoa estava dando sozinha não segura quem acabou de pegar o controle
+    const a=f.acao;f.quer=0;if(a&&(a.tipo==='golpe'||a.tipo==='tiro'))a.livre=Math.min(a.livre,a.t);
     f.cabeca=null;if(!quieto){L.fx.troca(f);L.som('trocaHeroi')}L.avisar('trocou',f);return true;
   };
   const vale=(f,o)=>o&&o.vivo&&!o.caido&&o.naLuta&&o.lado!==f.lado;L.vale=vale;
@@ -13421,6 +13460,8 @@ function luta(J){
       eu.entrada=eu.guiado??(L.parada||J.travado?{x:0,z:0,forca:0}:{x:en.x,z:en.z,forca:en.forca,correr:en.correr||en.forca>.9,pular:en.pular});
       const mexe=en.forca>.3;const novo=mexe?L.alvoDe(eu,11,Math.atan2(en.x,en.z),1.1):null;
       if(novo&&(!eu.acao||eu.quer<=0))eu.alvo=novo;else if(!vale(eu,eu.alvo)||eu.distancia(eu.alvo)>12)eu.alvo=L.alvoDe(eu);
+      // quem encostou toma o lugar de um alvo distante: o soco e os poderes vão nele
+      else if(!eu.acao&&eu.distancia(eu.alvo)>2.6)eu.alvo=L.alvoDe(eu,2.6)??eu.alvo;
       if(eu.querTiro>0){eu.querTiro-=dt;if(eu.livre()&&atirar(L,eu)){eu.querTiro=0;L.avisar('tiro',eu)}}
     }
     for(const f of L.lutadores){
@@ -13483,47 +13524,8 @@ function luta(J){
 
 return {NUMEROS,luta};
 })();
-// src/combate/icones.mjs
-const M112=(()=>{
-// Os desenhos dos botões de combate. Cada um é uma máscara: a cor vem de quem usa.
-// Quadro de 48 por 48; traço grosso e formas cheias, para ler bem num botão de 1 cm.
-const svg=p=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='#000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'>${p}</svg>`)}")`;
-const c="fill='#000' stroke='none'",f=n=>`stroke-width='${n}'`;
-const volta=(n,p,g0=0)=>Array.from({length:n},(_,i)=>`<g transform='rotate(${g0+i*360/n} 24 24)'>${p}</g>`).join('');
-const boneco=(x,k='')=>`<g transform='translate(${x} 0)' ${k}><circle cx='0' cy='11.5' r='5'/><path d='M-7.4 31v-7.5a6 6 0 0 1 6-6h2.8a6 6 0 0 1 6 6V31a2 2 0 0 1-2 2H4.6l-.9 8.4H-3.7L-4.6 33h-.8a2 2 0 0 1-2-2z'/></g>`;
-const seta=(x,y,g,l=20,t=2.8)=>`<g transform='translate(${x} ${y}) rotate(${g})'><path d='M${-l} 0H-5' ${f(t)}/><path d='M1 0l-9.5-5.6 2.6 5.6-2.6 5.6z' ${c}/><path d='M${-l-1.5} -3.6l3.8 3.6-3.8 3.6' ${f(2.2)}/></g>`;
-const ICONES={
-  // ---- botão grande
-  punho:svg(`<g ${c}><rect x='7.2' y='10.5' width='7.6' height='14.5' rx='3.6'/><rect x='16.2' y='8' width='7.6' height='17' rx='3.6'/><rect x='25.2' y='8.6' width='7.6' height='16.4' rx='3.6'/><rect x='34.2' y='11.4' width='7' height='13.6' rx='3.4'/><rect x='7.2' y='27' width='22' height='7.4' rx='3.7'/><path d='M31.2 27h10v5c0 6-4.6 10-11 10H20c-5 0-9-2.200-11-5.700h17.500c3.200 0 4.700-1.900 4.700-4.700z'/></g>`),
-  disco:svg(volta(4,`<path d='M25 14.600C26.500 8 33 3.800 42 4.600c-4.400 3.400-6.800 8-7.400 14.200l-4.200-1.200a9.500 9.500 0 0 0-5.400-3z' ${c}/>`)+`<circle cx='24' cy='24' r='7.200' ${f(3)}/><circle cx='24' cy='24' r='2.800' ${c}/>`),
-  arco:svg(`<path d='M17 5c14 4.500 19 11 19 19s-5 14.500-19 19' ${f(4.200)}/><path d='M17 5L9.500 24 17 43' ${f(1.800)}/><path d='M9.500 24H38' ${f(2.800)}/><path d='M45 24l-10.500-6 2.800 6-2.800 6z' ${c}/>`),
-  pistola:svg(`<path d='M5 12.500h36.500a1.500 1.500 0 0 1 1.500 1.500v8H27.500l-1.200 4.200a3 3 0 0 1-2.900 2.200h-4.200L16 39.500a2 2 0 0 1-1.900 1.400H7.300a1.600 1.600 0 0 1-1.500-2.100L10 25.500 5.800 22z' ${c}/><path d='M31 8.700h7' ${f(3)}/>`),
-  lamina:svg(`<path d='M42.500 5.500C31 9 21.500 16.500 13.600 28.600l5.800 5.800C31.500 26.500 39 17 42.500 5.500z' ${c}/><path d='M8.500 26.500l13 13' ${f(4)}/><path d='M13 35l-6.500 6.500' ${f(5)}/>`),
-  fuzil:svg(`<path d='M2 18.500h9.500l3.500-5h19v3.500h12.500v4.500H34V26h-6l-3 11h-6.500l2.500-11h-6.500L11 32.500H2z' ${c}/>`),
-  faca:svg(`<path d='M43 9C32 9 24 13.500 17 21.500l6.500 6.500C31.500 24 39 19 43 9z' ${c}/><path d='M18.500 29.500L8 40' ${f(6)}/>`),
-  cadeado:svg(`<rect x='10' y='21' width='28' height='21' rx='4' ${c}/><path d='M16 21v-5a8 8 0 0 1 16 0v5' ${f(4)}/>`),
-  mais:svg(`<path d='M24 9v30M9 24h30' ${f(5.500)}/>`),
-  // ---- Crane
-  carregado:svg(`<g transform='translate(7.500 -3.500) scale(.86)'>${volta(4,`<path d='M25 14.600C26.500 8 33 3.800 42 4.600c-4.400 3.400-6.800 8-7.400 14.200l-4.200-1.200a9.500 9.500 0 0 0-5.400-3z' ${c}/>`,20)}<circle cx='24' cy='24' r='6' ${c}/></g><path d='M4 27l9 2M5 36l12-1M11 44l9-6' ${f(3.200)}/>`),
-  onda:svg(`<path d='M24 4v17' ${f(5)}/><path d='M14.500 15L24 25.500 33.500 15' ${f(5)}/><path d='M13 29.500c-4.500 1.200-7 2.900-7 5 0 4 8 7 18 7s18-3 18-7c0-2.100-2.500-3.800-7-5' ${f(3.200)}/><path d='M17.500 33.600c-1.300.5-2 1-2 1.600 0 1.500 3.800 2.500 8.500 2.500s8.500-1 8.500-2.500c0-.6-.7-1.100-2-1.600' ${f(2.400)}/>`),
-  escudo:svg(`<path d='M24 4.500l16.500 6v12.300c0 9.600-6.500 16.700-16.500 20.700C14 39.500 7.500 32.400 7.500 22.800V10.500z' ${f(3.600)}/><path d='M26.500 12.500l-10 13h6.700l-2 10 10.300-13.500h-6.700z' ${c}/>`),
-  arranque:svg(`<path d='M20 10l13.500 14L20 38' ${f(5.500)}/><path d='M32 10l13.500 14L32 38' ${f(5.500)} transform='translate(-2 0)'/><path d='M3 15h11M6 24h13M3 33h11' ${f(3.200)}/>`),
-  // ---- Reika
-  fantasma:svg(`<g ${c}>${boneco(16.500)}</g><g ${f(2.200)} stroke-dasharray='3.200 3.600'>${boneco(32.500)}</g>`),
-  mao:svg(`<path d='M16 41c-3-3.300-6.500-9-8.700-13-.9-1.700.2-3.400 1.800-3.400 1.200 0 2 .6 2.800 1.700l3.100 4V11.500a2.500 2.500 0 0 1 5 0V22h1.300V7.500a2.500 2.500 0 0 1 5 0V22h1.300V9.500a2.500 2.500 0 0 1 5 0V23h1.300v-8.500a2.400 2.400 0 0 1 4.800 0V30c0 5-1.300 8.200-3.300 11z' ${c}/><path d='M39.500 5.500a21 21 0 0 1 4 9M5 17a21 21 0 0 1 4-9' ${f(2.600)}/>`),
-  travessia:svg(`<g ${f(2.600)}>${boneco(26)}</g><path d='M2 25h36' ${f(4.600)}/><path d='M47 25L34.500 17.500 38 25l-3.500 7.500z' ${c}/>`),
-  afundar:svg(`<path d='M18 3.500v14.500M30 3.500v14.500' ${f(6)}/><path d='M18 18v5h-6M30 18v5h6' ${f(5)}/><path d='M12.500 28C7.500 29.200 4.500 31 4.500 33.200c0 4.300 8.700 7.800 19.500 7.800s19.500-3.500 19.500-7.800c0-2.200-3-4-8-5.200' ${f(3)}/><path d='M16 31.500v3.500M24 30v6M32 31.500v3.500' ${f(2.800)}/>`),
-  // ---- Kasumi
-  foco:svg(`<path d='M3.500 24C9 15 16 10.500 24 10.500S39 15 44.500 24C39 33 32 37.500 24 37.500S9 33 3.500 24z' ${f(3.400)}/><circle cx='24' cy='24' r='7.400' ${f(3)}/><circle cx='24' cy='24' r='2.600' ${c}/><path d='M24 3v5M24 40v5' ${f(3)}/>`),
-  chuva:svg(seta(10.500,27,108,19,3.200)+seta(23.500,37.500,108,24,3.200)+seta(37,28,108,20,3.200)+`<path d='M4 44.500h40' ${f(3)}/>`),
-  perfurante:svg(seta(45,24,0,38,3.400)+`<ellipse cx='16' cy='24' rx='4.200' ry='12' ${f(2.800)}/><ellipse cx='28' cy='24' rx='3.200' ry='8.500' ${f(2.600)}/>`),
-  relampago:svg(`<path d='M44 4L15 21l13 3.500L4 44l30-16.500L21.500 24z' ${c}/><path d='M5 13l9-4M34 41l9-4' ${f(2.800)}/>`)
-};
-
-return {ICONES};
-})();
 // src/combate/fotos.mjs
-const M113=(()=>{
+const M112=(()=>{
 // Fotografias dos heróis, dos chefes e das armas para os quadradinhos e para a base de poderes.
 // Usa a própria placa de vídeo: desenha num canto do tempo, copia para um canvas comum e devolve a tela.
 const {camera}=M43;
@@ -13563,6 +13565,7 @@ function fotografo(J){
       const c=L.armas.nova(id);if(!c)return null;L.armas.solta(c,0,0,0,q,1);const [g]=L.armas.gente([id]);L.armas.mandar();
       const foto=disparar(w,h,camera(x,y,0,alto,w/h,.14),[{...g,lista:[c.item],semSombra:true}],fundo);L.armas.guardar(c);return foto;
     },
+    largar(id){const f=corpos.get(id);if(f){R.soltarTextura(f.tex);corpos.delete(id)}},
     // devolve a tela do jogo ao tamanho dela
     fim(){J.medir()},
     soltar(){for(const f of corpos.values())R.soltarTextura(f.tex);corpos.clear();if(est){for(const m of est.fixos)m.soltar();R.soltarTextura(est.luz.t)}est=null}
@@ -13572,18 +13575,98 @@ function fotografo(J){
 
 return {fotografo};
 })();
-// src/combate/base.mjs
+// src/combate/icones.mjs
+const M113=(()=>{
+// Os desenhos dos botões de combate. Cada um é uma máscara: a cor vem de quem usa.
+// Quadro de 48 por 48; traço grosso e formas cheias, para ler bem num botão de 1 cm.
+const svg=p=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='#000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'>${p}</svg>`)}")`;
+const c="fill='#000' stroke='none'",f=n=>`stroke-width='${n}'`;
+const volta=(n,p,g0=0)=>Array.from({length:n},(_,i)=>`<g transform='rotate(${g0+i*360/n} 24 24)'>${p}</g>`).join('');
+const boneco=(x,k='')=>`<g transform='translate(${x} 0)' ${k}><circle cx='0' cy='11.5' r='5'/><path d='M-7.4 31v-7.5a6 6 0 0 1 6-6h2.8a6 6 0 0 1 6 6V31a2 2 0 0 1-2 2H4.6l-.9 8.4H-3.7L-4.6 33h-.8a2 2 0 0 1-2-2z'/></g>`;
+const seta=(x,y,g,l=20,t=2.8)=>`<g transform='translate(${x} ${y}) rotate(${g})'><path d='M${-l} 0H-5' ${f(t)}/><path d='M1 0l-9.5-5.6 2.6 5.6-2.6 5.6z' ${c}/><path d='M${-l-1.5} -3.6l3.8 3.6-3.8 3.6' ${f(2.2)}/></g>`;
+const ICONES={
+  // ---- botão grande
+  punho:svg(`<g ${c}><rect x='7.2' y='10.5' width='7.6' height='14.5' rx='3.6'/><rect x='16.2' y='8' width='7.6' height='17' rx='3.6'/><rect x='25.2' y='8.6' width='7.6' height='16.4' rx='3.6'/><rect x='34.2' y='11.4' width='7' height='13.6' rx='3.4'/><rect x='7.2' y='27' width='22' height='7.4' rx='3.7'/><path d='M31.2 27h10v5c0 6-4.6 10-11 10H20c-5 0-9-2.200-11-5.700h17.500c3.200 0 4.700-1.900 4.700-4.700z'/></g>`),
+  disco:svg(volta(4,`<path d='M25 14.600C26.500 8 33 3.800 42 4.600c-4.400 3.400-6.800 8-7.400 14.200l-4.200-1.200a9.500 9.500 0 0 0-5.400-3z' ${c}/>`)+`<circle cx='24' cy='24' r='7.200' ${f(3)}/><circle cx='24' cy='24' r='2.800' ${c}/>`),
+  arco:svg(`<path d='M17 5c14 4.500 19 11 19 19s-5 14.500-19 19' ${f(4.200)}/><path d='M17 5L9.500 24 17 43' ${f(1.800)}/><path d='M9.500 24H38' ${f(2.800)}/><path d='M45 24l-10.500-6 2.800 6-2.800 6z' ${c}/>`),
+  pistola:svg(`<path d='M5 12.500h36.500a1.500 1.500 0 0 1 1.500 1.500v8H27.500l-1.200 4.200a3 3 0 0 1-2.900 2.200h-4.200L16 39.500a2 2 0 0 1-1.900 1.400H7.300a1.600 1.600 0 0 1-1.500-2.100L10 25.500 5.800 22z' ${c}/><path d='M31 8.700h7' ${f(3)}/>`),
+  lamina:svg(`<path d='M42.500 5.500C31 9 21.500 16.500 13.600 28.600l5.800 5.800C31.500 26.500 39 17 42.500 5.500z' ${c}/><path d='M8.500 26.500l13 13' ${f(4)}/><path d='M13 35l-6.500 6.500' ${f(5)}/>`),
+  fuzil:svg(`<path d='M2 18.500h9.500l3.500-5h19v3.500h12.500v4.500H34V26h-6l-3 11h-6.500l2.500-11h-6.500L11 32.500H2z' ${c}/>`),
+  faca:svg(`<path d='M43 9C32 9 24 13.500 17 21.500l6.500 6.500C31.500 24 39 19 43 9z' ${c}/><path d='M18.500 29.500L8 40' ${f(6)}/>`),
+  cadeado:svg(`<rect x='10' y='21' width='28' height='21' rx='4' ${c}/><path d='M16 21v-5a8 8 0 0 1 16 0v5' ${f(4)}/>`),
+  mais:svg(`<path d='M24 9v30M9 24h30' ${f(5.500)}/>`),
+  // uma habilidade que ainda não se sabe qual é
+  segredo:svg(`<path d='M15.500 17.200A8.800 8.800 0 1 1 28.600 24c-3 1.900-4.600 3.500-4.600 7.200' ${f(5.600)}/><circle cx='24' cy='40.300' r='3.500' ${c}/>`),
+  // ---- Crane
+  carregado:svg(`<g transform='translate(7.500 -3.500) scale(.86)'>${volta(4,`<path d='M25 14.600C26.500 8 33 3.800 42 4.600c-4.400 3.400-6.800 8-7.400 14.200l-4.200-1.200a9.500 9.500 0 0 0-5.400-3z' ${c}/>`,20)}<circle cx='24' cy='24' r='6' ${c}/></g><path d='M4 27l9 2M5 36l12-1M11 44l9-6' ${f(3.200)}/>`),
+  onda:svg(`<path d='M24 4v17' ${f(5)}/><path d='M14.500 15L24 25.500 33.500 15' ${f(5)}/><path d='M13 29.500c-4.500 1.200-7 2.900-7 5 0 4 8 7 18 7s18-3 18-7c0-2.100-2.500-3.800-7-5' ${f(3.200)}/><path d='M17.500 33.600c-1.300.5-2 1-2 1.600 0 1.500 3.800 2.500 8.500 2.500s8.500-1 8.500-2.500c0-.6-.7-1.100-2-1.600' ${f(2.400)}/>`),
+  escudo:svg(`<path d='M24 4.500l16.500 6v12.300c0 9.600-6.500 16.700-16.500 20.700C14 39.500 7.500 32.400 7.500 22.800V10.500z' ${f(3.600)}/><path d='M26.500 12.500l-10 13h6.700l-2 10 10.300-13.500h-6.700z' ${c}/>`),
+  arranque:svg(`<path d='M20 10l13.500 14L20 38' ${f(5.500)}/><path d='M32 10l13.500 14L32 38' ${f(5.500)} transform='translate(-2 0)'/><path d='M3 15h11M6 24h13M3 33h11' ${f(3.200)}/>`),
+  // ---- Reika
+  fantasma:svg(`<g ${c}>${boneco(16.500)}</g><g ${f(2.200)} stroke-dasharray='3.200 3.600'>${boneco(32.500)}</g>`),
+  mao:svg(`<path d='M16 41c-3-3.300-6.500-9-8.700-13-.9-1.700.2-3.400 1.800-3.400 1.200 0 2 .6 2.800 1.700l3.100 4V11.500a2.500 2.500 0 0 1 5 0V22h1.300V7.500a2.500 2.500 0 0 1 5 0V22h1.300V9.500a2.500 2.500 0 0 1 5 0V23h1.300v-8.500a2.400 2.400 0 0 1 4.800 0V30c0 5-1.300 8.200-3.300 11z' ${c}/><path d='M39.500 5.500a21 21 0 0 1 4 9M5 17a21 21 0 0 1 4-9' ${f(2.600)}/>`),
+  travessia:svg(`<g ${f(2.600)}>${boneco(26)}</g><path d='M2 25h36' ${f(4.600)}/><path d='M47 25L34.500 17.500 38 25l-3.500 7.500z' ${c}/>`),
+  afundar:svg(`<path d='M18 3.500v14.500M30 3.500v14.500' ${f(6)}/><path d='M18 18v5h-6M30 18v5h6' ${f(5)}/><path d='M12.500 28C7.500 29.200 4.500 31 4.500 33.200c0 4.300 8.700 7.800 19.500 7.800s19.500-3.500 19.500-7.800c0-2.200-3-4-8-5.200' ${f(3)}/><path d='M16 31.500v3.500M24 30v6M32 31.500v3.500' ${f(2.800)}/>`),
+  // ---- Kasumi
+  foco:svg(`<path d='M3.500 24C9 15 16 10.500 24 10.500S39 15 44.500 24C39 33 32 37.500 24 37.500S9 33 3.500 24z' ${f(3.400)}/><circle cx='24' cy='24' r='7.400' ${f(3)}/><circle cx='24' cy='24' r='2.600' ${c}/><path d='M24 3v5M24 40v5' ${f(3)}/>`),
+  chuva:svg(seta(10.500,27,108,19,3.200)+seta(23.500,37.500,108,24,3.200)+seta(37,28,108,20,3.200)+`<path d='M4 44.500h40' ${f(3)}/>`),
+  perfurante:svg(seta(45,24,0,38,3.400)+`<ellipse cx='16' cy='24' rx='4.200' ry='12' ${f(2.800)}/><ellipse cx='28' cy='24' rx='3.200' ry='8.500' ${f(2.600)}/>`),
+  relampago:svg(`<path d='M44 4L15 21l13 3.500L4 44l30-16.500L21.500 24z' ${c}/><path d='M5 13l9-4M34 41l9-4' ${f(2.800)}/>`)
+};
+
+return {ICONES};
+})();
+// src/combate/botoes.mjs
 const M114=(()=>{
-// A base de poderes: a janela do "+". Mostra só o herói que está sendo controlado: os poderes dele, qual
-// fica em cada um dos três botões e as armas que ele carrega. A luta espera parada enquanto está aberta.
+// As peças da tela que valem dentro e fora da luta: o botão de bater, os três poderes, o "+" do inventário
+// e os quadradinhos de quem dá para controlar. O lugar e o tamanho de cada uma ficam no estilo (.luta).
+const {ICONES}=M113;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const limita=(v,a,b)=>v<a?a:v>b?b:v;
+const desenho=(e,icone)=>{if(e.dataset.ic!==icone){e.dataset.ic=icone;e.style.setProperty('--ic',ICONES[icone])}};
+// Recomeça uma animação do estilo, mesmo que ela ainda esteja passando.
+const reanima=(b,classe)=>{b.classList.remove(classe);void b.offsetWidth;b.classList.add(classe)};
+// Os desenhos são pintados de verdade atrás da tela de carregar, no tamanho certo: assim nenhum botão pisca um
+// quadrado branco na primeira troca de ícone.
+let gaveta=null;
+function prepararIcones(){if(gaveta)return;gaveta=el('div');gaveta.id='gaveta';for(const n in ICONES){const i=el('i');desenho(i,n);gaveta.append(i)}document.body.append(gaveta)}
+// O tamanho acompanha a tela: --u vale 1 no quadro de 657 por 270 em que o jogo mais roda, e --pe é a folga
+// embaixo com o celular em pé. O estilo faz o resto da conta.
+let medindo=false;
+function medir(){
+  const em_pe=innerHeight>innerWidth,s=document.getElementById('hud').style;
+  s.setProperty('--u',(em_pe?limita(innerWidth/430,.86,1.15):limita(Math.min(innerHeight/270,innerWidth/640),.86,1.42)).toFixed(3));s.setProperty('--pe',em_pe?'46px':'0px');
+}
+function botoesDeLuta(id){
+  if(!medindo){medindo=true;addEventListener('resize',medir);medir()}
+  const raiz=el('div','luta'),time=el('div','time'),mais=el('button','mais'),bate=el('button','bate'),poderes=[0,1,2].map(()=>el('button','pod'));raiz.id=id;raiz.hidden=true;
+  mais.append(el('i'));mais.setAttribute('aria-label','Inventário');desenho(mais.firstChild,'mais');bate.append(el('i'));bate.setAttribute('aria-label','Bater');desenho(bate.firstChild,'punho');
+  for(const [i,b] of poderes.entries()){b.append(el('u'),el('i'),el('b'),el('span'));b.setAttribute('aria-label','Poder '+(i+1))}
+  raiz.append(time,mais,...poderes,bate);document.getElementById('hud').append(raiz);
+  return {raiz,time,mais,bate,poderes};
+}
+// Um quadradinho: a foto do rosto e o primeiro nome. Quem está trancado ganha um cadeado por cima.
+function quadradinho({nome,cor,foto,tranca=false}){
+  const b=el('button','heroi'+(tranca?' tranca':''));b.append(foto??el('canvas'));if(tranca){const i=el('i','cad');desenho(i,'cadeado');b.append(i)}
+  b.append(el('b','',nome.split(' ')[0]));b.style.setProperty('--cor',cor);b.setAttribute('aria-label',tranca?nome+', ainda trancado':'Controlar '+nome);return b;
+}
+
+return {el,limita,desenho,reanima,prepararIcones,botoesDeLuta,quadradinho};
+})();
+// src/combate/base.mjs
+const M115=(()=>{
+// O inventário: a janela do "+". Mostra só quem está sendo controlado: os poderes, qual deles fica em cada um
+// dos três botões e as armas que carrega. O jogo espera parado enquanto está aberta.
 const {tocavel}=M63;
 const {ARMAS,PODERES}=M104;
-const {ICONES}=M112;
-const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const {ICONES}=M113;
+const {el}=M114;
 const ic=(n,c='ic')=>{const e=el('i',c);e.style.setProperty('--ic',ICONES[n]);return e};
 // Como cada arma pousa para a foto: para onde vão o eixo y e o eixo z dela na tela, o meio e o tamanho.
 const POSE={lancador:{y:[1,0],z:[0,1],m:[-.004,-.06],t:.66,g:-14},arco:{y:[-1,0],z:[0,1],m:[-.177,0],t:.92,g:-58},pistola:{y:[-1,0],z:[0,1],m:[-.08,-.015],t:.25,g:12},fuzilK:{y:[-1,0],z:[0,1],m:[-.149,0],t:.60,g:14},lamina:{y:[0,-1],z:[1,0],m:[0,.271],t:.52,g:28},faca:{y:[0,-1],z:[1,0],m:[0,.095],t:.23,g:28}};
 const NOTAS={lancador:[.80,.75,.45],arco:[.90,1,.60],pistola:[.36,.92,.95],lamina:[.66,.16,.85],fuzilK:[.55,.95,1],faca:[.48,.12,1]};
+// O pedaço do corpo que aparece no retrato: altura do quadro e do meio dele, em metros.
+const RETRATO={crane:{alto:1.72,y:1.10},reika:{alto:1.72,y:1.04},kasumi:{alto:1.60,y:.98},makoto:{alto:1.72,y:1.04},rachel:{alto:1.68,y:.98}};
 function giroDe(p){// matriz de eixos para quatérnio
   const a=p.g*Math.PI/180,r=([x,y])=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a),0],Y=r(p.y),Z=r(p.z),X=[Y[1]*Z[2]-Y[2]*Z[1],Y[2]*Z[0]-Y[0]*Z[2],Y[0]*Z[1]-Y[1]*Z[0]],t=X[0]+Y[1]+Z[2];
   if(t>0){const s=Math.sqrt(t+1)*2;return [(Y[2]-Z[1])/s,(Z[0]-X[2])/s,(X[1]-Y[0])/s,s/4]}
@@ -13599,7 +13682,7 @@ function base(J,T){
     if(!L.armas.tipo(id).malha)return null;const c=T.fotos.arma(id,{w:300,h:180,alto:p.t,q,x:x*Math.cos(a)-y*Math.sin(a),y:x*Math.sin(a)+y*Math.cos(a),fundo:[.13,.11,.20]});fotos.set(id,c);return c;
   }
   const copia=c=>{const d=el('canvas');if(!c)return d;d.width=c.width;d.height=c.height;d.getContext('2d').drawImage(c,0,0);return d};
-  function retrato(){const e=raiz.querySelector('aside canvas'),c=T.fotos.pessoa(f.id,{w:360,h:480,alto:f.id==='kasumi'?1.60:1.72,y:f.id==='crane'?1.10:f.id==='reika'?1.04:.98,giro:.38,armas:f.armas,fundo:f.ficha.escuro.map((v,i)=>.06+v*.55+f.ficha.cor[i]*.05)});T.fotos.fim();e.replaceWith(c)}
+  function retrato(){const e=raiz.querySelector('aside canvas'),c=T.fotos.pessoa(f.id,{w:360,h:480,...(RETRATO[f.id]??{alto:1.72,y:.98}),giro:.38,armas:f.armas,fundo:f.ficha.escuro.map((v,i)=>.06+v*.55+f.ficha.cor[i]*.05)});T.fotos.fim();e.replaceWith(c)}
 
   // ---------------------------------------------------------------- poderes
   const onde=id=>f.poderes.indexOf(id);
@@ -13618,12 +13701,20 @@ function base(J,T){
     const p=el('div','por');p.append(el('span','',onde(sel)>=0?'Está no botão '+(onde(sel)+1)+'. Toque de novo para tirar.':'Colocar no botão'));for(let i=0;i<3;i++){const b=el('button',onde(sel)===i?'sel':'',i+1);b.setAttribute('aria-label','Colocar no botão '+(i+1));tocavel(b,()=>onde(sel)===i?tirar(i):colocar(sel,i));p.append(b)}det[1].append(p);
   }
 
+  // Quem ainda não tem habilidades decididas: a mesma tela, com tudo no lugar e nada revelado.
+  function segredos(lista,det){
+    sel=typeof sel==='number'?sel:0;const vagas=el('div','vagas');vagas.append(el('span','','Seus botões'));
+    f.poderes.forEach((_,i)=>{const b=el('button');b.append(ic('segredo'),el('em','',i+1));b.setAttribute('aria-label','Botão '+(i+1)+': ainda não se sabe');tocavel(b,()=>{clique();sel=i;desenhar()});vagas.append(b)});
+    const g=el('div','cartas segredo');for(let i=0;i<f.ficha.segredo;i++){const b=el('button',i===sel?'sel':''),d=el('div');d.append(el('b','','???'),el('small','','Recarga ???'));b.append(ic('segredo'),d);tocavel(b,()=>{clique();sel=i;desenhar()});g.append(b)}
+    lista.append(vagas,g);const h=el('div','topo'),n=el('div','notas');h.append(ic('segredo'),el('h4','','???'));for(const a of ['Recarga','Alcance']){const q=el('span');q.append(el('small','',a),el('b','','???'));n.append(q)}det[0].append(h,el('p','','???'),n);
+  }
+
   // ---------------------------------------------------------------- armas
   const vagaDe=id=>f.ficha.armas.longe.includes(id)?'longe':'perto';
   function equipar(id){const v=vagaDe(id);if(f.acao&&!f.caido)f.largar(0);f.equipar(v,f.armas[v]===id?null:id);J.som.tocar(f.armas[v]?'encaixa':'volta');T.trocou();retrato();desenhar()}
   function armas(lista,det){
     const todas=[...f.ficha.armas.longe,...f.ficha.armas.perto];
-    if(!todas.length){lista.append(el('p','nada','Reika não carrega armas. O corpo dela atravessa as coisas, e é com ele que ela luta: soco, chute e a mão que aparece do lado de dentro.'));const h=el('div','topo');h.append(ic('punho'),el('h4','','Mãos livres'));det[0].append(h,el('p','','De perto ela emenda socos e chutes. De longe o botão grande continua no punho: ela bate no ar, então chegue perto.'));return}
+    if(!todas.length){const [falta,maos]=f.ficha.semArmas,h=el('div','topo');lista.append(el('p','nada',falta));h.append(ic('punho'),el('h4','','Mãos livres'));det[0].append(h,el('p','',maos));return}
     sel=todas.includes(sel)?sel:f.armas.longe??f.armas.perto??todas[0];
     const g=el('div','cartas armas');for(const id of todas){const A=ARMAS[id],usa=f.tem(id),b=el('button',(id===sel?'sel ':'')+(A.trancado?'tranca ':'')+(usa?'usa':'')),d=el('div');d.append(el('b','',A.nome),el('small','',A.trancado?'Trancada':usa?'Equipada':vagaDe(id)==='longe'?'De longe':'De perto'));b.append(copia(fotoDaArma(id)),d);if(A.trancado)b.append(ic('cadeado','tr'));else if(usa)b.append(el('em','','✓'));tocavel(b,()=>{clique();sel=id;desenhar()});g.append(b)}
     lista.append(g,el('p','resumo',`Longe: ${f.armas.longe?ARMAS[f.armas.longe].nome:'nada, só o punho'} · Perto: ${f.armas.perto?ARMAS[f.armas.perto].nome:f.armas.longe==='lancador'?'Lançador':'socos e chutes'}`));
@@ -13634,19 +13725,19 @@ function base(J,T){
   }
   function desenhar(){
     const lista=raiz.querySelector('.lista-b'),det=[...raiz.querySelector('.detalhe').children],y=lista.scrollTop;lista.textContent=det[0].textContent=det[1].textContent='';for(const b of raiz.querySelectorAll('nav [data-aba]'))b.classList.toggle('sel',b.dataset.aba===aba);
-    (aba==='poderes'?poderes:armas)(lista,det);lista.scrollTop=y;det[0].scrollTop=0;
+    (aba!=='poderes'?armas:f.ficha.segredo?segredos:poderes)(lista,det);lista.scrollTop=y;det[0].scrollTop=0;
   }
 
   // Abre para o herói pedido e devolve quando a pessoa fechar.
   B.abrir=(quem,qual='poderes')=>new Promise(ok=>{
     f=quem;aba=qual;sel=null;J.pausado=true;J.som.tocar('clique');
     raiz=el('div');raiz.id='base';raiz.style.setProperty('--cor',f.ficha.css);const p=el('div','painel'),lado=el('aside'),q=el('div','quem'),nav=el('nav');
-    q.append(el('b','',f.nome),el('span','',f.ficha.poder),el('p','','“'+f.ficha.frase+'”'));lado.append(el('canvas'),q);
+    q.append(el('b','',f.nome),el('span','',f.ficha.poder));const dito=f.ficha.frase?'“'+f.ficha.frase+'”':f.ficha.sobre;if(dito)q.append(el('p','',dito));lado.append(el('canvas'),q);nav.append(el('h3','','Inventário'));
     for(const [id,n] of [['poderes','Poderes'],['armas','Armas']]){const b=el('button','',n);b.dataset.aba=id;tocavel(b,()=>{if(aba===id)return;clique();aba=id;sel=null;desenhar()});nav.append(b)}
-    const x=el('button','fecha','✕');x.setAttribute('aria-label','Voltar para a luta');nav.append(x);const det=el('section','detalhe');det.append(el('div','texto'),el('div','pe'));p.append(lado,nav,el('section','lista-b'),det);raiz.append(p);document.body.append(raiz);
+    const x=el('button','fecha','✕');x.setAttribute('aria-label','Fechar o inventário');nav.append(x);const det=el('section','detalhe');det.append(el('div','texto'),el('div','pe'));p.append(lado,nav,el('section','lista-b'),det);raiz.append(p);document.body.append(raiz);
     fechar=()=>{if(!raiz)return;raiz.remove();raiz=fechar=null;J.ui.fechou=performance.now();J.som.tocar('volta');J.pausado=false;ok()};
     tocavel(x,()=>fechar());raiz.addEventListener('pointerdown',e=>{if(e.target===raiz)fechar()});
-    retrato();desenhar();const L2=L.armas.falta(['fuzilK','faca']);if(f.id==='kasumi'&&L2.length)J.equipe.trazer(L2).then(()=>{if(raiz&&aba==='armas')desenhar()}).catch(()=>{});
+    retrato();desenhar();const L2=f.id==='kasumi'?L.armas.falta(['fuzilK','faca']):[];if(L2.length)J.equipe.trazer(L2).then(()=>{if(raiz&&aba==='armas')desenhar()}).catch(()=>{});
   });
   B.fechar=()=>{if(!fechar)return false;fechar();return true};
   Object.defineProperty(B,'aberta',{get:()=>!!raiz});
@@ -13657,44 +13748,32 @@ function base(J,T){
 return {base};
 })();
 // src/combate/tela.mjs
-const M115=(()=>{
+const M116=(()=>{
 // A tela do combate: os quadradinhos dos três heróis, o botão de bater, os três poderes, o "+" e a vida
 // dos corrompidos. Aqui só se mostra o que a luta diz e se avisa o que o dedo pediu; quem decide é luta.mjs.
 const {tocavel}=M63;
 const {ARMAS,PODERES,TIME}=M104;
-const {ICONES}=M112;
-const {fotografo}=M113;
-const {base}=M114;
-const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e},limita=(v,a,b)=>v<a?a:v>b?b:v;
-const desenho=(e,icone)=>{if(e.dataset.ic!==icone){e.dataset.ic=icone;e.style.setProperty('--ic',ICONES[icone])}};
+const {fotografo}=M112;
+const {base}=M115;
+const {el,limita,desenho,reanima,prepararIcones,botoesDeLuta,quadradinho}=M114;
 // Só escreve na página quando o número mudou de verdade.
 const muda=(e,nome,v)=>{if(e['_'+nome]===v)return false;e['_'+nome]=v;return true};
 const LONGE={lancador:'disco',arco:'arco',pistola:'pistola'};
 function telaDeCombate(J){
-  const L=J.luta,T={},hud=document.getElementById('hud'),raiz=el('div');raiz.id='combate';raiz.hidden=true;hud.append(raiz);
-  const perigo=el('div','perigo'),time=el('div','time'),inimigos=el('div','inimigos'),combo=el('div','combo'),dica=el('div','dica'),mais=el('button','mais'),bate=el('button','bate'),poderes=[0,1,2].map(i=>el('button','pod'));
-  combo.append(el('b'),el('span','','golpes'));combo.hidden=dica.hidden=true;mais.append(el('i'));mais.setAttribute('aria-label','Poderes e armas');desenho(mais.firstChild,'mais');
-  bate.append(el('i'));bate.setAttribute('aria-label','Bater');for(const [i,b] of poderes.entries()){b.append(el('u'),el('i'),el('b'),el('span'));b.setAttribute('aria-label','Poder '+(i+1))}
-  raiz.append(perigo,time,inimigos,combo,dica,mais,...poderes,bate);
+  const L=J.luta,T={},{raiz,time,mais,bate,poderes}=botoesDeLuta('combate'),perigo=el('div','perigo'),inimigos=el('div','inimigos'),combo=el('div','combo'),dica=el('div','dica'),pulo=document.getElementById('bPulo');
+  combo.append(el('b'),el('span','','golpes'));combo.hidden=dica.hidden=true;raiz.prepend(perigo);raiz.append(inimigos,combo,dica);
   T.raiz=raiz;T.botoes={mais,bate,poderes,time};const F=T.fotos=fotografo(J);T.base=base(J,T);
-
-  // ---------------------------------------------------------------- lugar dos botões
-  // O de bater fica no canto, o pulo em cima dele e os três poderes em arco do lado do polegar.
-  const pulo=document.getElementById('bPulo');
-  function arrumar(){
-    if(raiz.hidden)return;const em_pe=innerHeight>innerWidth,u=em_pe?limita(innerWidth/430,.86,1.15):limita(Math.min(innerHeight/270,innerWidth/640),.86,1.42),pe=em_pe?46:0,cx=57*u,cy=63*u+pe,R=79*u;raiz.style.setProperty('--u',u.toFixed(3));
-    const por=(b,x,y,l)=>{b.style.right=`calc(env(safe-area-inset-right) + ${(x-l/2).toFixed(1)}px)`;b.style.bottom=`calc(env(safe-area-inset-bottom) + ${(y-l/2).toFixed(1)}px)`;b.style.width=b.style.height=l.toFixed(1)+'px'};
-    por(bate,cx,cy,82*u);por(pulo,cx-1*u,cy+80*u,52*u);[204,165,126].forEach((g,i)=>{const a=g*Math.PI/180;por(poderes[i],cx-Math.cos(a)*R*1.02,cy+Math.sin(a)*R*1.02,48*u)});
-  }
-  addEventListener('resize',arrumar);
 
   // ---------------------------------------------------------------- toques
   let segura=0,batendo=false;const livre=()=>!raiz.hidden&&L.ligada&&!L.parada&&!J.travado&&!J.pausado&&!J.ui.ocupada;
-  const treme=(b,t)=>{b.classList.remove('nao');void b.offsetWidth;b.classList.add('nao');J.som.tocar('nao');if(t)T.dizer(t)};
+  const treme=(b,t)=>{reanima(b,'nao');J.som.tocar('nao');if(t)T.dizer(t)};
   T.bater=()=>{if(livre())L.atacar()};
   tocavel(bate,()=>{batendo=true;segura=0;bate.classList.add('preso');T.bater()},()=>{batendo=false;bate.classList.remove('preso')});
-  T.usar=i=>{
-    if(!livre())return;const f=L.eu,b=poderes[i],id=f.poderes[i],r=L.poder(f,i);if(r==='foi'){b.classList.remove('foi');void b.offsetWidth;b.classList.add('foi');return}
+  // No ar, levando um golpe ou terminando outro poder, o pedido espera um instante: o toque nunca se perde.
+  let pedido=null;
+  T.usar=(i,espera=.6)=>{
+    pedido=null;if(!livre())return;const f=L.eu,b=poderes[i],id=f.poderes[i],r=L.poder(f,i);if(r==='foi')return reanima(b,'foi');
+    if(id&&r==='nada'){if(espera>0)pedido={f,i,espera};return}
     if(!id)return treme(b,'Botão vazio. Toque no + para escolher um poder.');if(r==='recarga')return treme(b);if(r==='longe')return treme(b,id==='carregado'?'O disco ainda está voltando.':'Chegue mais perto de um inimigo.');if(ARMAS[r])treme(b,`${PODERES[id].nome} precisa de: ${ARMAS[r].nome}. Toque no + para equipar.`);
   };
   poderes.forEach((b,i)=>tocavel(b,()=>T.usar(i)));
@@ -13709,14 +13788,14 @@ function telaDeCombate(J){
   function montarTime(){
     time.textContent='';casas.clear();
     for(const f of L.herois){
-      const b=el('button','heroi'),foto=T.cabecas?.get(f.id)??el('canvas'),v=el('u','vida'),t=el('s');v.append(el('i'));b.append(foto,t,v,el('b','',f.nome.split(' ')[0]));b.style.setProperty('--cor',f.ficha.css);b.setAttribute('aria-label','Controlar '+f.nome);
+      const b=quadradinho({nome:f.nome,cor:f.ficha.css,foto:T.cabecas?.get(f.id)}),v=el('u','vida'),t=el('s');v.append(el('i'));b.firstChild.after(t,v);
       tocavel(b,()=>escolher(f));time.append(b);casas.set(f,{b,v:v.firstChild,t});
     }
   }
   // Fotografa as cabeças uma vez só, enquanto a tela de carregar ainda está na frente.
   const ROSTO={crane:{alto:.50},reika:{alto:.47,rosto:.125},kasumi:{alto:.47},chefeA:{alto:.50},chefeB:{alto:.50}};
   T.fotografar=()=>{
-    guardar();if(T.cabecas)return;T.cabecas=new Map();const f=[[.42,.19,.07],[.27,.13,.46],[.13,.25,.42],[.30,.05,.09],[.22,.07,.36]];
+    prepararIcones();if(T.cabecas)return;T.cabecas=new Map();const f=[[.42,.19,.07],[.27,.13,.46],[.13,.25,.42],[.30,.05,.09],[.22,.07,.36]];
     for(const [i,id] of [...TIME,'chefeA','chefeB'].entries())T.cabecas.set(id,F.pessoa(id,{w:132,h:132,giro:.26,fundo:f[i],rosto:.105,...ROSTO[id]}));F.fim();
   };
 
@@ -13727,30 +13806,28 @@ function telaDeCombate(J){
 
   // ---------------------------------------------------------------- dicas e combo
   let dicaT=0;
-  T.dizer=(t,s=2.6)=>{dica.textContent='';if(!t){dica.hidden=true;dicaT=0;return}dica.append(...(Array.isArray(t)?t:[t]).map(x=>x instanceof Node?x:document.createTextNode(x)));dica.hidden=false;dica.classList.remove('entra');void dica.offsetWidth;dica.classList.add('entra');dicaT=s};
+  T.dizer=(t,s=2.6)=>{dica.textContent='';if(!t){dica.hidden=true;dicaT=0;return}dica.append(...(Array.isArray(t)?t:[t]).map(x=>x instanceof Node?x:document.createTextNode(x)));dica.hidden=false;reanima(dica,'entra');dicaT=s};
   T.icone=n=>{const i=el('i','ic');desenho(i,n);return i};
   // Acende um botão para o tutorial mostrar onde tocar.
   T.mostrar=(...nomes)=>{const q={bater:[bate],poderes,mais:[mais],time:[...casas.values()].map(c=>c.b),pulo:[pulo]};for(const k in q)for(const b of q[k])b.classList.toggle('olha',nomes.includes(k))};
   let n=0,nT=0;
   const ouvir=(nome,d)=>{
     if(nome==='trocou')T.trocou();
-    if(nome==='feriu'&&d.de&&d.de===L.eu&&d.f.lado!=='heroi'){n++;nT=2.4;if(n>=3){combo.hidden=false;combo.firstChild.textContent=n;combo.classList.remove('pula');void combo.offsetWidth;combo.classList.add('pula')}}
-    if(nome==='feriu'&&d.f.lado==='heroi'){const c=casas.get(d.f);if(c){c.b.classList.remove('doi');void c.b.offsetWidth;c.b.classList.add('doi')}}
+    if(nome==='feriu'&&d.de&&d.de===L.eu&&d.f.lado!=='heroi'){n++;nT=2.4;if(n>=3){combo.hidden=false;combo.firstChild.textContent=n;reanima(combo,'pula')}}
+    if(nome==='feriu'&&d.f.lado==='heroi'){const c=casas.get(d.f);if(c)reanima(c.b,'doi')}
     if(nome==='caiu'&&d===L.eu){n=0;nT=0;combo.hidden=true}
   };
   T.trocou=()=>{const f=L.eu;if(!f)return;raiz.style.setProperty('--cor',f.ficha.css);for(const [q,c] of casas)c.b.classList.toggle('eu',q===f);
     poderes.forEach((b,i)=>{const P=PODERES[f.poderes[i]];b.classList.toggle('vazio',!P);desenho(b.children[1],P?.icone??'mais');b.children[3].textContent=P?.curto??'';b.setAttribute('aria-label',P?.nome??'Botão vazio')})};
 
   // ---------------------------------------------------------------- abrir, fechar e cada quadro
-  // Os desenhos são pintados de verdade atrás da tela de carregar, no tamanho certo: assim nenhum botão pisca um
-  // quadrado branco na primeira troca de ícone.
-  let gaveta=null;const guardar=()=>{if(gaveta)return;gaveta=el('div');gaveta.id='gaveta';for(const n in ICONES){const i=el('i');desenho(i,n);gaveta.append(i)}document.body.append(gaveta)};
-  T.abrir=()=>{document.body.classList.add('lutando');raiz.hidden=false;arrumar();montarTime();T.trocou();L.ouvintes.add(ouvir);n=nT=0;combo.hidden=dica.hidden=true};
-  T.fechar=()=>{raiz.hidden=true;document.body.classList.remove('lutando');batendo=false;L.ouvintes.delete(ouvir);for(const k of ['right','bottom','width','height'])pulo.style[k]='';T.mostrar();time.textContent=inimigos.textContent='';casas.clear();pintas=[];barras=[]};
-  T.soltar=()=>{T.fechar();gaveta?.remove();gaveta=null;F.soltar();T.cabecas=null;T.base.soltar()};
+  T.abrir=()=>{document.body.classList.add('lutando');raiz.hidden=false;montarTime();T.trocou();L.ouvintes.add(ouvir);pedido=null;n=nT=0;combo.hidden=dica.hidden=true};
+  T.fechar=()=>{raiz.hidden=true;document.body.classList.remove('lutando');batendo=false;L.ouvintes.delete(ouvir);T.mostrar();time.textContent=inimigos.textContent='';casas.clear();pintas=[];barras=[]};
+  T.soltar=()=>{T.fechar();F.soltar();T.cabecas=null;T.base.soltar()};
   T.passo=dt=>{
     if(raiz.hidden)return;const f=L.eu;if(!f)return;
     if(batendo){segura+=dt;if(segura>.22){segura=.02;T.bater()}}
+    if(pedido){if(pedido.f===f)T.usar(pedido.i,pedido.espera-dt);else pedido=null}
     const modo=L.modo(),ic=modo==='longe'?LONGE[f.armas.longe]??'punho':'punho';desenho(bate.firstChild,ic);if(muda(bate,'modo',modo))bate.classList.toggle('longe',modo==='longe');
     poderes.forEach((b,i)=>{
       const id=f.poderes[i],P=PODERES[id],r=id?f.recarga[id]??0:0,k=P?Math.ceil(r/P.recarga*60)/60:0;
@@ -13767,10 +13844,94 @@ function telaDeCombate(J){
   return T;
 }
 
-return {desenho,telaDeCombate};
+return {telaDeCombate};
+})();
+// src/combate/punhos.mjs
+const M117=(()=>{
+// Os botões de luta na vida normal. Quando o tutorial acaba, quem a gente controla fica com eles: o punho
+// funciona, os três poderes e o inventário estão lá mas ainda são segredo, e o quadradinho da outra pessoa
+// aparece trancado. Aqui ninguém se machuca: os golpes são no ar, e não saem com alguém na frente.
+const {tocavel}=M63;
+const {pincel}=M110;
+const {botoesDeLuta,quadradinho,desenho,reanima,prepararIcones}=M114;
+const {efeitos}=M108;
+const {lutador,curto}=M105;
+const {LUTA,DUPLA}=M104;
+const {assusta}=M86;
+const ROSTO={makoto:{alto:.47,rosto:.115,fundo:[.12,.30,.21]},rachel:{alto:.49,rosto:.115,fundo:[.27,.17,.44]}};
+function punhos(J,K){
+  const {R,ui,som,estado:E}=J,{raiz,time,mais,bate,poderes}=botoesDeLuta('livre'),P={},corpo=document.body.classList;
+  let f=null,antes=null,resta=0,fotos=null,tinta=null,fx=null,de=null,brilha=0,segurando=false,seg=0,disse=false;
+  P.liberado=()=>!!E.viu?.luta&&!!LUTA[E.quem];
+  // Uma luta de mentira, só com o que um golpe no ar precisa: o rastro, o som e o susto de quem está perto.
+  const L={corrompidos:[],perigos:[],eu:null,parada:true,destrocos:{desenhar(){}},vale:()=>false,depois(){},eco(){},cortar(f,a){if(a.susto===a.i)return;a.susto=a.i;assustar()},aoPisar(){},aoGolpear(f,g,a){a.susto=-1;fx?.golpe(f,g,a);som.tocar('sopro')}};
+
+  // ---------------------------------------------------------------- o que é preparado atrás da tela de carregar
+  P.falta=()=>fotos?[]:DUPLA.flatMap(id=>J.pessoas.de(id).falta());
+  P.preparar=async aviso=>{
+    prepararIcones();if(fotos)return;await J.equipe.trazer(P.falta(),{urgente:true,aviso});
+    // quem não está em cena só vem para a foto e vai embora
+    const F=K.fotos;fotos=new Map(DUPLA.map(id=>[id,F.pessoa(id,{w:132,h:132,giro:.26,...ROSTO[id]})]));F.fim();for(const id of DUPLA){F.largar(id);if(id!==E.quem)J.pessoas.largar(id)}
+    if(!tinta){tinta=pincel(R,['faixa']);tinta.conferir();fx=efeitos(L)}de=null;
+    ui.novaDica('Segure o punho para emendar dois socos e um chute.');ui.novaDica('O botão + abre o inventário de quem você controla.');
+  };
+
+  // ---------------------------------------------------------------- toques
+  const pode=()=>!raiz.hidden&&!J.travado&&!J.pausado&&!ui.ocupada,recusa=(b,t)=>{reanima(b,'nao');som.tocar('nao');ui.aviso(t,2200)};
+  function naFrente(){const h=J.h;for(const V of [J.povo.lista,J.familia.lista])for(const n of V){if(n.oculto||n.piloto)continue;const x=n.x-h.x,z=n.z-h.z,d=Math.hypot(x,z);if(d<1.75&&Math.abs(curto(Math.atan2(x,z)-h.yaw))<(d<.9?1.3:.75))return true}return false}
+  P.bater=()=>{
+    if(!pode())return;const nega=J.sentada?'Levante primeiro.':J.objetos.cafe?'Termine o café primeiro.':naFrente()?'“Aqui ninguém é meu inimigo.”':'';
+    if(nega){if(!disse){disse=true;recusa(bate,nega)}return}if(J.h.encena)return;
+    if(!f){const h=J.h,D=LUTA[E.quem];antes=[h.jeito.guarda,h.jeito.carregar,h.armado];f=lutador(L,{id:E.quem,nome:J.nome(),lado:'heroi',h,vida:1,postura:D.postura,combo:D.combo,cor:D.cor,nucleo:D.nucleo,escuro:D.escuro})}
+    f.golpear();resta=1.1;
+  };
+  tocavel(bate,()=>{segurando=true;seg=0;disse=false;bate.classList.add('preso');P.bater()},()=>{segurando=false;bate.classList.remove('preso')});
+  poderes.forEach((b,i)=>{b.classList.add('segredo');b.setAttribute('aria-label',`Habilidade ${i+1}: ainda não se sabe`);desenho(b.children[1],'segredo');b.children[3].textContent='???';tocavel(b,()=>P.usar(i))});
+  P.usar=i=>{if(pode())recusa(poderes[i],'Essa habilidade ainda é um mistério.')};
+  tocavel(mais,()=>P.abrirBase());
+  // O inventário é a mesma janela dos heróis; ela para o jogo enquanto está aberta.
+  P.abrirBase=()=>{if(!pode())return;P.parar();const D=LUTA[E.quem];return K.base.abrir({id:E.quem,nome:J.nome(),ficha:D,poderes:[...D.comeca.poderes],armas:{longe:null,perto:null},tem:()=>false})};
+  const TECLAS={KeyJ:()=>{disse=false;P.bater()},Digit1:()=>P.usar(0),Digit2:()=>P.usar(1),Digit3:()=>P.usar(2),KeyB:()=>P.abrirBase()};
+  addEventListener('keydown',e=>{const q=TECLAS[e.code];if(!q||e.repeat||!pode()||e.target.closest?.('input'))return;e.preventDefault();q()});
+
+  // ---------------------------------------------------------------- quadradinhos
+  function montarTime(){
+    de=E.quem;time.textContent='';raiz.style.setProperty('--cor',LUTA[de].css);
+    for(const id of [de,...DUPLA.filter(o=>o!==de)]){const nome=J.pessoas.nome(id),tranca=id!==de,b=quadradinho({nome,cor:LUTA[id].css,foto:fotos?.get(id),tranca});b.classList.toggle('eu',!tranca);tocavel(b,()=>{if(tranca&&pode())recusa(b,`Ainda não dá para mudar para ${LUTA[id].o} ${nome}.`)});time.append(b)}
+  }
+
+  // ---------------------------------------------------------------- o corpo
+  // Perto de um golpe a família leva um susto, cada pessoa de vez em quando.
+  function assustar(){for(const n of J.familia.lista)if(n.dJog<2.6&&!n.falando&&!n.mudo&&!n.oculto&&!n.caminho&&!(J.tempo-(n.susto??-99)<7)){n.susto=J.tempo;n.toque(1.4,{...assusta,sinal:'sSusto'})}}
+  function devolver(){const h=f.h;if(f.acao)f.largar(.12);[h.jeito.guarda,h.jeito.carregar,h.armado]=antes;h.guarda=false;h.rumo=null;f=null}
+  // Para de bater e abaixa a guarda: alguém vai falar, sentar, abrir uma porta.
+  P.parar=()=>{segurando=false;bate.classList.remove('preso');resta=0;if(f){if(f.acao)f.largar(.12);f.quer=0}};
+  P.batendo=()=>!!f&&(!!f.acao||f.quer>0);
+  // O pulo espera o golpe chegar na parte que dá para interromper.
+  P.solta=()=>{if(!f?.acao)return true;if(f.acao.t<f.acao.livre)return false;f.quer=0;f.largar(.08);return true};
+  // Anda e bate com o corpo de quem a gente controla. Devolve falso quando não há golpe nem guarda: aí o passo é o de sempre.
+  P.mover=(en,dt,colisor,chaoEm)=>{
+    if(!f)return false;const h=f.h;if(h!==J.h||h.encena||J.sentada){devolver();return false}
+    if(P.batendo())resta=1.1;else resta-=dt;if(en.forca>.12&&!f.acao)resta=0;
+    f.entrada=en;f.calma=resta<=0;f.passo(dt,colisor,chaoEm);if(resta<=0&&!f.acao&&h.tec.estado.guarda<.02)devolver();return true;
+  };
+  // Depois da pose do quadro: liga e desliga os botões, repete o golpe de quem segura e desenha o rastro.
+  P.passo=dt=>{
+    const mostra=P.liberado()&&!!fotos&&J.vivo&&!J.luta.ligada&&!J.montada;
+    if(raiz.hidden===mostra){raiz.hidden=!mostra;corpo.toggle('livre',mostra);if(!mostra)P.parar()}
+    if(mostra){if(de!==E.quem)montarTime();if(segurando&&(seg+=dt)>.22){seg=.02;P.bater()}if(brilha>0&&(brilha-=dt)<=0)for(const b of [bate,mais])b.classList.remove('olha')}
+    if(!fx)return;const c=J.cena;fx.passo(dt);if(fx.conta().fitas){tinta.limpar();fx.desenhar(tinta);c.efeitos=tinta}else if(c.efeitos===tinta)c.efeitos=null;
+  };
+  // A primeira vez que eles aparecem: o punho e o inventário piscam um pouco.
+  P.apresentar=(s=9)=>{brilha=s;for(const b of [bate,mais])b.classList.add('olha')};
+  P.raiz=raiz;P.botoes={mais,bate,poderes,time};
+  return P;
+}
+
+return {punhos};
 })();
 // src/jogo/main.mjs
-const M116=(()=>{
+const M118=(()=>{
 // Project Horizon: monta tudo, troca de mapa e roda cada quadro.
 const {render,camera,naTela,SEN,COS}=M43;
 const {equipe}=M44;
@@ -13804,7 +13965,8 @@ const {trem : relogioDoTrem}=M98;
 const {ligarCasa}=M92;
 const {tutorial : fazerTutorial}=M101;
 const {luta : fazerLuta}=M111;
-const {telaDeCombate}=M115;
+const {telaDeCombate}=M116;
+const {punhos : fazerPunhos}=M117;
 
 const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);
@@ -13819,16 +13981,16 @@ addEventListener('resize',()=>{medir();if(J.pausado&&cam)desenhar()});medir();
 // depois de uma foto fora da tela, volta ao tamanho certo e redesenha
 J.medir=()=>{medir();if(J.cena&&cam)desenhar()};
 const ctl=controles(area,{acao:()=>agir(),pulo:()=>ui.falando||J.sentada?agir():pular(),menu:()=>pausa(),zoom:d=>{estado.zoom=d===0?(estado.zoom+1)%3:limita(estado.zoom+d,0,2)}});
-tocavel($('bAcao'),()=>agir());tocavel($('bMenu'),()=>pausa());tocavel($('bPulo'),()=>pular());
+tocavel($('bAcao'),()=>agir());tocavel($('bMenu'),()=>pausa());tocavel($('bPulo'),()=>J.sentada?agir():pular());
 // ---- pulo: vale andando, correndo ou parada
 let querPular=0;
-function pular(){if(J.travado||J.sentada||ui.ocupada||viajando||J.montada)return;querPular=luta.ligada?.30:.14}
+function pular(){if(J.travado||J.sentada||J.pausado||ui.ocupada||viajando||J.montada)return;querPular=luta.ligada||punhos.batendo()?.30:.14}
 const O=J.objetos=objetos(J),gole=J.beber=beber(J),H=J.historia=roteiro(J);O.alvo=()=>H.alvo();J.trem=relogioDoTrem(J);const moto=J.moto=motoDaRachel(J);
 // Quem a gente controla fala com o próprio nome e o próprio jeito.
-const E=J.equipe=equipe(),pessoas=J.pessoas=montarElenco(R,estado,E),luta=J.luta=fazerLuta(J),combate=J.combate=telaDeCombate(J);
+const E=J.equipe=equipe(),pessoas=J.pessoas=montarElenco(R,estado,E),luta=J.luta=fazerLuta(J),combate=J.combate=telaDeCombate(J),punhos=J.punhos=fazerPunhos(J,combate);
 Object.defineProperty(J,'quem',{get:()=>estado.quem});J.nome=()=>pessoas.atual().nome;J.diz=t=>ui.falar(J.nome(),t,{aoFalar:J.h.falar});
 {const falar=ui.falar;ui.falar=(quem,texto,op)=>falar(quem==='Rachel'?J.nome():quem,op?.cru?texto:voz(texto,J.quem,estado.hora),op)}
-J.travar=v=>{J.travado=v;ctl.travar(v);$('hud').classList.toggle('quieto',v);if(J.h)J.h.livre=!v;if(v)ui.acao('')};
+J.travar=v=>{J.travado=v;ctl.travar(v);$('hud').classList.toggle('quieto',v);if(J.h)J.h.livre=!v;if(v){ui.acao('');punhos.parar()}};
 J.salvar=()=>{const c=J.cena,h=J.h;if(!c||!h||!J.vivo||c.semSalvar)return;estado.cena=c.id;estado.x=h.x;estado.z=h.z;estado.g=h.giro;estado.montada=!!J.montada;gravar(estado)};
 
 // ---- quem aparece na tela
@@ -13879,7 +14041,7 @@ J.sentar=async t=>{
   await h.encenar(s.tras?(s.tras==='gira'?giraNoBanco:passarPerna)(-d,y):sentar(d+(s.fundo??-.02),y),{entra:.12,sai:.55,segura:true});J.ficarSentado();
   if(s.fala)await J.diz(s.fala);
 };
-J.ficarSentado=()=>{J.sentada=true;J.travado=false;ctl.travar(false);J.h.livre=false;ui.acao('Levantar','senta')};
+J.ficarSentado=()=>{J.sentada=true;J.travado=false;ctl.travar(false);$('hud').classList.remove('quieto');J.h.livre=false;ui.acao('Levantar','senta')};
 async function levantar(){if(!J.sentada)return;J.sentada=false;J.travado=true;await J.h.soltarPose();J.semColisao=false;J.travar(false)}
 // Rede de segurança: quem está livre e empurra o analógico tem de sair do lugar. Se uma pose ficou presa
 // no corpo, ela é solta; se a pessoa ficou dentro de um móvel, vai para o ponto livre mais perto.
@@ -13961,7 +14123,7 @@ function escolherToque(){
   if(n&&(!m||!m.antes&&d1<d0*m.r*.8)){J.toque={npc:n};ui.acao('Falar','fala')}else if(m){J.toque=m;ui.acao(m.nome,m.icone??(m.acao==='sentar'?'senta':'mao'))}else ui.acao('');
 }
 async function agir(){
-  if(ui.avancar())return;if(luta.ligada)return combate.bater();if(ui.janelaAberta||viajando||performance.now()-(ui.fechou??-999)<260)return;if(J.sentada)return levantar();
+  if(ui.avancar())return;if(luta.ligada)return combate.bater();if(J.pausado||ui.janelaAberta||viajando||performance.now()-(ui.fechou??-999)<260)return;if(J.sentada)return levantar();
   const t=J.toque;if(!t||J.travado)return;som.tocar('clique');J.travar(true);const h=J.h;
   if(t.npc){await conversar(t.npc);J.travar(false);return}
   if(t.acao==='sentar')return fazer.sentar(t);
@@ -13994,10 +14156,11 @@ function quadro(agora,manual){
   let en=ctl.ler();
   if(guia){const dx=guia.x-h.x,dz=guia.z-h.z,d=Math.hypot(dx,dz);guia.t-=dt;if(d<guia.perto||guia.t<0){const ok=guia.ok;guia=null;en={x:0,z:0};h.livre=!J.travado;ok()}else en={x:dx/d,z:dz/d,forca:guia.correr?.95:limita(d*1.2,.3,.62),correr:guia.correr}}
   else if(J.travado||ui.ocupada||J.sentada)en={x:0,z:0,forca:0};
-  if(J.vivo&&!luta.ligada)vigiar(en,dt);
-  if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
+  if(J.vivo&&!luta.ligada&&!punhos.batendo())vigiar(en,dt);
+  if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado&&punhos.solta()){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
   if(luta.ligada){luta.passo(dt,en);combate.passo(dt)}
-  else{if(J.montada&&!moto.ocupada){moto.pilotar(en,dt,c.colisor,c.chaoEm);h.passo({},dt,null,c.chaoEm)}else h.passo(en,dt,J.semColisao?null:c.colisor,c.chaoEm);gole.passo(dt);moto.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro}
+  else{if(J.montada&&!moto.ocupada){moto.pilotar(en,dt,c.colisor,c.chaoEm);h.passo({},dt,null,c.chaoEm)}else{const col=J.semColisao?null:c.colisor;punhos.mover(en,dt,col,c.chaoEm)||h.passo(en,dt,col,c.chaoEm)}gole.passo(dt);moto.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro}
+  punhos.passo(dt);
   if(h.pulou){som.tocar('pulo');O.poeira(h,4,.55)}if(h.pousou){som.tocar('pouso');O.poeira(h,9)}O.passo(dt);
   if(h.pisou)som.tocar(c.dentro?(estado.roupa==='pijama'&&J.quem==='rachel'?'passoMacio':c.passo??'passoMadeira'):'passo');
   for(const p of c.portas??[]){if(!p.folhas)continue;const d=Math.hypot(h.x-p.x,h.z-p.z),q=p.abrir??(p.npc>0||!p.trancada&&!p.cabine&&p.para&&d<1.45?1:0);p.ab=(p.ab??0)+(q-(p.ab??0))*(1-Math.exp(-dt*9));for(const f of p.folhas)f.fase=p.ab*(p.folha==='elevador'||p.folha==='portaVidro'||p.folha==='portaClara'?.46:.94)}
@@ -14029,7 +14192,7 @@ const creditos=()=>ui.abrir('Créditos',c=>{c.append(ui.el('p','','Project Horiz
 
 // O menu não usa nada em 3D: aparece na hora, e a cidade vai ficando pronta atrás dele.
 let letreiros=null;const pintar=()=>letreiros??=(async()=>{try{await Promise.race([document.fonts?.ready,espera(2500)])}catch{}await quadroLivre();await quadroLivre();R.usarLetras(pintarLetreiros())})();
-function adiantar(){pintar();E.trazer([...pessoas.atual().falta(estado.comecou?estado.roupa:'pijama'),...cenaPovo.falta(),...(estado.quem==='makoto'?lar.falta():[])]).catch(console.error);tutorial.adiantar()}
+function adiantar(){pintar();E.trazer([...pessoas.atual().falta(estado.comecou?estado.roupa:'pijama'),...cenaPovo.falta(),...(estado.quem==='makoto'?lar.falta():[]),...(punhos.liberado()?punhos.falta():[])]).catch(console.error);tutorial.adiantar()}
 // O que não dá para faltar ao entrar num mapa. Sem Worker, espera tudo: melhor do que engasgar jogando.
 async function aprontar(roupa,c,vai=()=>{}){
   await pintar();const cena=c?.(),moldes=cena?viva.moldesDe(cena):[],L=[...pessoas.atual().falta(roupa),...(cena?lar.faltaEm(cena.id):[]),...(E.sozinha?cenaPovo.falta():moldes.length?cenaPovo.falta(moldes):[])];
@@ -14057,7 +14220,7 @@ async function abrir(){
     }else{
       // a tela de carregar já está pronta por baixo do menu; o trabalho anda enquanto ele some
       const L2=ui.carregar('Voltando para a cidade'),fechou=ui.fecharMenu();await L2.vai(.08);await quadroLivre();
-      let id=estado.cena,c;if(!lugares[id]){id='quarto';estado.x=null}J.h=pessoas.atual().h();await aprontar(estado.roupa,()=>c=montarCena(id),k=>L2.vai(.15+.5*k));abrirCena(id,{},c);const n=c.nasce??[0,0,0];J.h.levar(estado.x??n[0],estado.z??n[1],estado.g??n[2]);mirarJa();J.vivo=true;if(estado.montada&&estado.moto?.cena===id&&J.quem==='rachel')moto.jaMontada();else if(estado.cafe){O.cafe={...estado.cafe,em:null};J.h.segurar(poseXicara)}H.mostrar();await L2.vai(.8);for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await fechou;await L2.fim();ui.mostrarHud(true);J.travar(false);ui.lugar(c.nome,c.parte??'');lar.aoEntrar(c);
+      let id=estado.cena,c;if(!lugares[id]){id='quarto';estado.x=null}J.h=pessoas.atual().h();await aprontar(estado.roupa,()=>c=montarCena(id),k=>L2.vai(.15+.5*k));if(punhos.liberado())await punhos.preparar(k=>L2.vai(.65+.1*k));abrirCena(id,{},c);const n=c.nasce??[0,0,0];J.h.levar(estado.x??n[0],estado.z??n[1],estado.g??n[2]);mirarJa();J.vivo=true;if(estado.montada&&estado.moto?.cena===id&&J.quem==='rachel')moto.jaMontada();else if(estado.cafe){O.cafe={...estado.cafe,em:null};J.h.segurar(poseXicara)}H.mostrar();await L2.vai(.8);for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await fechou;await L2.fim();ui.mostrarHud(true);J.travar(false);ui.lugar(c.nome,c.parte??'');lar.aoEntrar(c);
     }
     break;
   }

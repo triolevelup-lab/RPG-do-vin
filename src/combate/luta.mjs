@@ -78,6 +78,8 @@ export function luta(J){
   // ---------------------------------------------------------------- quem o jogador controla
   L.controlar=(f,quieto)=>{
     if(!f||f.caido||L.eu===f)return false;const v=L.eu;L.eu=f;J.h=f.h;if(v){v.entrada={x:0,z:0,forca:0};v.quer=0}
+    // o golpe que a pessoa estava dando sozinha não segura quem acabou de pegar o controle
+    const a=f.acao;f.quer=0;if(a&&(a.tipo==='golpe'||a.tipo==='tiro'))a.livre=Math.min(a.livre,a.t);
     f.cabeca=null;if(!quieto){L.fx.troca(f);L.som('trocaHeroi')}L.avisar('trocou',f);return true;
   };
   const vale=(f,o)=>o&&o.vivo&&!o.caido&&o.naLuta&&o.lado!==f.lado;L.vale=vale;
@@ -164,6 +166,8 @@ export function luta(J){
       eu.entrada=eu.guiado??(L.parada||J.travado?{x:0,z:0,forca:0}:{x:en.x,z:en.z,forca:en.forca,correr:en.correr||en.forca>.9,pular:en.pular});
       const mexe=en.forca>.3;const novo=mexe?L.alvoDe(eu,11,Math.atan2(en.x,en.z),1.1):null;
       if(novo&&(!eu.acao||eu.quer<=0))eu.alvo=novo;else if(!vale(eu,eu.alvo)||eu.distancia(eu.alvo)>12)eu.alvo=L.alvoDe(eu);
+      // quem encostou toma o lugar de um alvo distante: o soco e os poderes vão nele
+      else if(!eu.acao&&eu.distancia(eu.alvo)>2.6)eu.alvo=L.alvoDe(eu,2.6)??eu.alvo;
       if(eu.querTiro>0){eu.querTiro-=dt;if(eu.livre()&&atirar(L,eu)){eu.querTiro=0;L.avisar('tiro',eu)}}
     }
     for(const f of L.lutadores){
