@@ -45,7 +45,7 @@ function porta(c,o,p,X,Z,op){
       o.caixa(x,0,z-.95,l+.3,.02,1.7,{cor:clarear(op.pisoCor??[.5,.45,.6],.7)});o.caixa(x,0,z-1.75,l+.4,2.2,.06,{cor:escuro});for(const s of [-1,1]){o.caixa(x+s*(l/2+.10),0,z-.95,.2,2.14,1.6,{cor:escuro});o.caixa(x+s*(l/2+.05),0,z+.03,.10,2.20,.12,{cor:C.grafite,tipo:T.metal,ch:.012})}
       o.caixa(x,2.12,z+.03,l+.2,.10,.12,{cor:C.grafite,tipo:T.metal,ch:.012});if(!p.velha)led(o,[x-l/2,2.10,z+.075],[x+l/2,2.10,z+.075],cor,.014);
     });
-    folha(x,z-.06,0);if(!p.velha)c.luz(x,z+.4,1.3,cor,.5);if(p.placa)escrever(o,p.placa,x,2.36,z+.03,.17,{max:l*1.3});
+    folha(x,z-.06,0);if(!p.velha)c.luz(x,z+.4,1.3,cor,.5);if(p.placa){const [a,b]=escrever(o,p.placa,x,2.40,z+.032,.23,{max:l*1.1});o.caixa(x,2.40-b/2-.02,z+.014,a+.02,b+.04,.028,{cor:escuro,tipo:T.brilho,ch:.01})}
   }else if(p.lado==='s'){
     o.parte({},()=>{o.caixa(x,-.02,z+.45,l,.025,.95,{cor:clarear(op.pisoCor??[.5,.45,.6],.8)});for(const s of [-1,1])o.caixa(x+s*(l/2+.05),-.3,z+.06,.12,.66,.16,{cor:C.grafite,tipo:T.metal,ch:.015});fita(o,x,.006,z-.05,l-.1,.008,.05,cor);seta(o,x,z-.42,Math.PI,cor)});
     c.luz(x,z,1.3,cor,.55);
