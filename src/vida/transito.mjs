@@ -71,16 +71,19 @@ export function transito(c,m){
   t.estacionar=k=>{const r=rotas.find(r=>r.e==='o'&&r.s==='l');for(const q of t.carros)if(q.r&&Math.abs(q.corpo.z-zL)<1.5&&Math.abs(q.corpo.x-ox-def.parada)<9)sumir(q);k.r=r;k.s=ox+def.parada-(L.x0-fora);k.v=0;k.g=undefined;k.parou=true;k.descanso=7;k.ritmo=1;colocar(k)};
   const jogador={x:0,z:0},TEMPOS=[9,1.8,8,1.8],naPista=[],APAGADA=[.16,.14,.18];
   // no cruzamento só entra quem não corta o caminho de quem já está nele
-  const caminhoLivre=k=>{for(const o of t.donos)if(o!==k&&choca.get(k.r.e+k.r.s+o.r.e+o.r.s))return false;return true};
+  // nem quem ficaria parado no meio esperando pedestre na saída
+  // e quem já esperou um sinal inteiro para virar ganha a vez: os outros seguram
+  const caminhoLivre=k=>{const n=k.r.e+k.r.s,v=t.vez;for(const o of t.donos)if(o!==k&&choca.get(n+o.r.e+o.r.s))return false;if(v&&v!==k&&choca.get(n+v.r.e+v.r.s))return false;for(const f of k.r.faixas)if(!f.sinal&&f.fx.corrente&&(f.fx.dentro>0||f.fx.jog)&&f.s0<k.r.cx1+4)return false;return true};
   // na esquina o pedestre também segue o sinal: atravessa quando a pista dele está no vermelho
   for(const r of rotas)for(const f of r.faixas)if(f.sinal)f.fx.corrente=r.eixo;
   // Uma faixa está livre para o pedestre quando nenhum carro está em cima nem chegando sem tempo de parar.
-  for(const fx of c.faixas)fx.livre=()=>{if(fx.corrente){const outra=fx.corrente==='h'?2:0;if(t.fase!==outra||t.relogio>TEMPOS[outra]-2.8)return false}else if(fx.folga>0||fx.aberta>3.5)return false;for(const k of frota){if(!k.r)continue;for(const f of k.r.faixas)if(f.fx===fx){const d=f.s0-(k.s+k.M.c/2);if(d<.0&&k.s-k.M.c/2<f.s1+.3)return false;if(d>=0&&d<k.v*k.v/9+k.v*.35+.75&&k.v>.25)return false}}return true};
+  for(const fx of c.faixas)fx.livre=()=>{if(fx.corrente){const outra=fx.corrente==='h'?2:0;if(t.fase!==outra||t.relogio>TEMPOS[outra]-2.8)return false}else if(fx.folga>0||fx.aberta>3.5)return false;for(const k of frota){if(!k.r)continue;for(const f of k.r.faixas)if(f.fx===fx){const d=f.s0-(k.s+k.M.c/2);if(d<.0&&k.s-k.M.c/2<f.s1+.3)return false;if(d>=0&&fx.corrente&&!f.sinal&&(t.donos.has(k)||k.parado>10&&d<14))return false;if(d>=0&&d<k.v*k.v/9+k.v*.35+.75&&k.v>.25)return false}}return true};
   t.passo=(dt,ctx)=>{
     const {jog,povo=[],raio=0}=ctx;t.dt=dt;jogador.x=jog.x;jogador.z=jog.z;t.relogio+=dt;
     if(cruz){if(t.relogio>TEMPOS[t.fase]){t.relogio=0;t.fase=(t.fase+1)%4;t.sinal=t.fase===0?'h':t.fase===2?'v':'-'}
       for(const s of sinais){const h=s.e==='o'||s.e==='l',meu=h?0:2,est=t.fase===meu?2:t.fase===meu+1?1:0,on=s.i===est;s.q.cor=on?s.cor:APAGADA;s.q.sx=s.q.sy=on?1.12:.9}}
     for(const fx of c.faixas){const p=jog.x>fx.x0-.5&&jog.x<fx.x1+.5&&jog.z>fx.z0-(fx.eixo==='h'?.75:.3)&&jog.z<fx.z1+(fx.eixo==='h'?.75:.3)&&(fx.eixo==='h'||jog.x>fx.x0-.75&&jog.x<fx.x1+.75);fx.jog=p&&!ctx.ausente;if(fx.dentro>0){fx.usada=true;fx.aberta=(fx.aberta??0)+dt}else fx.aberta=0;if(fx.dentro>0);else if(fx.usada&&!fx.espera){fx.usada=false;fx.folga=5}fx.folga=Math.max(0,fx.folga-dt);fx.quer=fx.jog||fx.dentro>0||!fx.corrente&&fx.espera>0&&fx.folga<=0}
+    if(t.vez&&(!t.vez.r||!verde(t.vez.r.e)||t.donos.has(t.vez)))t.vez=null;
     naPista.length=0;for(const p of povo)if(!p.oculto&&!p.piloto&&c.naRua(p.x,p.z,-.1))naPista.push(p);
     for(const k of frota){
       if(!k.r){if(k.bus){if(k.guiado)continue;k.espera-=dt;if(k.espera>0)continue}else if(t.segura||Math.random()>dt*.9)continue;entrar(k);continue}
@@ -91,7 +94,7 @@ export function transito(c,m){
       if(k.r.curva&&frente>k.r.cx0-5&&k.s-M.c/2<k.r.cx1)alvo=Math.min(alvo,3.4);
       // sinal, cruzamento e faixas
       for(const f of k.r.faixas){const d=f.s0-.75-frente;if(d<-.6)continue;if(d>freio+2)continue;
-        if(f.sinal){const pode=verde(k.r.e)&&caminhoLivre(k);if(!pode&&(d>k.v*k.v/16||k.v<1)){t.donos.delete(k);para(d);continue}}
+        if(f.sinal){const pode=verde(k.r.e)&&caminhoLivre(k);if(!pode&&(d>k.v*k.v/16||k.v<1)){t.donos.delete(k);if(!t.vez&&d<2&&k.parado>13&&verde(k.r.e))t.vez=k;para(d);continue}}
         if(f.fx.quer&&(d>k.v*k.v/15||k.v<1)){if(f.sinal)t.donos.delete(k);para(d);continue}
         if(f.sinal&&d<1.2)t.donos.add(k)}
       if(t.donos.has(k)&&k.s-M.c/2>k.r.cx1)t.donos.delete(k);
