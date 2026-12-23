@@ -11,9 +11,7 @@ const base={led:CIANO,parede:[.70,.75,.90],topo:[.12,.15,.27],pisoBrilho:.45,luz
 const guiar=(c,ida,volta)=>{c.guia=e=>{const p=e==='mesa'?ida:volta,q=typeof p==='string'?c.portas.find(k=>k.id===p):p;return q?{x:q.x,z:q.z}:null}};
 const fala=(...L)=>async J=>{for(const t of [].concat(L[Math.floor(Math.random()*L.length)]))await J.diz(t)};
 const seta=(o,x,y,z,s,cor)=>o.facetas([{p:[[x+s*.16,y,z],[x-s*.05,y+.13,z],[x-s*.05,y+.05,z],[x-s*.18,y+.05,z],[x-s*.18,y-.05,z],[x-s*.05,y-.05,z],[x-s*.05,y-.13,z]]}].map(f=>({p:s>0?f.p:f.p.slice().reverse()})),{cor,tipo:T.neon,b:.9,linha:0});
-// moita com pontas: em cada anel uma folha sai e a outra entra, para não parecer bola
-const moita=(o,x,y,z,k,cor,s,op={})=>{const n=op.lados??12,f=s*1.7,[rx,ry,rz]=op.r??[.24,.26,.22];o.bola(x,y,z,rx*k,ry*k,rz*k,{cor:p=>clarear(cor,.62+.66*Math.max(0,Math.min(1,(p[1]-y+ry*k)/(2*ry*k)))),tipo:T.folha,s:s&255,lados:n,voltas:op.voltas??6,vento:.06,fn:(P,g,i)=>{const e=1+((Math.round(g*n/Math.PI/2)+i)%2?.13:-.08)+.08*Math.sin(g*3+f+i);return [x+(P[0]-x)*e,y+(P[1]-y)*(1+.09*Math.sin(g*2+f)),z+(P[2]-z)*e]}});
-  if(op.flor)for(let q=0;q<4;q++){const g=f+q*1.9;o.bola(x+Math.sin(g)*rx*k*.55,y+ry*k*(.62+.22*(q%2)),z+rz*k*(.35+.35*Math.cos(g)),.042,.034,.042,{cor:q%2?[.80,.60,1]:[.96,.72,.92],lados:6,voltas:4,linha:.4,vento:.06})}};
+const moita=K.moita;
 // planta alta em vaso branco, e parede de folhas
 const jardineira=(o,c,x,z,w,d=.5)=>{o.caixa(x,0,z,w,.46,d,{cor:BRANCO,tipo:T.brilho,ch:.03});o.caixa(x,.455,z,w-.09,.012,d-.09,{cor:[.26,.20,.24],linha:.4});K.fita(o,x,.05,z+d/2+.005,w-.1,.025,.015,CIANO);
   const r=sorte(Math.floor(x*13+z*7)+90),v=d>w,l=v?d:w,n=Math.max(2,Math.round(l/.37));for(let i=0;i<n;i++){const u=-l/2+(i+.5)*l/n,e=(r()-.5)*.14,k=.74+.50*r(),t=r(),cor=misturar([.26,.52,.42],[.50,.74,.42],r());moita(o,x+(v?e:u),.50+.13*k,z+(v?u:e),k,cor,i*9+n,{flor:t<.40})}c.bloco(x,z,w,d)};

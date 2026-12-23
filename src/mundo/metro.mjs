@@ -28,7 +28,8 @@ function boneco(o,x,y,z,saia,cor){
 }
 function jardineira(o,c,x,z,w,cor,s=1){
   o.macia(x,0,z,w,.44,.50,.09,{cor:PEROLA,tipo:T.brilho,n:3});fio(o,x-w/2+.12,x+w/2-.12,.07,z+.252,cor);const r=sorte(s*17+3),n=Math.max(2,Math.round(w/.38));
-  for(let i=0;i<n;i++){const X=x-w/2+(i+.5)*w/n,h=.24+.12*r();o.bola(X,.44+h*.7,z+(r()-.5)*.08,.23,h,.20,{cor:p=>clarear(misturar([.26,.56,.46],[.42,.68,.52],i%2),.76+.6*Math.max(0,p[1]-.45)),tipo:T.folha,s:i*7+s,lados:8,voltas:6,vento:.03})}
+  o.caixa(x,.436,z,w-.20,.012,.34,{cor:[.26,.20,.24],linha:.4});
+  for(let i=0;i<n;i++){const X=x-w/2+(i+.5)*w/n,k=.84+.42*r(),t=r();K.moita(o,X,.47+.14*k,z+(r()-.5)*.10,k,misturar([.24,.52,.44],[.48,.74,.48],r()),i*7+s,{flor:t<.45})}
   c.bloco(x,z,w,.5);
 }
 // Placa pendurada: fundo escuro, letra acesa e um fio de luz embaixo.
@@ -44,7 +45,7 @@ const DEG=7,PISA=.285,SOBE=.168;
 const degrau=k=>Math.max(0,Math.min(DEG,k/PISA))*SOBE;
 const escadaria=t=>(c,o,x,z,l)=>{
   o.parte({},()=>{
-    for(let i=0;i<DEG;i++){const zf=z-i*PISA;o.caixa(x,0,zf-(DEG-i)*PISA/2,l,(i+1)*SOBE,(DEG-i)*PISA,{cor:clarear(t.piso,.40+.03*i),tipo:T.fosco,topo:{cor:clarear(t.piso,1.12+.05*i),tipo:T.fosco}});o.caixa(x,(i+1)*SOBE-.018,zf+.004,l-.16,.016,.010,{cor:t.neon,tipo:T.neon,b:.6})}
+    for(let i=0;i<DEG;i++){const zf=z-i*PISA;o.caixa(x,0,zf-(DEG-i)*PISA/2,l,(i+1)*SOBE,(DEG-i)*PISA,{cor:clarear(t.piso,.66+.04*i),tipo:T.fosco,topo:{cor:clarear(t.piso,1.06+.05*i),tipo:T.fosco}});o.caixa(x,(i+1)*SOBE-.018,zf+.004,l-.16,.016,.010,{cor:t.neon,tipo:T.neon,b:.6})}
     // no alto, a claridade da rua
     const f=z-DEG*PISA,h=DEG*SOBE;o.caixa(x,h-.05,f-.5,l,.05,1.0,{cor:clarear(t.piso,1.5),tipo:T.fosco});o.caixa(x,h,f-.62,l+.3,1.1,.06,{cor:clarear(misturar(t.luz,t.outro,.45),.40),tipo:T.noturna,b:.8});
     for(const s of [-1,1]){o.caixa(x+s*(l/2+.10),0,z-1.3,.2,3.0,2.7,{cor:clarear(t.parede,.62),tipo:T.piso,x:9});o.caixa(x+s*(l/2+.06),0,z+.03,.14,2.58,.14,{cor:C.grafite,tipo:T.metal,ch:.015});
@@ -65,7 +66,7 @@ function saguao(n){
   c.chaoEm=(x,z)=>x<-7.4&&z<Z?degrau(Z-z):0;
   // caminhos de luz: da escada às catracas e das catracas à plataforma
   o.parte({semSombra:true,semLinha:true},()=>{const L=(x0,z0,x1,z1,cor)=>o.chao(Math.min(x0,x1),Math.min(z0,z1),Math.max(x0,x1),Math.max(z0,z1),.007,{cor,tipo:T.neon,b:.55});
-    L(-8.93,Z+.2,-8.87,2.0,t.neon);L(-8.87,1.94,1.78,2.0,t.neon);L(1.72,.6,1.78,1.94,t.neon);L(1.72,-1.9,1.78,-.5,MENTA);L(1.78,-1.9,6.33,-1.84,MENTA);L(6.27,Z+.2,6.33,-1.84,MENTA);
+    L(-8.93,Z+.2,-8.87,.97,t.neon);L(-7.87,1.97,1.78,2.03,t.neon);L(1.72,.6,1.78,1.97,t.neon);L(1.72,-1.9,1.78,-.5,MENTA);L(1.78,-1.9,6.33,-1.84,MENTA);L(6.27,Z+.2,6.33,-1.84,MENTA);
     o.chao(-10.9,3.6,10.9,3.66,.007,{cor:t.outro,tipo:T.neon,b:.35});o.chao(4.6,Z+.05,8.0,Z+1.0,.006,{cor:clarear(t.piso,.62),tipo:T.tecido})});
   // bilheterias e o mapa da linha
   for(const x of [-6.55,-5.5]){c.por('bilheteria',{x,z:Z+.30,y:0,g:0});c.bloco(x,Z+.30,.94,.56);c.luz(x,Z+.9,1.3,AZUL,.6)}
@@ -80,7 +81,7 @@ function saguao(n){
   for(const x of PORTOES)o.facetas([{p:[[x-.12,.008,.95],[x,.008,.78],[x+.12,.008,.95],[x+.12,.008,1.03],[x,.008,.86],[x-.12,.008,1.03]].reverse()}],{cor:MENTA,tipo:T.neon,b:.7,linha:0});
   c.atualizar.push((dt,J)=>{PORTOES.forEach((x,i)=>{let q=Math.abs(J.h.x-x)<.52&&Math.abs(J.h.z-CERCA)<1.15?1:0;const eu=q;if(!q)for(const n of c.povo??[])if(!n.oculto&&Math.abs(n.x-x)<.5&&Math.abs(n.z-CERCA)<1.05){q=1;break}if(eu&&!aberta[i])J.som.tocar('catraca');aberta[i]=eu;const f=asas[i];f.fase+=(q*.36-f.fase)*(1-Math.exp(-dt*11))})});
   // placas em cima das portas
-  for(const [x,id,s,cor] of [[-2.7,'masc',0,AZUL],[-.2,'fem',1,ROSA]]){placa(o,id,x,2.16,Z+.06,1.55,cor,.36);o.caixa(x+(s?1.05:-1.05),1.02,Z+.03,.50,.74,.05,{cor:PRETO,tipo:T.brilho,ch:.03});boneco(o,x+(s?1.05:-1.05),1.17,Z+.062,s,cor);c.luz(x,Z+.8,1.4,cor,.6)}
+  for(const [x,id,s,cor] of [[-2.7,'masc',0,AZUL],[-.2,'fem',1,ROSA]]){placa(o,id,x,2.16,Z+.06,1.55,cor,.36);o.caixa(x+(s?.96:-.96),1.02,Z+.03,.46,.74,.05,{cor:PRETO,tipo:T.brilho,ch:.03});boneco(o,x+(s?.96:-.96),1.17,Z+.062,s,cor);c.luz(x,Z+.8,1.4,cor,.6)}
   placa(o,'plataforma',6.3,2.16,Z+.06,2.7,MENTA,.42);c.por('relogioTrem',{x:3.35,z:Z+.12,y:1.50,g:0,cor:[1,1,1],a:0});mapaDaLinha(o,9.35,1.15,Z,2.3,t);
   // máquinas de bebida e de lanche
   c.por('maquina',{x:1.55,z:Z+.45,y:0,g:0});c.bloco(1.55,Z+.45,.95,.7);c.luz(1.55,Z+1.1,1.3,AZUL,.5);
@@ -89,7 +90,7 @@ function saguao(n){
   jardineira(o,c,X0-1.75,2.55,1.1,t.neon,2);jardineira(o,c,X0+4.75,2.55,1.1,t.outro,5);jardineira(o,c,5.95,2.55,1.3,t.neon,7);jardineira(o,c,9.85,2.55,1.3,t.outro,9);
   for(const x of [-10.5,10.5])K.vaso(o,c,x,4.1,1.25,1,x>0?4:7);
   // o nome da estação no chão, para quem chega
-  o.torno(-8.9,.004,2.0,[[0,1.02],[.004,1.05]],{cor:t.neon,tipo:T.neon,b:.55,lados:40,fecha:false,linha:0});c.luz(-5.2,1.8,3,t.neon,.45);c.luz(1.8,.6,3,MENTA,.4);c.luz(7.9,1.8,3,t.outro,.4);c.luz(6.3,-3.6,2.8,MENTA,.6);
+  o.torno(-8.9,.004,2.0,[[0,1.06],[.004,.99]],{cor:t.neon,tipo:T.neon,b:.55,lados:40,fecha:false,linha:0});c.luz(-5.2,1.8,3,t.neon,.45);c.luz(1.8,.6,3,MENTA,.4);c.luz(7.9,1.8,3,t.outro,.4);c.luz(6.3,-3.6,2.8,MENTA,.6);
   // toques
   c.toque(-6.02,Z+1.05,1.0,'Comprar bilhete',async J=>{J.som.tocar('sino');await J.diz(sorteia(['A catraca lê a pulseira. Não preciso de bilhete.','Bilhete de papel virou lembrança de turista.']))});
   c.toque(9.35,Z+.95,1.0,'Olhar o mapa da linha',fala('Uma linha só, de Nexus Prime a Nova Prime. Difícil se perder.','O trem passa de três em três minutos.'));
@@ -144,7 +145,7 @@ function plataforma(n){
   {const P=[];for(let i=0;i<=54;i++){const u=i/54;P.push([-X+W*u,.42+.16*Math.sin(u*18),Z+.05])}o.tubo(P,.022,{cor:t.neon,tipo:T.neon,b:.85,lados:5});o.tubo(P.map(([x,y,z],i)=>[x,.42-.16*Math.sin(i/54*18),z+.01]),.016,{cor:t.outro,tipo:T.neon,b:.7,lados:5})}
   // ---- bocas do túnel: escondem o trem quando ele chega e quando vai embora
   for(const s of [-1,1]){const w=X+2.6-PORTAL,x=s*(PORTAL+w/2);o.caixa(x,FD,(Z+BORDA)/2-.03,w,3.12-FD,BORDA-Z+.02,{cor:clarear(t.topo,1.7),tipo:T.fosco,topo:{cor:t.topo,tipo:T.fosco},sem:''});o.caixa(s*(PORTAL+.09),FD,BORDA-.01,.18,3.12-FD,.10,{cor:PEROLA,tipo:T.brilho,ch:.02});o.caixa(s*(PORTAL+.09),3.10,(Z+BORDA)/2,.18,.05,BORDA-Z,{cor:PEROLA,tipo:T.brilho});o.caixa(s*(PORTAL+.09),0,BORDA+.05,.045,3.05,.02,{cor:t.neon,tipo:T.neon,b:1});o.caixa(s*(PORTAL+.09),3.155,(Z+BORDA)/2,.045,.02,BORDA-Z-.1,{cor:t.neon,tipo:T.neon,b:1});
-    o.caixa(s*(PORTAL+.80),.95,BORDA+.01,.98,1.35,.05,{cor:PRETO,tipo:T.brilho,ch:.02});o.placa([s*(PORTAL+.80)-.43,1.0,BORDA+.04],[s*(PORTAL+.80)+.43,1.0,BORDA+.04],1.24,{tipo:T.tela,x:s>0?4:5,s:5,cor:t.neon});c.bloco(x,BORDA-.2,w,.7)}
+    o.caixa(s*(PORTAL+.80),1.94,BORDA+.01,.98,1.10,.05,{cor:PRETO,tipo:T.brilho,ch:.02});o.placa([s*(PORTAL+.80)-.43,1.99,BORDA+.04],[s*(PORTAL+.80)+.43,1.99,BORDA+.04],1.00,{tipo:T.tela,x:s>0?4:5,s:5,cor:t.neon});c.bloco(x,BORDA-.2,w,.7)}
   // ---- mureta de vidro na beirada, com portões que abrem junto com o trem
   const M=BORDA+.12;let k=-PORTAL;for(const d of [...PORTAS,null]){const b=d===null?PORTAL:d-.80,w=b-k,x=(k+b)/2;c.por('vidroLuz',{x,z:M,y:.08,g:0,sx:w-.1,sy:.98,sz:1});o.caixa(x,0,M,w,.09,.14,{cor:GRAF,tipo:T.metal,ch:.015});o.caixa(x,1.06,M,w,.05,.10,{cor:PEROLA,tipo:T.brilho,ch:.015});fio(o,k+.06,b-.06,1.035,M+.055,t.neon);const q=Math.max(1,Math.round(w/1.9));for(let i=0;i<=q;i++)o.caixa(k+.05+(w-.1)*i/q,0,M,i%q?.05:.11,1.10,.12,{cor:PEROLA,tipo:T.brilho,ch:.012});c.bloco(x,M,w,.2);if(d!==null)k=d+.80}
   c.portoes=PORTAS.map(x=>({x,folha:c.por('portinhaTrem',{x,z:M,y:0,g:0,fase:0}),barra:c.bloco(x,M,1.6,.2,{escuro:0}),sai:c.saida(x-.72,-90,x+.72,-80,[`m${n}trem`,x<0?'p1':'p2'],{trem:true})}));
@@ -179,7 +180,7 @@ function vagao(n){
   const J=[[-7.5,-5.15],[-3.25,-1.12],[-1.02,1.02],[1.12,3.25],[5.15,7.5]],Y0=1.00,HJ=1.02;
   for(const [a,b] of [...J,[-4.62,-4.24],[-4.16,-3.78],[3.78,4.16],[4.24,4.62]])o.facetas([{p:[[a,Y0,F],[b,Y0,F],[b,Y0+HJ,F],[a,Y0+HJ,F]],uv:[[a,0],[b,0],[b,1],[a,1]]}],{tipo:T.viagem,linha:0});
   for(const [a,b] of J){for(const y of [Y0-.05,Y0+HJ])o.caixa((a+b)/2,y,F+.02,b-a+.10,.05,.06,{cor:PRETO,tipo:T.metal,ch:.01});for(const x of [a-.025,b+.025])o.caixa(x,Y0-.05,F+.02,.05,HJ+.10,.06,{cor:PRETO,tipo:T.metal,ch:.01})}
-  for(const s of [-1,1]){const x=s*4.2;for(const e of [-1,1]){o.caixa(x+e*.47,0,F+.02,.10,2.16,.07,{cor:PEROLA,tipo:T.brilho,ch:.015});o.caixa(x+e*.23,0,F+.01,.40,Y0-.02,.05,{cor:PEROLA,tipo:T.brilho,ch:.015});o.caixa(x+e*.055,.30,F+.05,.022,1.6,.02,{cor:MENTA,tipo:T.neon,b:.9});o.caixa(x+e*.23,.60,F+.04,.38,.12,.012,{cor:t.banco,tipo:T.brilho})}o.caixa(x,Y0+HJ,F+.02,1.04,.14,.07,{cor:PEROLA,tipo:T.brilho,ch:.015});o.caixa(x,2.20,F+.02,1.2,.16,.09,{cor:PRETO,tipo:T.brilho,ch:.02});fio(o,x-.5,x+.5,2.19,F+.07,MENTA)}
+  for(const s of [-1,1]){const x=s*4.2;for(const e of [-1,1]){o.caixa(x+e*.47,0,F+.02,.10,2.16,.07,{cor:PEROLA,tipo:T.brilho,ch:.015});o.caixa(x+e*.23,0,F+.01,.40,Y0-.02,.05,{cor:PEROLA,tipo:T.brilho,ch:.015});o.caixa(x+e*.055,.30,F+.05,.022,1.6,.02,{cor:MENTA,tipo:T.neon,b:.9});o.caixa(x+e*.23,.60,F+.04,.38,.12,.012,{cor:t.banco,tipo:T.brilho})}o.caixa(x,Y0+HJ,F+.02,1.04,.14,.07,{cor:PEROLA,tipo:T.brilho,ch:.015});o.caixa(x,2.20,F+.02,1.2,.16,.09,{cor:PRETO,tipo:T.brilho,ch:.02});for(const e of [-1,1]){const p=[[x+e*.40,2.285,F+.068],[x+e*.27,2.34,F+.068],[x+e*.27,2.23,F+.068]];o.facetas([{p:e>0?p:p.reverse()}],{cor:MENTA,tipo:T.neon,b:.9,linha:0});o.caixa(x+e*.15,2.27,F+.066,.25,.03,.006,{cor:MENTA,tipo:T.neon,b:.9});o.caixa(x+e*.022,2.23,F+.066,.018,.11,.006,{cor:[1,1,1],tipo:T.neon,b:.6})}fio(o,x-.5,x+.5,2.19,F+.07,MENTA)}
   // painel de cima: linha do trem com as duas estações, telas e a fita de luz do teto
   o.caixa(0,2.16,F+.02,6.3,.38,.05,{cor:PRETO,tipo:T.brilho,ch:.02});{const P=[];for(let i=0;i<=24;i++){const u=i/24;P.push([-1.55+3.1*u,2.35+.05*Math.sin(u*9)*Math.sin(u*Math.PI),F+.055])}o.tubo(P,.012,{cor:t.neon,tipo:T.neon,b:.9,lados:5});for(let i=0;i<=8;i++){const [a,b]=P[i*3],f=i%8===0;o.bola(a,b,F+.06,f?.042:.02,f?.042:.02,.012,{cor:f?[1,.92,.70]:PEROLA,tipo:T.neon,b:f?1:.7,lados:10,voltas:5})}}
   escrever(o,'estNexus',-2.38,2.35,F+.048,.22,{max:1.4,b:1});escrever(o,'estNova',2.38,2.35,F+.048,.22,{max:1.4,b:1});
