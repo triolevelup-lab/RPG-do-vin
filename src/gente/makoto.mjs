@@ -131,7 +131,7 @@ export function trajeMakoto(rig,partes){
 
   // ---- calça cargo: larga, com bolso dos lados e a barra juntando no tornozelo
   a.roupa(y=>{const f=bodyField(Math.max(y,.10),masculine),e=.016+.010*smooth(.60,.40,y)+.014*smooth(.34,.20,y)-.018*smooth(.165,.130,y)+.004*smooth(.60,.74,y);return (x,z)=>y<.575?Math.max(f(x,z)-e,.016-Math.abs(x)):f(x,z)-e},[-.26,.03,-.20],[.26,.82,.20],.0145,{modelo:MODELO,mat:M.preto,peso:umaPerna,cor:v=>PRETO.map(c=>c*(v[1]<.150?1.25:1)),
-    corta:v=>Math.min(v[1]-.122,.765-v[1],.226-Math.abs(v[0])),
+    corta:v=>Math.min(v[1]-.122,.708-v[1],.226-Math.abs(v[0])),
     desloca:v=>{const x=Math.abs(v[0])-.105,y=v[1],g=Math.atan2(x,v[2]);
       return smooth(.32,.19,y)*smooth(.135,.170,y)*onda(y*90+g*1.6+Math.sin(g*2),.0090)+Math.exp(-(((y-.375)/.060)**2))*onda(y*92+g*1.3,.0060)+smooth(.56,.68,y)*onda(y*40+Math.abs(x)*60,.0028)+.0050*Math.exp(-((g/.16)**2))*smooth(.70,.60,y)*smooth(.14,.25,y)}});
   const naPerna=(s,g,y,f)=>{const cx=s*.102,ra=Math.min(.15,raioDe(masculine,g*s,y,cx,-.005));return [cx+Math.sin(g*s)*(ra+f),y,-.005+Math.cos(g*s)*(ra+f)]};
@@ -149,7 +149,7 @@ export function trajeMakoto(rig,partes){
   const barra=x=>.640+.008*Math.cos(x*9),faixa=v=>{const x=Math.abs(v[0]),y=v[1];return naManga(x,y)?((x-.205)*.40+(1.026-y)*.916)-.092:.952-y};
   const campo=y=>{
     const f=bodyField(y,masculine),papo=.010*Math.exp(-(((y-.70)/.05)**2)),divisa=.222-(y-.8)*.18,vao=y<.965?.0170*smooth(.968,.940,y):-1,boca=.030*smooth(1.0,.84,y);
-    return (x,z)=>{const u=Math.abs(x),d=f(x,z)-(u>.238?.026+boca:.032+papo+.014*smooth(1.0,.84,y));return Math.max(d,vao-Math.abs(u-divisa))};
+    return (x,z)=>{const u=Math.abs(x),d=f(x,z)-(u>.238?.026+boca:.032+papo+.014*smooth(1.0,.84,y));const e=vao-Math.abs(u-divisa),q=Math.max(.016-Math.abs(d-e),0);return Math.max(d,e)+q*q/.064};
   };
   const dobra=v=>{const x=Math.abs(v[0]),y=v[1],b=smooth(.225,.25,x),g=Math.atan2(v[2],x-.27);
     return b*(onda(y*70+g*2.0,.0042)+onda(y*38-g*3,.0030))+(1-b)*(onda(y*38+x*26+v[2]*22,.0052)*smooth(1.0,.84,y)+onda(y*74-x*34,.0036)*smooth(.80,.70,y)+.0040*onda(x*52+v[2]*30,1)*smooth(.86,.74,y))};
@@ -180,6 +180,6 @@ export function trajeMakoto(rig,partes){
   }
   a.afinar(fino);
   const modelo=partes.corpo,corpo={...modelo,positions:modelo.positions.slice(),normals:modelo.normals.slice()};fino(corpo.positions,corpo.normals,corpo.joints,corpo.weights);
-  const vis=peleAVista(modelo,(x,y,z)=>(Math.abs(x)>.225&&y<.880)||y>1.06||(z>.02&&Math.abs(x)<.10&&y>1.03));
+  const vis=peleAVista(modelo,(x,y,z)=>(Math.abs(x)>.225&&y<.832)||y>1.06||(z>.02&&Math.abs(x)<.10&&y>1.03));
   return compactar(a.pronta(),[peca.corpo({...corpo,indices:vis.indices},PELE)]);
 }

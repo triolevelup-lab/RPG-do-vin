@@ -224,7 +224,7 @@ const M1=(()=>{
 // Obra: monta qualquer objeto do mundo (prédio, carro, móvel, poste) com formas simples.
 // Cada ponto guarda cor, material e uma normal própria para o contorno escuro.
 // Medidas em metros: X para a direita, Y para cima, Z para a frente da tela.
-const T={fosco:0,brilho:1,metal:2,vidro:3,fachada:4,neon:5,tela:6,letreiro:7,asfalto:8,calcada:9,grama:10,agua:11,madeira:12,marmore:13,piso:14,tecido:15,folha:16,felpudo:17,noturna:18,horizonte:19,roda:20,parede:21,faixa:22,porta:23,pelucia:24,halo:25,janela:26};
+const T={fosco:0,brilho:1,metal:2,vidro:3,fachada:4,neon:5,tela:6,letreiro:7,asfalto:8,calcada:9,grama:10,agua:11,madeira:12,marmore:13,piso:14,tecido:15,folha:16,felpudo:17,noturna:18,horizonte:19,roda:20,parede:21,faixa:22,porta:23,pelucia:24,halo:25,janela:26,viagem:27};
 const PASSO=36;
 const FORMATO=gl=>[[0,3,gl.FLOAT,false,false,0],[1,4,gl.BYTE,true,false,12],[2,4,gl.BYTE,true,false,16],[3,4,gl.UNSIGNED_BYTE,true,false,20],[4,4,gl.UNSIGNED_BYTE,false,true,24],[5,2,gl.FLOAT,false,false,28]];
 const TAU=Math.PI*2,un=(x,y,z)=>{const l=Math.hypot(x,y,z)||1;return [x/l,y/l,z/l]};
@@ -502,6 +502,35 @@ vec3 skyline(vec2 q,float asp){
     vec2 d=vec2((x-.5)*3.,(q.y-y)*1.);c+=mix(vec3(.25,.2,.2),vec3(1.,.55,.9),noite)*smoothstep(.012,.0,length(d*vec2(.5,1.)));}
   return c;
 }
+// ---- a cidade passando depressa pela janela do trem. g vem em metros: as janelas se continuam.
+vec3 correndo(vec2 g){
+  vec3 c=mix(ceuBaixo,ceuAlto,smoothstep(.05,1.,g.y));
+  if(noite>.05){vec2 e=g*30.+vec2(tempo*.10,0.),i=floor(e);float r=grao(i);c+=vec3(.85,.88,1.)*step(.970,r)*smoothstep(.35,.0,length(fract(e)-.5))*noite*smoothstep(.40,.75,g.y);}
+  for(int k=0;k<4;k++){
+    float fk=float(k),w=.17+.11*fk,x=g.x+tempo*(.09+.17*fk+.13*fk*fk)+fk*3.17,i=floor(x/w),r=grao(vec2(i,fk*7.+3.)),r2=grao(vec2(i,fk*5.+11.)),alt=(.80-.17*fk)*(.42+.62*r),u=fract(x/w);
+    if(g.y<alt&&u>.05){
+      vec3 base=mix(mix(ceuBaixo,ceuAlto,.35),mix(vec3(.24,.22,.40),vec3(.060,.048,.14),noite),.36+.19*fk);base*=.86+.22*(1.-u);
+      vec2 jw=vec2(u*(4.+fk),g.y*(21.-3.*fk)),ji=floor(jw),jf=fract(jw);float a=grao(ji+fk*31.+i*3.),bl=.10+.07*fk;
+      float on=step(mix(.90,.50,noite),a)*smoothstep(.10,.10+bl,jf.x)*smoothstep(.92,.92-bl,jf.x)*step(.25,jf.y)*step(jf.y,.78);
+      vec3 l=a>.86?vec3(.55,.75,1.):a>.72?vec3(.90,.60,1.):vec3(1.,.80,.50);
+      base=mix(base,l*mix(.75,1.,noite),on*mix(.22,.88,noite));
+      if(r>.70)base+=mix(vec3(.10,.03,.18),vec3(.70,.28,1.),noite)*smoothstep(.10,.03,abs(u-.5))*.8;
+      c=base;
+    }
+  }
+  // riscos de luz e um pilar borrado de vez em quando: é isso que dá a velocidade
+  for(int k=0;k<4;k++){float fk=float(k),x=g.x*.34+tempo*(1.25+.42*fk)+fk*.37,f=fract(x),i=floor(x),y=.14+.22*fk+.10*grao(vec2(i,fk+3.));
+    c+=(k==0?vec3(1.,.72,.40):k==1?vec3(.60,.42,1.):k==2?vec3(.35,.85,1.):vec3(1.,.50,.85))*step(.42,grao(vec2(i,fk+40.)))*smoothstep(.02,.30,f)*smoothstep(.62,.40,f)*smoothstep(.013,.0,abs(g.y-y))*mix(.35,1.,noite);}
+  float p=fract(g.x*.13+tempo*.55);c*=1.-.72*smoothstep(.0,.03,p)*smoothstep(.10,.06,p);
+  return c;
+}
+// ---- números de sete riscos, para o relógio do próximo trem
+float digito(vec2 p,int d){
+  const int M[10]=int[10](63,6,91,79,102,109,125,7,127,111);int m=M[d];float v=0.;
+  if((m&1)!=0)v=max(v,ret(p,vec2(.14,.86),vec2(.86,1.)));if((m&2)!=0)v=max(v,ret(p,vec2(.78,.54),vec2(1.,.96)));if((m&4)!=0)v=max(v,ret(p,vec2(.78,.04),vec2(1.,.46)));
+  if((m&8)!=0)v=max(v,ret(p,vec2(.14,.0),vec2(.86,.14)));if((m&16)!=0)v=max(v,ret(p,vec2(.0,.04),vec2(.22,.46)));if((m&32)!=0)v=max(v,ret(p,vec2(.0,.54),vec2(.22,.96)));if((m&64)!=0)v=max(v,ret(p,vec2(.14,.43),vec2(.86,.57)));
+  return v;
+}
 // ---- telas e anúncios desenhados na hora
 vec3 telaViva(vec2 q,uint jeito,float s,vec3 base){
   vec2 p=q*2.-1.;float t=tempo+s*3.1;vec3 c=base*.16;
@@ -522,6 +551,11 @@ vec3 telaViva(vec2 q,uint jeito,float s,vec3 base){
     float x=q.x*14.+t*.4,i=floor(x);vec2 jn=vec2(fract(x)*5.,q.y*30.),jf=fract(jn);c=mix(c,mix(vec3(.13,.07,.27),vec3(.24,.12,.36),grao(vec2(i,7.)))+vec3(.95,.72,.42)*step(.62,grao(floor(jn)+i*9.))*step(.25,jf.x)*step(jf.x,.8)*step(.3,jf.y)*step(jf.y,.75)*.7,step(q.y,.18+.34*grao(vec2(i,2.)))*step(.04,fract(x)));
   }else if(jeito==5u){// losangos girando
     float a=t*.5,k=abs(p.x*cos(a)-p.y*sin(a))+abs(p.x*sin(a)+p.y*cos(a));c+=mix(base,vec3(1.),.2)*smoothstep(.08,.0,abs(fract(k*2.4-t*.35)-.5)-.10);
+  }else if(jeito==7u){// relógio do trem: quanto falta vem na cópia; zero é "pode embarcar"
+    c=mix(vec3(.030,.022,.085),vec3(.075,.050,.18),q.y);float n=tom.w;
+    if(n>=1.){int T=int(n),mi=min(T/60,9),se=T%60;vec2 k=(q-vec2(.10,.20))/vec2(.17,.60);float v=digito(k,mi)+digito(k-vec2(2.05,0.),se/10)+digito(k-vec2(3.45,0.),se%10);
+      v+=(ret(q,vec2(.345,.34),vec2(.375,.44))+ret(q,vec2(.345,.56),vec2(.375,.66)))*step(.5,fract(tempo));c+=base*v*1.1;}
+    else{float a=0.;for(int i=0;i<4;i++){float x=q.x-.17-.20*float(i),d=abs(x+abs(q.y-.5)*.34);a+=smoothstep(.052,.040,d)*step(abs(q.y-.5),.30)*(.25+.75*smoothstep(.5,1.,fract(tempo*1.1-float(i)*.22)));}c+=vec3(.36,1.,.70)*a;}
   }else{// preço piscando
     c+=base*ret(q,vec2(.12,.2),vec2(.88,.8))*(.55+.2*sin(t*2.));c+=vec3(1.)*step(.5,grao(floor(q*vec2(22.,9.))+floor(t*.5)))*ret(q,vec2(.22,.36),vec2(.78,.64));
   }
@@ -576,10 +610,13 @@ void main(){
   }else if(m==${T.neon}u){float a=mix(.72,1.12,max(noite,dentro*.8));saida=vec4(mix(base,vec3(1.),.16+.14*noite)*a,(.35+.6*noite)*max(gl,.35)*mix(1.,.75,dentro));if(some>0.)saida.a=1.-some;return;
   }else if(m==${T.tela}u){vec3 c=telaViva(uv,mat.w,s,base);saida=vec4(c*mix(1.05,1.25,noite),.30+.40*noite);if(some>0.)saida.a=1.-some;return;
   }else if(m==${T.horizonte}u){vec3 c=skyline(uv,float(mat.w)*.1);c+=vec3(.05)*smoothstep(.0,.02,.02-abs(fract(uv.x*1.3+uv.y*.4)-.5)*.2);saida=vec4(c,.10+.14*noite);return;
+  }else if(m==${T.viagem}u){saida=vec4(correndo(uv),.08+.12*noite);return;
   }else if(m==${T.letreiro}u){vec4 l=texture(letras,uv);if(l.a<.35)discard;vec3 c=l.rgb*base;float a=mix(.92,1.25,max(noite,dentro*.4));saida=vec4(c*a,(.12+.55*noite)*gl);if(some>0.)saida.a=1.-some;return;
   }else if(m==${T.halo}u){// poça de luz e facho: só soma
     float d=mat.w==1u?smoothstep(1.,.0,uv.y)*smoothstep(1.,.2,abs(uv.x*2.-1.)/(.25+.75*uv.y)):pow(max(0.,1.-length(uv*2.-1.)),1.6);
-    float a=d*tom.a*(mat.w==2u?1.:noite)*gl;if(a<.004)discard;saida=vec4(base*(mat.z==9u?vec3(1.):tom.rgb)*a,a*.35);return;
+    if(mat.w==3u){// vidro transparente: um véu claro com reflexos inclinados, somado ao que está atrás
+      float f=fract((uv.x*.80+uv.y*.62)*.62);d=.30+.70*smoothstep(.30,.34,f)*smoothstep(.62,.58,f)+.45*smoothstep(.68,.70,f)*smoothstep(.77,.75,f);}
+    float a=d*tom.a*(mat.w>=2u?1.:noite)*gl;if(a<.004)discard;saida=vec4(base*(mat.z==9u?vec3(1.):tom.rgb)*a,a*.35);return;
   }
   float k=dot(n,solDir),sm=sombraEm(wp,n);vec4 lm=mapaDeLuz(wp);
   float a=smoothstep(-.03,.10,k)*sm,b=smoothstep(.56,.70,k)*sm;
@@ -3519,6 +3556,7 @@ const lista=[
   L('onibus','ÔNIBUS','#ffffff'),L('parada','PARADA','#ffffff'),L('taxi','TÁXI','#2a1d00',{fundo:'#ffd34d'}),L('linha7','NEXUS PRIME — NOVA PRIME','#ffd98a'),L('aberto','ABERTO','#a8ffc9'),L('parque','PARQUE DAS ESTRELAS','#d6ffd9'),L('jardim','JARDIM SUSPENSO','#d6ffd9'),
   L('n1201','1201','#d9ccff'),L('n1202','1202','#d9ccff'),L('n1203','1203','#d9ccff'),L('n1204','1204','#ffe2a8'),L('n1205','1205','#d9ccff'),L('n1206','1206','#d9ccff'),L('andar12','12º ANDAR','#d9ccff'),L('elevador','ELEVADOR','#bfe0ff'),
   L('beba','BEBA NÉBULA','#ff9df0',{sub:'SABOR UVA'}),L('voe','VOE NOVA PRIME','#9fe0ff',{sub:'O CÉU É PERTO'}),L('sonhe','SONHE ALTO','#ffd0a0'),L('neo','NEO','#ff8ad8'),L('sync','SYNC','#8ad4ff'),L('orbe','ORBE','#c6a0ff'),L('kaze','KAZE','#ffb38a'),L('sol','SÓL','#ffe28a'),
+  L('metroV','METRÔ','#ffffff'),L('proximo','PRÓXIMO TREM','#ffd98a'),L('bilhetes','BILHETES','#d9f0ff'),L('plataforma','PLATAFORMA','#cfe9ff'),L('masc','MASCULINO','#a9d4ff'),L('fem','FEMININO','#ffc2e4'),L('saida','SAÍDA','#b8ffd9'),L('estNexus','NEXUS PRIME','#e6d2ff',{sub:'ESTAÇÃO CENTRAL'}),L('estNova','NOVA PRIME','#bdf6ff',{sub:'ESTAÇÃO DO MAR'}),L('paraNexus','PARA NEXUS PRIME','#ffd98a'),L('paraNova','PARA NOVA PRIME','#ffd98a'),
   L('placaR','RCH 07','#3a2470'),L('garagem','GARAGEM','#ffe9a8'),L('garagemE','GARAGEM ECLIPSE','#cfe4ff',{sub:'MORADORES'}),L('motos','MOTOS','#e6ccff'),L('devagar','DEVAGAR','#ffd98a'),...['A1','A2','A3','A4','A5','A6'].map(t=>L('v'+t,t,'#dfe6ff')),L('lab','LABORATÓRIO','#a8fff0'),L('bytelab','BYTELAB','#bffcff',{sub:'COMPUTAÇÃO E SISTEMAS'}),L('byte','BYTELAB','#c9fbff'),L('refeitorio','REFEITÓRIO','#ffe2b0'),L('recepcao','RECEPÇÃO','#d6fbff'),L('andar9','9º ANDAR','#c9fbff',{sub:'DESENVOLVIMENTO'}),L('funcionarios','FUNCIONÁRIOS','#c9fbff'),L('visitantes','VISITANTES','#e6dcff'),L('nuvem','DATACENTER NUVEM','#a9dcff'),L('pixel','EDIFÍCIO PIXEL','#e2d6ff'),L('hoje','HOJE TEM LASANHA','#ffe2b0',{sub:'SOPA · SALADA · SUCO'}),L('ideias','SALA DE IDEIAS','#d6fbff'),L('padaria','PADARIA BIT','#ffd9a0',{sub:'PÃO QUENTE A CADA HORA'}),L('escola','ESCOLA CELESTE','#cfe6ff'),L('novaprime','NOVA PRIME','#ffe6b0'),L('nexusprime','NEXUS PRIME','#e8ccff'),L('saida','SAÍDA','#a8ffc9'),L('caixa','CAIXA','#ffe2a8'),L('menu','CARDÁPIO','#ffd59a',{sub:'CAFÉ · CHÁ · TORTA'})
 ];
 const lugar=new Map();
@@ -4108,8 +4146,96 @@ const empresa={
 
 return {empresa};
 })();
-// src/pecas/catalogo.mjs
+// src/pecas/trem.mjs
 const M34=(()=>{
+// O trem que flutua e as peças do metrô: portas, vidro transparente, bancos, relógio,
+// catraca, máquina de bilhetes e o totem com o M que gira na rua.
+const {T,clarear,misturar}=M1;
+const {escrever}=M26;
+const TAU=Math.PI*2,PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL=[.66,.67,.80],PEROLA=[.90,.91,.985],AZUL=[.42,.72,1],ROXO=[.74,.44,1],MENTA=[.40,1,.76];
+// Medidas do trem: três carros, portas a cada ±2,9 m do meio de cada carro. O piso fica na altura da plataforma.
+const TREM={carro:11.1,porta:2.9,largura:1.5,lado:1.30,comprido:16.6};
+const portasDoTrem=[-1,0,1].flatMap(c=>[-1,1].map(s=>c*TREM.carro+s*TREM.porta));
+// Superfície comprida: um perfil [z,y] esticado de x0 a x1.
+const corre=(o,P,x0,x1,op)=>{const p=[],t=[],uv=[];let c=0;P.forEach(([z,y],i)=>{if(i)c+=Math.hypot(z-P[i-1][0],y-P[i-1][1]);p.push([x0,y,z],[x1,y,z]);uv.push([x0,c],[x1,c]);if(i){const a=(i-1)*2;t.push(a,a+1,a+3,a,a+3,a+2)}});o.lisa(p,t,uv,op)};
+const TETO=[[1.285,2.16],[1.25,2.32],[1.14,2.50],[.95,2.64],[.66,2.74],[.34,2.785],[0,2.80],[-.34,2.785],[-.66,2.74],[-.95,2.64],[-1.14,2.50],[-1.25,2.32],[-1.285,2.16]];
+const janelas=[[-5.25,-3.92],[-1.86,-.07],[.07,1.86],[3.92,5.25]];
+const vidro=(o,x0,x1,y0,y1,z,cor=[.50,.72,1],b=.34)=>o.facetas([{p:[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],uv:[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]}],{tipo:T.halo,x:3,cor,b,linha:0});
+const trem={
+  trem(o){
+    const L=TREM.carro,cor={cor:PEROLA,tipo:T.brilho},faixa={cor:[1,1,1],tipo:T.brilho,parte:9},neon=(x0,x1,y,z,c,h=.028)=>o.caixa((x0+x1)/2,y,z,x1-x0,h,.022,{cor:c,tipo:T.neon,b:.9});
+    for(const c of [-1,0,1])o.em([c*L,0,0],0,()=>{
+      const A=-L/2+.07,B=L/2-.07;
+      // casca: saia, teto, painel de baixo e de cima das janelas
+      corre(o,[[.92,-.50],[1.16,-.46],[1.28,-.32],[1.31,-.14],[1.31,-.02]],A,B,{cor:GRAF,tipo:T.metal});corre(o,TETO,A,B,cor);
+      const vaos=[-TREM.porta,TREM.porta].map(x=>[x-.77,x+.77]),cheios=[[A,vaos[0][0]],[vaos[0][1],vaos[1][0]],[vaos[1][1],B]];
+      for(const [a,b] of cheios){corre(o,[[1.31,-.02],[1.325,.30],[1.33,.62],[1.325,.93]],a,b,cor);corre(o,[[1.312,1.96],[1.285,2.17]],a,b,cor);
+        corre(o,[[1.345,.56],[1.348,.66],[1.345,.76]],a,b,faixa);neon(a,b,.86,1.335,AZUL);
+        const j=janelas.filter(([p,q])=>p>=a-.01&&q<=b+.01);let k=a;for(const [p,q] of [...j,[b,b]]){if(p-k>.01)o.caixa((k+p)/2,.92,1.285,p-k,1.06,.075,{...cor,sem:'btn'});k=q}
+        for(const [p,q] of j){for(const y of [.915,1.945])o.caixa((p+q)/2,y,1.315,q-p,.03,.03,{cor:PRETO,tipo:T.metal})}}
+      for(const [a,b] of vaos){for(const x of [a,b])o.caixa(x,0,1.24,.07,2.12,.16,{cor:PRETO,tipo:T.metal,sem:'b'});o.caixa((a+b)/2,2.09,1.27,b-a+.1,.09,.12,{cor:PRETO,tipo:T.metal,sem:''});neon(a+.1,b-.1,2.11,1.335,MENTA,.03);o.caixa((a+b)/2,-.03,1.27,b-a,.05,.12,{cor:METAL,tipo:T.metal});neon(a+.05,b-.05,-.012,1.335,AZUL,.022)}
+      // letreiro de destino, faixa de luz da saia e relevos do teto
+      o.caixa(0,2.00,1.312,3.0,.18,.03,{cor:PRETO,tipo:T.brilho});escrever(o,'linha7',0,2.09,1.332,.17,{max:2.8,b:1});neon(A,B,-.10,1.322,AZUL,.035);
+      for(const x of [-3.6,0,3.6])o.macia(x,2.70,0,2.2,.20,1.10,.08,{cor:clarear(PEROLA,.90),tipo:T.brilho,n:3});for(const s of [-1,1])corre(o,[[s*.98+.05,2.655],[s*.98+.0,2.672],[s*.98-.05,2.655]].map(([z,y])=>[z,y+(s>0?0:0)]),A+.2,B-.2,{cor:[.46,.76,1],tipo:T.neon,b:.55,linha:0});
+      // por dentro: piso, parede do fundo com janelas acesas, bancos e barras
+      o.chao(A,-1.22,B,1.30,.012,{cor:[.25,.23,.40],tipo:T.noturna,b:.8});o.placa([A,.012,-1.20],[B,.012,-1.20],2.3,{cor:[.23,.22,.38],tipo:T.noturna,b:.8});for(const s of [-1,1])o.chao(s*TREM.porta-.62,.55,s*TREM.porta+.62,1.22,.016,{cor:[.42,.36,.20],tipo:T.noturna,b:.8});
+      for(const [p,q] of janelas){const x=(p+q)/2,w=q-p;o.placa([p+.05,1.05,-1.19],[q-.05,1.05,-1.19],.82,{cor:[.10,.09,.26],tipo:T.noturna,b:.9});o.caixa(x,.0,-.96,w+.1,.40,.46,{cor:[.36,.30,.52],tipo:T.tecido,ch:.03});o.caixa(x,.40,-1.10,w+.1,.50,.14,{cor:[1,1,1],tipo:T.tecido,parte:9,ch:.03});o.caixa(x,.385,-.92,w+.1,.07,.50,{cor:[1,1,1],tipo:T.tecido,parte:9,ch:.025})}
+      for(const y of [2.02,2.14])o.caixa(0,y,-1.17,L-.4,.05,.05,{cor:[.86,.92,1],tipo:T.neon,b:1});
+      for(const s of [-1,1])for(const e of [-1.05,1.05])o.tubo([[s*TREM.porta+e,.01,.10],[s*TREM.porta+e,2.4,.10]],.022,{cor:MENTA,tipo:T.metal,lados:6});
+    });
+    for(const s of [-1,1])o.caixa(s*L/2,-.30,0,.20,2.9,2.30,{cor:PRETO,tipo:T.fosco,sem:''});// sanfona entre os carros
+    // frente e traseira: bico comprido com visor escuro e faróis
+    const perfil=[[.92,-.50],[1.28,-.32],[1.325,.30],[1.33,.93],[1.31,1.96],[1.25,2.32],[.95,2.64],[.34,2.785],[-.34,2.785],[-.95,2.64],[-1.25,2.32],[-1.31,1.96],[-1.33,.93],[-1.325,.30],[-1.28,-.32],[-.92,-.50]];
+    for(const s of [-1,1]){const X=s*(L*1.5-.07),F=(k,f)=>[0,.18,.36,.52,.68,.82,.93,1].map(u=>{const e=Math.sqrt(Math.max(0,1-u*u)),x=X+s*u*2.6;return perfil.map(([z,y])=>[x,.30+(y-.30)*(y>.30?.16+.84*e**1.15:.55+.45*e)*k,z*(.30+.70*e**.8)*f])}),vira=(l)=>s<0?l:l.slice().reverse();
+      o.fatias(vira(F(1,1)).map(f=>f),{...cor});
+      const V=vira([.10,.26,.42,.58,.72,.84].map(u=>{const e=Math.sqrt(1-u*u),x=X+s*u*2.62;return [[1.345,1.02],[1.33,1.60],[1.22,2.02],[.80,2.28],[0,2.36],[-.80,2.28],[-1.22,2.02]].map(([z,y])=>[x+s*.03,.30+(y-.30)*(.16+.84*e**1.15)*1.03,z*(.30+.70*e**.8)*1.02])}));o.fatias(V,{cor:[.10,.09,.20],tipo:T.vidro,volta:false,fecha:false});
+      for(const z of [-.52,.52]){o.bola(X+s*2.42,.36,z*.9,.20,.07,.16,{cor:s>0?[1,.95,.82]:[1,.34,.42],tipo:T.neon,b:1,lados:10,voltas:6});}
+      o.tubo([[X,.86,1.345],[X+s*1.2,.80,1.20],[X+s*2.1,.66,.80],[X+s*2.56,.52,.28]],.022,{cor:AZUL,tipo:T.neon,b:.9,lados:5});
+    }
+  },
+  tremVidro(o){for(const c of [-1,0,1])for(const [a,b] of janelas)vidro(o,c*TREM.carro+a,c*TREM.carro+b,.94,1.95,1.318)},
+  tremPorta(o){// duas folhas que correm por fora da casca
+    for(const s of [-1,1]){const p=s<0?3:4,x=s*.375,B={cor:PEROLA,tipo:T.brilho,parte:p,sem:''};for(const e of [-1,1])o.caixa(x+e*.325,.03,0,.095,2.06,.045,B);for(const [y,h] of [[.03,.86],[1.94,.15]])o.caixa(x,y,0,.60,h,.045,B);
+      o.caixa(x,.89,-.004,.56,1.05,.018,{cor:[.42,.58,.90],tipo:T.vidro,parte:p,sem:''});o.caixa(x,.56,.026,.745,.20,.008,{cor:[.34,.38,.70],tipo:T.brilho,parte:p,sem:'b'});o.caixa(s*.030,.55,.028,.022,.95,.014,{cor:MENTA,tipo:T.neon,b:.9,parte:p,sem:''});o.caixa(s*.012,.03,.0,.022,2.06,.05,{cor:PRETO,parte:p,sem:''})}
+  },
+  // vidro transparente de 1 x 1 m, em pé (olha para a frente) ou deitado
+  vidroLuz(o){vidro(o,-.5,.5,0,1,0,[.55,.76,1],.42)},
+  vidroChao(o){o.facetas([{p:[[-.5,0,.5],[.5,0,.5],[.5,0,-.5],[-.5,0,-.5]],uv:[[0,0],[1,0],[1,1],[0,1]]}],{tipo:T.halo,x:3,cor:[.55,.76,1],b:.5,linha:0})},
+  portinhaTrem(o){// portão baixo da plataforma: abre junto com o trem
+    for(const s of [-1,1]){const p=s<0?3:4,x=s*.375;for(const e of [-1,1])o.caixa(x+e*.345,.02,0,.05,1.08,.05,{cor:PEROLA,tipo:T.brilho,parte:p,sem:'',ch:.01});for(const y of [.02,1.05])o.caixa(x,y,0,.74,.055,.055,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''});o.caixa(x,1.105,0,.74,.022,.03,{cor:MENTA,tipo:T.neon,b:.9,parte:p,sem:''});for(const y of [.34,.62,.88])o.caixa(x,y,0,.66,.018,.02,{cor:AZUL,tipo:T.neon,b:.6,parte:p,sem:''})}
+  },
+  bancoVidro(o){// assento e encosto de vidro, fio de luz na borda, pés de metal
+    for(const s of [-1,1]){o.tubo([[s*.86,.02,.20],[s*.86,.385,.19],[s*.86,.385,-.20],[s*.86,.02,-.24]],.022,{cor:METAL,tipo:T.metal,lados:7});o.tubo([[s*.86,.385,-.20],[s*.86,.62,-.27],[s*.86,.92,-.31]],.020,{cor:METAL,tipo:T.metal,lados:7})}
+    o.caixa(0,.390,-.005,1.96,.042,.50,{cor:[.62,.80,1],tipo:T.vidro,ch:.012,sem:''});for(const z of [-.258,.248])o.caixa(0,.402,z,1.94,.018,.014,{cor:AZUL,tipo:T.neon,b:1,sem:''});for(const x of [-.984,.984])o.caixa(x,.402,-.005,.014,.018,.49,{cor:AZUL,tipo:T.neon,b:1,sem:''});
+    o.em([0,.50,-.262],[0,-.13,0],()=>{o.caixa(0,0,0,1.96,.46,.026,{cor:[.56,.74,.98],tipo:T.vidro,ch:.010,sem:''});o.caixa(0,.455,0,1.95,.016,.020,{cor:ROXO,tipo:T.neon,b:1,sem:''})})
+  },
+  bancoMetro(o){// três lugares moldados numa trave só
+    o.caixa(0,.24,-.04,2.0,.07,.12,{cor:GRAF,tipo:T.metal,ch:.02});for(const s of [-1,1]){o.caixa(s*.70,0,-.04,.10,.25,.10,{cor:GRAF,tipo:T.metal});o.caixa(s*.70,0,-.02,.16,.03,.44,{cor:GRAF,tipo:T.metal,ch:.01})}
+    for(let i=-1;i<2;i++){const x=i*.66;o.macia(x,.30,0,.60,.125,.50,.055,{cor:[1,1,1],tipo:T.brilho,parte:9,n:3,fn:p=>[p[0],p[1]-.030*Math.exp(-(((p[0]-x)/.17)**2)-((p[2]-.02)/.16)**2)*(p[1]>.38?1:0),p[2]]});o.macia(x,.40,-.245,.60,.52,.075,.035,{cor:[1,1,1],tipo:T.brilho,parte:9,n:3,fn:p=>[p[0],p[1],p[2]-.10*(p[1]-.45)]})}
+    o.caixa(0,.262,.022,1.9,.016,.012,{cor:AZUL,tipo:T.neon,b:.8})
+  },
+  relogioTrem(o){// painel pendurado: a hora do próximo trem é desenhada na própria tela
+    o.caixa(0,0,0,1.50,.80,.10,{cor:PRETO,tipo:T.brilho,ch:.03,sem:''});o.placa([-.66,.08,.054],[.66,.08,.054],.54,{tipo:T.tela,x:7,cor:[1,.78,.36],linha:0});escrever(o,'proximo',0,.70,.055,.13,{max:1.2,b:1});o.caixa(0,-.012,.03,1.44,.018,.03,{cor:AZUL,tipo:T.neon,b:.9});for(const s of [-1,1])o.caixa(s*.55,.80,0,.035,.9,.035,{cor:GRAF,tipo:T.metal})
+  },
+  abaCatraca(o){for(const s of [-1,1]){const p=s<0?3:4;o.caixa(s*.19,.34,0,.36,.50,.022,{cor:[1,1,1],tipo:T.neon,b:.35,parte:p,sem:''});o.caixa(s*.19,.33,0,.37,.022,.035,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''});o.caixa(s*.19,.83,0,.37,.022,.035,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''})}},
+  bilheteria(o){// máquina de bilhetes, com tela inclinada
+    o.caixa(0,0,0,.92,1.05,.50,{cor:PEROLA,tipo:T.brilho,ch:.04});o.caixa(0,1.02,-.07,.92,.92,.36,{cor:[.30,.26,.52],tipo:T.brilho,ch:.04});o.em([0,1.10,.118],[0,-.10,0],()=>{o.caixa(0,0,0,.76,.60,.03,{cor:PRETO,ch:.01});o.placa([-.34,.03,.018],[.34,.03,.018],.53,{tipo:T.tela,x:2,s:3,cor:[.40,.80,1]})});
+    escrever(o,'bilhetes',0,1.81,.115,.16,{max:.80,b:1});o.caixa(-.22,.72,.252,.26,.16,.012,{cor:PRETO});o.caixa(-.22,.78,.262,.16,.03,.012,{cor:MENTA,tipo:T.neon,b:1});o.caixa(.20,.74,.252,.20,.12,.012,{cor:[.40,.80,1],tipo:T.noturna,b:.7});o.caixa(0,.26,.252,.52,.20,.014,{cor:GRAF,tipo:T.metal});o.caixa(0,.03,.252,.80,.022,.012,{cor:ROXO,tipo:T.neon,b:.8})
+  },
+  totemMetro(o){// coluna de luz com o M girando no alto
+    o.torno(0,0,0,[[0,.44],[.05,.46],[.10,.40],[.16,.22]],{cor:GRAF,tipo:T.metal,lados:20});o.caixa(0,.12,0,.40,2.52,.20,{cor:PRETO,tipo:T.brilho,ch:.05,sem:''});for(const s of [-1,1])o.caixa(s*.205,.24,.02,.022,2.26,.08,{cor:[1,1,1],tipo:T.neon,b:.9,parte:9});escrever(o,'metroV',0,1.40,.106,.30,{vertical:true,b:1});
+    const M=[[-.27,-.24],[-.27,.24],[-.15,.24],[0,.02],[.15,.24],[.27,.24],[.27,-.24],[.16,-.24],[.16,.06],[0,-.17],[-.16,.06],[-.16,-.24]],y=3.10,q=[];
+    for(const s of [-1,1])o.facetas([[0,1,2,3,10,11],[3,4,5,6,7,8],[3,8,9,10]].map(f=>{const p=f.map(i=>[M[i][0],y+M[i][1],s*.055]);return {p:s>0?p.reverse():p}}),{cor:[1,1,1],tipo:T.neon,b:1,parte:5,linha:0});
+    M.forEach((a,i)=>{const b=M[(i+1)%M.length];q.push({p:[[b[0],y+b[1],.055],[a[0],y+a[1],.055],[a[0],y+a[1],-.055],[b[0],y+b[1],-.055]]})});o.facetas(q,{cor:clarear(ROXO,.7),tipo:T.brilho,parte:5});
+    const an=[];for(let i=0;i<=28;i++){const a=i/28*TAU;an.push([Math.sin(a)*.47,y+Math.cos(a)*.47,0])}o.tubo(an,.040,{cor:ROXO,tipo:T.neon,b:1,lados:6,parte:5,fecha:false});o.cilindro(0,2.60,0,.05,.06,{cor:METAL,tipo:T.metal,lados:10})
+  }
+};
+const opcoesDoTrem={trem:{semSombra:false},tremVidro:{halo:true,semSombra:true,semLinha:true},vidroLuz:{halo:true,semSombra:true,semLinha:true},vidroChao:{halo:true,semSombra:true,semLinha:true}};
+
+return {TREM,portasDoTrem,trem,opcoesDoTrem};
+})();
+// src/pecas/catalogo.mjs
+const M35=(()=>{
 // Todas as peças que se repetem ou se mexem. O nome aqui é o nome usado nos mapas.
 const {portas}=M28;
 const {carros}=M29;
@@ -4117,13 +4243,14 @@ const {motos}=M30;
 const {rua,opcoesDaRua}=M31;
 const {miudezas,opcoesDasMiudezas}=M32;
 const {empresa}=M33;
-const catalogo={...portas,...carros,...motos,...rua,...miudezas,...empresa};
-const opcoesDoCatalogo={vidroBox:{semSombra:true},...opcoesDaRua,...opcoesDasMiudezas};
+const {trem,opcoesDoTrem}=M34;
+const catalogo={...portas,...carros,...motos,...rua,...miudezas,...empresa,...trem};
+const opcoesDoCatalogo={vidroBox:{semSombra:true},...opcoesDaRua,...opcoesDasMiudezas,...opcoesDoTrem};
 
 return {catalogo,opcoesDoCatalogo};
 })();
 // src/mundo/cena.mjs
-const M35=(()=>{
+const M36=(()=>{
 // Uma cena é um mapa carregado: chão, paredes, móveis, luzes, colisão e o que dá para
 // tocar. Só uma existe por vez. soltar() devolve tudo que ela usou na placa de vídeo.
 const {obra}=M1;
@@ -4176,11 +4303,11 @@ function colisor(c){
 return {novaCena,colisor};
 })();
 // src/mundo/carga.mjs
-const M36=(()=>{
+const M37=(()=>{
 // Leva uma cena para a placa de vídeo e tira a anterior. As peças repetidas ficam
 // guardadas enquanto a próxima cena também usar; o resto é solto na troca.
 const {obra}=M1;
-const {colisor}=M35;
+const {colisor}=M36;
 function carga(R,catalogo,opcoes={}){
   const guardadas=new Map();let atual=null;
   function peca(tipo){
@@ -4209,13 +4336,13 @@ function carga(R,catalogo,opcoes={}){
 return {carga};
 })();
 // src/mundo/interior.mjs
-const M37=(()=>{
+const M38=(()=>{
 // Paredes, portas e pisos dos interiores. O teto não existe e a parede da frente é
 // só um degrau, para a câmera enxergar o cômodo inteiro.
 const {T,clarear}=M1;
 const {COR : C,led,fita}=M27;
 const {escrever}=M26;
-const {novaCena}=M35;
+const {novaCena}=M36;
 const ALTO=2.7;
 function comodo(id,nome,w,d,op={}){
   const c=novaCena(id,nome,{x0:-w/2,x1:w/2,z0:-d/2,z1:d/2},{dentro:true,alto:op.alto??Math.max(5.4,ALTO*.863+d*.506+.7),cz:-ALTO*.863/2/.5055+.15,fundo:[.022,.016,.045]}),o=c.obra;
@@ -4279,12 +4406,12 @@ function seta(o,x,z,g,cor){o.em([x,.008,z],g,()=>{for(const k of [0,.16])o.facet
 return {ALTO,comodo};
 })();
 // src/mundo/apartamento.mjs
-const M38=(()=>{
+const M39=(()=>{
 // O apartamento da Rachel, cômodo por cômodo. Cada função monta um mapa inteiro.
 const {T,clarear,sorte}=M1;
 const K=M27;
 const {escrever}=M26;
-const {comodo}=M37;
+const {comodo}=M38;
 const C=K.COR;
 const CAMA={x:-2.95,z:-1.35,y:.53};
 function quarto(){
@@ -4437,12 +4564,12 @@ function quartoVelho(){
 return {CAMA,quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho};
 })();
 // src/mundo/predio.mjs
-const M39=(()=>{
+const M40=(()=>{
 // O décimo segundo andar: corredor do prédio e a zona do elevador.
 const {T,clarear}=M1;
 const K=M27;
 const {escrever}=M26;
-const {comodo}=M37;
+const {comodo}=M38;
 const C=K.COR,chao={piso:T.marmore,pisoCor:[.40,.37,.50],pisoBrilho:.6,parede:[.62,.59,.72],painel:10,luzCor:[1,.90,.82]};
 const arandela=(o,c,x,z,cor=C.quente)=>{o.caixa(x,1.62,z+.05,.10,.34,.08,{cor,tipo:T.noturna,b:1,ch:.02});o.caixa(x,1.58,z+.05,.14,.04,.10,{cor:C.ouro,tipo:T.metal});c.luz(x,z+.7,2.0,cor,.8)};
 function predio(){
@@ -4475,7 +4602,7 @@ function elevador(){
 return {predio,cabineDe,elevador};
 })();
 // src/jogo/interface.mjs
-const M40=(()=>{
+const M41=(()=>{
 // Tudo que aparece por cima do jogo: relógio, falas, janelas, carregamento e menu.
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const svg=p=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='#000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>${p}</svg>`)}")`;
@@ -4523,10 +4650,10 @@ const quadroLivre=()=>new Promise(r=>{let f=false;const v=()=>{if(!f){f=true;r()
 return {interface_,espera,quadroLivre};
 })();
 // src/jogo/cafe.mjs
-const M41=(()=>{
+const M42=(()=>{
 // O café: a Luna prepara, entrega a xícara na mão e quem pediu sai bebendo por aí.
 const {poseDeJuntas}=M25;
-const {espera}=M40;
+const {espera}=M41;
 const cafes=[
   {id:'canela',nome:'O de sempre: café com canela',pede:'Saindo um café com canela, do jeitinho que você gosta!',gosto:'Canela, espuma e o dia começa direito.'},
   {id:'expresso',nome:'Expresso',pede:'Um expresso bem forte. Alguém dormiu pouco?',gosto:'Forte. Acordei até o cabelo.'},
@@ -4601,13 +4728,13 @@ async function conversaLuna(J,n){
 return {cafes,poseXicara,servir,voltarAoBalcao,beber,conversaLuna};
 })();
 // src/mundo/lojas.mjs
-const M42=(()=>{
+const M43=(()=>{
 // As lojas por dentro. Cada uma é um mapa próprio: ao entrar, a rua deixa de existir.
 const {T,clarear,misturar,sorte}=M1;
 const K=M27;
 const {escrever}=M26;
-const {comodo}=M37;
-const {conversaLuna}=M41;
+const {comodo}=M38;
+const {conversaLuna}=M42;
 const C=K.COR,VERM=[1,.36,.38],OURO=[1,.76,.40],TURQ=[.40,.92,.90],ROSA=[1,.56,.82],MENTA=[.46,1,.76],S='s';
 const loja=(id,nome,w,d,rua,op)=>{const c=comodo(id,nome,w,d,{portas:[{id:'rua',lado:S,em:op.em??0,larg:1.8,para:rua,nome:'Rua',cor:op.led}],luzF:.5,...op});c.loja=true;return c};
 const fala=(...L)=>async J=>{for(const t of L[Math.floor(Math.random()*L.length)])await J.diz(t)};
@@ -4734,7 +4861,7 @@ function aquario(){
 return {armas1,armas2,cafe,moda,mercado,livros,fliper,lamen,tech,aquario};
 })();
 // src/mundo/estacionados.mjs
-const M43=(()=>{
+const M44=(()=>{
 // Carros e motos parados: corpo, rodas e colisão de uma vez só.
 const {medidasCarro : MC}=M29;
 const {medidasMoto,medidasScooter}=M30;
@@ -4760,14 +4887,14 @@ function bolsaoDeMotos(Z,x,z,L,g=0,neon=[.70,.50,1]){
 return {parados,motoParada,bolsaoDeMotos};
 })();
 // src/mundo/garagem.mjs
-const M44=(()=>{
+const M45=(()=>{
 // A garagem do Residencial Eclipse: vagas numeradas, colunas, carregadores, oficina e o
 // canto das motos, onde a moto da Rachel espera por ela.
 const {T,clarear,misturar}=M1;
 const K=M27;
 const {escrever}=M26;
-const {comodo}=M37;
-const {parados,motoParada}=M43;
+const {comodo}=M38;
+const {parados,motoParada}=M44;
 const C=K.COR,TINTA=[.90,.88,.97],AMARELO=[1,.80,.34],PRETO=[.075,.066,.115],ROXO=[.72,.44,1],AZUL=[.42,.72,1],CONCRETO=[.56,.54,.66];
 const fala=(...L)=>async J=>{for(const t of [].concat(L[Math.floor(Math.random()*L.length)]))await J.diz(t)};
 const pneu=(o,x,y,z,r=.31,h=.19)=>o.torno(x,y,z,[[0,r*.66],[0,r*.94],[h*.25,r],[h*.75,r],[h,r*.94],[h,r*.66]],{cor:[.13,.12,.17],tipo:T.fosco,lados:20});
@@ -4824,14 +4951,14 @@ function garagem(){
 return {garagem};
 })();
 // src/mundo/bytelab.mjs
-const M45=(()=>{
+const M46=(()=>{
 // A Bytelab por dentro: recepção, refeitório, elevador e o nono andar, com as salinhas
 // de cada funcionário e a mesa da Rachel.
 const {T,clarear,misturar,sorte}=M1;
 const K=M27;
 const {escrever}=M26;
-const {comodo}=M37;
-const {cabineDe}=M39;
+const {comodo}=M38;
+const {cabineDe}=M40;
 const C=K.COR,CIANO=[.36,.94,.92],BRANCO=[.92,.93,.99],MARINHO=[.17,.22,.42],AZUL=[.30,.42,.74],ROXO=[.72,.44,1],CINZA=[.60,.63,.78],PELE=[.66,.72,.90];
 const base={led:CIANO,parede:[.70,.75,.90],topo:[.12,.15,.27],pisoBrilho:.7,luzCor:[.88,.94,1],luzF:.30};
 // setinha: na ida leva ao elevador e à mesa; fora dessa hora, à saída
@@ -4976,7 +5103,7 @@ function bytelabAndar(){
 return {bytelab,bytelabRefeitorio,bytelabElevador,MESA,bytelabAndar};
 })();
 // src/pecas/predios.mjs
-const M46=(()=>{
+const M47=(()=>{
 // Prédios: térreo com vitrine ou portaria, andares, sacadas, letreiros e telhado.
 // Cada prédio é uma parte só, para sumir inteiro quando a Rachel passa por trás.
 // Fica no chão apenas o contorno baixo do terreno. Origem: meio da fachada, z cresce para a rua.
@@ -5137,7 +5264,7 @@ function erguer(o,c,p){
 return {TERREO,ANDAR,erguer};
 })();
 // src/vida/transito.mjs
-const M47=(()=>{
+const M48=(()=>{
 // Carros: cada um segue uma linha pela pista, guarda distância, respeita o sinal e
 // para na faixa quando alguém quer atravessar.
 const {medidasCarro : MC}=M29;
@@ -5257,13 +5384,13 @@ function transito(c,m){
 return {transito};
 })();
 // src/mundo/cidade.mjs
-const M48=(()=>{
+const M49=(()=>{
 // A cidade foi desenhada inteira num plano só e depois cortada em zonas de 64 x 44 m.
 // Por isso a rua, a calçada e o parque continuam no lugar certo quando a zona muda.
 const {T,clarear,misturar,sorte}=M1;
-const {erguer}=M46;
-const {novaCena}=M35;
-const {transito}=M47;
+const {erguer}=M47;
+const {novaCena}=M36;
+const {transito}=M48;
 const LARGO=64,FUNDO=44;
 // Faixas de cada zona, do fundo para a frente: prédios, calçada, rua, calçada, praça.
 const LOTE=14,RUA0=17.6,RUA1=24.6,PRACA=28.2,MEIO=(RUA0+RUA1)/2,CALCADA=.12,MEIA=3.5,LADO=5.2;
@@ -5389,12 +5516,12 @@ function mapaDaCidade(cidade,nome,cores,zonas,extra={}){
 return {LARGO,FUNDO,LOTE,RUA0,RUA1,PRACA,MEIO,CALCADA,MEIA,LADO,ehArvore,zona,mapaDaCidade};
 })();
 // src/mundo/nexus.mjs
-const M49=(()=>{
+const M50=(()=>{
 // Cidade 1: Nexus Prime. Seis zonas roxas e azuis em volta do prédio da Rachel.
 const {T,misturar}=M1;
 const {escrever}=M26;
-const {mapaDaCidade}=M48;
-const {parados,motoParada,bolsaoDeMotos}=M43;
+const {mapaDaCidade}=M49;
+const {parados,motoParada,bolsaoDeMotos}=M44;
 const ROXO=[.72,.44,1],AZUL=[.40,.74,1],ROSA=[1,.50,.80],OURO=[1,.76,.40],VERM=[1,.34,.36],MENTA=[.44,1,.78];
 const lilas=[.56,.50,.74],anil=[.40,.42,.66],pedra=[.66,.64,.76],vinho=[.54,.40,.56],noite=[.27,.25,.42],creme=[.80,.75,.80];
 const cores={calcada:[.60,.58,.71],grama:[.40,.61,.44],guia:AZUL};
@@ -5566,11 +5693,11 @@ const nexus=mapaDaCidade(1,'Nexus Prime',{...cores,arvores:arv},[eclipse,horizon
 return {cores,nexus};
 })();
 // src/mundo/nova.mjs
-const M50=(()=>{
+const M51=(()=>{
 // Cidade 2: Nova Prime. Seis zonas claras, com palmeiras e o mar que brilha de noite.
 const {T,misturar,clarear}=M1;
-const {mapaDaCidade}=M48;
-const {parados,motoParada,bolsaoDeMotos}=M43;
+const {mapaDaCidade}=M49;
+const {parados,motoParada,bolsaoDeMotos}=M44;
 const TURQ=[.36,.92,.90],CORAL=[1,.52,.44],OURO=[1,.78,.42],AZUL=[.42,.72,1],ROXO=[.70,.46,1],ROSA=[1,.54,.80];
 const branco=[.86,.86,.92],areia=[.88,.78,.70],mar=[.52,.74,.80],salmao=[.90,.66,.62],ceu=[.66,.76,.92],ardosia=[.36,.42,.56];
 const cores={calcada:[.76,.71,.72],grama:[.42,.66,.46],guia:TURQ};
@@ -5689,24 +5816,24 @@ const nova=mapaDaCidade(2,'Nova Prime',{...cores,arvores:arv},[terminal,orbita,e
 return {cores,nova};
 })();
 // src/mundo/lugares.mjs
-const M51=(()=>{
+const M52=(()=>{
 // O índice de todos os mapas do jogo. Só um fica carregado por vez.
-const {quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho}=M38;
-const {predio,elevador}=M39;
-const {cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario}=M42;
-const {garagem}=M44;
-const {bytelab,bytelabRefeitorio,bytelabElevador,bytelabAndar}=M45;
-const {nexus}=M49;
-const {nova}=M50;
+const {quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho}=M39;
+const {predio,elevador}=M40;
+const {cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario}=M43;
+const {garagem}=M45;
+const {bytelab,bytelabRefeitorio,bytelabElevador,bytelabAndar}=M46;
+const {nexus}=M50;
+const {nova}=M51;
 const cidades=[nexus,nova];
 const lugares={quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho,predio,elevador,cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario,garagem,bytelab,bytelabRefeitorio,bytelabElevador,bytelabAndar,...nexus.fazer(),...nova.fazer()};
 
 return {cidades,lugares};
 })();
 // src/jogo/mapa.mjs
-const M52=(()=>{
+const M53=(()=>{
 // O mapa desenhado: usa o mesmo plano que constrói a cidade, então está sempre certo.
-const {LARGO,FUNDO,LOTE,RUA0,RUA1,MEIA}=M48;
+const {LARGO,FUNDO,LOTE,RUA0,RUA1,MEIA}=M49;
 const css=(c,a=1)=>`rgba(${c.map(v=>Math.round(v*255)).join(',')},${a})`;
 const guardado=new Map();
 // Roda o desenho da zona com uma prancheta no lugar do construtor e anota as formas.
@@ -5747,7 +5874,7 @@ function desenharMapa(tela,mapa,{aqui,x,z,moto,nomes=true}={}){
 return {desenharMapa};
 })();
 // src/gente/fatias.mjs
-const M53=(()=>{
+const M54=(()=>{
 // Lugares da paleta. A cor da malha é um cinza-claro que a paleta pinta por cima.
 const P={pele:1,cabelo:2,cima:3,baixo:4,pe:5,extra:6,olho:7};
 const k=(f,l=1)=>[.8*l,.8*l,.8*l,f];
@@ -5755,7 +5882,7 @@ const k=(f,l=1)=>[.8*l,.8*l,.8*l,f];
 return {P,k};
 })();
 // src/gente/vizinhanca.mjs
-const M54=(()=>{
+const M55=(()=>{
 // Mais gente: moradores para as ruas e o metrô, e a equipe da Bytelab de uniforme.
 // Usa as mesmas ferramentas de npcs.mjs (o "T"); a paleta muda pele, cabelo e roupa.
 const {M}=M2;
@@ -5763,7 +5890,7 @@ const {curva}=M20;
 const {raioDe}=M21;
 const {headField}=M18;
 const {smooth,mix,clamp}=M4;
-const {P,k}=M53;
+const {P,k}=M54;
 const TAU=Math.PI*2,H=M.cabelo,fixa=(r,g,b)=>[r,g,b,0],CIANO=fixa(.36,.94,.92),BRANCO=fixa(.93,.94,1),MARINHO=fixa(.19,.24,.47),GRAFITE=fixa(.17,.17,.25);
 // ponto do rosto em (x,y), "f" para fora
 const naFace=(T,x,y,f=0)=>{const F=headField(y,T.base);let a=0,b=.30;for(let q=0;q<13;q++){const m=(a+b)/2;if(F(x,m)<0)a=m;else b=m}return [x,y,b+f]};
@@ -5875,7 +6002,7 @@ const maisGente={
 return {maisGente};
 })();
 // src/gente/npcs.mjs
-const M55=(()=>{
+const M56=(()=>{
 // O povo da cidade: oito moldes leves sobre as duas bases do Character Engine. Pele,
 // cabelo, roupa e detalhes saem de uma paleta, então cada molde vira dezenas de pessoas.
 const {bodyField,feminine,shape,headField,makeHead}=M18;
@@ -5887,8 +6014,8 @@ const {raioDe}=M21;
 const {silhueta}=M22;
 const {M}=M2;
 const {compactar}=M23;
-const {P,k}=M53;
-const {maisGente}=M54;
+const {P,k}=M54;
+const {maisGente}=M55;
 
 const TAU=Math.PI*2;
 const daRua=['marina','lia','nina','bia','caio','davi','otto'];
@@ -6033,7 +6160,7 @@ function folhaDePaletas(lista){const d=new Uint8Array(lista.length*32);lista.for
 return {daRua,moldes,ehHomem,moldar,paletaDe,folhaDePaletas};
 })();
 // src/gente/piloto.mjs
-const M56=(()=>{
+const M57=(()=>{
 // Como uma pessoa fica em cima da moto: sentada certinho, mãos nos punhos, pés nos apoios.
 // Serve para quem a gente controla e para quem passa pilotando na rua.
 const {medidasMoto : M}=M30;
@@ -6077,7 +6204,7 @@ const pesosDaSubida=t=>({maoL:suave(.18,.42,t),maoR:suave(1.30,1.62,t),peR:suave
 return {sentadaNaMoto,pontosDaMoto,LADO,ATRAS,PARADA,naPose,subida,descida,pesosDaSubida};
 })();
 // src/gente/movimentos.mjs
-const M57=(()=>{
+const M58=(()=>{
 // Os movimentos do povo, gravados uma vez e tocados pela placa de vídeo: cada linha da
 // textura é um quadro com todos os ossos. Assim uma multidão não pesa no processador.
 const {makeRig,fk,socket}=M7;
@@ -6085,7 +6212,7 @@ const {handState,grasp}=M9;
 const {trs,mix,axis,Z}=M4;
 const {corpo}=M12;
 const {jeitoRachel,poseDeJuntas,lerPoses,aplicarPose}=M25;
-const {sentadaNaMoto,pontosDaMoto}=M56;
+const {sentadaNaMoto,pontosDaMoto}=M57;
 const {alcancar}=M14;
 const jeitoHomem={...jeitoRachel,largura:.95,rebola:.35,torce:.80,joelho:1,semente:2.1,coluna:{...jeitoRachel.coluna,quadril:[.026,.020,.020],ombros:[.075,.090,.100]},bracos:{...jeitoRachel.bracos,andar:[[.300,.275],[.690,.712],[-.080,.130]]}};
 const FICHA={corpo:60,barriga:[.150,.125],tronco:640,braco:760,arma:{massa:.01,comprimento:.1,meio:.02,inercia:.29,corpo:60}};
@@ -6154,7 +6281,7 @@ function aplicarParcial(rig,p,tudo,soCitadas){
 return {SENTADOS,gravar};
 })();
 // src/vida/falas.mjs
-const M58=(()=>{
+const M59=(()=>{
 // O que as pessoas dizem. Cada morador sorteia um assunto e fica com ele.
 const nomes=[['Íris','Luna','Maya','Helena','Yumi','Clara','Dandara','Sofia','Nara','Aiko','Bruna','Zoe'],['Téo','Kaio','Ícaro','Bento','Ravi','Hugo','Noah','Caetano','Enzo','Akira','Davi','Otto'],['B-17','Pixo','Zeta','LUX-4','Orbi','Nix-9']];
 const rua=[
@@ -6170,12 +6297,12 @@ function falasDaRua(s,molde){const L=molde==='robo'?robos:rua;return L[(s*13+5)%
 return {nomes,falasDaRua};
 })();
 // src/vida/povo.mjs
-const M59=(()=>{
+const M60=(()=>{
 // A vida das pessoas: quem existe em cada mapa, o que está fazendo e por onde anda.
-const {moldes,daRua,moldar,paletaDe,folhaDePaletas,ehHomem}=M55;
-const {gravar,SENTADOS}=M57;
+const {moldes,daRua,moldar,paletaDe,folhaDePaletas,ehHomem}=M56;
+const {gravar,SENTADOS}=M58;
 const {makeRig}=M7;
-const {falasDaRua,nomes}=M58;
+const {falasDaRua,nomes}=M59;
 const curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function povo(R){
   const malhas=new Map(),rig=makeRig();let mov=null,tex=null,pal=null,lista=[],grupos=[];
@@ -6267,11 +6394,11 @@ function povo(R){
 return {povo};
 })();
 // src/jogo/viagem.mjs
-const M60=(()=>{
+const M61=(()=>{
 // Sair do prédio e viajar de ônibus: as duas chegadas do jogo.
-const {cidades}=M51;
-const {desenharMapa}=M52;
-const {espera}=M40;
+const {cidades}=M52;
+const {desenharMapa}=M53;
+const {espera}=M41;
 const R='Rachel';
 const quando=async(fn,max=12000)=>{const t=performance.now();while(!fn()){if(performance.now()-t>max)return false;await espera(50)}return true};
 // Primeira visão da rua: a câmera desce pela fachada até a porta.
@@ -6314,14 +6441,14 @@ async function chegar(J,destino){
 return {sairDoPredio,escolherCidade,pegarOnibus};
 })();
 // src/vida/cidade.mjs
-const M61=(()=>{
+const M62=(()=>{
 // A cabeça das pessoas e o que some na frente da Rachel.
 // Cada morador escolhe um destino (loja, banco, passeio, outra zona), anda até lá pela
 // calçada, atravessa na faixa, faz o que tinha para fazer e escolhe de novo.
 const {SEN,COS}=M3;
-const {daRua}=M55;
-const {SENTADOS}=M57;
-const {sairDoPredio}=M60;
+const {daRua}=M56;
+const {SENTADOS}=M58;
+const {sairDoPredio}=M61;
 const sorteio=L=>L[Math.floor(Math.random()*L.length)],entre=(a,b)=>a+(b-a)*Math.random();
 const enxerga=(c,a,b)=>{const d=Math.hypot(a.x-b.x,a.z-b.z),n=Math.ceil(d/.45);for(let i=0;i<=n;i++){const u=i/Math.max(1,n);if(c.naRua(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u,-.15))return false}return true};
 function cidadeViva(J,povo){
@@ -6428,7 +6555,7 @@ function cidadeViva(J,povo){
 return {cidadeViva};
 })();
 // src/jogo/controles.mjs
-const M62=(()=>{
+const M63=(()=>{
 // Entrada: analógico que nasce onde o dedo toca, botão grande de ação, teclado e pinça de zoom.
 function controles(area,{acao,pulo,menu,zoom}){
   const e={x:0,z:0,forca:0,correr:false,ligado:true,toque:false},teclas=new Set();
@@ -6473,7 +6600,7 @@ function controles(area,{acao,pulo,menu,zoom}){
 return {controles};
 })();
 // src/jogo/som.mjs
-const M63=(()=>{
+const M64=(()=>{
 // Todo o som é feito na hora, com osciladores e ruído: não existe arquivo de áudio.
 function som(){
   let c=null,geral,musica,efeitos,ruido,ambiente=null,pista=null,volM=.55,volE=.8,modo='';
@@ -6551,7 +6678,7 @@ function som(){
 return {som};
 })();
 // src/jogo/guarda.mjs
-const M64=(()=>{
+const M65=(()=>{
 // O que fica salvo no aparelho: lugar, roupa, hora, história e ajustes. Um lugar só.
 const CHAVE='project-horizon-1',ROUPAS=['horizonte','neon','moletom','pijama'];
 // etapa: em que parte da história o jogo está (a lista fica em roteiro.mjs)
@@ -6573,7 +6700,7 @@ function gravar(e){try{localStorage.setItem(CHAVE,JSON.stringify(e));return true
 return {novo,ler,gravar};
 })();
 // src/jogo/minijogo.mjs
-const M65=(()=>{
+const M66=(()=>{
 // Cartas no Ar: o jogo 2D que a Rachel joga no trabalho. Tudo em pixel art, com a boneca
 // tirada do próprio modelo 3D (então ela usa a roupa que estiver vestindo).
 // Pegue as 20 cartas que estão voando. Cair não faz perder: ela volta para o último chão.
@@ -6698,14 +6825,14 @@ function minijogo({ui,som,quadros}){
 return {pixelar,minijogo};
 })();
 // src/jogo/trabalho.mjs
-const M66=(()=>{
+const M67=(()=>{
 // O expediente na Bytelab: ela gira a cadeira, senta, vira para o computador e trabalha.
 // O trabalho é o jogo 2D das 20 cartas. Quando acaba, já é noite.
 const {poseDeJuntas}=M25;
 const {maoEm}=M14;
-const {espera}=M40;
-const {poseXicara}=M41;
-const {minijogo,pixelar}=M65;
+const {espera}=M41;
+const {poseXicara}=M42;
+const {minijogo,pixelar}=M66;
 const P=poseDeJuntas,D=.56,Y=-.150,PI=Math.PI,suave=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 // Sentada na cadeira de rodinhas: a raiz fica D à frente do quadril.
 const nela=(em,{j={},...mais}={})=>P({em,raiz:[0,Y,-D],giro:[0,-3,0],mao:.4,...mais,j:{thighL:[-7,-64,0],thighR:[7,-64,0],shinL:[0,62,0],shinR:[0,62,0],footL:[0,2,0],footR:[0,2,0],armL:[0,-16,9],armR:[0,-16,-9],forearmL:[-24,-46,0],forearmR:[24,-46,0],spine:[0,3,0],...j}});
@@ -6769,14 +6896,14 @@ async function trabalhar(J){
 return {sentarNaMesa,sairDaMesa,jogarCartas,trabalhar};
 })();
 // src/jogo/historia.mjs
-const M67=(()=>{
+const M68=(()=>{
 // O começo do jogo e tudo que a Rachel comenta quando mexe nas coisas de casa.
 const {poseDeJuntas}=M25;
 const {trajes}=M24;
-const {CAMA}=M38;
-const {espera}=M40;
-const {pegarOnibus}=M60;
-const {trabalhar}=M66;
+const {CAMA}=M39;
+const {espera}=M41;
+const {pegarOnibus}=M61;
+const {trabalhar}=M67;
 const P=poseDeJuntas,R='Rachel';
 // Deitada de lado, de frente para a câmera; a raiz do corpo fica na beira da cama.
 const base=[CAMA.x+.10,CAMA.z+.98];
@@ -6854,7 +6981,7 @@ function acoes(J){
 return {sentar,acordar,descer,subir,elevadorByte,acoes};
 })();
 // src/jogo/objetos.mjs
-const M68=(()=>{
+const M69=(()=>{
 // O que acompanha quem a gente controla: poeira do pulo, xícara, celular e a setinha.
 // As cópias nascem escondidas em cada mapa, então aparecer e sumir não custa nada.
 const {socket}=M7;
@@ -6897,10 +7024,10 @@ function objetos(J){
 return {doCorpo,objetos};
 })();
 // src/jogo/roteiro.mjs
-const M69=(()=>{
+const M70=(()=>{
 // A história em etapas: o que fazer agora, para onde a setinha aponta e o que muda a cada passo.
 // Ordem: acordar > vestir > cafe > moto > empresa > mesa > trem > livre
-const {cidades}=M51;
+const {cidades}=M52;
 const texto={
   vestir:'Troque o pijama no guarda-roupa do quarto',cafe:'Vá ao Café Luar tomar um café',moto:'Pegue a sua moto na garagem do prédio',
   empresa:'Vá de moto até a Bytelab',mesa:'Suba de elevador e vá até a sua mesa',trem:'Pegue o trem para Nexus Prime'
@@ -6939,12 +7066,12 @@ function roteiro(J){
 return {roteiro};
 })();
 // src/jogo/moto.mjs
-const M70=(()=>{
+const M71=(()=>{
 // A moto da Rachel: onde está parada, a animação de subir e descer e a pilotagem.
 const {medidasMoto : M}=M30;
-const {sentadaNaMoto,pontosDaMoto,naPose,subida,descida,pesosDaSubida : pesos,LADO,ATRAS,PARADA}=M56;
+const {sentadaNaMoto,pontosDaMoto,naPose,subida,descida,pesosDaSubida : pesos,LADO,ATRAS,PARADA}=M57;
 const {trs,axis,Z}=M4;
-const {espera}=M40;
+const {espera}=M41;
 const curto=a=>Math.atan2(Math.sin(a),Math.cos(a)),lim=(v,a,b)=>Math.max(a,Math.min(b,v)),suave=(a,b,x)=>{const t=lim((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 const TOPO=6.8;// metros por segundo: o dobro de quem corre a pé
 const RAIO=.33,MEIO=.56;// dois círculos de colisão
@@ -7043,7 +7170,7 @@ function motoDaRachel(J){
 return {TOPO,motoDaRachel};
 })();
 // src/gente/makoto.mjs
-const M71=(()=>{
+const M72=(()=>{
 // Makoto sobre o Modelo 2 (base masculina) do Character Engine, sem mudar corpo nem rosto.
 // Cabelo preto curto e bagunçado com fios na frente dos olhos, óculos redondos finos, camiseta
 // larga com faixas verdes, calça cargo preta e tênis branco e verde. Calmo: quase não balança.
@@ -7177,7 +7304,7 @@ function trajeMakoto(rig,partes){
 
   // ---- calça cargo: larga, com bolso dos lados e a barra juntando no tornozelo
   a.roupa(y=>{const f=bodyField(Math.max(y,.10),masculine),e=.016+.010*smooth(.60,.40,y)+.014*smooth(.34,.20,y)-.018*smooth(.165,.130,y)+.004*smooth(.60,.74,y);return (x,z)=>y<.575?Math.max(f(x,z)-e,.016-Math.abs(x)):f(x,z)-e},[-.26,.03,-.20],[.26,.82,.20],.0145,{modelo:MODELO,mat:M.preto,peso:umaPerna,cor:v=>PRETO.map(c=>c*(v[1]<.150?1.25:1)),
-    corta:v=>Math.min(v[1]-.122,.765-v[1],.226-Math.abs(v[0])),
+    corta:v=>Math.min(v[1]-.122,.708-v[1],.226-Math.abs(v[0])),
     desloca:v=>{const x=Math.abs(v[0])-.105,y=v[1],g=Math.atan2(x,v[2]);
       return smooth(.32,.19,y)*smooth(.135,.170,y)*onda(y*90+g*1.6+Math.sin(g*2),.0090)+Math.exp(-(((y-.375)/.060)**2))*onda(y*92+g*1.3,.0060)+smooth(.56,.68,y)*onda(y*40+Math.abs(x)*60,.0028)+.0050*Math.exp(-((g/.16)**2))*smooth(.70,.60,y)*smooth(.14,.25,y)}});
   const naPerna=(s,g,y,f)=>{const cx=s*.102,ra=Math.min(.15,raioDe(masculine,g*s,y,cx,-.005));return [cx+Math.sin(g*s)*(ra+f),y,-.005+Math.cos(g*s)*(ra+f)]};
@@ -7195,7 +7322,7 @@ function trajeMakoto(rig,partes){
   const barra=x=>.640+.008*Math.cos(x*9),faixa=v=>{const x=Math.abs(v[0]),y=v[1];return naManga(x,y)?((x-.205)*.40+(1.026-y)*.916)-.092:.952-y};
   const campo=y=>{
     const f=bodyField(y,masculine),papo=.010*Math.exp(-(((y-.70)/.05)**2)),divisa=.222-(y-.8)*.18,vao=y<.965?.0170*smooth(.968,.940,y):-1,boca=.030*smooth(1.0,.84,y);
-    return (x,z)=>{const u=Math.abs(x),d=f(x,z)-(u>.238?.026+boca:.032+papo+.014*smooth(1.0,.84,y));return Math.max(d,vao-Math.abs(u-divisa))};
+    return (x,z)=>{const u=Math.abs(x),d=f(x,z)-(u>.238?.026+boca:.032+papo+.014*smooth(1.0,.84,y));const e=vao-Math.abs(u-divisa),q=Math.max(.016-Math.abs(d-e),0);return Math.max(d,e)+q*q/.064};
   };
   const dobra=v=>{const x=Math.abs(v[0]),y=v[1],b=smooth(.225,.25,x),g=Math.atan2(v[2],x-.27);
     return b*(onda(y*70+g*2.0,.0042)+onda(y*38-g*3,.0030))+(1-b)*(onda(y*38+x*26+v[2]*22,.0052)*smooth(1.0,.84,y)+onda(y*74-x*34,.0036)*smooth(.80,.70,y)+.0040*onda(x*52+v[2]*30,1)*smooth(.86,.74,y))};
@@ -7226,21 +7353,21 @@ function trajeMakoto(rig,partes){
   }
   a.afinar(fino);
   const modelo=partes.corpo,corpo={...modelo,positions:modelo.positions.slice(),normals:modelo.normals.slice()};fino(corpo.positions,corpo.normals,corpo.joints,corpo.weights);
-  const vis=peleAVista(modelo,(x,y,z)=>(Math.abs(x)>.225&&y<.880)||y>1.06||(z>.02&&Math.abs(x)<.10&&y>1.03));
+  const vis=peleAVista(modelo,(x,y,z)=>(Math.abs(x)>.225&&y<.832)||y>1.06||(z>.02&&Math.abs(x)<.10&&y>1.03));
   return compactar(a.pronta(),[peca.corpo({...corpo,indices:vis.indices},PELE)]);
 }
 
 return {jeitoMakoto,fichaMakoto,cadeiasMakoto,cabecaMakoto,trajeMakoto};
 })();
 // src/jogo/elenco.mjs
-const M72=(()=>{
+const M73=(()=>{
 // Quem dá para controlar. Cada pessoa tem corpo, cabeça, roupas e jeito de andar próprios,
 // e só é construída quando vai aparecer: quem não está em cena não pesa.
 const {makeRig}=M7;
 const {jogadora}=M25;
 const {partesDoCorpo}=M23;
 const {trajeRachel,cabecaRachel}=M24;
-const {trajeMakoto,cabecaMakoto,jeitoMakoto,fichaMakoto,cadeiasMakoto}=M71;
+const {trajeMakoto,cabecaMakoto,jeitoMakoto,fichaMakoto,cadeiasMakoto}=M72;
 const FICHAS={
   rachel:{nome:'Rachel',completo:'Rachel Sinclair',modelo:'base-01',fazCabeca:cabecaRachel,fazTraje:trajeRachel,corpo:{}},
   makoto:{nome:'Makoto',completo:'Makoto',modelo:'base-02',fazCabeca:cabecaMakoto,fazTraje:trajeMakoto,corpo:{jeito:jeitoMakoto,ficha:fichaMakoto,cadeias:cadeiasMakoto,homem:2}}
@@ -7272,7 +7399,7 @@ function elenco(R,estado){
 return {elenco};
 })();
 // src/jogo/vozes.mjs
-const M73=(()=>{
+const M74=(()=>{
 // Quem a gente controla muda o que se diz. As falas do jogo foram escritas para a Rachel;
 // aqui estão as mesmas situações na voz do Makoto (calmo, observador) e o que os outros
 // dizem para ele. O que não estiver na lista só passa para o masculino.
@@ -7339,7 +7466,7 @@ const voz=(texto,quem,hora)=>typeof texto==='string'?saudar(quem==='makoto'?DELE
 return {voz};
 })();
 // src/jogo/capitulo2.mjs
-const M74=(()=>{
+const M75=(()=>{
 // O corte para o Makoto: o dia da Rachel acaba e, na mesma noite, a outra cidade aparece.
 async function comecoDoMakoto(J){
   await J.trocarPessoa('makoto',{cena:'c2z1',titulo:'Enquanto isso, em Nova Prime...',etapa:'trem',hora:Math.max(J.estado.hora,20.3),fica:{etapa:'livre',cena:'bytelabAndar',x:8.25,z:-4.30,g:0}});
@@ -7348,34 +7475,34 @@ async function comecoDoMakoto(J){
 return {comecoDoMakoto};
 })();
 // src/jogo/main.mjs
-const M75=(()=>{
+const M76=(()=>{
 // Project Horizon: monta tudo, troca de mapa e roda cada quadro.
 const {render,camera,naTela,SEN,COS}=M3;
 const {luzDaHora}=M5;
 const {poseDeJuntas}=M25;
 const {trajes}=M24;
 const {pintarLetreiros}=M26;
-const {catalogo,opcoesDoCatalogo}=M34;
+const {catalogo,opcoesDoCatalogo}=M35;
 const {obra,T}=M1;
-const {carga}=M36;
-const {novaCena}=M35;
-const {lugares,cidades}=M51;
-const {desenharMapa}=M52;
-const {povo}=M59;
-const {cidadeViva}=M61;
-const {controles}=M62;
-const {interface_,espera,quadroLivre}=M40;
-const {som : fazerSom}=M63;
-const {ler,gravar,novo}=M64;
-const {acordar,acoes,sentar}=M67;
-const {objetos}=M68;
-const {beber,poseXicara}=M41;
-const {roteiro}=M69;
-const {motoDaRachel}=M70;
-const {jogarCartas}=M66;
-const {elenco : montarElenco}=M72;
-const {voz}=M73;
-const {comecoDoMakoto}=M74;
+const {carga}=M37;
+const {novaCena}=M36;
+const {lugares,cidades}=M52;
+const {desenharMapa}=M53;
+const {povo}=M60;
+const {cidadeViva}=M62;
+const {controles}=M63;
+const {interface_,espera,quadroLivre}=M41;
+const {som : fazerSom}=M64;
+const {ler,gravar,novo}=M65;
+const {acordar,acoes,sentar}=M68;
+const {objetos}=M69;
+const {beber,poseXicara}=M42;
+const {roteiro}=M70;
+const {motoDaRachel}=M71;
+const {jogarCartas}=M67;
+const {elenco : montarElenco}=M73;
+const {voz}=M74;
+const {comecoDoMakoto}=M75;
 
 const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);

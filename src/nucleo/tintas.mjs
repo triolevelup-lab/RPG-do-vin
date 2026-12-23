@@ -103,6 +103,35 @@ vec3 skyline(vec2 q,float asp){
     vec2 d=vec2((x-.5)*3.,(q.y-y)*1.);c+=mix(vec3(.25,.2,.2),vec3(1.,.55,.9),noite)*smoothstep(.012,.0,length(d*vec2(.5,1.)));}
   return c;
 }
+// ---- a cidade passando depressa pela janela do trem. g vem em metros: as janelas se continuam.
+vec3 correndo(vec2 g){
+  vec3 c=mix(ceuBaixo,ceuAlto,smoothstep(.05,1.,g.y));
+  if(noite>.05){vec2 e=g*30.+vec2(tempo*.10,0.),i=floor(e);float r=grao(i);c+=vec3(.85,.88,1.)*step(.970,r)*smoothstep(.35,.0,length(fract(e)-.5))*noite*smoothstep(.40,.75,g.y);}
+  for(int k=0;k<4;k++){
+    float fk=float(k),w=.17+.11*fk,x=g.x+tempo*(.09+.17*fk+.13*fk*fk)+fk*3.17,i=floor(x/w),r=grao(vec2(i,fk*7.+3.)),r2=grao(vec2(i,fk*5.+11.)),alt=(.80-.17*fk)*(.42+.62*r),u=fract(x/w);
+    if(g.y<alt&&u>.05){
+      vec3 base=mix(mix(ceuBaixo,ceuAlto,.35),mix(vec3(.24,.22,.40),vec3(.060,.048,.14),noite),.36+.19*fk);base*=.86+.22*(1.-u);
+      vec2 jw=vec2(u*(4.+fk),g.y*(21.-3.*fk)),ji=floor(jw),jf=fract(jw);float a=grao(ji+fk*31.+i*3.),bl=.10+.07*fk;
+      float on=step(mix(.90,.50,noite),a)*smoothstep(.10,.10+bl,jf.x)*smoothstep(.92,.92-bl,jf.x)*step(.25,jf.y)*step(jf.y,.78);
+      vec3 l=a>.86?vec3(.55,.75,1.):a>.72?vec3(.90,.60,1.):vec3(1.,.80,.50);
+      base=mix(base,l*mix(.75,1.,noite),on*mix(.22,.88,noite));
+      if(r>.70)base+=mix(vec3(.10,.03,.18),vec3(.70,.28,1.),noite)*smoothstep(.10,.03,abs(u-.5))*.8;
+      c=base;
+    }
+  }
+  // riscos de luz e um pilar borrado de vez em quando: é isso que dá a velocidade
+  for(int k=0;k<4;k++){float fk=float(k),x=g.x*.34+tempo*(1.25+.42*fk)+fk*.37,f=fract(x),i=floor(x),y=.14+.22*fk+.10*grao(vec2(i,fk+3.));
+    c+=(k==0?vec3(1.,.72,.40):k==1?vec3(.60,.42,1.):k==2?vec3(.35,.85,1.):vec3(1.,.50,.85))*step(.42,grao(vec2(i,fk+40.)))*smoothstep(.02,.30,f)*smoothstep(.62,.40,f)*smoothstep(.013,.0,abs(g.y-y))*mix(.35,1.,noite);}
+  float p=fract(g.x*.13+tempo*.55);c*=1.-.72*smoothstep(.0,.03,p)*smoothstep(.10,.06,p);
+  return c;
+}
+// ---- números de sete riscos, para o relógio do próximo trem
+float digito(vec2 p,int d){
+  const int M[10]=int[10](63,6,91,79,102,109,125,7,127,111);int m=M[d];float v=0.;
+  if((m&1)!=0)v=max(v,ret(p,vec2(.14,.86),vec2(.86,1.)));if((m&2)!=0)v=max(v,ret(p,vec2(.78,.54),vec2(1.,.96)));if((m&4)!=0)v=max(v,ret(p,vec2(.78,.04),vec2(1.,.46)));
+  if((m&8)!=0)v=max(v,ret(p,vec2(.14,.0),vec2(.86,.14)));if((m&16)!=0)v=max(v,ret(p,vec2(.0,.04),vec2(.22,.46)));if((m&32)!=0)v=max(v,ret(p,vec2(.0,.54),vec2(.22,.96)));if((m&64)!=0)v=max(v,ret(p,vec2(.14,.43),vec2(.86,.57)));
+  return v;
+}
 // ---- telas e anúncios desenhados na hora
 vec3 telaViva(vec2 q,uint jeito,float s,vec3 base){
   vec2 p=q*2.-1.;float t=tempo+s*3.1;vec3 c=base*.16;
@@ -123,6 +152,11 @@ vec3 telaViva(vec2 q,uint jeito,float s,vec3 base){
     float x=q.x*14.+t*.4,i=floor(x);vec2 jn=vec2(fract(x)*5.,q.y*30.),jf=fract(jn);c=mix(c,mix(vec3(.13,.07,.27),vec3(.24,.12,.36),grao(vec2(i,7.)))+vec3(.95,.72,.42)*step(.62,grao(floor(jn)+i*9.))*step(.25,jf.x)*step(jf.x,.8)*step(.3,jf.y)*step(jf.y,.75)*.7,step(q.y,.18+.34*grao(vec2(i,2.)))*step(.04,fract(x)));
   }else if(jeito==5u){// losangos girando
     float a=t*.5,k=abs(p.x*cos(a)-p.y*sin(a))+abs(p.x*sin(a)+p.y*cos(a));c+=mix(base,vec3(1.),.2)*smoothstep(.08,.0,abs(fract(k*2.4-t*.35)-.5)-.10);
+  }else if(jeito==7u){// relógio do trem: quanto falta vem na cópia; zero é "pode embarcar"
+    c=mix(vec3(.030,.022,.085),vec3(.075,.050,.18),q.y);float n=tom.w;
+    if(n>=1.){int T=int(n),mi=min(T/60,9),se=T%60;vec2 k=(q-vec2(.10,.20))/vec2(.17,.60);float v=digito(k,mi)+digito(k-vec2(2.05,0.),se/10)+digito(k-vec2(3.45,0.),se%10);
+      v+=(ret(q,vec2(.345,.34),vec2(.375,.44))+ret(q,vec2(.345,.56),vec2(.375,.66)))*step(.5,fract(tempo));c+=base*v*1.1;}
+    else{float a=0.;for(int i=0;i<4;i++){float x=q.x-.17-.20*float(i),d=abs(x+abs(q.y-.5)*.34);a+=smoothstep(.052,.040,d)*step(abs(q.y-.5),.30)*(.25+.75*smoothstep(.5,1.,fract(tempo*1.1-float(i)*.22)));}c+=vec3(.36,1.,.70)*a;}
   }else{// preço piscando
     c+=base*ret(q,vec2(.12,.2),vec2(.88,.8))*(.55+.2*sin(t*2.));c+=vec3(1.)*step(.5,grao(floor(q*vec2(22.,9.))+floor(t*.5)))*ret(q,vec2(.22,.36),vec2(.78,.64));
   }
@@ -177,10 +211,13 @@ void main(){
   }else if(m==${T.neon}u){float a=mix(.72,1.12,max(noite,dentro*.8));saida=vec4(mix(base,vec3(1.),.16+.14*noite)*a,(.35+.6*noite)*max(gl,.35)*mix(1.,.75,dentro));if(some>0.)saida.a=1.-some;return;
   }else if(m==${T.tela}u){vec3 c=telaViva(uv,mat.w,s,base);saida=vec4(c*mix(1.05,1.25,noite),.30+.40*noite);if(some>0.)saida.a=1.-some;return;
   }else if(m==${T.horizonte}u){vec3 c=skyline(uv,float(mat.w)*.1);c+=vec3(.05)*smoothstep(.0,.02,.02-abs(fract(uv.x*1.3+uv.y*.4)-.5)*.2);saida=vec4(c,.10+.14*noite);return;
+  }else if(m==${T.viagem}u){saida=vec4(correndo(uv),.08+.12*noite);return;
   }else if(m==${T.letreiro}u){vec4 l=texture(letras,uv);if(l.a<.35)discard;vec3 c=l.rgb*base;float a=mix(.92,1.25,max(noite,dentro*.4));saida=vec4(c*a,(.12+.55*noite)*gl);if(some>0.)saida.a=1.-some;return;
   }else if(m==${T.halo}u){// poça de luz e facho: só soma
     float d=mat.w==1u?smoothstep(1.,.0,uv.y)*smoothstep(1.,.2,abs(uv.x*2.-1.)/(.25+.75*uv.y)):pow(max(0.,1.-length(uv*2.-1.)),1.6);
-    float a=d*tom.a*(mat.w==2u?1.:noite)*gl;if(a<.004)discard;saida=vec4(base*(mat.z==9u?vec3(1.):tom.rgb)*a,a*.35);return;
+    if(mat.w==3u){// vidro transparente: um véu claro com reflexos inclinados, somado ao que está atrás
+      float f=fract((uv.x*.80+uv.y*.62)*.62);d=.30+.70*smoothstep(.30,.34,f)*smoothstep(.62,.58,f)+.45*smoothstep(.68,.70,f)*smoothstep(.77,.75,f);}
+    float a=d*tom.a*(mat.w>=2u?1.:noite)*gl;if(a<.004)discard;saida=vec4(base*(mat.z==9u?vec3(1.):tom.rgb)*a,a*.35);return;
   }
   float k=dot(n,solDir),sm=sombraEm(wp,n);vec4 lm=mapaDeLuz(wp);
   float a=smoothstep(-.03,.10,k)*sm,b=smoothstep(.56,.70,k)*sm;

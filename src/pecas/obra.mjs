@@ -1,7 +1,7 @@
 // Obra: monta qualquer objeto do mundo (prédio, carro, móvel, poste) com formas simples.
 // Cada ponto guarda cor, material e uma normal própria para o contorno escuro.
 // Medidas em metros: X para a direita, Y para cima, Z para a frente da tela.
-export const T={fosco:0,brilho:1,metal:2,vidro:3,fachada:4,neon:5,tela:6,letreiro:7,asfalto:8,calcada:9,grama:10,agua:11,madeira:12,marmore:13,piso:14,tecido:15,folha:16,felpudo:17,noturna:18,horizonte:19,roda:20,parede:21,faixa:22,porta:23,pelucia:24,halo:25,janela:26};
+export const T={fosco:0,brilho:1,metal:2,vidro:3,fachada:4,neon:5,tela:6,letreiro:7,asfalto:8,calcada:9,grama:10,agua:11,madeira:12,marmore:13,piso:14,tecido:15,folha:16,felpudo:17,noturna:18,horizonte:19,roda:20,parede:21,faixa:22,porta:23,pelucia:24,halo:25,janela:26,viagem:27};
 export const PASSO=36;
 export const FORMATO=gl=>[[0,3,gl.FLOAT,false,false,0],[1,4,gl.BYTE,true,false,12],[2,4,gl.BYTE,true,false,16],[3,4,gl.UNSIGNED_BYTE,true,false,20],[4,4,gl.UNSIGNED_BYTE,false,true,24],[5,2,gl.FLOAT,false,false,28]];
 const TAU=Math.PI*2,un=(x,y,z)=>{const l=Math.hypot(x,y,z)||1;return [x/l,y/l,z/l]};
