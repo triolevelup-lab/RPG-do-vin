@@ -50,3 +50,27 @@ export function prepararGente(m,vistos){
   t.set(I);t.set(s,I.length);t.set(l,I.length+s.length);
   const pronta={dados:m.dados,indices:t,n:I.length,sombra:[I.length,s.length],linha:[I.length+s.length,l.length]},fica=abrirVistos(vistos,pronta);return fica?enxugar(pronta,fica):pronta;
 }
+// Põe os triângulos numa ordem em que cada um reaproveita os pontos do anterior. A placa guarda só os
+// últimos pontos que calculou; bem ordenada, ela recalcula um terço a menos e desenha a mesma coisa.
+const LEMBRA=18;// pontos que a placa lembra, com folga
+function ordenar(I,de,n,nv){
+  const vivo=new Int32Array(nv),ini=new Int32Array(nv+1),quando=new Int32Array(nv).fill(-LEMBRA),lista=new Int32Array(n),feito=new Uint8Array(n/3),pilha=new Int32Array(n),sai=new I.constructor(n);
+  for(let i=0;i<n;i++)vivo[I[de+i]]++;for(let v=0;v<nv;v++)ini[v+1]=ini[v]+vivo[v];const poe=ini.slice(0,nv);for(let i=0;i<n;i++)lista[poe[I[de+i]]++]=i/3|0;
+  let t=1,topo=0,busca=0,s=0,f=-1;
+  for(;;){
+    // sem vizinho que sirva: volta pelo caminho feito e, se acabou, procura adiante
+    if(f<0){while(topo&&f<0){const v=pilha[--topo];if(vivo[v])f=v}while(busca<nv&&f<0){if(vivo[busca])f=busca;busca++}if(f<0)break}
+    const a=s;
+    for(let j=ini[f];j<ini[f+1];j++){const q=lista[j];if(feito[q])continue;feito[q]=1;for(let e=0;e<3;e++){const v=I[de+q*3+e];sai[s++]=v;pilha[topo++]=v;vivo[v]--;if(t-quando[v]>LEMBRA)quando[v]=t++}}
+    // o próximo centro: entre os pontos recém-usados, o mais antigo que ainda cabe na memória
+    let m=-1;f=-1;for(let j=a;j<s;j++){const v=sai[j];if(!vivo[v])continue;const d=t-quando[v],p=d+2*vivo[v]<=LEMBRA?d:0;if(p>m){m=p;f=v}}
+  }
+  return sai;
+}
+const refeitos=(I,nv)=>{const quando=new Int32Array(nv).fill(-LEMBRA);let t=0;for(let i=0;i<I.length;i++)if(t-quando[I[i]]>=LEMBRA)quando[I[i]]=t++;return t};
+export function emOrdem(m){// os pontos também ficam na ordem em que são usados
+  const {dados,indices:I}=m,nv=dados.byteLength/GENTE_PASSO,t=new I.constructor(I.length),novo=new Int32Array(nv).fill(-1),d=new Uint8Array(dados.byteLength);
+  for(const [de,n] of [[0,m.n],m.sombra,m.linha]){const era=I.subarray(de,de+n),fica=ordenar(I,de,n,nv);t.set(refeitos(fica,nv)<refeitos(era,nv)?fica:era,de)}
+  let k=0;for(let i=0;i<t.length;i++){const v=t[i];if(novo[v]<0){d.set(dados.subarray(v*GENTE_PASSO,(v+1)*GENTE_PASSO),k*GENTE_PASSO);novo[v]=k++}t[i]=novo[v]}
+  return {...m,dados:d.subarray(0,k*GENTE_PASSO),indices:t};
+}
