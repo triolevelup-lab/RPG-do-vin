@@ -1405,7 +1405,17 @@ function obra(){
     M=Q;fn();M=m;D=d;
   }
   function parte(info,fn){const i0=ni,l=limites;limites={...caixa3};fn();if(ni>i0)faixas.push({...info,i0,n:ni-i0,caixa:limites});limites={x0:Math.min(l.x0,limites.x0),x1:Math.max(l.x1,limites.x1),y0:Math.min(l.y0,limites.y0),y1:Math.max(l.y1,limites.y1),z0:Math.min(l.z0,limites.z0),z1:Math.max(l.z1,limites.z1)}}
-  return {por,facetas,lisa,caixa,macia,torno,cilindro,bola,tubo,prisma,placa,chao,fatias,em,parte,faixas,
+  // Cola a malha pronta de uma peça num lugar do mapa, com as mesmas contas que a placa faria com a cópia solta.
+  function colar(m,{x,y=0,z,g=0,sx=1,sy=1,sz=sx},info={}){parte(info,()=>{
+    const n=m.pontos,T=m.indices,F=new Float32Array(m.dados.buffer,m.dados.byteOffset,n*9),s=Math.sin(g),k=Math.cos(g),L=limites;crescer(n,T.length);u.set(m.dados,nv*PASSO);
+    for(let i=0;i<n;i++){
+      const o=(nv+i)*9,q=(nv+i)*PASSO,a=F[i*9]*sx,c=F[i*9+2]*sz,X=k*a+s*c+x,Y=F[i*9+1]*sy+y,Z=k*c-s*a+z;f[o]=X;f[o+1]=Y;f[o+2]=Z;
+      if(X<L.x0)L.x0=X;if(X>L.x1)L.x1=X;if(Y<L.y0)L.y0=Y;if(Y>L.y1)L.y1=Y;if(Z<L.z0)L.z0=Z;if(Z>L.z1)L.z1=Z;
+      for(let e=12;e<17;e+=4){const v=b[q+e]/127,w=b[q+e+2]/127;b[q+e]=s8(k*v+s*w);b[q+e+2]=s8(k*w-s*v)}
+    }
+    for(let i=0;i<T.length;i++)I[ni++]=nv+T[i];nv+=n;
+  })}
+  return {por,colar,facetas,lisa,caixa,macia,torno,cilindro,bola,tubo,prisma,placa,chao,fatias,em,parte,faixas,
     get pontos(){return nv},get caixa3(){return limites},
     pronta(){
       // o que foi desenhado fora de uma "parte" também entra, numa faixa própria
@@ -5167,7 +5177,11 @@ const {miudezas,opcoesDasMiudezas}=M42;
 const {empresa}=M43;
 const {trem,opcoesDoTrem}=M44;
 const catalogo={...portas,...carros,...motos,...rua,...miudezas,...empresa,...trem};
+// Mobiliário que nunca se mexe, não balança, não some na frente de ninguém e não tem cor por cópia:
+// em vez de um desenho por tipo a cada passe, entra na malha fixa do mapa (veja mundo/carga.mjs).
+const FIXAS=['balizador','banco','barco','bicicletas','brinquedo','bueiro','carregador','fonte','grade','hidrante','lixeira','nenufar','placaOnibus','poste','posteParque','semaforo'];
 const opcoesDoCatalogo={vidroBox:{semSombra:true},...opcoesDaRua,...opcoesDasMiudezas,...opcoesDoTrem};
+for(const t of FIXAS)opcoesDoCatalogo[t]={...opcoesDoCatalogo[t],fixa:true};
 
 return {catalogo,opcoesDoCatalogo};
 })();
@@ -5278,7 +5292,7 @@ const {obra}=M11;
 const {porPasse}=M46;
 const {colisor}=M47;
 function carga(R,catalogo,opcoes={}){
-  const guardadas=new Map();let atual=null;
+  const guardadas=new Map(),formas=new Map();let atual=null;
   function peca(tipo){
     if(!guardadas.has(tipo)){
       const fazer=catalogo[tipo];if(!fazer)throw Error('PECA_SEM_DESENHO '+tipo);
@@ -5287,7 +5301,17 @@ function carga(R,catalogo,opcoes={}){
     }
     return guardadas.get(tipo);
   }
+  // As peças que nunca se mexem entram na malha do mapa, da esquerda para a direita: as que estão na
+  // tela ficam juntas na lista e saem no mesmo desenho.
+  function colarFixas(c){
+    const L=[];for(const [tipo,lista] of c.pedidos??[])if(opcoes[tipo]?.fixa){for(const o of lista)L.push([tipo,o]);c.pedidos.delete(tipo)}
+    for(const [tipo,o] of L.sort((a,b)=>a[1].x-b[1].x)){
+      if(!formas.has(tipo)){const q=obra();catalogo[tipo](q);formas.set(tipo,q.pronta())}
+      const {semSombra,semLinha}=opcoes[tipo];c.obra.colar(formas.get(tipo),o,{semSombra,semLinha});
+    }
+  }
   function ligar(c){
+    colarFixas(c);
     c.fixos=[R.malhaMundo(porPasse(c.obra.pronta()))];c.obra=null;c.solidos=c.fixos[0].faixas.filter(f=>f.some!==undefined||f.casa);
     c.pecas=[];for(const [tipo,lista] of c.pedidos??[])c.pecas.push({...peca(tipo),tipo,lista});
     // o ponto mais baixo onde uma sombra pode cair (a escada do metrô desce abaixo da rua)

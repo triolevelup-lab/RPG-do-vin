@@ -159,7 +159,17 @@ export function obra(){
     M=Q;fn();M=m;D=d;
   }
   function parte(info,fn){const i0=ni,l=limites;limites={...caixa3};fn();if(ni>i0)faixas.push({...info,i0,n:ni-i0,caixa:limites});limites={x0:Math.min(l.x0,limites.x0),x1:Math.max(l.x1,limites.x1),y0:Math.min(l.y0,limites.y0),y1:Math.max(l.y1,limites.y1),z0:Math.min(l.z0,limites.z0),z1:Math.max(l.z1,limites.z1)}}
-  return {por,facetas,lisa,caixa,macia,torno,cilindro,bola,tubo,prisma,placa,chao,fatias,em,parte,faixas,
+  // Cola a malha pronta de uma peça num lugar do mapa, com as mesmas contas que a placa faria com a cópia solta.
+  function colar(m,{x,y=0,z,g=0,sx=1,sy=1,sz=sx},info={}){parte(info,()=>{
+    const n=m.pontos,T=m.indices,F=new Float32Array(m.dados.buffer,m.dados.byteOffset,n*9),s=Math.sin(g),k=Math.cos(g),L=limites;crescer(n,T.length);u.set(m.dados,nv*PASSO);
+    for(let i=0;i<n;i++){
+      const o=(nv+i)*9,q=(nv+i)*PASSO,a=F[i*9]*sx,c=F[i*9+2]*sz,X=k*a+s*c+x,Y=F[i*9+1]*sy+y,Z=k*c-s*a+z;f[o]=X;f[o+1]=Y;f[o+2]=Z;
+      if(X<L.x0)L.x0=X;if(X>L.x1)L.x1=X;if(Y<L.y0)L.y0=Y;if(Y>L.y1)L.y1=Y;if(Z<L.z0)L.z0=Z;if(Z>L.z1)L.z1=Z;
+      for(let e=12;e<17;e+=4){const v=b[q+e]/127,w=b[q+e+2]/127;b[q+e]=s8(k*v+s*w);b[q+e+2]=s8(k*w-s*v)}
+    }
+    for(let i=0;i<T.length;i++)I[ni++]=nv+T[i];nv+=n;
+  })}
+  return {por,colar,facetas,lisa,caixa,macia,torno,cilindro,bola,tubo,prisma,placa,chao,fatias,em,parte,faixas,
     get pontos(){return nv},get caixa3(){return limites},
     pronta(){
       // o que foi desenhado fora de uma "parte" também entra, numa faixa própria
