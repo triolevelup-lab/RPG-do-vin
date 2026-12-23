@@ -1,0 +1,127 @@
+// O pincel dos efeitos 2D do combate: folhas chatas com formas desenhadas por conta, sem imagem nenhuma.
+// Tudo vai numa lista só e sai em dois desenhos: o que cobre (fumaça, corpo colorido, pedra) e o que soma luz.
+// A câmera nunca gira, então cada folha já nasce virada para ela aqui mesmo, com quatro cantos no mundo.
+import {programa,textura} from './gl.mjs';
+const LADO=1024,CASAS=8,CASA=LADO/CASAS,MARGEM=5,PASSO=28,CABE=1100;
+
+// ---------------------------------------------------------------- formas
+// Cada forma é uma conta em u,v (-1 a 1, v para cima): [máscara, miolo, gasto]. Máscara .5 é a beira;
+// o miolo escolhe entre a cor do corpo e a do centro; o gasto é a ordem em que a forma se desfaz.
+const TAB=new Float32Array(65536);for(let i=0,s=1234567;i<65536;i++){s=Math.imul(s^s>>>15,1|s);s^=s+Math.imul(s^s>>>7,61|s);TAB[i]=((s^s>>>14)>>>0)/4294967296}
+const no=(x,y)=>TAB[(x&255)+((y&255)<<8)],suave=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*t,lim=(x,a=0,b=1)=>x<a?a:x>b?b:x,passo=(a,b,x)=>suave(lim((x-a)/(b-a)));
+export function nevoa(x,y){const i=Math.floor(x),j=Math.floor(y),u=suave(x-i),v=suave(y-j);return mix(mix(no(i,j),no(i+1,j),u),mix(no(i,j+1),no(i+1,j+1),u),v)}
+const fbm=(x,y)=>nevoa(x,y)*.5+nevoa(x*2.1+7,y*2.1+3)*.28+nevoa(x*4.3+1,y*4.3+9)*.15+nevoa(x*8.7,y*8.7)*.07;
+const hip=Math.hypot,TAU=Math.PI*2;
+const seg=(x,y,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,t=lim(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy));return hip(x-ax-dx*t,y-ay-dy*t)};
+const beira=(d,l=.5)=>lim(.5-d*l*4);// distância assinada (negativa dentro) vira máscara
+const nuvem=s=>(x,y)=>{let d=9;for(let i=0;i<9;i++){const g=i*2.4+s,r=i?.34+.16*no(i,s):.0,q=i?.26+.17*no(i+3,s):.46;d=Math.min(d,hip(x-Math.cos(g)*r,y-Math.sin(g)*r*.86)-q)}d+=(fbm(x*2.6+s*3,y*2.6+9)-.5)*.34;return [beira(d,.85),lim(.55+.55*y+.30*x-(fbm(x*3+s,y*3)-.5)*1.1),lim(.10+.62*fbm(x*3.2+s*5,y*3.2)+.30*(1-hip(x,y)))]};
+const estrela=(n,fino,s=0)=>(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x);let m=0;for(let i=0;i<n;i++){const a=i*TAU/n+s*(no(i,7)-.5)*.5,l=.62+.36*no(i,s+2),d=Math.abs(Math.sin((g-a)/2))*2*r,p=Math.cos(g-a)*r;if(p>0&&p<l)m=Math.max(m,1-d/(fino*(1-p/l)+.002)*.5)}const c=1-r/.30;const v=Math.max(m,c);return [lim(v),lim(v*1.5-.35),lim(1-r)]};
+const digito=n=>{const S={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg'}[n],L={a:[-.30,.62,.30,.62],b:[.34,.56,.34,.05],c:[.34,-.05,.34,-.56],d:[-.30,-.62,.30,-.62],e:[-.34,-.56,-.34,-.05],f:[-.34,.05,-.34,.56],g:[-.28,0,.28,0]};return (x,y)=>{x-=y*.16;let d=9;for(const s of S)d=Math.min(d,seg(x,y,...L[s]));return [lim(.5+(.215-d)*3.4),lim((.150-d)*14),1]}};
+export const FORMAS={
+  ponto:(x,y)=>{const r=hip(x,y);return [lim(1-r)**1.6,lim(1.25-r*2.6),lim(1-r)]},
+  bola:(x,y)=>{const r=hip(x,y);return [beira(r-.86),lim(1.2-r*1.7),lim(1-r)]},
+  clarao:estrela(8,.16,1),estrela4:(x,y)=>{const a=Math.abs(x),b=Math.abs(y),v=1-(Math.sqrt(a)+Math.sqrt(b))**2*.98;return [lim(.5+v*1.4),lim(v*2.2-.5),lim(1-hip(x,y))]},
+  anel:(x,y)=>{const r=hip(x,y),d=Math.abs(r-.86)-.045;return [lim(.5-d*9),lim(1-Math.abs(r-.86)*26),.5+.5*fbm(x*4,y*4)]},
+  anelLargo:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x),n=fbm(Math.cos(g)*3+5,Math.sin(g)*3+r*2),e=r<.80?(.80-r)/.42:(r-.80)/.13;return [lim((1-e)*(.55+.9*n)),lim(1-Math.abs(r-.82)*11),lim(n*1.15)]},
+  risco:(x,y)=>{const w=.50*(1-Math.abs(x)**1.7)*(x<0?1:1);const d=Math.abs(y)/Math.max(.004,w);return [lim((1-d)*1.1)*(1-Math.abs(x)**6),lim(1.15-d*2.1-Math.abs(x)*.4),lim(.5+.5*fbm(x*2,y*9))]},
+  crescente:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x),a=1-Math.abs(g)/2.35,w=.36*Math.max(0,a)**.8,R=.90,d=(R-r)/Math.max(.004,w),fio=fbm(g*2.2+3,r*13);const m=r>R?lim(.5-(r-R)*14):d<1?lim(.5+(1-d)*.9*(.55+.9*fio)):0;return [a>0?m:0,lim(1.12-d*2.3),lim(.15+.85*fio*a)]},
+  fumaca1:nuvem(1),fumaca2:nuvem(4),fumaca3:nuvem(8),
+  chama:(x,y)=>{const t=(y+1)/2,b=.62*Math.sin(Math.PI*Math.min(1,t**.62))*(1-t*.55),n=(fbm(x*2.2+2,y*2.2-3)-.5)*.62*t,d=Math.abs(x+n)-b;return [t<.02?0:lim(.5-d*3.2),lim(1.05-Math.abs(x+n)/Math.max(.02,b)*1.1-t*.9),lim(.25+.75*fbm(x*3,y*3)*(1.25-t))]},
+  faisca:(x,y)=>{const d=Math.abs(x)*.96+Math.abs(y)*3.6-.92;return [lim(.5-d*1.7),lim(.6-d*1.5),1]},
+  rachadura:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x);let m=0;for(let i=0;i<9;i++){const a=i*TAU/9+(no(i,3)-.5)*.6,l=.55+.43*no(i,5);let d=g-a+(nevoa(r*7+i*3,i)-.5)*.62;d=Math.atan2(Math.sin(d),Math.cos(d));const w=(.052*(1-r/l)+.004)/Math.max(.05,r);if(r<l)m=Math.max(m,lim(1-Math.abs(d)/w*.5));for(const k of [-1,1]){const rr=r-.30;let e=g-a-k*rr*.9+(nevoa(r*9+i*5+k,i+4)-.5)*.5;e=Math.atan2(Math.sin(e),Math.cos(e));if(rr>0&&r<l*.86)m=Math.max(m,lim(1-Math.abs(e)/((.026*(1-r)+.003)/r)*.5))}}const c=lim(1.3-r*7);return [Math.max(m,c),lim(m*1.4-.5+c),lim(1-r)]},
+  pedra:(x,y)=>{const g=Math.atan2(y,x),r=hip(x,y),R=.72+.17*Math.sin(g*3+1)+.09*Math.sin(g*5+2);const d=Math.max(r-R,Math.abs(x*.9+y*.42)-.78);return [lim(.5-d*8),lim((x*-.5+y*.85+.1)*3),1]},
+  caco:(x,y)=>{const d=Math.max(-y-.62,y*.5+Math.abs(x+y*.18)*1.25-.42);return [lim(.5-d*7),lim((.12-Math.abs(x+y*.1+.12))*9),1]},
+  losango:(x,y)=>{const d=Math.abs(x)+Math.abs(y)*.62-.62;return [lim(.5-d*7),lim((x-.02)*30),1]},
+  poeira:(x,y)=>{let m=0;for(let i=0;i<26;i++){const g=no(i,11)*TAU,r=.15+.8*no(i,12),q=.028+.055*no(i,13);m=Math.max(m,lim(1-hip(x-Math.cos(g)*r,y-Math.sin(g)*r)/q*.7))}return [m,m,no((x*40+99)|0,(y*40+99)|0)]},
+  onda:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x),n=fbm(g*3+9,r*5),d=(.94-r)/.34;return [r>.94?lim(.5-(r-.94)*13):d<1?lim((1-d)*(.4+1.1*n)*1.3):0,lim(1-Math.abs(r-.90)*13),lim(n)]},
+  tecnico:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x),f=(g/TAU*24+48)%1,t=(g/TAU*3+3)%1;let m=0;m=Math.max(m,lim(1-Math.abs(r-.93)*30));if(t>.10)m=Math.max(m,lim(1.3-Math.abs(r-.78)*14));if(f<.32)m=Math.max(m,lim(1.2-Math.abs(r-.62)*20));m=Math.max(m,lim(1-Math.abs(r-.50)*34));if(t>.42&&t<.58)m=Math.max(m,lim(1.2-Math.abs(r-.38)*12));return [m,lim(m*1.5-.6),.6+.4*no(r*20|0,g*9|0)]},
+  escudo:(x,y)=>{const q=Math.sqrt(3),h=(px,py)=>{const a=Math.abs(px),b=Math.abs(py);return Math.max(a*.5+b*q/2,a)};const s=.27;let m=0,v=1;for(const [ox,oy] of [[0,0],[s,s*q/1]]){const cx=Math.round((x-ox)/(2*s))*2*s+ox,cy=Math.round((y-oy)/(2*s*q))*2*s*q+oy,d=h(x-cx,y-cy);if(d<s){m=lim((d-s+.055)*20);v=no((cx*9+40)|0,(cy*9+40)|0)}}const r=hip(x,y);return [lim((.96-r)*9)*Math.max(m,.16+.30*v,lim(1-Math.abs(r-.93)*16)),lim(m*1.2+lim(1-Math.abs(r-.93)*18)-.2),lim(1-r*.7)]},
+  aegis:(x,y)=>{const d=Math.min(seg(x,y,-.86,-.62,0,.86),seg(x,y,0,.86,.86,-.62),seg(x,y,-.44,-.60,0,.22),seg(x,y,0,.22,.32,-.34),seg(x,y,-.10,-.34,.32,-.34),seg(x,y,-.98,-.62,-.40,-.62),seg(x,y,.40,-.62,.98,-.62));return [lim(.5+(.058-d)*11),lim((.03-d)*30),1]},
+  raio:(x,y)=>{let d=9,px=-.96,py=0;for(let i=1;i<=9;i++){const qx=-.96+i*1.92/9,qy=i===9?0:(no(i,31)-.5)*.95;d=Math.min(d,seg(x,y,px,py,qx,qy));if(i===3||i===6)d=Math.min(d,seg(x,y,qx,qy,qx+.26,qy+(no(i,33)-.5)*1.3)+.02);px=qx;py=qy}return [lim(.5+(.040-d)*13),lim((.034-d)*40),.5+.5*no((x*9+20)|0,3)]},
+  mao:(x,y)=>{let d=Math.max(hip(x*1.05,(y+.36)*.92)-.38,-9);for(const [ax,ay,bx,by,r] of [[-.28,-.16,-.40,.42,.082],[-.10,-.05,-.13,.72,.088],[.09,-.05,.12,.76,.088],[.27,-.12,.36,.56,.080],[.30,-.42,.66,-.02,.092],[0,-.6,0,-.95,.21]])d=Math.min(d,seg(x,y,ax,ay,bx,by)-r);return [lim(.5-d*7),lim(.30-(-d)*3.4)*.7+lim((.06+d)*8)*.3,lim(.25+.75*fbm(x*3+4,y*3))]},
+  espiral:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x),f=((g/TAU*3+r*1.5)%1+1)%1,m=lim((.5-Math.abs(f-.5))*3.2*(1-r)*1.6)*lim(r*6);return [m,lim(m*1.6-.7),lim(1-r)]},
+  flecha:(x,y)=>{const w=x>.62?.30*(1-(x-.62)/.36):.10*lim((x+1)*1.2),d=Math.abs(y)-w;return [x>.98?0:lim(.5-d*9),lim(.8-Math.abs(y)*12),lim((x+1)/2)]},
+  faixa:(x,y)=>{const d=Math.abs(y),f=.62+.55*fbm(x*1.4+3,y*7);return [lim((1-d)*1.5)*f,lim(1.15-d*2.2),lim(.12+.88*fbm(x*2.4,y*6+3))]},
+  quadro:()=>[1,1,1],
+  alvo:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x),q=Math.abs(Math.sin(g*2));let m=lim(1-Math.abs(r-.82)*20)*(q>.42?1:0);m=Math.max(m,lim(.5-(Math.max(Math.abs(Math.abs(x)-Math.abs(y))*3.4,Math.abs(r-.90)*2)-.18)*6));return [m,lim(m*1.4-.5),1]},
+  borboleta:(x,y)=>{x=Math.abs(x);const a=hip((x-.42)*1.15,(y-.30)*1.35)-.40,b=hip((x-.30)*1.4,(y+.34)*1.35)-.30,d=Math.min(a,b,hip(x*5,y*.9)-.42);return [lim(.5-d*6),lim(.35+d*1.4+.5*(1-hip(x,y))),lim(1-hip(x,y)*.7)]},
+  ...Object.fromEntries(Array.from({length:10},(_,n)=>['d'+n,digito(n)])),
+  mais:(x,y)=>{const d=Math.min(seg(x,y,-.5,0,.5,0),seg(x,y,0,-.5,0,.5));return [lim(.5+(.20-d)*3.4),lim((.13-d)*14),1]}
+};
+const NOMES=Object.keys(FORMAS),CASA_DE={};NOMES.forEach((n,i)=>{CASA_DE[n]=i});
+if(NOMES.length>CASAS*CASAS)throw Error('FORMAS DEMAIS');
+function pintar(){
+  const d=new Uint8Array(LADO*LADO*4);
+  NOMES.forEach((nome,i)=>{const cx=(i%CASAS)*CASA,cy=(i/CASAS|0)*CASA,f=FORMAS[nome],m=CASA/2-MARGEM;
+    for(let y=0;y<CASA;y++)for(let x=0;x<CASA;x++){const u=(x+.5-CASA/2)/m,v=(y+.5-CASA/2)/m;if(Math.abs(u)>1.04||Math.abs(v)>1.04)continue;const q=((cy+y)*LADO+cx+x)*4,[a,b,c]=f(u,v),cheio=nome==='quadro'?1:lim((1.03-Math.max(Math.abs(u),Math.abs(v)))*24);d[q]=lim(b)*255;d[q+1]=lim(c)*255;d[q+2]=0;d[q+3]=lim(a)*cheio*255}});
+  return d;
+}
+
+const V=`layout(location=0) in vec3 aP;layout(location=1) in vec2 aUV;layout(location=2) in vec4 aC;layout(location=3) in vec4 aN;layout(location=4) in vec4 aX;
+uniform mat4 vista,projecao;out vec2 uv;out vec4 cor,nuc,par;
+void main(){uv=aUV;cor=aC;nuc=aN;par=aX;vec4 v=vista*vec4(aP,1.);v.z+=par.w*2.55;gl_Position=projecao*v;}`;
+// cor.a força · nuc.a brilho · par.x gasto · par.y dureza da beira · par.z quanto a luz da cena pinta · par.w para a frente
+const F=`in vec2 uv;in vec4 cor,nuc,par;uniform sampler2D formas;uniform float soma;uniform vec3 clima;out vec4 s;
+void main(){
+  vec4 t=texture(formas,uv);float w=max(fwidth(t.a),.004)*1.2,a=mix(t.a,smoothstep(.5-w,.5+w,t.a),par.y);
+  if(par.x>0.){float g=par.x*1.16-.08;a*=smoothstep(g-.05,g+.05,t.g+.0001);}
+  a*=cor.a;if(a<.004)discard;
+  vec3 c=mix(cor.rgb,nuc.rgb,smoothstep(.30,.80,t.r));c*=mix(vec3(1.),clima,par.z);
+  s=vec4(c*a,soma>.5?nuc.a*a:a);
+}`;
+
+export function pincel(R){
+  const {gl}=R,p=programa(gl,V,F,'efeitos'),vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer(),dados=new ArrayBuffer(CABE*4*PASSO),f=new Float32Array(dados),u8=new Uint8Array(dados),u16=new Uint16Array(dados);
+  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,dados.byteLength,gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,PASSO,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.UNSIGNED_SHORT,true,PASSO,12);
+  for(let i=0;i<3;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.UNSIGNED_BYTE,true,PASSO,16+i*4)}
+  const I=new Uint16Array(CABE*6);for(let i=0;i<CABE;i++)I.set([i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3],i*6);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);gl.bindVertexArray(null);
+  const t=textura(gl,LADO,LADO,{dados:pintar()});gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  // o que cobre entra pela frente da lista; o que soma luz, por trás: cada um sai num desenho
+  let cobre=0,soma=CABE,S=.5055,C=.8628;
+  const uv=(i,q,a,b)=>{const m=MARGEM-.5,cx=(i%CASAS)*CASA,cy=(i/CASAS|0)*CASA;u16[q>>1]=Math.round((cx+m+a*(CASA-2*m))/LADO*65535);u16[(q>>1)+1]=Math.round((cy+m+b*(CASA-2*m))/LADO*65535)};
+  const B={
+    n:0,falta:0,
+    limpar(){cobre=0;soma=CABE},
+    // Quatro cantos quaisquer. Ordem: embaixo à esquerda, embaixo à direita, em cima à esquerda, em cima à direita.
+    quad(forma,luz,x0,y0,z0,x1,y1,z1,x2,y2,z2,x3,y3,z3,cor,a,nucleo,brilho=.5,{gasto=0,duro=0,clima=0,frente=.02,u0=0,u1=1,a1=a,gasto1=gasto}={}){
+      if(cobre>=soma){B.falta++;return}
+      const i=luz?--soma:cobre++,c=CASA_DE[forma];if(c===undefined)throw Error('FORMA '+forma);
+      const cx=[x0,x1,x2,x3],cy=[y0,y1,y2,y3],cz=[z0,z1,z2,z3],n=nucleo??cor;
+      for(let k=0;k<4;k++){const v=i*4+k,q=v*PASSO,o=q>>2;f[o]=cx[k];f[o+1]=cy[k];f[o+2]=cz[k];uv(c,q+12,k&1?u1:u0,k>>1);
+        const al=k&1?a1:a;u8[q+16]=lim(cor[0])*255;u8[q+17]=lim(cor[1])*255;u8[q+18]=lim(cor[2])*255;u8[q+19]=lim(al)*255;u8[q+20]=lim(n[0])*255;u8[q+21]=lim(n[1])*255;u8[q+22]=lim(n[2])*255;u8[q+23]=lim(brilho)*255;
+        u8[q+24]=lim(k&1?gasto1:gasto)*255;u8[q+25]=lim(duro)*255;u8[q+26]=lim(clima)*255;u8[q+27]=lim(frente/2.55)*255}
+    },
+    // Folha virada para a câmera: larg e alt são o tamanho inteiro; g gira no plano da tela.
+    folha(forma,luz,x,y,z,larg,alt,g,cor,a,nucleo,brilho,op){
+      const c=Math.cos(g)*.5,s=Math.sin(g)*.5,ax=c*larg,ay=s*larg,bx=-s*alt,by=c*alt,P=(u,v)=>[x+u,y+v*C,z-v*S];
+      const [p0,p1,p2,p3]=[P(-ax-bx,-ay-by),P(ax-bx,ay-by),P(-ax+bx,-ay+by),P(ax+bx,ay+by)];
+      B.quad(forma,luz,p0[0],p0[1],p0[2],p1[0],p1[1],p1[2],p2[0],p2[1],p2[2],p3[0],p3[1],p3[2],cor,a,nucleo,brilho,op);
+    },
+    // Folha deitada no chão; g gira em volta da vertical.
+    chao(forma,luz,x,y,z,larg,fundo,g,cor,a,nucleo,brilho,op){
+      const c=Math.cos(g)*.5,s=Math.sin(g)*.5,ax=c*larg,az=-s*larg,bx=-s*fundo,bz=-c*fundo;
+      B.quad(forma,luz,x-ax-bx,y,z-az-bz,x+ax-bx,y,z+az-bz,x-ax+bx,y,z-az+bz,x+ax+bx,y,z+az+bz,cor,a,nucleo,brilho,op);
+    },
+    // Fita entre dois pontos, de largura l0 e l1, sempre de frente para a câmera.
+    fio(forma,luz,x0,y0,z0,x1,y1,z1,l0,l1,cor,a,nucleo,brilho,op){
+      const dx=x1-x0,dy=(y1-y0)*C-(z1-z0)*S,n=Math.hypot(dx,dy)||1,px=-dy/n,py=dx/n;
+      const A=l0/2,D=l1/2;B.quad(forma,luz,x0-px*A,y0-py*A*C,z0+py*A*S,x1-px*D,y1-py*D*C,z1+py*D*S,x0+px*A,y0+py*A*C,z0-py*A*S,x1+px*D,y1+py*D*C,z1-py*D*S,cor,a,nucleo,brilho,op);
+    },
+    desenhar(cam,L){
+      const nc=cobre,ns=CABE-soma;B.n=nc+ns;if(!B.n)return 0;S=cam.S;C=cam.C;
+      gl.useProgram(p.p);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+      if(nc)gl.bufferSubData(gl.ARRAY_BUFFER,0,u8,0,nc*4*PASSO);if(ns)gl.bufferSubData(gl.ARRAY_BUFFER,soma*4*PASSO,u8,soma*4*PASSO,ns*4*PASSO);
+      gl.uniformMatrix4fv(p.u('vista'),false,cam.vista);gl.uniformMatrix4fv(p.u('projecao'),false,cam.projecao);gl.uniform1i(p.u('formas'),0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);
+      const k=L.noite,e=(i)=>Math.min(1.1,L.sombraCor[i]*.55+L.solCor[i]*.55+.10*k);gl.uniform3f(p.u('clima'),e(0),e(1),e(2));
+      gl.enable(gl.BLEND);gl.depthMask(false);gl.disable(gl.CULL_FACE);
+      if(nc){gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(p.u('soma'),0);gl.drawElements(gl.TRIANGLES,nc*6,gl.UNSIGNED_SHORT,0)}
+      if(ns){gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE);gl.uniform1f(p.u('soma'),1);gl.drawElements(gl.TRIANGLES,ns*6,gl.UNSIGNED_SHORT,soma*6*2)}
+      gl.depthMask(true);gl.enable(gl.CULL_FACE);return (nc?1:0)+(ns?1:0);
+    },
+    conferir:()=>p.conferir(),
+    soltar(){gl.deleteTexture(t);gl.deleteBuffer(vb);gl.deleteBuffer(ib);gl.deleteVertexArray(vao);gl.deleteProgram(p.p)}
+  };
+  return B;
+}

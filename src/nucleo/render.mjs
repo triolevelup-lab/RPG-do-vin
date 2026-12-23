@@ -65,7 +65,7 @@ export function render(tela){
     g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*16);g.n=m.n;g.sombra=m.sombra;g.linha=m.linha;g.tris=m.n/3;return g;
   };
   const texturaOssos=(ossos,linhas,dados=null)=>textura(gl,ossos*3,linhas,{interno:gl.RGBA32F,formato:gl.RGBA,tipo:gl.FLOAT,filtro:gl.NEAREST,dados});
-  function mandarOssos(t,ossos,dados){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,ossos*3,1,gl.RGBA,gl.FLOAT,dados)}
+  function mandarOssos(t,ossos,dados,linha=0,linhas=1){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,linha,ossos*3,linhas,gl.RGBA,gl.FLOAT,dados)}
   const texturaPaleta=(n,dados)=>textura(gl,8,n,{filtro:gl.NEAREST,dados});
   function usarLetras(canvas){
     letras=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,letras);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
@@ -94,7 +94,7 @@ export function render(tela){
   }
 
   // ---- o quadro. As listas abaixo são reaproveitadas: nada é criado a cada quadro.
-  const conta={desenhos:0,tris:0},lotes=[],halos=[],povo=[],cai=[],sumindo=[],cauda=[],UMA=new Float32Array(12);
+  const conta={desenhos:0,tris:0},lotes=[],halos=[],povo=[],cai=[],sumindo=[],cauda=[],UMA=new Float32Array(12),SEM_AURA=new Float32Array(4);
   const ID=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),ALVOS_MS=[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT];
   const linhaDe=()=>Math.max(1.15*(W/Math.max(1,tela.clientWidth)),1);
   function luzes(p,L,cena){
@@ -207,7 +207,7 @@ export function render(tela){
     passarFixos(fixos,0);
     for(const q of lotes)if(!q.semSombra){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,q.n)}
     if(povo.length){p=P.genteS;gl.useProgram(p.p);gl.uniformMatrix4fv(p.u('vista'),false,ID);gl.uniformMatrix4fv(p.u('projecao'),false,sombra.m);gl.uniform1f(p.u('linha'),0);gl.uniform1i(p.u('ossos'),0);gl.uniform1i(p.u('paleta'),3);gl.disable(gl.CULL_FACE);
-      for(const g of povo){ossosDe(g);desenhar(g.malha,g.malha.sombra[0],g.malha.sombra[1],g.n)}gl.enable(gl.CULL_FACE)}
+      for(const g of povo){if(g.semSombra)continue;ossosDe(g);desenhar(g.malha,g.malha.sombra[0],g.malha.sombra[1],g.n)}gl.enable(gl.CULL_FACE)}
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 3. a cena
     gl.bindFramebuffer(gl.FRAMEBUFFER,alvo.ms);gl.viewport(0,0,W,H);const f=cena.fundo??L.fundo;gl.clearColor(f[0],f[1],f[2],0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -219,7 +219,7 @@ export function render(tela){
     if(povo.length){
       p=P.gente;gl.useProgram(p.p);luzes(p,L,cena);gl.uniformMatrix4fv(p.u('vista'),false,cam.vista);gl.uniformMatrix4fv(p.u('projecao'),false,cam.projecao);gl.uniform1i(p.u('ossos'),0);gl.uniform1i(p.u('paleta'),3);gl.uniform1f(p.u('some'),0);
       for(const g of povo){
-        if(!g.n0)continue;ossosDe(g);
+        if(!g.n0||g.some>.01)continue;ossosDe(g);gl.uniform4fv(p.u('aura'),g.aura??SEM_AURA);
         if(Q.contorno){gl.cullFace(gl.FRONT);gl.uniform1f(p.u('linha'),tr);desenhar(g.malha,g.malha.linha[0],g.malha.linha[1],g.n0);gl.cullFace(gl.BACK)}
         gl.disable(gl.CULL_FACE);gl.uniform1f(p.u('linha'),0);desenhar(g.malha,0,g.malha.n,g.n0);gl.enable(gl.CULL_FACE);
       }
@@ -229,8 +229,15 @@ export function render(tela){
     if(cai.length)padrao();
     for(let i=0;i<cai.length;i+=2){const m=cai[i],q=cai[i+1],a=q.de[1],n=q.tem[1];gl.uniform1f(p.u('some'),q.some);gl.bindVertexArray(m.vao);soFundo();desenhar(m,a,n);comCor();desenhar(m,a,n);gl.depthMask(true)}
     for(let i=0;i<sumindo.length;i+=2){const m=sumindo[i].malha,o=sumindo[i+1];peca(UMA,0,o);UMA[11]=1;m.inst.encher(UMA,1);m.valem=-1;gl.uniform1f(p.u('some'),o.some);gl.bindVertexArray(m.vao);soFundo();desenhar(m,0,m.n,1);comCor();desenhar(m,0,m.n,1);gl.depthMask(true)}
+    // corpo intangível: a gente vê o cenário através dele e só a beira acende
+    {let ha=false;for(const g of povo)if(g.n0&&g.some>.01){
+      if(!ha){ha=true;p=P.gente;gl.useProgram(p.p);gl.disable(gl.CULL_FACE);gl.uniform1f(p.u('linha'),0)}
+      ossosDe(g);gl.uniform4fv(p.u('aura'),g.aura??SEM_AURA);gl.uniform1f(p.u('some'),g.some);soFundo();desenhar(g.malha,0,g.malha.n,g.n0);comCor();desenhar(g.malha,0,g.malha.n,g.n0);gl.depthMask(true)}
+      if(ha){gl.uniform1f(p.u('some'),0);gl.enable(gl.CULL_FACE);p=pm;gl.useProgram(p.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,letras)}}
     // 5. luz que só soma: poças, faróis e hologramas
     if(halos.length){gl.uniform1f(p.u('some'),0);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);for(const q of halos){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,q.n0)}gl.enable(gl.CULL_FACE);gl.depthMask(true)}
+    // efeitos 2D do combate (veja nucleo/efeitos.mjs), por cima da cena e atrás do que estiver na frente deles
+    if(cena.efeitos){const n=cena.efeitos.desenhar(cam,L);conta.desenhos+=n;conta.tris+=cena.efeitos.n*2}
     gl.disable(gl.BLEND);gl.bindVertexArray(vazio);
     // 6. brilho e tela. Copiada a imagem, o que ficou na tela de quatro amostras pode ser jogado fora:
     // sem este aviso a placa do celular grava tudo na memória a cada quadro, à toa.

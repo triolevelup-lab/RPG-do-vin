@@ -43,6 +43,6 @@ export function compactar(traje,pele,passo=36){
   }
   const b0=v;for(let i=0;i<traje.pontos;i++)um(traje.posicoes,i,traje.normais,traje.materiais[i],traje.ossos,i*4,traje.pesos,[traje.cores[i*3],traje.cores[i*3+1],traje.cores[i*3+2]],traje.fatias[i],traje.uvs);
   for(const i of traje.indices)idx.push(b0+i);
-  return {dados:new Uint8Array(dados,0,v*passo).slice(),indices:v<65536?new Uint16Array(idx):new Uint32Array(idx),pontos:v};
+  return {dados:new Uint8Array(dados,0,v*passo).slice(),indices:v<65536?new Uint16Array(idx):new Uint32Array(idx),pontos:v,soltos:traje.soltos};
 }
 export const peca={corpo:(m,cor,fatia)=>({malha:m,mat:M.pele,cor,fatia}),cabeca:(m,cor,fatia)=>({malha:m,mat:M.rosto,cor,fatia}),olhos:(m,cor,fatia)=>({malha:m,mat:M.olho,cor,fatia})};

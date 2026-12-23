@@ -44,6 +44,8 @@ function montar(P){
     regras.set(id,r);
   }
   const ordem=[...velho.keys()],porNumero=ordem.map(id=>regras.get(id)),doCabelo=regras.get('head');
+  // pano que cai da cintura (aba de casaco): desce com o comprimento das pernas novas
+  const doPano={p:([x,y,z])=>[x*P.quadril,y>=COXA?alto(y):COXA+sobe-(COXA-y)*P.perna,z],n:(q,[,y])=>y>=COXA?q:direcao(q,1,P.perna,1)};
   const f={...P,sobe,queixo,QUEIXO,cabelo,alto,regra:id=>regras.get(id).p,
     // O esqueleto de quem se mexe. "sobe" é quanto a bacia ficou mais alta que no molde.
     rig(){
@@ -52,14 +54,16 @@ function montar(P){
     },
     // Um alvo de mão, escrito no molde, visto a partir do peito: conta a distância até o ombro daquele lado.
     doPeito(p){const l=p[0]<0?-1:1,s=l<0?'armR':'armL',a=velho.get(s),b=novo.get(s),c=novo.get('chest'),d=tirar(p,a),fora=d[0]*l;d[0]-=l*(1-P.abre)*Math.max(0,Math.min(fora,.10));return [0,1,2].map(i=>b[i]-c[i]+d[i]*P.braco)},
+    // Um alvo escrito no molde, visto do chão: a mão da arma num golpe não gira junto com o peito.
+    doCorpo:([x,y,z])=>[x*1.04,alto(Math.min(y,NUCA))+Math.max(0,y-NUCA)*P.braco,z*P.braco],
     // Correntes de mola do cabelo e o que elas encostam.
-    cadeia:c=>({...c,pontos:c.pontos.map(cabelo),raio:(c.raio??0)*P.juba,bate:c.bate.map(b=>{const m=batidas.get(b)??batidas.set(b,{...b,p:regras.get(b.o).p(b.p),...(b.p2?{p2:regras.get(b.o2??b.o).p(b.p2)}:{}),r:b.r*(b.o==='head'?P.cabeca:1)}).get(b);return m})}),
+    cadeia:c=>({...c,pontos:c.pontos.map(c.pano?doPano.p:cabelo),raio:(c.raio??0)*(c.pano?1:P.juba),bate:c.bate.map(b=>{const m=batidas.get(b)??batidas.set(b,{...b,p:regras.get(b.o).p(b.p),...(b.p2?{p2:regras.get(b.o2??b.o).p(b.p2)}:{}),r:b.r*(b.o==='head'?P.cabeca:1)}).get(b);return m})}),
     // A malha compacta (36 bytes por ponto, veja aparencia.mjs) passa para o corpo novo no mesmo lugar da memória.
     vestir(m){
-      const {dados}=m,n=dados.byteLength/36,F=new Float32Array(dados.buffer,dados.byteOffset,dados.byteLength>>2),B=new Int8Array(dados.buffer,dados.byteOffset,dados.byteLength),U=new Uint8Array(dados.buffer,dados.byteOffset,dados.byteLength);
+      const {dados,soltos=[]}=m,n=dados.byteLength/36,solto=j=>soltos.some(([a,b])=>j>=a&&j<b)?doPano:doCabelo,F=new Float32Array(dados.buffer,dados.byteOffset,dados.byteLength>>2),B=new Int8Array(dados.buffer,dados.byteOffset,dados.byteLength),U=new Uint8Array(dados.buffer,dados.byteOffset,dados.byteLength);
       for(let v=0;v<n;v++){
         const o=v*9,q=v*36,p=[F[o],F[o+1],F[o+2]],d=[B[q+12]/127,B[q+13]/127,B[q+14]/127],a=[0,0,0],e=[0,0,0];
-        for(let k=0;k<4;k++){const w=U[q+20+k]/255;if(!w)continue;const r=porNumero[U[q+16+k]]??doCabelo,s=r.p(p),t=r.n(d,p);for(let i=0;i<3;i++){a[i]+=s[i]*w;e[i]+=t[i]*w}}
+        for(let k=0;k<4;k++){const w=U[q+20+k]/255;if(!w)continue;const r=porNumero[U[q+16+k]]??solto(U[q+16+k]),s=r.p(p),t=r.n(d,p);for(let i=0;i<3;i++){a[i]+=s[i]*w;e[i]+=t[i]*w}}
         const l=Math.hypot(e[0],e[1],e[2])||1;for(let i=0;i<3;i++){F[o+i]=a[i];B[q+12+i]=Math.max(-127,Math.min(127,Math.round(e[i]/l*127)))}
       }
       return m;

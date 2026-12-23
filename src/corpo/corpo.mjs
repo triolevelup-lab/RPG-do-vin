@@ -441,9 +441,9 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
     b('head').currentLocal={...b('head').restLocal,q:qmul(conj(Qn),rel)};
     // --- braços
     const noPeito=p=>add(pPeito,turn(Wp,doPeito(p)));
-    let D=V('D'),Qa=unit(V('a',4));
+    const D0=V('D');let D=porte?porte.doCorpo(D0):D0,Qa=unit(V('a',4));
     const preso=clamp(v[O.k],0,1);
-    if(preso>0){D=lerp3(D,noPeito(D),preso);Qa=slerp(Qa,qmul(Wp,Qa),preso)}
+    if(preso>0){D=lerp3(D,noPeito(D0),preso);Qa=slerp(Qa,qmul(Wp,Qa),preso)}
     D=[D[0]+F.bx.x*(1-preso),D[1]+queda*.8*(1-preso),D[2]+F.bz.x*(1-preso)];
     Qa=qmul(ypr(F.armaY.x,F.armaP.x,0),Qa);
     if(saia)Qa=desviar(D,Qa,centro,dt);
@@ -602,6 +602,6 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
   }
   const lerp3=(a,c,t)=>[mix(a[0],c[0],t),mix(a[1],c[1],t),mix(a[2],c[2],t)];
   const pegada=(s,m)=>[-s*(m[s<0?'R':'L'].fit?.center??19)/1000,-.084,0].map(v=>v*(porte?.mao??1));
-  Object.assign(fora,{estado:e,mover,posar,trocar,bater,medida,canais:()=>saida});
+  Object.assign(fora,{estado:e,mover,posar,trocar,bater,medida,canais:()=>saida,cabo:()=>noCabo});
   return fora;
 }

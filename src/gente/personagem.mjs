@@ -4,7 +4,7 @@ import {fk} from '../laboratorio/skeleton/rig.mjs';
 import {handState,grasp} from '../laboratorio/animation/grasp.mjs';
 import {slerp,mix,clamp,smooth,axis,qmul,turn,trs,X,Y,Z} from '../laboratorio/core/math/math.mjs';
 import {porteDe,apoiar} from '../corpo/porte.mjs';
-import {corpo,curto,pose,onde} from '../corpo/corpo.mjs';
+import {corpo,curto,pose,onde,avancoEm} from '../corpo/corpo.mjs';
 import {andarComMassa,solto,musculo} from '../corpo/fisica.mjs';
 import {molas} from '../corpo/molas.mjs';
 import {alcancar} from '../corpo/alcance.mjs';
@@ -69,7 +69,7 @@ export function jogadora(x,z,giro=0,quem={}){
   const cad=cadeias().map(porte.cadeia);let n=rig.bones.length;for(const c of cad){c.primeiro=n;n+=c.pontos.length-1}
   const total=n+1,tec=corpo(rig,jeito,maos,ficha,null),fios=molas(rig,cad,total);
   const v={x:0,z:0},vira=solto(),linhas=new Float32Array(total*12);
-  const h={rig,x,z,y:0,chao:0,giro,yaw:giro,total,tec,ossos:linhas,vel:0,altura:0,vy:0,noAr:false,encena:null,w:0,pisca:0,sorri:0,livre:true,pisou:false,olhar:null,prepara:0,agacha:0,pulou:false,homem,mao:null,maoW:0,gole:0,pega:[0,0],raiz:null,firmes:null,extra:null,rosto:null,k:tamanho};
+  const h={rig,jeito,cabo:tec.cabo,trilha:null,quando:0,avanca:0,impulso:null,guarda:false,armado:0,rumo:null,rapidez:1,x,z,y:0,chao:0,giro,yaw:giro,total,tec,ossos:linhas,vel:0,altura:0,vy:0,noAr:false,encena:null,w:0,pisca:0,sorri:0,livre:true,pisou:false,olhar:null,prepara:0,agacha:0,pulou:false,homem,mao:null,maoW:0,gole:0,pega:[0,0],raiz:null,firmes:null,extra:null,rosto:null,k:tamanho};
   let curvaS=0,aF=0,aL=0,vx=0,vz=0,relogio=0,piscar=2,k=1.45,impacto=0,fala=0;
   h.levar=(a,b,g)=>{h.x=a;h.z=b;if(g!==undefined){h.giro=h.yaw=g;vira.x=vira.v=0}v.x=v.z=vx=vz=0;h.vel=0;h.altura=h.vy=h.prepara=h.agacha=0;h.noAr=false;fios.soltar()};
   // Guiado de fora (moto): muda de lugar e de direção sem perder o balanço do cabelo.
@@ -88,9 +88,14 @@ export function jogadora(x,z,giro=0,quem={}){
   h.passo=(entrada,dt,colisor,chaoEm)=>{
     const {x:ex=0,z:ez=0,forca=1,correr=false,pular=false}=entrada,anda=h.livre&&!h.encena&&!!(ex||ez)&&forca>.12,de={x:h.x,z:h.z};
     if(anda){k+=(velDe(forca,correr)*ritmo-k)*(1-Math.exp(-dt*10));h.yaw=Math.atan2(ex,ez)}
-    const alvo=anda?k:0;h.vel+=clamp(alvo-h.vel,-11*dt,8*dt);
+    const alvo=anda?k*h.rapidez:0;h.vel+=clamp(alvo-h.vel,-11*dt,8*dt);
     andarComMassa(v,Math.sin(h.yaw)*h.vel,Math.cos(h.yaw)*h.vel,h.noAr,dt);
     h.x+=v.x*dt;h.z+=v.z*dt;
+    // No golpe quem leva o corpo é a trilha ("avanca", para a frente); tranco e esquiva entram em "impulso".
+    if(h.trilha&&!h.noAr){v.x*=Math.exp(-dt*16);v.z*=Math.exp(-dt*16)}
+    if(h.avanca){h.x+=Math.sin(h.yaw)*h.avanca;h.z+=Math.cos(h.yaw)*h.avanca;h.avanca=0}
+    const I=h.impulso;if(I){h.x+=I.x*dt;h.z+=I.z*dt;const q=Math.exp(-dt*(I.freio??7));I.x*=q;I.z*=q;if(Math.abs(I.x)+Math.abs(I.z)<.08)h.impulso=null}
+    const forcado=!!(h.trilha||I);
     if(colisor)colisor.resolver(h,de,.21);
     // Pulo: um instante agachada para pegar impulso e aí sai do chão.
     let pousou=false;h.pulou=false;
@@ -101,21 +106,22 @@ export function jogadora(x,z,giro=0,quem={}){
     // Bater em algo só tira velocidade: quem é empurrado para fora de um objeto não sai deslizando.
     let nx=(h.x-de.x)/dt,nz=(h.z-de.z)/dt;const quis=Math.hypot(v.x,v.z)+.2,foi=Math.hypot(nx,nz);if(foi>quis){nx*=quis/foi;nz*=quis/foi}
     const s=Math.sin(h.giro),c=Math.cos(h.giro),ax=(nx-vx)/dt,az=(nz-vz)/dt;
-    aF=clamp(s*ax+c*az,-17,17);aL=clamp(c*ax-s*az,-17,17);vx=v.x=nx;vz=v.z=nz;
+    aF=forcado?0:clamp(s*ax+c*az,-17,17);aL=forcado?0:clamp(c*ax-s*az,-17,17);vx=v.x=nx;vz=v.z=nz;
     const g0=h.giro,andou=Math.hypot(h.x-de.x,h.z-de.z);
-    vira.x=curto(h.giro-h.yaw);musculo(vira,0,3.6,dt);h.giro=h.yaw+vira.x;
+    if(forcado)v.x=v.z=vx=vz=0;if(h.rumo!==null&&!anda)h.yaw=h.rumo;
+    vira.x=curto(h.giro-h.yaw);musculo(vira,0,h.trilha?7:3.6,dt);h.giro=h.yaw+vira.x;
     curvaS+=(clamp(curto(h.giro-g0)/dt,-7,7)-curvaS)*(1-Math.exp(-dt*14));
     const f0=tec.estado.fase;
-    tec.mover(dt,{armado:0,saca:0,estica:0,palma:0,aFrente:aF,aLado:aL,ar:h.noAr,vel:Math.min(h.vel,andou/dt+.2)/tamanho,curva:curvaS,vy:h.vy,guarda:false,pousou,impacto,trilha:false});
+    tec.mover(dt,{armado:h.armado,saca:0,estica:0,palma:0,aFrente:aF,aLado:aL,ar:h.noAr,vel:h.trilha?0:Math.min(h.vel,andou/dt+.2)/tamanho,curva:curvaS,vy:h.vy,guarda:h.guarda,pousou,impacto,trilha:!!h.trilha});
     const f1=tec.estado.fase;h.pisou=!h.noAr&&h.vel>.3&&(f1<f0||(f0<.5&&f1>=.5));h.pousou=pousou;
     const y=chaoEm?chaoEm(h.x,h.z):0;h.chao+=(y-h.chao)*(1-Math.exp(-dt*18));
     return andou;
   };
   h.posar=(dt,vento=.35)=>{
     relogio+=dt;let olhar=null;
-    if(h.olhar&&!h.encena){const a=curto(Math.atan2(h.olhar.x-h.x,h.olhar.z-h.z)-h.giro);if(Math.abs(a)<1.7)olhar=a}
+    if(h.olhar&&!h.encena&&h.olhar!==h){const a=curto(Math.atan2(h.olhar.x-h.x,h.olhar.z-h.z)-h.giro);if(Math.abs(a)<1.7)olhar=a}
     h.maoW+=((h.mao?1:0)-h.maoW)*(1-Math.exp(-dt*11));if(h.maoW<.004&&!h.mao)h.maoW=0;
-    tec.posar(dt,{trilha:null,ar:h.noAr,olhar,altura:0,agacha:h.agacha,pega:[Math.max(h.pega[0],h.maoW*(maoVelha?.pega?.[0]??1)),Math.max(h.pega[1],h.maoW*(maoVelha?.pega?.[1]??0))]});
+    tec.posar(dt,{trilha:h.trilha,quando:h.quando,ar:h.noAr&&!h.trilha,olhar,altura:0,agacha:h.agacha,pega:[Math.max(h.pega[0],h.maoW*(maoVelha?.pega?.[0]??1)),Math.max(h.pega[1],h.maoW*(maoVelha?.pega?.[1]??0))]});
     const e=h.encena;let P=null;
     if(e){
       e.t+=dt*e.ritmo;P=lerPoses(e.L,Math.min(e.t,e.dura));

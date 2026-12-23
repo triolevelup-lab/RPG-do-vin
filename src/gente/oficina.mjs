@@ -9,10 +9,12 @@ import {partesDoCorpo} from './aparencia.mjs';
 import {trajeRachel,cabecaRachel} from './rachel.mjs';
 import {trajeMakoto,cabecaMakoto} from './makoto.mjs';
 import {FAMILIA} from './familia.mjs';
+import {HEROIS} from './herois.mjs';
+import {arma} from './armas.mjs';
 import {prepararGente,emOrdem} from './leve.mjs';
 import {VISTOS} from './vistos.mjs';
 const FEITIO={rachel:['base-01',cabecaRachel,trajeRachel],makoto:['base-02',cabecaMakoto,trajeMakoto]};
-for(const [id,f] of Object.entries(FAMILIA))FEITIO[id]=[f.modelo,f.cabeca,f.traje];
+for(const [id,f] of Object.entries({...FAMILIA,...HEROIS}))FEITIO[id]=[f.modelo,f.cabeca,f.traje];
 let rig=null;const partes=new Map();// corpo, cabeça e olhos de cada base servem a todo mundo que a usa
 const doCorpo=quem=>{const m=FEITIO[quem][0];if(!partes.has(m))partes.set(m,partesDoCorpo(rig,m));return partes.get(m)};
 const malha={
@@ -35,7 +37,7 @@ const modelar=(nome,detalhes,vistos)=>firme(()=>{rig??=makeRig();const homem=nom
 // A malha com tudo, antes de tirar o que nunca aparece (é daqui que parte ferramentas/escondidos.mjs).
 export const inteira=(nome,...detalhes)=>modelar(nome,detalhes);
 // pedido: [o que fazer, detalhes...]
-export const fazer=pedido=>{const [nome,...detalhes]=pedido;return nome==='clipe'?gravar(...detalhes):emOrdem(modelar(nome,detalhes,VISTOS[pedido.join(' ')]))};
+export const fazer=pedido=>{const [nome,...detalhes]=pedido;return nome==='clipe'?gravar(...detalhes):nome==='arma'?firme(()=>emOrdem(prepararGente(arma(...detalhes)))):emOrdem(modelar(nome,detalhes,VISTOS[pedido.join(' ')]))};
 // O lado do Worker: recebe pedidos numerados e devolve os números prontos, sem copiar memória.
 export function atender(eu){
   eu.onmessage=e=>{const {n,pedido}=e.data;try{const r=fazer(pedido);eu.postMessage({n,r},Object.values(r).filter(ArrayBuffer.isView).map(v=>v.buffer))}catch(x){eu.postMessage({n,erro:String(x?.stack??x)})}};

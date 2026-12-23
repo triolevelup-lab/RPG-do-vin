@@ -49,7 +49,7 @@ export function atelie(rig,cadeias){
     p.forEach((v,i)=>{
       P.push(...v);const nn=len(no[i])>1e-12?unit(no[i]):[0,1,0];N.push(...nn);
       const u=uv?.[i]??[0,0];U.push(u[0],u[1]);
-      const c=typeof cor==='function'?cor(v,u):cor;C.push(c[0],c[1],c[2]);F.push(c[3]??0);M.push(matDe?matDe(i):mat);
+      const c=typeof cor==='function'?cor(v,u,i):cor;C.push(c[0],c[1],c[2]);F.push(c[3]??0);M.push(matDe?matDe(i):mat);
       let lista=typeof peso==='function'?peso(v,u,i):Array.isArray(peso)?peso:[[peso,1]];
       if(!Array.isArray(lista))lista=[[lista,1]];
       lista=lista.filter(l=>l[1]>.002).sort((a,b)=>b[1]-a[1]).slice(0,4);
@@ -160,7 +160,7 @@ export function atelie(rig,cadeias){
   let feito=0;
   const marcar=()=>{feito=P.length/3},afinar=f=>{f(P,N,J,W,feito);marcar()};
   function pronta(){
-    return {total:n,pontos:P.length/3,posicoes:new Float32Array(P),normais:new Float32Array(N),ossos:new Uint8Array(J),pesos:new Float32Array(W),
+    return {total:n,soltos:cadeias.filter(c=>c.pano).map(c=>[c.primeiro,c.primeiro+c.pontos.length-1]),pontos:P.length/3,posicoes:new Float32Array(P),normais:new Float32Array(N),ossos:new Uint8Array(J),pesos:new Float32Array(W),
       cores:new Float32Array(C),fatias:new Uint8Array(F),materiais:new Float32Array(M),uvs:new Float32Array(U),indices:new Uint32Array(T)};
   }
   if(n>255)throw Error('OSSOS_DEMAIS');

@@ -259,7 +259,7 @@ export const genteV=`
 layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in uvec4 aJ;layout(location=3) in vec4 aW;layout(location=4) in vec4 aCor;layout(location=5) in vec2 aUV;
 layout(location=6) in vec4 iP;layout(location=7) in vec4 iA;layout(location=8) in vec4 iB;
 uniform mat4 vista,projecao;uniform float linha;uniform sampler2D ossos,paleta;
-out vec3 N,base,wp,wn;out vec4 cor;out vec2 uv;flat out int material;flat out vec4 dado;
+out vec3 N,base,wp,wn;out vec4 cor;out vec2 uv;flat out int material;flat out vec4 dado;flat out vec2 fx;
 mat4x3 um(int o,int l){vec4 a=texelFetch(ossos,ivec2(o*3,l),0),b=texelFetch(ossos,ivec2(o*3+1,l),0),c=texelFetch(ossos,ivec2(o*3+2,l),0);return mat4x3(a.x,b.x,c.x,a.y,b.y,c.y,a.z,b.z,c.z,a.w,b.w,c.w);}
 mat4x3 osso(uint i){int o=int(i);mat4x3 a=um(o,int(iA.x));if(iA.z>0.)a=a*(1.-iA.z)+um(o,int(iA.y))*iA.z;return a;}
 void main(){
@@ -268,26 +268,29 @@ void main(){
   vec3 p=B*vec4(aP,1.),n=normalize(mat3(B)*aN.xyz);p*=iA.w;
   float s=sin(iP.w),k=cos(iP.w);p=vec3(k*p.x+s*p.z,p.y,k*p.z-s*p.x)+iP.xyz;n=vec3(k*n.x+s*n.z,n.y,k*n.z-s*n.x);
   base=aP;wp=p;wn=n;uv=aUV;dado=iB;cor=vec4(aCor.rgb,1.);
+  fx=iA.z<0.?vec2(iA.y,-iA.z):vec2(0.);// no combate: x é o clarão de quem levou o golpe, y é quanto já virou pó
   if(fatia>0)cor.rgb*=texelFetch(paleta,ivec2(fatia,int(iB.x)),0).rgb*1.25;
   N=mat3(vista)*n;vec4 v=vista*vec4(p,1.);
   if(linha>0.){float e=material==${M.metal}?.55:material==${M.cabelo}?.85:material==${M.olho}||material==${M.forro}||material==${M.neon}?0.:1.;v.xy+=N.xy*linha*e;v.z-=.016;if(e==0.)v=vec4(0.,0.,1e6,1.);}
   gl_Position=projecao*v;
 }`;
 export const genteF=`
-in vec3 N,base,wp,wn;in vec4 cor;in vec2 uv;flat in int material;flat in vec4 dado;
-uniform float linha;uniform mat4 vista;uniform float some;out vec4 saida;
+in vec3 N,base,wp,wn;in vec4 cor;in vec2 uv;flat in int material;flat in vec4 dado;flat in vec2 fx;
+uniform float linha;uniform mat4 vista;uniform float some;uniform vec4 aura;out vec4 saida;
 ${RUIDO}${LUZ}
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
 vec3 srgb(vec3 c){c=max(c,vec3(0.));return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
 void main(){
-  vec3 corF=cor.rgb,c=corF,n=normalize(N);
+  vec3 corF=cor.rgb,c=corF,n=normalize(N);float brasa=0.;
+  // o corrompido vencido vira pó de baixo para cima, com a beira acesa
+  if(fx.y>.002){float q=nevoa3(wp*vec3(9.,7.,9.)+base*3.)*.62+nevoa3(base*vec3(41.))*.38+.42*(base.y-.75);float d=q-mix(-.35,1.25,fx.y);if(d<0.)discard;brasa=1.-smoothstep(0.,.07,d);}
   if(linha>0.){
     vec3 t=material==${M.pele}||material==${M.rosto}?corF*vec3(.45,.27,.32):mix(vec3(.075,.050,.115),corF*vec3(.22,.15,.24),.55);
     saida=vec4(t*(mix(sombraCor,solCor,.6)*.7+.3),0.);return;
   }
   if(material==${M.olho}){
     // Olho: contorno, íris com degradê e dois brilhos. dado.y fecha a pálpebra.
-    vec2 p=(uv-.5)*2.;p.x*=sign(base.x);bool homem=dado.z>.5;float pisca=dado.y;
+    vec2 p=(uv-.5)*2.;p.x*=sign(base.x);bool homem=dado.z>.5,mau=dado.z>2.5||dado.z<-.5;float pisca=dado.y;
     float lash=p.y-.62+.24*p.x*p.x-.08*p.x,sob=homem?abs(p.y-.83+.11*p.x*p.x-.10*p.x):abs(p.y-.88+.25*p.x*p.x+.045*p.x);
     vec3 tinta=vec3(.16,.085,.10),iris=corF;
     if(sob<(homem?.066:.040)&&abs(p.x)<.64)c=tinta*1.5;
@@ -304,7 +307,12 @@ void main(){
       }
       if((fora>.86&&p.y>-.16)||p.y>.62-.24*p.x*p.x+.08*p.x||fora>1.)c=tinta*.75;
     }
-    vec3 L=mix(sombraCor,solCor,.75)*.8+.2+postes(wp,vec3(0.,0.,1.))*.6;saida=vec4(c*min(L,vec3(1.08)),0.);return;
+    if(mau&&pisca<.9){// olho de corrompido: fundo escuro, íris acesa e a pupila em fenda
+      float ir=length(vec2((p.x+.035)*1.75,p.y*1.45)),q=length(vec2(p.x*1.23,p.y*1.33));
+      if(q<.86||ir<1.){c=mix(vec3(.10,.07,.12),vec3(.20,.12,.20),smoothstep(-.6,.6,p.y));float a=1.-smoothstep(.62,1.05,ir);c=mix(c,corF,a);if(length(vec2((p.x+.035)*6.,p.y*2.1))<1.)c=corF*.12;else if(ir<.42)c=mix(c,vec3(1.),.45);
+        saida=vec4(mix(c,vec3(1.),fx.x*.8),a*.75);return;}
+    }
+    vec3 L=mix(sombraCor,solCor,.75)*.8+.2+postes(wp,vec3(0.,0.,1.))*.6;c*=min(L,vec3(1.08));c+=aura.rgb*aura.a*.12;saida=vec4(mix(c,vec3(1.),fx.x),.4*fx.x);if(some>0.)saida.a=1.-some*.55;return;
   }
   vec3 Ls=normalize(mat3(vista)*solDir),H=normalize(Ls+vec3(0.,0.,1.));
   float sm=sombraEm(wp,normalize(wn)),l=dot(n,Ls);l=mix(min(l,-.30+.18*l),l,sm);
@@ -312,13 +320,20 @@ void main(){
   float pin=nevoa3(base*vec3(21.,13.,21.))*.62+nevoa3(base*vec3(52.,30.,52.))*.38-.5;
   if(material==${M.pele}||material==${M.rosto}){
     vec3 g=lin(corF);c=g*mix(vec3(.56,.36,.44),vec3(.82,.65,.62),smoothstep(-.48,.05,l));c=mix(c,g*vec3(1.,.98,.99),smoothstep(.02,.13,l));c=mix(c,g*vec3(1.08,1.13,1.15),smoothstep(.40,.87,l));
-    c+=.05*pow(h,18.);c=srgb(c);bool homem=dado.z>.5;
+    c+=.05*pow(h,18.);c=srgb(c);bool homem=dado.z>.5,mau=dado.z>2.5||dado.z<-.5;
+    if(mau){// pele cinza de morto-vivo, com rachaduras escuras
+      c=mix(vec3(dot(c,vec3(.33))),c,.72);float v=abs(nevoa3(base*vec3(15.,9.,15.))-.5),v2=abs(nevoa3(base*vec3(31.,17.,31.)+7.)-.5);c=mix(c,vec3(.150,.105,.175),.62*(1.-smoothstep(.004,.030,v))*smoothstep(.40,.62,nevoa3(base*6.+3.))+.25*(1.-smoothstep(.0,.025,v2)));}
     if(material==${M.rosto}){
       // o rosto foi desenhado no tamanho do molde (veja corpo/porte.mjs)
       vec3 f=homem?${noRosto(true)}:${noRosto(false)};vec2 p=vec2(abs(f.x),f.y-1.29);float cora=length((p-vec2(.122,-.046))/vec2(.056,.028));
-      c=mix(c,vec3(.97,.44,.43)*mix(.75,1.,smoothstep(-.3,.3,l)),(homem?.16:.36)*(1.-smoothstep(0.,1.,cora))*step(.10,f.z));
+      if(mau){float o=length((p-vec2(.088,.004))/vec2(.074,.072));c=mix(c,vec3(.17,.11,.19),.62*(1.-smoothstep(.45,1.,o))*step(.05,f.z));}
+      else c=mix(c,vec3(.97,.44,.43)*mix(.75,1.,smoothstep(-.3,.3,l)),(homem?.16:.36)*(1.-smoothstep(0.,1.,cora))*step(.10,f.z));
       float or=length((p-vec2(.21,-.002))/vec2(.024,.041));c=mix(c,corF*vec3(.80,.52,.50),.6*(1.-smoothstep(.48,1.,or))*step(.022,f.z));
-      if(f.z>.146){float b=length(vec2(f.x*1.25,(f.y-1.214-(homem?3.:7.)*f.x*f.x*(1.-dado.w)+.4*dado.w*(f.x*f.x*6.-.010))*mix(8.,2.6,dado.w)));c=mix(c,vec3(.45,.15,.16),1.-smoothstep(mix(.016,.020,dado.w),mix(.024,.026,dado.w),b));}
+      if(mau){if(f.z>.090){// sorriso largo de dentes à mostra, que sobe pelas bochechas
+        float x=abs(f.x),w=.092,m=f.y-1.200-2.7*x*x-1.1*x*x*x*9.,a=(.011+.017*dado.w)*sqrt(max(0.,1.-(x/w)*(x/w)));
+        if(x<w&&abs(m)<a+.0045){c=vec3(.085,.035,.060);if(abs(m)<a){float d=abs(fract(f.x*58.+.5)-.5);c=mix(vec3(.80,.78,.74),vec3(.95,.94,.90),smoothstep(-.01,.012,m));if(d>.42||abs(m)<.0014+.004*dado.w*dado.w)c=vec3(.16,.07,.10);}}
+        else if(abs(x-w)<.010&&abs(m)<.010)c=mix(c,vec3(.13,.07,.12),.7);}
+      }else if(f.z>.146){float b=length(vec2(f.x*1.25,(f.y-1.214-(homem?3.:7.)*f.x*f.x*(1.-dado.w)+.4*dado.w*(f.x*f.x*6.-.010))*mix(8.,2.6,dado.w)));c=mix(c,vec3(.45,.15,.16),1.-smoothstep(mix(.016,.020,dado.w),mix(.024,.026,dado.w),b));}
     }else{float q=base.y-(homem?${real(porteDe(true).queixo)}:${real(porteDe(false).queixo)});c*=1.-.20*smoothstep(-.085,-.010,q)*step(abs(base.x),.075);}// sombra do queixo no pescoço
   }else if(material==${M.preto}){
     float lado=sign(base.x),a1=base.x*lado*.55+base.y*.83,a2=base.y*.55-base.x*lado*.83,r=nevoa3(vec3(a2*46.,a1*9.,base.z*17.))*.72+nevoa3(vec3(a2*90.,a1*20.,base.z*30.))*.28,k=l+pin*.30;
@@ -333,7 +348,7 @@ void main(){
     float faixa=n.y*.86+n.z*.34-.80+fio*.07;c=mix(c,corF*1.35+mix(vec3(.155,.185,.190),vec3(.24,.18,.20),smoothstep(.0,.03,corF.r-corF.g)),smoothstep(.10,.03,abs(faixa))*smoothstep(-.15,.35,l)*.66);c+=corF*.55*beira*smoothstep(-.2,.5,l+.2);
   }else if(material==${M.metal}){
     float k=n.y*.62-n.x*.36+n.z*.30+pin*.16;c=mix(corF*.26,corF*.72,smoothstep(-.45,-.05,k));c=mix(c,corF*1.18,smoothstep(.25,.42,k));c+=vec3(.62,.62,.66)*smoothstep(.66,.76,k);
-  }else if(material==${M.neon}){saida=vec4(mix(corF,vec3(1.),.25)*mix(.85,1.15,noite),.25+.55*noite);return;
+  }else if(material==${M.neon}){float g=aura.a*.5;saida=vec4(mix(mix(corF,vec3(1.),.25)*mix(.85,1.15,noite)+aura.rgb*g*.5,vec3(1.),fx.x*.7),min(1.,.25+.55*noite+g));if(some>0.)saida.a=1.-some*.5;return;
   }else{
     float k=l+pin*(material==${M.pelo}?.55:.26);vec3 s=c*vec3(.585,.530,.725),m=c*vec3(.800,.755,.900);
     c=mix(s,m,smoothstep(-.32,.02,k));c=mix(c,corF*vec3(.955,.94,.985),smoothstep(.16,.42,k));c=mix(c,corF,smoothstep(.50,.72,k));
@@ -346,7 +361,10 @@ void main(){
   // perto de lâmpada forte, pele e roupa clara chegam só até a própria cor: não viram um borrão branco
   bool p=material==${M.pele}||material==${M.rosto};float claro=p?1.:material==${M.preto}||material==${M.cabelo}||material==${M.metal}||material==${M.couro}?0.:smoothstep(.45,.80,max(corF.r,max(corF.g,corF.b)));
   if(claro>0.){float j=p?.88:.92,t=p?1.035:1.06;vec3 x=c/max(corF,vec3(.05));c=mix(c,corF*(min(x,vec3(j))+(t-j)*(1.-exp(-max(x-j,vec3(0.))/(t-j)))),claro);}
-  saida=vec4(c,0.);if(some>0.)saida.a=1.-some;
+  // poder aceso: a beira do corpo ganha a cor dele; golpe: o corpo inteiro clareia por um instante
+  float g=0.;if(aura.a>0.){float r=pow(clamp(1.-abs(n.z),0.,1.),1.6)*aura.a;c+=aura.rgb*(r*1.15+.10*aura.a);g=r*.55;}
+  c=mix(c,vec3(1.),fx.x*.78);g=max(g,fx.x*.45);if(brasa>0.){c=mix(c,vec3(.80,.36,1.),brasa);g=max(g,brasa);}
+  saida=vec4(c,g);if(some>0.)saida.a=clamp(1.-some+pow(clamp(1.-abs(n.z),0.,1.),2.)*.55,0.,1.);
 }`;
 
 // ---------------------------------------------------------------- tela final
