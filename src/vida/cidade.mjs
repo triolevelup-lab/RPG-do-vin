@@ -56,7 +56,9 @@ export function cidadeViva(J,povo){
   // Moldes que podem aparecer num mapa, para eles chegarem antes de todo mundo.
   v.moldesDe=c=>[...(c.gentes??[]).flatMap(g=>g.molde??daRua),...(c.zona?[...(c.zona.moldes??daRua),'robo','motoqueiro']:[])];
   v.entrar=nova=>{
-    c=nova;gente=(c.gentes??[]).map(g=>povo.nascer(g));ctx={jog:J.h,faixas:[],proximo:seguir,chao:c.chaoEm??null};
+    // "dia" marca quem só fica no expediente: depois das 19h30 sobra pouca gente no trabalho
+    const expediente=J.estado.hora>=7&&J.estado.hora<19.5;
+    c=nova;gente=(c.gentes??[]).filter(g=>expediente||!g.dia).map(g=>povo.nascer(g));ctx={jog:J.h,faixas:[],proximo:seguir,chao:c.chaoEm??null};
     if(c.zona){
       ligar(c);const n0=noite(),h=J.estado.hora;
       gente=gente.filter((g,i)=>g.fixo||g.rotina||!n0||i%2);

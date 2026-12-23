@@ -5889,8 +5889,8 @@ function bytelabRefeitorio(){
   c.toque(8.9,-1.0,.8,'Lixeiras',fala('Orgânico, metal e papel. O difícil é achar onde vai o guardanapo.'));c.toque(9.1,Z+1.3,.9,'Máquina de bebidas',fala('Suco de nébula. Ninguém sabe do que é feito, e todo mundo toma.'));c.toque(2.5,Z+1.0,.9,'Café da empresa',fala('De graça e ruim. A combinação perfeita. O da Luna ganha fácil.'));
   const chef=async(J,n)=>{const d=t=>J.ui.falar(n.nome,t,{aoFalar:s=>n.falaT=s+.4});await d(J.quem==='rachel'?'Rachel! Chegou a minha provadora oficial.':'Visitante? Aqui todo mundo come.');for(;;){const i=await J.ui.falar(n.nome,'O que vai ser?',{opcoes:['Lasanha','Sopa do dia','Só vim dar oi']});if(i===0){await d('Queijo dourado, borda crocante. Cuidado que está quente!');await J.diz('Cheira tão bem que eu esqueci o que vim fazer.')}else if(i===1){await d('Abóbora com gengibre. Conserta gripe, tristeza e código quebrado.')}else break}await d('Volte sempre. A cozinha não fecha.')};
   c.gentes=[{molde:'chef',s:3,nome:'Chef Bruno',x:-4.4,z:Z+1.25,g:0,faz:'parado',fixo:true,longe:2.2,conversa:chef},
-    {molde:'byteF',s:12,x:-6.0,z:.40,g:Math.PI,y0:.45-.42,faz:'sentado',falas:['Eu almoço cedo para fugir da fila. A fila também.']},{molde:'byteM',s:17,x:-4.35,z:.40,g:Math.PI,y0:.45-.42,faz:'sentado',falas:['Lasanha de segunda é a melhor lasanha.']},{molde:'byteG',s:26,x:-5.1,z:-1.2,g:0,y0:.45-.42,faz:'sentado',falas:['Aposto o meu suco que o bug está no arquivo de ontem.']},
-    {molde:'byteN',s:33,x:3.6,z:.40,g:Math.PI,y0:.45-.42,faz:'sentado',falas:['Dois anos aqui. Já provei os sete pratos.']},{molde:'byteF',s:41,x:4.7,z:.40,g:Math.PI,y0:.45-.42,faz:'sentado'},{molde:'byteM',s:44,x:-1.3,z:-1.2,g:0,y0:.45-.42,faz:'sentado'},
+    {molde:'byteF',s:12,x:-6.0,z:.40,g:Math.PI,y0:.45-.42,faz:'sentado',dia:true,falas:['Eu almoço cedo para fugir da fila. A fila também.']},{molde:'byteM',s:17,x:-4.35,z:.40,g:Math.PI,y0:.45-.42,faz:'sentado',dia:true,falas:['Lasanha de segunda é a melhor lasanha.']},{molde:'byteG',s:26,x:-5.1,z:-1.2,g:0,y0:.45-.42,faz:'sentado',falas:['Aposto o meu suco que o bug está no arquivo de ontem.']},
+    {molde:'byteN',s:33,x:3.6,z:.40,g:Math.PI,y0:.45-.42,faz:'sentado',falas:['Dois anos aqui. Já provei os sete pratos.']},{molde:'byteF',s:41,x:4.7,z:.40,g:Math.PI,y0:.45-.42,faz:'sentado',dia:true},{molde:'byteM',s:44,x:-1.3,z:-1.2,g:0,y0:.45-.42,faz:'sentado',dia:true},
     {molde:'byteG',s:52,x:0,z:1.5,faz:'vai',passo:1.05,vaivem:[[-7.6,1.5],[7.2,1.5],[7.2,-2.6],[-7.2,-2.7]],falas:['Bandeja, bebida, guardanapo... esqueci o garfo.']}];
   c.nasce=[-8.6,.4,Math.PI/2];c.loja=true;guiar(c,'recepcao','recepcao');return c;
 }
@@ -5948,8 +5948,8 @@ function bytelabAndar(){
   c.toque(-9.3,1.0,.8,'Café do andar',fala('O terceiro café do dia. Mentira: o quarto.'));c.toque(5.2,5.45,.8,'Sentar','sentar',{lugar:{x:5.2,z:4.85,g:0,y:.40,fundo:.0},icone:'senta'});
   // ---- gente
   const F=['Compilando... ou seja, café.','Funciona na minha máquina. Sempre funciona na minha máquina.','Eu não apaguei nada. Eu só... movi para lugar nenhum.','Shh. Achei o bug. Ele ainda não me viu.','Rachel, você viu o meu carregador?','Se perguntarem, eu estou em reunião.','Fechei uma aba. Me sinto mais leve.','Hoje eu comentei o código. Alguém anote a data.'],M=['byteF','byteM','byteG','byteN'];
-  const senta=(i,x,zf,k)=>({molde:M[k%4],s:k*7+3,x,z:zf+1.24,g:Math.PI,y0:.44-.42,faz:'digita',cadeira:c.cadeiras.find(q=>Math.hypot(q.x-x,q.z-zf-1.28)<.1),falas:[F[i%F.length]]});
-  c.gentes=[...[0,1,3].map((i,k)=>senta(k,-4.95+i*L,Z+.02,k)),...[0,1,2,4,5].map((i,k)=>senta(k+3,-8.25+i*L,-1.02,k+3)),{molde:'byteG',s:71,x:-6,z:-2.4,faz:'vai',passo:1.05,vaivem:[[-7.8,-2.5],[8.4,-2.4],[8.6,2.9],[-7.6,2.9]],falas:['Eu só penso andando. Já dei três voltas neste problema.']},{molde:'byteM',s:80,x:-1.4,z:5.0,g:-1.6,faz:'parado',falas:['Sala de ideias: entra uma pergunta, saem quatro planilhas.']}];
+  const senta=(i,x,zf,k)=>({molde:M[k%4],s:k*7+3,x,z:zf+1.24,g:Math.PI,y0:.44-.42,faz:'digita',dia:i%5!==1,cadeira:c.cadeiras.find(q=>Math.hypot(q.x-x,q.z-zf-1.28)<.1),falas:[F[i%F.length]]});
+  c.gentes=[...[0,1,3].map((i,k)=>senta(k,-4.95+i*L,Z+.02,k)),...[0,1,2,4,5].map((i,k)=>senta(k+3,-8.25+i*L,-1.02,k+3)),{molde:'byteG',s:71,x:-6,z:-2.4,faz:'vai',passo:1.05,vaivem:[[-7.8,-2.5],[8.4,-2.4],[8.6,2.9],[-7.6,2.9]],falas:['Eu só penso andando. Já dei três voltas neste problema.']},{molde:'byteM',s:80,x:-1.4,z:5.0,g:-1.6,faz:'parado',dia:true,falas:['Sala de ideias: entra uma pergunta, saem quatro planilhas.']}];
   c.mesa={x:MESA.x,z:MESA.z+.95};c.toque(c.mesa.x,c.mesa.z-.1,1.05,'Sentar para trabalhar','trabalhar',{icone:'senta',semGiro:false,quando:()=>globalThis.HORIZONTE?.quem==='rachel'});c.nasce=[-8.9,Z+1.4,0];c.loja=true;guiar(c,c.mesa,'cabine');return c;
 }
 
@@ -7238,7 +7238,9 @@ function cidadeViva(J,povo){
   // Moldes que podem aparecer num mapa, para eles chegarem antes de todo mundo.
   v.moldesDe=c=>[...(c.gentes??[]).flatMap(g=>g.molde??daRua),...(c.zona?[...(c.zona.moldes??daRua),'robo','motoqueiro']:[])];
   v.entrar=nova=>{
-    c=nova;gente=(c.gentes??[]).map(g=>povo.nascer(g));ctx={jog:J.h,faixas:[],proximo:seguir,chao:c.chaoEm??null};
+    // "dia" marca quem só fica no expediente: depois das 19h30 sobra pouca gente no trabalho
+    const expediente=J.estado.hora>=7&&J.estado.hora<19.5;
+    c=nova;gente=(c.gentes??[]).filter(g=>expediente||!g.dia).map(g=>povo.nascer(g));ctx={jog:J.h,faixas:[],proximo:seguir,chao:c.chaoEm??null};
     if(c.zona){
       ligar(c);const n0=noite(),h=J.estado.hora;
       gente=gente.filter((g,i)=>g.fixo||g.rotina||!n0||i%2);
