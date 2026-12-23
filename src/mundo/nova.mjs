@@ -20,7 +20,7 @@ function praia(Z,{areia:za=33.4,cais}={}){
   });
   c.bloco(Z.X(32),Z.W(MAR+4.2),68,6,{escuro:0});for(let x=4;x<64;x+=9)c.luz(Z.X(x),Z.W(41.6),5.4,[.20,.95,1],.75);
 }
-const terminal={id:'c2z1',col:1,lin:0,nome:'Terminal Nova Prime',via:{x:36,sul:true},parada:15,metro:[8.6,35.3],arvores:arv,carros:9,
+const terminal={id:'c2z1',col:1,lin:0,nome:'Terminal Nova Prime',moldes:['gael','mei','tina','lia','davi','bia'],via:{x:36,sul:true},parada:15,metro:[8.6,35.3],arvores:arv,carros:9,
   monta(Z){
     const {o,c}=Z;
     Z.predio(.4,11,{cor:branco,neon:TURQ,terreo:'portaria',placa:'novaprime',andares:4,jeito:'curvo',fac:4,s:3,sacada:3});
@@ -42,7 +42,7 @@ const terminal={id:'c2z1',col:1,lin:0,nome:'Terminal Nova Prime',via:{x:36,sul:t
     for(const [x,z] of [[4,37.6],[4.6,33],[12,31.4],[20,31.4],[27.4,37.6],[16.2,36.8],[14,40.6],[46,35.6],[54,37],[61,36]])Z.no(x,z,{passeio:true});
     Z.gente(30,15.4,{molde:'bia',s:71,nome:'Maya',falas:['Primeira vez em Nova Prime? Desça até a orla de noite.','A água acende quando a onda quebra. Eu juro.'],rotina:[[6,[24,29.6],'parado'],[17,[50,36.6],'telefone']]});
   }};
-const orbita={id:'c2z2',col:0,lin:0,nome:'Bairro Órbita',via:{x:28,sul:true},arvores:['arvoreOuro','palmeira'],carros:8,
+const orbita={id:'c2z2',col:0,lin:0,nome:'Bairro Órbita',moldes:['sora','ivo','caio','marina','davi','lia'],via:{x:28,sul:true},arvores:['arvoreOuro','palmeira'],carros:8,
   monta(Z){
     Z.predio(1.8,12,{cor:ardosia,neon:ROSA,terreo:'portaria',placa:'teatro',andares:3,jeito:'dupla',fac:3,s:4,tela:4,telaL:4.4});
     Z.predio(14,15,{id:'fliper',placa:'fliper',placaL:7,placaAlt:.72,mostra:'fliper',cor:[.38,.32,.62],cor2:[.20,.15,.36],neon:ROXO,luz:[.80,.66,1],andares:3,jeito:'reto',fac:2,s:7,tela:5,telaL:5,vertical:'neo',porta:1.8,para:['fliper','rua'],nome:'Arcade Órbita'});
@@ -60,7 +60,7 @@ const orbita={id:'c2z2',col:0,lin:0,nome:'Bairro Órbita',via:{x:28,sul:true},ar
     for(const [x,z] of [[37,36],[43,35.4],[52,35],[60,36],[42,41.6],[54,41.6],[22,33],[22,40]])Z.no(x,z,{passeio:true});
     Z.gente(24,15.4,{molde:'davi',s:81,nome:'Akira',falas:['Sou o recordista do Arcade Órbita. Em segundo lugar, está meu gato.'],rotina:[[6,[23.4,15.5],'parado'],[13,[50,41.6],'parado'],[18,[19.6,15.5],'telefone']]});
   }};
-const egide={id:'c2z3',col:2,lin:0,nome:'Distrito Égide',via:{x:33,sul:true},arvores:['arvore1','palmeira'],carros:8,
+const egide={id:'c2z3',col:2,lin:0,nome:'Distrito Égide',moldes:['tina','gael','sora','otto','bia','caio'],via:{x:33,sul:true},arvores:['arvore1','palmeira'],carros:8,
   monta(Z){
     const {c,o}=Z;
     Z.predio(.4,14,{id:'armas2',placa:'armas2',placaL:7.4,placaAlt:.74,mostra:'armas',cor:[.44,.46,.58],cor2:[.18,.17,.26],neon:OURO,luz:[.90,.66,.42],andares:2,jeito:'reto',fac:3,s:4,porta:1.8,tela:2,telaL:5,para:['armas2','rua'],nome:'Arsenal Égide'});
@@ -79,7 +79,7 @@ const egide={id:'c2z3',col:2,lin:0,nome:'Distrito Égide',via:{x:33,sul:true},ar
     for(const [x,z] of [[4,36],[13.4,31.6],[22.6,36],[13.4,40.8],[40.6,38],[50,38],[58,37.6]])Z.no(x,z,{passeio:true});
     Z.gente(11.4,15.5,{molde:'marina',s:91,nome:'Capitã Dandara',falas:['A Égide treina guardas há sessenta anos.','A primeira lição é a mais difícil: não precisar da espada.'],rotina:[[6,[10.6,15.4],'parado'],[12,[13.4,33.4],'parado'],[18,[10.6,15.4],'parado']]});
   }};
-const jardim={id:'c2z4',col:0,lin:1,nome:'Jardim Suspenso',areia:33.4,via:{x:28,norte:true},arvores:['palmeira','arvoreOuro'],carros:6,
+const jardim={id:'c2z4',col:0,lin:1,nome:'Jardim Suspenso',moldes:['vovo','mei','ivo','lia','caio','nina'],areia:33.4,via:{x:28,norte:true},arvores:['palmeira','arvoreOuro'],carros:6,
   monta(Z){
     const {o,c}=Z;
     Z.grama(2,1,21,13.6);Z.agua([[7,5.4],[10,3.6],[15,3.8],[17.6,6],[16,8.6],[11,9.2],[7.4,8]]);Z.caminho([[21.6,6],[19.8,8.6],[16.4,10.8],[10,11],[5.4,9.4],[4.2,5.4]],1.6);
@@ -92,7 +92,7 @@ const jardim={id:'c2z4',col:0,lin:1,nome:'Jardim Suspenso',areia:33.4,via:{x:28,
     for(const [x,z] of [[19.6,8.4],[10,11],[5.2,9],[36.4,6.8],[49,8],[56,6.6],[7,31],[20,31],[30,30.4],[42,31.4],[57,31.4]])Z.no(x,z,{passeio:true});
     Z.gente(9,31.4,{molde:'nina',s:95,nome:'Dona Sofia',falas:['As flores daqui bebem água do mar. Por isso brilham um pouquinho.'],rotina:[[6,[8.4,11],'parado'],[13,[52,7.8],'parado'],[18,[26,31.4],'parado']]});
   }};
-const orla={id:'c2z5',col:1,lin:1,nome:'Orla do Porto',areia:33.4,via:{x:36,norte:true},arvores:['palmeira'],carros:7,
+const orla={id:'c2z5',col:1,lin:1,nome:'Orla do Porto',moldes:['tina','gael','marina','davi','otto','bia'],areia:33.4,via:{x:36,norte:true},arvores:['palmeira'],carros:7,
   monta(Z){
     Z.predio(.4,13.6,{id:'lamen',placa:'lamen',placaL:7,mostra:'lamen',toldo:[.86,.28,.32],cor:[.72,.46,.46],neon:CORAL,luz:[1,.72,.48],andares:2,jeito:'reto',fac:0,s:4,vertical:'aberto',para:['lamen','rua'],nome:'Lámen do Porto'});
     Z.predio(14.2,14.6,{cor:branco,neon:TURQ,terreo:'portaria',placa:'hotel',andares:4,jeito:'curvo',fac:4,s:6,sacada:4});
@@ -103,7 +103,7 @@ const orla={id:'c2z5',col:1,lin:1,nome:'Orla do Porto',areia:33.4,via:{x:36,nort
     for(const [x,z] of [[4,31.4],[18,31.4],[28,32.4],[36,33.6],[45,31.6],[57,31.4],[24,36],[48,36.4]])Z.no(x,z,{passeio:true});
     Z.gente(25,32,{molde:'marina',s:99,nome:'Nara',falas:['Eu surfo só de noite. É como deslizar em cima de estrelas.'],rotina:[[6,[25,36.6],'parado'],[14,[10.8,15.5],'telefone'],[18,[36,36.4],'parado']]});
   }};
-const marina={id:'c2z6',col:2,lin:1,nome:'Marina',areia:34.4,via:{x:33,norte:true},arvores:['palmeira','arvore1'],carros:7,
+const marina={id:'c2z6',col:2,lin:1,nome:'Marina',moldes:['vovo','sora','nina','otto','caio','lia'],areia:34.4,via:{x:33,norte:true},arvores:['palmeira','arvore1'],carros:7,
   monta(Z){
     const {o,c}=Z;
     Z.predio(.6,24.6,{id:'aquario',placa:'aquario',placaL:5,cor:[.40,.62,.76],cor2:[.20,.34,.48],neon:TURQ,terreo:'portaria',porta:2.4,andares:2,jeito:'curvo',fac:2,s:5,tela:0,telaL:0.01,telaA:.01,para:['aquario','rua'],nome:'Aquário de Nova Prime'});

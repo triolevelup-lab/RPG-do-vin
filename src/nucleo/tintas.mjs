@@ -207,7 +207,7 @@ void main(){
   }else if(m==${T.parede}u){// parede de casa: painéis largos com junta fina e rodapé
     float l=float(mat.w)*.1;base*=.975+.05*nuvem(uv*1.3+s);if(l>0.)base*=1.-.13*risca(fract(uv.x/l),.5,.006/l*2.);base*=.90+.10*smoothstep(.0,.9,uv.y);
   }else if(m==${T.faixa}u){float k=nuvem(wp.xz*2.2);base*=.90+.14*k;if(k>.74)base*=.86;
-  }else if(m==${T.noturna}u){float a=max(noite,dentro*gl);base=mix(base*.72+.12,base,a);brilho=a*.9;extra=base*a*1.0;
+  }else if(m==${T.noturna}u){float a=max(noite,dentro*gl);if(mat.w==1u)a=min(a,gl);base=mix(base*.72+.12,base,a);brilho=a*.9;extra=base*a*1.0;
   }else if(m==${T.neon}u){float a=mix(.72,1.12,max(noite,dentro*.8));saida=vec4(mix(base,vec3(1.),.16+.14*noite)*a,(.35+.6*noite)*max(gl,.35)*mix(1.,.75,dentro));if(some>0.)saida.a=1.-some;return;
   }else if(m==${T.tela}u){vec3 c=telaViva(uv,mat.w,s,base);saida=vec4(c*mix(1.05,1.25,noite),.30+.40*noite);if(some>0.)saida.a=1.-some;return;
   }else if(m==${T.horizonte}u){vec3 c=skyline(uv,float(mat.w)*.1);c+=vec3(.05)*smoothstep(.0,.02,.02-abs(fract(uv.x*1.3+uv.y*.4)-.5)*.2);saida=vec4(c,.10+.14*noite);return;

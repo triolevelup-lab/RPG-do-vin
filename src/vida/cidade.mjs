@@ -60,8 +60,10 @@ export function cidadeViva(J,povo){
       gente=gente.filter((g,i)=>g.fixo||g.rotina||!n0||i%2);
       const quantos=(c.zona.gente??13)*(n0?.55:h<7?.7:1);
       // cada zona usa só alguns moldes: ruas diferentes, gente diferente e menos desenhos por quadro
-      const M=c.zona.moldes??daRua.slice(0,7);
-      for(let i=0;i<quantos;i++){const s=Math.floor(Math.random()*9973),n=povo.nascer({s,molde:Math.random()<.09?'robo':M[s%M.length],faz:'rota',x:0,z:0});gente.push(n)}
+      // e quem sai na rua é sempre do molde que menos apareceu, contando quem já tem lugar fixo
+      const M=c.zona.moldes??daRua.slice(0,7),uso=new Map(M.map(m=>[m,gente.filter(g=>g.molde===m).length]));
+      const menos=()=>{const q=Math.min(...uso.values()),m=sorteio(M.filter(m=>uso.get(m)===q));uso.set(m,q+1);return m};
+      for(let i=0;i<quantos;i++){const n=povo.nascer({s:Math.floor(Math.random()*9973),molde:Math.random()<.09?'robo':menos(),faz:'rota',x:0,z:0});gente.push(n)}
       for(const k of c.transito.carros)if(k.moto)gente.push(povo.nascer({s:Math.floor(Math.random()*9973),molde:'motoqueiro',piloto:k,mudo:true,oculto:true}));
       const N=c.nos.map((q,i)=>[q,i]).filter(([q])=>q.bom&&!q.fora&&!q.porta);
       for(const n of gente){n.vizinhos=gente;

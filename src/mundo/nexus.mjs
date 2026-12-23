@@ -9,7 +9,7 @@ const lilas=[.56,.50,.74],anil=[.40,.42,.66],pedra=[.66,.64,.76],vinho=[.54,.40,
 export const cores={calcada:[.60,.58,.71],grama:[.40,.61,.44],guia:AZUL};
 const arv=['arvoreRoxa','arvore2','arvoreRosa','arvore1'];
 
-const eclipse={id:'c1z1',col:1,lin:0,nome:'Bairro Eclipse',via:{x:36,sul:true},arvores:arv,carros:9,
+const eclipse={id:'c1z1',col:1,lin:0,nome:'Bairro Eclipse',moldes:['mei','vovo','ivo','lia','caio','davi','nina'],via:{x:36,sul:true},arvores:arv,carros:9,
   monta(Z){
     const {o,c}=Z;
     Z.predio(0,9.5,{id:'flora',placa:'flores',mostra:'flores',cor:[.74,.58,.72],neon:ROSA,toldo:[.94,.58,.74],andares:2,jeito:'reto',fac:4,s:2,sacada:2,nome:'Flora',fechada:'A Flora abre mais tarde. O cheiro já está maravilhoso.'});
@@ -35,7 +35,7 @@ const eclipse={id:'c1z1',col:1,lin:0,nome:'Bairro Eclipse',via:{x:36,sul:true},a
     for(const [x,z] of [[10,29.6],[20,29.6],[12,42.4],[18,42.4],[54,42.6],[45.8,36],[61.6,36],[46,29.4],[62,29.4]])Z.no(x,z,{passeio:true});
     Z.gente(8.8,15.4,{molde:'nina',s:21,nome:'Dona Celeste',falas:['Rachel! Bom dia, meu bem.','Estas violetas só abrem quando a cidade acorda. Já reparou?'],rotina:[[6,[6.6,15.4],'parado'],[12,[14.8,32.0],'parado'],[18,[52,42.3],'parado']]});
   }};
-const horizon={id:'c1z2',col:0,lin:0,nome:'Avenida Horizon',via:{x:40,sul:true},arvores:['arvoreAlta','arvoreRoxa'],carros:9,
+const horizon={id:'c1z2',col:0,lin:0,nome:'Avenida Horizon',moldes:['sora','gael','marina','otto','bia','caio'],via:{x:40,sul:true},arvores:['arvoreAlta','arvoreRoxa'],carros:9,
   monta(Z){
     Z.predio(1.8,9.6,{cor:pedra,neon:AZUL,terreo:'portaria',placa:'banco',andares:3,jeito:'reto',fac:3,s:3});
     Z.predio(11.6,19,{id:'torre',cor:[.36,.34,.60],neon:ROXO,terreo:'portaria',porta:2.6,placa:'horizon',andares:8,jeito:'degrau',fac:2,fac2:2,s:12,tela:0,telaL:7,telaA:2.6,topo:'heli',nome:'Torre Horizon',fechada:'"Acesso só com crachá." Um dia eu ainda subo até o topo.'});
@@ -57,7 +57,7 @@ const horizon={id:'c1z2',col:0,lin:0,nome:'Avenida Horizon',via:{x:40,sul:true},
     for(const [x,z] of [[9.6,29.6],[24.6,29.6],[9.8,36],[24.4,36],[12,42.4],[22,42.4],[47.4,33],[56,34.6]])Z.no(x,z,{passeio:true});
     Z.gente(6,15.5,{molde:'caio',s:33,nome:'Segurança Ravi',falas:['Bom dia. A Torre Horizon está em horário normal.','Dizem que no último andar dá para ouvir as estrelas. Eu só ouço o elevador.'],rotina:[[6,[24.6,15.2],'parado'],[14,[18,31.6],'telefone'],[19,[24.6,15.2],'parado']]});
   }};
-const vektor={id:'c1z3',col:2,lin:0,nome:'Distrito Vektor',faixas:[31],arvores:['arvore2','arvoreAlta'],carros:8,
+const vektor={id:'c1z3',col:2,lin:0,nome:'Distrito Vektor',moldes:['ivo','gael','tina','sora','otto','bia'],faixas:[31],arvores:['arvore2','arvoreAlta'],carros:8,
   monta(Z){
     const {o,c}=Z;
     Z.predio(0,11.6,{cor:[.42,.40,.52],neon:OURO,terreo:'garagem',placa:'garagem',andares:2,jeito:'reto',fac:1,s:4});
@@ -76,7 +76,7 @@ const vektor={id:'c1z3',col:2,lin:0,nome:'Distrito Vektor',faixas:[31],arvores:[
     Z.conversa(50.6,37.2,.2,{molde:'caio'},{molde:'bia'});Z.gente(17,15.3,{molde:'bia',s:44,nome:'Kira',falas:['A Vektor recebeu lâminas novas. Vim só olhar. Pela terceira vez hoje.'],rotina:[[6,[16.4,15.3],'parado'],[13,[20.4,34.2],'parado'],[18,[33,37.6],'telefone']]});
     for(const [x,z] of [[3,37],[12,37],[20,37.4],[31,37],[31,29.4],[40,37],[52,36.6],[61,37]])Z.no(x,z,{passeio:true});
   }};
-const parque={id:'c1z4',col:0,lin:1,nome:'Parque das Estrelas',via:{x:40,norte:true},arvores:['arvore1','arvoreRosa','arvore2'],carros:7,
+const parque={id:'c1z4',col:0,lin:1,nome:'Parque das Estrelas',moldes:['vovo','tina','lia','otto','marina','bia'],via:{x:40,norte:true},arvores:['arvore1','arvoreRosa','arvore2'],carros:7,
   monta(Z){
     const {o,c}=Z;
     // norte: parquinho e bosque
@@ -103,7 +103,7 @@ const parque={id:'c1z4',col:0,lin:1,nome:'Parque das Estrelas',via:{x:40,norte:t
     for(const [x,z] of [[17.6,31.2],[9,32.6],[5,36.6],[7.4,41.4],[14.4,42.2],[24,42],[29.4,39.4],[30.2,35],[26,31.6],[30,4.8],[20,7.6],[11,8.2],[6,11.4],[51,35.6],[56,34.6],[62,35.4]])Z.no(x,z,{passeio:true});
     Z.gente(6,37,{molde:'otto',s:52,nome:'Seu Ícaro',falas:['Trinta anos vindo a este lago. Os peixes já me chamam pelo nome.'],rotina:[[6,[6.6,38.2],'parado'],[17,[54,36.2],'parado']]});
   }};
-const estacao={id:'c1z5',col:1,lin:1,nome:'Estação Central',via:{x:36,norte:true},parada:15,metro:[10.6,35.3],arvores:['arvore2','arvoreRoxa'],carros:8,
+const estacao={id:'c1z5',col:1,lin:1,nome:'Estação Central',moldes:['sora','ivo','nina','davi','marina','caio'],via:{x:36,norte:true},parada:15,metro:[10.6,35.3],arvores:['arvore2','arvoreRoxa'],carros:8,
   monta(Z){
     const {o,c}=Z;
     Z.predio(.4,13.4,{id:'mercado',placa:'mercado',mostra:'mercado',cor:[.56,.62,.74],neon:MENTA,luz:[.86,1,.92],andares:2,jeito:'reto',fac:1,s:6,toldo:[.36,.74,.60],para:['mercado','rua'],nome:'Mercado 24h'});
