@@ -3,23 +3,27 @@
 import {T,clarear,misturar,sorte} from '../pecas/obra.mjs';
 import * as K from '../pecas/moveis.mjs';
 import {escrever} from '../pecas/letreiros.mjs';
-import {comodo} from './interior.mjs';
+import {comodo,nomeNaPorta} from './interior.mjs';
 import {cabineDe} from './predio.mjs';
 const C=K.COR,CIANO=[.36,.94,.92],BRANCO=[.92,.93,.99],MARINHO=[.17,.22,.42],AZUL=[.30,.42,.74],ROXO=[.72,.44,1],CINZA=[.60,.63,.78],PELE=[.66,.72,.90];
-const base={led:CIANO,parede:[.70,.75,.90],topo:[.12,.15,.27],pisoBrilho:.7,luzCor:[.88,.94,1],luzF:.30};
+const base={led:CIANO,parede:[.70,.75,.90],topo:[.12,.15,.27],pisoBrilho:.45,luzCor:[.88,.94,1],luzF:.30};
 // setinha: na ida leva ao elevador e à mesa; fora dessa hora, à saída
 const guiar=(c,ida,volta)=>{c.guia=e=>{const p=e==='mesa'?ida:volta,q=typeof p==='string'?c.portas.find(k=>k.id===p):p;return q?{x:q.x,z:q.z}:null}};
 const fala=(...L)=>async J=>{for(const t of [].concat(L[Math.floor(Math.random()*L.length)]))await J.diz(t)};
 const seta=(o,x,y,z,s,cor)=>o.facetas([{p:[[x+s*.16,y,z],[x-s*.05,y+.13,z],[x-s*.05,y+.05,z],[x-s*.18,y+.05,z],[x-s*.18,y-.05,z],[x-s*.05,y-.05,z],[x-s*.05,y-.13,z]]}].map(f=>({p:s>0?f.p:f.p.slice().reverse()})),{cor,tipo:T.neon,b:.9,linha:0});
+// moita com pontas: em cada anel uma folha sai e a outra entra, para não parecer bola
+const moita=(o,x,y,z,k,cor,s,op={})=>{const n=op.lados??12,f=s*1.7,[rx,ry,rz]=op.r??[.24,.26,.22];o.bola(x,y,z,rx*k,ry*k,rz*k,{cor:p=>clarear(cor,.62+.66*Math.max(0,Math.min(1,(p[1]-y+ry*k)/(2*ry*k)))),tipo:T.folha,s:s&255,lados:n,voltas:op.voltas??6,vento:.06,fn:(P,g,i)=>{const e=1+((Math.round(g*n/Math.PI/2)+i)%2?.13:-.08)+.08*Math.sin(g*3+f+i);return [x+(P[0]-x)*e,y+(P[1]-y)*(1+.09*Math.sin(g*2+f)),z+(P[2]-z)*e]}});
+  if(op.flor)for(let q=0;q<4;q++){const g=f+q*1.9;o.bola(x+Math.sin(g)*rx*k*.55,y+ry*k*(.62+.22*(q%2)),z+rz*k*(.35+.35*Math.cos(g)),.042,.034,.042,{cor:q%2?[.80,.60,1]:[.96,.72,.92],lados:6,voltas:4,linha:.4,vento:.06})}};
 // planta alta em vaso branco, e parede de folhas
-const jardineira=(o,c,x,z,w,d=.5)=>{o.caixa(x,0,z,w,.46,d,{cor:BRANCO,tipo:T.brilho,ch:.03});K.fita(o,x,.05,z+d/2+.005,w-.1,.025,.015,CIANO);const r=sorte(Math.floor(x*13+z*7)+90),n=Math.max(2,Math.round(w/.42));for(let i=0;i<n;i++){const X=x-w/2+(i+.5)*w/n;o.bola(X,.60+.08*r(),z+(r()-.5)*.1,.25,.24+.10*r(),.22,{cor:p=>clarear([.34,.62,.46],.8+.5*Math.max(0,p[1]-.5)),tipo:T.folha,s:i*9,lados:9,voltas:6,vento:.06})}c.bloco(x,z,w,d)};
-const muroVerde=(o,x,z,w,y,h)=>{o.caixa(x,y,z+.03,w,h,.05,{cor:[.20,.34,.28]});const r=sorte(Math.floor(x*5)+44),n=Math.round(w/.26),m=Math.round(h/.24);for(let i=0;i<n;i++)for(let j=0;j<m;j++)o.bola(x-w/2+(i+.5)*w/n+(r()-.5)*.06,y+(j+.5)*h/m,z+.09,.15,.14,.08+.05*r(),{cor:clarear(misturar([.30,.56,.40],[.46,.72,.44],r()),.8+.35*j/m),tipo:T.folha,s:i*3+j,lados:7,voltas:5,vento:.03});for(const s of [-1,1])K.fita(o,x+s*(w/2+.04),y-.02,z+.05,.03,h+.04,.04,CIANO)};
+const jardineira=(o,c,x,z,w,d=.5)=>{o.caixa(x,0,z,w,.46,d,{cor:BRANCO,tipo:T.brilho,ch:.03});o.caixa(x,.455,z,w-.09,.012,d-.09,{cor:[.26,.20,.24],linha:.4});K.fita(o,x,.05,z+d/2+.005,w-.1,.025,.015,CIANO);
+  const r=sorte(Math.floor(x*13+z*7)+90),v=d>w,l=v?d:w,n=Math.max(2,Math.round(l/.37));for(let i=0;i<n;i++){const u=-l/2+(i+.5)*l/n,e=(r()-.5)*.14,k=.74+.50*r(),t=r(),cor=misturar([.26,.52,.42],[.50,.74,.42],r());moita(o,x+(v?e:u),.50+.13*k,z+(v?u:e),k,cor,i*9+n,{flor:t<.40})}c.bloco(x,z,w,d)};
+const muroVerde=(o,x,z,w,y,h)=>{o.caixa(x,y,z+.03,w,h,.05,{cor:[.20,.34,.28]});const r=sorte(Math.floor(x*5)+44),n=Math.round(w/.29),m=Math.round(h/.22);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const k=.80+.55*r(),t=r();moita(o,x-w/2+Math.min(n-.45,Math.max(.45,i+(j%2?.78:.26)+(r()-.5)*.3))*w/n,y+.02+(j+.5)*h/m+(r()-.5)*.06,z+.08,k,clarear(misturar([.24,.50,.38],[.52,.76,.44],r()),.86+.34*j/m),i*3+j,{lados:8,voltas:4,r:[.15,.12,.10],flor:t<.10})}for(const s of [-1,1])K.fita(o,x+s*(w/2+.04),y-.02,z+.05,.03,h+.04,.04,CIANO)};
 
 // ---- recepção
 export function bytelab(){
   const c=comodo('bytelab','Recepção da Bytelab',17,10.4,{...base,alto:7.6,piso:T.marmore,pisoCor:[.50,.55,.76],portas:[{id:'rua',lado:'s',em:0,larg:3.0,para:['c1z6','bytelab'],nome:'Rua',cor:CIANO},{id:'refeitorio',lado:'l',em:.3,larg:2.3,folha:'portaClara',para:['bytelabRefeitorio','recepcao'],nome:'Refeitório',cor:C.quente},{id:'elevador',lado:'o',em:.3,larg:2.3,folha:'portaClara',para:['bytelabElevador','recepcao'],nome:'Elevador',cor:CIANO}]}),o=c.obra,Z=-5.2;
   // caminhos de luz no chão: da entrada ao balcão e às duas portas
-  o.parte({semSombra:true,semLinha:true},()=>{for(const s of [-1,1]){o.chao(s*1.15-.03,-1.4,s*1.15+.03,5.1,.007,{cor:CIANO,tipo:T.neon,b:.5});o.chao(Math.min(s*1.15,s*8.4),.27,Math.max(s*1.15,s*8.4),.33,.0075,{cor:s>0?C.quente:CIANO,tipo:T.neon,b:.5})}o.torno(0,.004,-1.2,[[0,1.9],[.004,1.95]],{cor:CIANO,tipo:T.neon,b:.4,lados:44,fecha:false,linha:0});o.chao(-1.08,1.6,1.08,5.1,.006,{cor:MARINHO,tipo:T.tecido})});
+  o.parte({semSombra:true,semLinha:true},()=>{for(const s of [-1,1]){o.chao(s*1.15-.03,.34,s*1.15+.03,5.1,.007,{cor:CIANO,tipo:T.neon,b:.5});o.chao(Math.min(s*1.15,s*8.4),.27,Math.max(s*1.15,s*8.4),.33,.0075,{cor:s>0?C.quente:CIANO,tipo:T.neon,b:.5})}o.torno(0,.004,-1.2,[[0,1.96],[.004,1.89]],{cor:CIANO,tipo:T.neon,b:.4,lados:44,fecha:false,linha:0});o.chao(-1.08,1.6,1.08,5.1,.006,{cor:MARINHO,tipo:T.tecido})});
   // parede do nome: painel azul, letras grandes e lâminas brancas
   o.caixa(0,0,Z+.05,7.4,2.7,.10,{cor:MARINHO,tipo:T.brilho,sem:'bn'});for(let i=0;i<9;i++)for(const s of [-1,1])o.caixa(s*(3.86+i*.13),0,Z+.07,.05,2.7,.14,{cor:clarear(BRANCO,.94+.05*(i%2)),tipo:T.brilho,sem:'bn'});
   escrever(o,'byte',0,1.92,Z+.115,.98,{max:5.2,b:1});K.fita(o,0,1.36,Z+.11,5.6,.03,.02,CIANO);K.fita(o,0,2.50,Z+.11,5.6,.03,.02,CIANO);
@@ -39,7 +43,7 @@ export function bytelab(){
   c.por('cuboByte',{x:-5.6,z:3.0,y:0,g:.4,sx:.78,sy:.72,sz:.78});c.redondo(-5.6,3.0,.85);c.luz(-5.6,3.0,2.6,CIANO,.9);
   jardineira(o,c,-7.6,3.9,1.5);jardineira(o,c,-3.2,4.75,2.2,.42);jardineira(o,c,3.1,4.75,.9,.42);for(const s of [-1,1])K.vaso(o,c,s*3.1,-4.6,1.25,1,s+4);
   // telão da empresa na parede e relógios do mundo
-  c.luz(0,-2.2,3.4,[.80,.92,1],.62,{sx:1.3});c.luz(0,-4.6,3.4,CIANO,.7,{sx:1.5,sz:.6});for(const s of [-1,1])c.luz(s*6.9,-4.3,2.4,s>0?C.quente:CIANO,.7);
+  c.luz(0,-2.2,3.4,[.80,.92,1],.36,{sx:1.3});c.luz(0,-4.6,3.4,CIANO,.42,{sx:1.5,sz:.6});for(const s of [-1,1])c.luz(s*6.9,-4.3,2.4,s>0?C.quente:CIANO,.7);
   c.toque(-5.6,1.7,.95,'Olhar a escultura',fala('Vinte e seis cubinhos e um que fugiu. É o meu favorito.','Dizem que cada cubo guarda uma linha de código de quem já trabalhou aqui.'));
   c.toque(5.0,2.95,.9,'Sentar','sentar',{lugar:{x:5.0,z:2.30,g:0,y:.40,fundo:.0},icone:'senta'});
   const recep=async(J,n)=>{const d=t=>J.ui.falar(n.nome,t,{aoFalar:s=>n.falaT=s+.4});
@@ -56,7 +60,7 @@ export function bytelabRefeitorio(){
   const W=20,D=12.4,Z=-D/2,c=comodo('bytelabRefeitorio','Refeitório',W,D,{...base,led:C.quente,alto:7.4,parede:[.90,.86,.88],topo:[.20,.16,.24],piso:T.madeira,pisoCor:[.80,.68,.60],pisoBrilho:.4,luzCor:[1,.93,.84],portas:[{id:'recepcao',lado:'o',em:.4,larg:2.3,folha:'portaClara',para:['bytelab','refeitorio'],nome:'Recepção',cor:CIANO}]}),o=c.obra;
   // ---- balcão de comida: fornos no fundo, bandejas quentes, vidro na frente
   const x0=-8.6,x1=-.6,xm=(x0+x1)/2,w=x1-x0;o.caixa(xm,0,Z+.03,w+.6,2.7,.05,{cor:[.42,.50,.72],tipo:T.piso,x:22,sem:'n'});
-  for(let i=0;i<4;i++){const x=x0+1+i*2;o.caixa(x,.0,Z+.42,1.9,.90,.62,{cor:[.70,.72,.82],tipo:T.metal,ch:.015});if(i%2){o.caixa(x,.20,Z+.74,1.3,.52,.02,{cor:[.10,.09,.13],tipo:T.brilho});o.caixa(x,.26,Z+.755,1.1,.34,.01,{cor:[1,.62,.30],tipo:T.noturna,b:.7})}else for(let q=0;q<3;q++)o.torno(x-.55+q*.55,.90,Z+.44,[[0,.17],[.20,.18],[.22,.18]],{cor:[[.86,.40,.36],[.62,.66,.78],[.96,.76,.40]][q],tipo:T.metal,lados:14,topo:{cor:[.95,.80,.56]}});o.caixa(x,1.92,Z+.36,1.8,.10,.66,{cor:[.66,.68,.80],tipo:T.metal,ch:.02});o.caixa(x,2.02,Z+.24,.8,.68,.36,{cor:[.72,.74,.86],tipo:T.metal,ch:.02})}
+  for(let i=0;i<4;i++){const x=x0+1+i*2;o.caixa(x,.0,Z+.42,1.9,.90,.62,{cor:[.52,.54,.66],tipo:T.metal,ch:.015});if(i%2){o.caixa(x,.20,Z+.74,1.3,.52,.02,{cor:[.10,.09,.13],tipo:T.brilho});o.caixa(x,.26,Z+.755,1.1,.34,.01,{cor:[1,.62,.30],tipo:T.noturna,b:.7})}else for(let q=0;q<3;q++){const X=x-.55+q*.55,k=[[.86,.40,.36],[.62,.66,.78],[.96,.76,.40]][q];o.torno(X,.90,Z+.44,[[0,.165],[.20,.18],[.225,.19],[.225,.165],[.19,.16]],{cor:k,tipo:T.metal,lados:14,topo:{cor:[[.80,.34,.24],[.90,.62,.28],[.72,.50,.30]][q],tipo:T.brilho}});for(const s of [-1,1])o.caixa(X+s*.205,1.06,Z+.44,.07,.03,.10,{cor:C.preto,sem:''});if(q===(i?0:1))o.torno(X,1.125,Z+.44,[[0,.185],[.035,.15],[.05,.035],[.09,.035],[.10,.02]],{cor:clarear(k,1.12),tipo:T.metal,lados:14})}o.caixa(x,1.92,Z+.36,1.8,.13,.66,{cor:[.46,.48,.60],tipo:T.metal,ch:.02});K.fita(o,x,1.905,Z+.70,1.6,.02,.02,[1,.72,.42]);o.caixa(x,2.05,Z+.24,.8,.65,.36,{cor:[.56,.58,.70],tipo:T.metal,ch:.02});for(const y of [2.18,2.27])o.caixa(x,y,Z+.424,.56,.035,.01,{cor:[.30,.30,.40],linha:0})}
   c.bloco(xm,Z+.40,w+.4,.80);
   const zb=Z+2.05;o.caixa(xm,0,zb,w,.86,.86,{cor:[.94,.92,.97],tipo:T.brilho,ch:.025});for(let i=0,n=16;i<n;i++)o.caixa(x0+(i+.5)*w/n,.12,zb+.436,w/n-.06,.60,.014,{cor:i%2?[.96,.72,.44]:[.36,.44,.72],tipo:T.brilho,ch:.006});o.caixa(xm,.86,zb+.02,w+.1,.05,.94,{cor:[.60,.62,.74],tipo:T.metal,ch:.012});K.fita(o,xm,.80,zb+.45,w-.05,.03,.02,C.quente);
   const pratos=[[1,.56,.36],[.62,.80,.46],[.98,.86,.56],[.86,.40,.42],[.98,.96,.98],[.72,.50,.36],[1,.76,.40]];pratos.forEach((k,i)=>{const x=x0+.62+i*1.12;o.caixa(x,.905,zb-.06,.92,.05,.56,{cor:[.74,.76,.86],tipo:T.metal,ch:.012});o.caixa(x,.93,zb-.06,.84,.045,.48,{cor:[.34,.30,.36]});const r=sorte(i+3);for(let q=0;q<9;q++)o.bola(x-.30+(q%3)*.30+(r()-.5)*.08,.985,zb-.20+Math.floor(q/3)*.15,.13,.06+.03*r(),.10,{cor:clarear(k,.86+.3*r()),lados:8,voltas:5,linha:.5})});
@@ -64,7 +68,7 @@ export function bytelabRefeitorio(){
   for(const x of [x0+.0,x1+.05])c.bloco(x,Z+1.2,.12,.9,{escuro:0});for(let i=0;i<2;i++)o.caixa(x1+.75,0,zb+.05-i*.0,.0001,.0001,.0001,{});
   {const x=x1+.75;o.caixa(x,0,zb,.62,.84,.62,{cor:[.36,.44,.72],tipo:T.brilho,ch:.02});for(let i=0;i<7;i++)o.caixa(x,.84+i*.025,zb,.54,.018,.40,{cor:[.96,.72,.44],ch:.006,linha:.5});c.bloco(x,zb,.7,.7)}
   o.caixa(xm,2.12,zb-.30,3.6,.50,.06,{cor:[.20,.17,.28],tipo:T.brilho,ch:.02,sem:''});escrever(o,'hoje',xm,2.37,zb-.262,.42);for(const s of [-1,1])o.tubo([[xm+s*1.6,2.62,zb-.3],[xm+s*1.6,2.95,zb-.3]],.012,{cor:C.preto,lados:4});
-  for(let i=0;i<4;i++)c.luz(x0+1+i*2,zb+.5,2.2,[1,.80,.52],.8);
+  for(let i=0;i<4;i++)c.luz(x0+1+i*2,zb+.5,2.2,[1,.80,.52],.5);
   // ---- janela grande com a cidade, máquinas e bancada de café
   K.janelaCidade(o,c,4.6,Z,6.6,1.75,.62,{vaos:4});o.caixa(4.6,0,Z+.34,6.4,.86,.50,{cor:[.94,.92,.97],tipo:T.brilho,ch:.02});o.caixa(4.6,.86,Z+.34,6.5,.05,.56,{cor:C.madeiraC,tipo:T.madeira,ch:.012});K.fita(o,4.6,.80,Z+.60,6.3,.025,.02,CIANO);c.bloco(4.6,Z+.34,6.5,.6);
   o.caixa(2.3,.91,Z+.30,.62,.52,.36,{cor:[.20,.19,.28],tipo:T.metal,ch:.03});o.caixa(2.3,1.20,Z+.485,.40,.14,.01,{cor:CIANO,tipo:T.tela,x:3});for(const s of [-1,1])o.cilindro(2.3+s*.12,.93,Z+.44,.04,.07,{cor:BRANCO,tipo:T.brilho,lados:9});for(let i=0;i<5;i++)o.cilindro(3.1+i*.15,.91,Z+.32,.045,.10,{cor:i%2?CIANO:BRANCO,tipo:T.brilho,lados:9});for(const [x,k] of [[5.4,[1,.62,.44]],[5.9,[1,.84,.40]],[6.4,[.66,.86,.46]]]){o.torno(x,.91,Z+.32,[[0,.12],[.10,.20],[.12,.20]],{cor:BRANCO,tipo:T.brilho,lados:14});for(let q=0;q<5;q++)o.bola(x+Math.sin(q*1.3)*.09,1.06+.04*(q%2),Z+.32+Math.cos(q*1.3)*.08,.065,.06,.065,{cor:k,lados:8,voltas:5})}
@@ -74,7 +78,7 @@ export function bytelabRefeitorio(){
   const mesa=(x,z,k,L)=>{o.caixa(x,.62,z,2.7,.05,.92,{cor:[.96,.95,.99],tipo:T.brilho,ch:.02});o.caixa(x,.595,z,2.6,.03,.84,{cor:cor[k],tipo:T.brilho});for(const s of [-1,1]){o.caixa(x+s*1.0,.03,z,.10,.58,.60,{cor:C.preto,tipo:T.metal,ch:.02});o.caixa(x+s*1.0,0,z,.16,.03,.74,{cor:C.preto})}
     for(const s of [-1,1]){o.macia(x,.36,z+s*.80,2.5,.09,.36,.035,{cor:cor[k],tipo:T.tecido,n:3});for(const e of [-1,1])o.caixa(x+e*1.0,0,z+s*.80,.06,.37,.28,{cor:C.preto,tipo:T.metal})}c.bloco(x,z,2.7,.92);for(const s of [-1,1])c.bloco(x,z+s*.80,2.5,.36,{escuro:.6});
     for(const [dx,s,q] of L){const X=x+dx,Zb=z+s*.20;o.caixa(X,.67,Zb,.44,.018,.32,{cor:q%2?[.96,.72,.44]:[.42,.78,.80],ch:.006});o.torno(X-.06,.688,Zb,[[0,.07],[.018,.12],[.022,.12]],{cor:BRANCO,tipo:T.brilho,lados:14});o.bola(X-.06,.71,Zb,.085,.035,.075,{cor:pratos[q%7],lados:8,voltas:5});o.cilindro(X+.14,.688,Zb-.08,.030,.09,{cor:[[1,.62,.44],[.70,.90,1],[.80,.60,1]][q%3],tipo:T.brilho,lados:8})}
-    c.luz(x,z,2.4,[1,.84,.60],.8);o.torno(x+1.12,.67,z,[[0,.045],[.09,.065]],{cor:BRANCO,tipo:T.brilho,lados:11});for(let e=0;e<5;e++)o.bola(x+1.12+Math.sin(e*1.3)*.05,.82+.03*(e%2),z+Math.cos(e*1.3)*.05,.05,.05,.05,{cor:[[1,.70,.80],[1,.90,.60],[.50,.76,.56]][e%3],tipo:T.folha,s:e,lados:7,voltas:5})};
+    c.luz(x,z,2.4,[1,.84,.60],.45);o.torno(x+1.12,.67,z,[[0,.045],[.09,.065]],{cor:BRANCO,tipo:T.brilho,lados:11});for(let e=0;e<5;e++)o.bola(x+1.12+Math.sin(e*1.3)*.05,.82+.03*(e%2),z+Math.cos(e*1.3)*.05,.05,.05,.05,{cor:[[1,.70,.80],[1,.90,.60],[.50,.76,.56]][e%3],tipo:T.folha,s:e,lados:7,voltas:5})};
   mesa(-5.2,-.4,0,[[-.8,1,0],[.1,-1,1],[.85,1,2]]);mesa(-.6,-.4,1,[[-.7,-1,3],[.6,1,4]]);mesa(4.2,-.4,2,[[-.6,1,5],[.5,1,6],[.0,-1,1]]);mesa(-5.2,3.4,2,[[.2,1,2]]);mesa(-.6,3.4,0,[[-.7,1,0],[.7,-1,5]]);mesa(4.2,3.4,1,[]);
   for(const [x,z] of [[-.6,3.4],[4.2,3.4],[-5.2,3.4]])c.toque(x-.1,z+.80+.42,.9,'Sentar','sentar',{lugar:{x:x-.1,z:z+.80,g:Math.PI,y:.44,fundo:.0,tras:true},icone:'senta',semGiro:false});
   K.vaso(o,c,-9.4,-1.6,1.3,1,5);K.vaso(o,c,9.3,5.4,1.3,0,7);K.vaso(o,c,-9.3,5.5,1.2,3,9);jardineira(o,c,8.0,3.2,.55,3.4);
@@ -91,7 +95,7 @@ export function bytelabRefeitorio(){
 // ---- elevador do saguão
 export function bytelabElevador(){
   const c=comodo('bytelabElevador','Elevador da Bytelab',8.4,5.2,{...base,alto:6.2,piso:T.marmore,pisoCor:[.50,.55,.76],portas:[{id:'recepcao',lado:'l',em:.6,larg:2.3,folha:'portaClara',para:['bytelab','elevador'],nome:'Recepção',cor:CIANO},{id:'cabine',lado:'n',em:-.2,larg:1.9,folha:'elevador',nome:'',cor:CIANO,cabine:true}]}),o=c.obra;
-  K.tapete(o,-.2,.3,3.4,2.5,[.22,.30,.54],{tipo:T.tecido,borda:CIANO});cabineDe(o,c,-.2,-2.6,CIANO);escrever(o,'elevador',-.2,2.42,-2.565,.19);
+  K.tapete(o,-.2,.3,3.4,2.5,[.22,.30,.54],{tipo:T.tecido,borda:CIANO});cabineDe(o,c,-.2,-2.6,CIANO);nomeNaPorta(o,'elevador',-.2,-2.6,.26);
   for(const [x,j,s] of [[-3.0,2,4],[2.7,5,9]]){o.caixa(x,.78,-2.57,1.7,1.14,.05,{cor:MARINHO,tipo:T.brilho,ch:.02,sem:'n'});o.placa([x-.78,.84,-2.535],[x+.78,.84,-2.535],1.02,{tipo:T.tela,x:j,s,cor:CIANO});c.luz(x,-1.8,1.8,CIANO,.6)}
   jardineira(o,c,-3.0,-2.2,1.6);jardineira(o,c,2.7,-2.2,1.6);o.caixa(-3.55,.10,.5,.60,.28,1.7,{cor:[.34,.44,.74],tipo:T.tecido,ch:.04});for(const z of [-.15,1.15])o.caixa(-3.55,0,z,.4,.10,.06,{cor:C.metal,tipo:T.metal});c.bloco(-3.55,.5,.62,1.7);
   c.toque(-.2,-1.75,1.0,'Entrar no elevador','elevadorByte',{icone:'porta'});c.gentes=[{molde:'byteN',s:14,x:-2.4,z:.9,g:1.9,faz:'telefone',falas:['Estou esperando o elevador. Ou ele está me esperando? Bom, alguém aqui vai ter que apertar o botão.']}];
@@ -102,7 +106,7 @@ export function bytelabElevador(){
 export const MESA={x:8.25,z:-5.42};// onde a cadeira dela fica
 export function bytelabAndar(){
   const W=21,D=13.4,Z=-D/2,L=3.3,c=comodo('bytelabAndar','Bytelab, 9º andar',W,D,{...base,alto:7.2,piso:T.tecido,pisoCor:[.42,.47,.68],portas:[{id:'cabine',lado:'n',em:-8.9,larg:1.9,folha:'elevador',nome:'',cor:CIANO,cabine:true}]}),o=c.obra,r=sorte(77);
-  cabineDe(o,c,-8.9,Z,CIANO);escrever(o,'andar9',-8.9,2.42,Z+.035,.24);c.toque(-8.9,Z+.95,.95,'Entrar no elevador','elevadorByte',{icone:'porta'});
+  cabineDe(o,c,-8.9,Z,CIANO);nomeNaPorta(o,'andar9',-8.9,Z,.32);c.toque(-8.9,Z+.95,.95,'Entrar no elevador','elevadorByte',{icone:'porta'});
   // corredores claros
   o.parte({semSombra:true,semLinha:true},()=>{const k={cor:[.62,.67,.86],tipo:T.piso,x:14,b:.6};o.chao(-W/2,-3.55,W/2,-1.25,.006,k);o.chao(-W/2,1.85,W/2,4.0,.006,k);o.chao(-W/2,Z,-7.4,4.0,.0055,k);for(const z of [-3.55,-1.25,1.85,4.0])o.chao(z<-3||z>2?-7.4:-W/2,z-.025,W/2,z+.025,.0075,{cor:CIANO,tipo:T.neon,b:.35})});
   c.cadeiras=[];
@@ -132,7 +136,7 @@ export function bytelabAndar(){
   {const x=8.25,zm=Z+.42;K.gatoPelucia(o,x+1.22,.66,zm+.72,.62);o.torno(x+1.28,.66,zm+.42,[[0,.05],[.10,.075]],{cor:[.72,.52,.96],tipo:T.brilho,lados:12});for(let e=0;e<7;e++)o.bola(x+1.28+Math.sin(e*.9)*.06,.83+.04*(e%3),zm+.42+Math.cos(e*.9)*.05,.05,.06,.05,{cor:e%3?[.46,.72,.50]:[1,.72,.88],tipo:T.folha,s:e,lados:7,voltas:5});
     K.led(o,[x-1.55,1.38,Z+.05],[x+1.55,1.38,Z+.05],ROXO,.016);for(const s of [-1,1])K.led(o,[x+s*1.42,1.40,Z+.05],[x+s*1.42,2.55,Z+.05],ROXO,.014);K.quadro(o,x-1.62+.62,1.02,Z+.0,.34,.26,0,ROXO,3);
     o.macia(x-1.27,.65,zm+.06,.26,.24,.28,.11,{cor:[.44,.28,.66],tipo:T.brilho,n:5});o.caixa(x-1.27,.73,zm+.195,.18,.075,.02,{cor:[.12,.10,.20],tipo:T.vidro,ch:.01});o.caixa(x-1.27,.83,zm+.19,.02,.05,.02,{cor:C.ouro,tipo:T.metal});
-    o.parte({semSombra:true,semLinha:true},()=>o.torno(x,.010,Z+1.30,[[0,.86],[.004,.90]],{cor:ROXO,tipo:T.neon,b:.4,lados:36,fecha:false,linha:0}));c.luz(x,Z+1.3,2.0,ROXO,.9)}
+    o.parte({semSombra:true,semLinha:true},()=>o.torno(x,.010,Z+1.30,[[0,.91],[.004,.85]],{cor:ROXO,tipo:T.neon,b:.4,lados:36,fecha:false,linha:0}));c.luz(x,Z+1.3,2.0,ROXO,.9)}
   // ---- frente: mesa de ideias, sofá, café e plantas baixas
   o.caixa(-3.4,.60,5.3,3.6,.06,1.15,{cor:[.94,.95,1],tipo:T.brilho,ch:.02});for(const s of [-1,1])o.caixa(-3.4+s*1.3,0,5.3,.12,.60,.7,{cor:C.preto,tipo:T.metal,ch:.02});o.parte({semSombra:true},()=>o.chao(-4.6,4.95,-2.2,5.65,.667,{tipo:T.tela,x:2,s:3,cor:CIANO,uv:[[0,0],[1,0],[1,1],[0,1]]}));c.bloco(-3.4,5.3,3.6,1.15);c.luz(-3.4,5.0,2.4,CIANO,.8);
   for(const x of [-4.6,-3.4,-2.2]){c.por('cadeiraBase',{x,z:4.38,y:0,g:x});c.por('cadeiraByte',{x,z:4.38,y:0,g:.0+(x+3.4)*.15,cor:CIANO});c.redondo(x,4.38,.26)}
