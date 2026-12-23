@@ -14,6 +14,8 @@ export const miudezas={
   celular(o){// a tela olha para trás (−Z), que é para o rosto de quem segura
     const p={parte:1};o.caixa(0,-.070,0,.074,.142,.012,{...p,cor:[.10,.09,.15],tipo:T.brilho,ch:.004,sem:''});
     o.facetas([{p:[[.032,-.063,-.0068],[-.032,-.063,-.0068],[-.032,.065,-.0068],[.032,.065,-.0068]],uv:[[0,0],[1,0],[1,1],[0,1]]}],{...p,tipo:T.tela,x:3,s:7,cor:[.62,.80,1],linha:0});
+    // moldura acesa: de longe é ela que diz "isto é um celular ligado"
+    for(const s of [-1,1]){o.caixa(s*.0345,-.066,-.0062,.004,.134,.003,{...p,cor:[.55,.86,1],tipo:T.neon,b:.9,sem:'',linha:0});o.caixa(0,s>0?.0655:-.0675,-.0062,.069,.004,.003,{...p,cor:[.55,.86,1],tipo:T.neon,b:.9,sem:'',linha:0})}
     o.caixa(-.020,.040,.0065,.022,.022,.004,{...p,cor:[.20,.18,.28],tipo:T.metal,sem:'n'});o.caixa(0,-.006,.0064,.018,.018,.002,{...p,cor:[.46,1,.78],tipo:T.neon,b:.6,sem:'n',linha:0});
   },
   setinha(o){// aponta para +Z

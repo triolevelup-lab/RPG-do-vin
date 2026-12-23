@@ -26,7 +26,7 @@ export function colisor(c){
       for(let v=0;v<3;v++){
         const [R,C]=casas.get(ch(Math.floor(p.x/L),Math.floor(p.z/L)))??nada;let mexeu=false;
         for(const q of R){
-          if(q.livre)continue;
+          if(q.livre||q.soMoto&&r<.3)continue;
           const nx=Math.max(q.x0,Math.min(p.x,q.x1)),nz=Math.max(q.z0,Math.min(p.z,q.z1)),dx=p.x-nx,dz=p.z-nz,d=dx*dx+dz*dz;
           if(d>=r*r)continue;mexeu=bateu=true;
           if(d>1e-9){const l=Math.sqrt(d),k=(r-l)/l;p.x+=dx*k;p.z+=dz*k}
@@ -43,6 +43,6 @@ export function colisor(c){
     }
     return bateu;
   }
-  const livre=(x,z,r=.25)=>{const [R,C]=casas.get(ch(Math.floor(x/L),Math.floor(z/L)))??nada;for(const q of R){if(q.livre)continue;const dx=x-Math.max(q.x0,Math.min(x,q.x1)),dz=z-Math.max(q.z0,Math.min(z,q.z1));if(dx*dx+dz*dz<r*r)return false}for(const q of C)if(Math.hypot(x-q.x,z-q.z)<q.r+r)return false;return true};
+  const livre=(x,z,r=.25)=>{const [R,C]=casas.get(ch(Math.floor(x/L),Math.floor(z/L)))??nada;for(const q of R){if(q.livre||q.soMoto)continue;const dx=x-Math.max(q.x0,Math.min(x,q.x1)),dz=z-Math.max(q.z0,Math.min(z,q.z1));if(dx*dx+dz*dz<r*r)return false}for(const q of C)if(Math.hypot(x-q.x,z-q.z)<q.r+r)return false;return true};
   return {resolver,livre,moveis};
 }

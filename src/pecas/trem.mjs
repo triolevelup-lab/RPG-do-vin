@@ -10,6 +10,8 @@ export const portasDoTrem=[-1,0,1].flatMap(c=>[-1,1].map(s=>c*TREM.carro+s*TREM.
 const corre=(o,P,x0,x1,op)=>{const p=[],t=[],uv=[];let c=0;P.forEach(([z,y],i)=>{if(i)c+=Math.hypot(z-P[i-1][0],y-P[i-1][1]);p.push([x0,y,z],[x1,y,z]);uv.push([x0,c],[x1,c]);if(i){const a=(i-1)*2;t.push(a,a+1,a+3,a,a+3,a+2)}});o.lisa(p,t,uv,op)};
 const TETO=[[1.285,2.16],[1.25,2.32],[1.14,2.50],[.95,2.64],[.66,2.74],[.34,2.785],[0,2.80],[-.34,2.785],[-.66,2.74],[-.95,2.64],[-1.14,2.50],[-1.25,2.32],[-1.285,2.16]];
 const janelas=[[-5.25,-3.92],[-1.86,-.07],[.07,1.86],[3.92,5.25]];
+// perfil da cobertura da escada, do pé (leste) até a ponta que voa sobre a entrada (oeste)
+const ONDA=[[3.34,.02],[3.40,.48],[3.36,.96],[3.18,1.42],[2.84,1.82],[2.36,2.12],[1.76,2.32],[1.06,2.44],[.30,2.52],[-.50,2.60],[-1.30,2.69],[-2.10,2.79],[-2.90,2.90],[-3.62,3.02]];
 const vidro=(o,x0,x1,y0,y1,z,cor=[.50,.72,1],b=.34)=>o.facetas([{p:[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],uv:[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]}],{tipo:T.halo,x:3,cor,b,linha:0});
 export const trem={
   trem(o){
@@ -80,6 +82,21 @@ export const trem={
   alca(o){// alça de mão: balança com o trem
     o.caixa(0,-.20,0,.030,.20,.010,{cor:GRAF,parte:1,sem:''});const an=[];for(let i=0;i<=14;i++){const a=i/14*TAU;an.push([Math.sin(a)*.065,-.265+Math.cos(a)*.065,0])}o.tubo(an,.014,{cor:[.94,.95,1],tipo:T.brilho,lados:5,parte:1,fecha:false})
   },
+  // Cobertura da escada da rua: uma onda que nasce no chão do lado fundo e voa por cima da entrada.
+  coberturaMetro(o){
+    const P=ONDA,Z=1.62,cor={cor:PEROLA,tipo:T.brilho};
+    for(const s of [-1,1]){// vigas laterais: perfil chato, largo no pé e fino na ponta
+      const F=P.map(([x,y],i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,e=.20-.12*i/(P.length-1),nx=-dy/l*e,ny=dx/l*e;return [[x+nx,y+ny],[x-nx,y-ny]]});
+      const q=[];for(let i=1;i<F.length;i++){const [a,b]=F[i-1],[c,d]=F[i],z=s*Z;for(const e of [-.05,.05])q.push({p:(e>0?[[a[0],a[1],z+e],[c[0],c[1],z+e],[d[0],d[1],z+e],[b[0],b[1],z+e]]:[[b[0],b[1],z+e],[d[0],d[1],z+e],[c[0],c[1],z+e],[a[0],a[1],z+e]]).reverse()});
+        q.push({p:[[a[0],a[1],z-.05],[a[0],a[1],z+.05],[c[0],c[1],z+.05],[c[0],c[1],z-.05]]},{p:[[b[0],b[1],z+.05],[b[0],b[1],z-.05],[d[0],d[1],z-.05],[d[0],d[1],z+.05]]})}
+      o.facetas(q,cor);o.tubo(P.map(([x,y])=>[x,y,s*Z+.07]),.026,{cor:[1,1,1],tipo:T.neon,b:1,lados:6,parte:9});
+      o.caixa(P[0][0]-.05,0,s*Z,.62,.16,.34,{cor:GRAF,tipo:T.metal,ch:.03})}
+    for(let i=2;i<P.length;i+=2)o.tubo([[P[i][0],P[i][1]+.02,-Z],[P[i][0],P[i][1]+.02,Z]],.030,{cor:METAL,tipo:T.metal,lados:6});
+    const [bx,by]=P.at(-1);o.caixa(bx,by-.05,0,.10,.12,Z*2+.1,{...cor,ch:.02});o.caixa(bx-.06,by-.02,0,.02,.05,Z*2,{cor:[1,1,1],tipo:T.neon,b:1,parte:9});
+    // letreiro na beira da frente, em cima da entrada
+    o.caixa(-1.95,2.18,Z+.15,2.30,.58,.10,{cor:PRETO,tipo:T.brilho,ch:.03,sem:''});escrever(o,'metroV',-1.78,2.47,Z+.208,.36,{max:1.5,b:1});o.bola(-2.80,2.47,Z+.205,.15,.15,.02,{cor:[1,1,1],tipo:T.neon,b:.9,lados:16,voltas:6,parte:9});o.caixa(-1.95,2.155,Z+.17,2.2,.026,.05,{cor:[1,1,1],tipo:T.neon,b:1,parte:9});for(const x of [-2.75,-1.15])o.caixa(x,2.72,Z+.12,.05,.20,.05,{cor:GRAF,tipo:T.metal});
+  },
+  coberturaVidro(o){const P=ONDA,Z=1.58;let c=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);o.facetas([{p:[[b[0],b[1],Z],[a[0],a[1],Z],[a[0],a[1],-Z],[b[0],b[1],-Z]],uv:[[-(c+l),0],[-c,0],[-c,3.1],[-(c+l),3.1]]}],{tipo:T.halo,x:3,cor:[.62,.80,1],b:.46,linha:0});c+=l}},
   totemMetro(o){// coluna de luz com o M girando no alto
     o.torno(0,0,0,[[0,.44],[.05,.46],[.10,.40],[.16,.22]],{cor:GRAF,tipo:T.metal,lados:20});o.caixa(0,.12,0,.40,2.52,.20,{cor:PRETO,tipo:T.brilho,ch:.05,sem:''});for(const s of [-1,1])o.caixa(s*.205,.24,.02,.022,2.26,.08,{cor:[1,1,1],tipo:T.neon,b:.9,parte:9});escrever(o,'metroV',0,1.40,.106,.30,{vertical:true,b:1});
     const M=[[-.27,-.24],[-.27,.24],[-.15,.24],[0,.02],[.15,.24],[.27,.24],[.27,-.24],[.16,-.24],[.16,.06],[0,-.17],[-.16,.06],[-.16,-.24]],y=3.10,q=[];
@@ -88,4 +105,4 @@ export const trem={
     const an=[];for(let i=0;i<=28;i++){const a=i/28*TAU;an.push([Math.sin(a)*.47,y+Math.cos(a)*.47,0])}o.tubo(an,.040,{cor:ROXO,tipo:T.neon,b:1,lados:6,parte:5,fecha:false});o.cilindro(0,2.60,0,.05,.06,{cor:METAL,tipo:T.metal,lados:10})
   }
 };
-export const opcoesDoTrem={trem:{semSombra:false},tremVidro:{halo:true,semSombra:true,semLinha:true},vidroLuz:{halo:true,semSombra:true,semLinha:true},bancoVidroLuz:{halo:true,semSombra:true,semLinha:true},vidroRedondo:{halo:true,semSombra:true,semLinha:true},vidroChao:{halo:true,semSombra:true,semLinha:true}};
+export const opcoesDoTrem={trem:{semSombra:false},tremVidro:{halo:true,semSombra:true,semLinha:true},vidroLuz:{halo:true,semSombra:true,semLinha:true},bancoVidroLuz:{halo:true,semSombra:true,semLinha:true},coberturaVidro:{halo:true,semSombra:true,semLinha:true},vidroRedondo:{halo:true,semSombra:true,semLinha:true},vidroChao:{halo:true,semSombra:true,semLinha:true}};

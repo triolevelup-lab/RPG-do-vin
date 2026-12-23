@@ -2,6 +2,7 @@
 import {T,misturar} from '../pecas/obra.mjs';
 import {escrever} from '../pecas/letreiros.mjs';
 import {mapaDaCidade} from './cidade.mjs';
+import {escadaDoMetro} from './escada.mjs';
 import {parados,motoParada,bolsaoDeMotos} from './estacionados.mjs';
 const ROXO=[.72,.44,1],AZUL=[.40,.74,1],ROSA=[1,.50,.80],OURO=[1,.76,.40],VERM=[1,.34,.36],MENTA=[.44,1,.78];
 const lilas=[.56,.50,.74],anil=[.40,.42,.66],pedra=[.66,.64,.76],vinho=[.54,.40,.56],noite=[.27,.25,.42],creme=[.80,.75,.80];
@@ -102,19 +103,21 @@ const parque={id:'c1z4',col:0,lin:1,nome:'Parque das Estrelas',via:{x:40,norte:t
     for(const [x,z] of [[17.6,31.2],[9,32.6],[5,36.6],[7.4,41.4],[14.4,42.2],[24,42],[29.4,39.4],[30.2,35],[26,31.6],[30,4.8],[20,7.6],[11,8.2],[6,11.4],[51,35.6],[56,34.6],[62,35.4]])Z.no(x,z,{passeio:true});
     Z.gente(6,37,{molde:'otto',s:52,nome:'Seu Ícaro',falas:['Trinta anos vindo a este lago. Os peixes já me chamam pelo nome.'],rotina:[[6,[6.6,38.2],'parado'],[17,[54,36.2],'parado']]});
   }};
-const estacao={id:'c1z5',col:1,lin:1,nome:'Estação Central',via:{x:36,norte:true},parada:15,arvores:['arvore2','arvoreRoxa'],carros:8,
+const estacao={id:'c1z5',col:1,lin:1,nome:'Estação Central',via:{x:36,norte:true},parada:15,metro:[10.6,35.3],arvores:['arvore2','arvoreRoxa'],carros:8,
   monta(Z){
     const {o,c}=Z;
     Z.predio(.4,13.4,{id:'mercado',placa:'mercado',mostra:'mercado',cor:[.56,.62,.74],neon:MENTA,luz:[.86,1,.92],andares:2,jeito:'reto',fac:1,s:6,toldo:[.36,.74,.60],para:['mercado','rua'],nome:'Mercado 24h'});
-    Z.predio(14,15,{id:'metro',cor:[.44,.44,.68],neon:AZUL,terreo:'portaria',porta:2.6,placa:'metro',andares:3,jeito:'curvo',fac:2,s:8,tela:2,telaL:6,telaA:2.4,nome:'Estação Central',fechada:'Os trens estão em manutenção. Hoje a viagem é de ônibus.'});
+    Z.predio(14,15,{id:'escritorios',cor:[.44,.44,.68],neon:AZUL,terreo:'portaria',porta:2.6,placa:'metro',andares:3,jeito:'curvo',fac:2,s:8,tela:2,telaL:6,telaA:2.4,nome:'Estação Central',fechada:'Aqui são só os escritórios da estação. A escada do metrô fica na praça, do outro lado da rua.'});
     Z.predio(43.2,11.4,{id:'moda',placa:'moda',mostra:'moda',cor:[.78,.62,.76],neon:ROSA,luz:[1,.84,.92],andares:2,jeito:'degrau',fac:4,s:9,para:['moda','rua'],nome:'Ateliê Nova'});
     Z.predio(54.8,7.8,{cor:anil,neon:ROXO,mostra:'caixas',andares:3,jeito:'reto',fac:0,s:3,placa:'sol',placaL:2.4,vertical:'orbe',nome:'Sól',fechada:'Loja de lâmpadas. Fechada de dia. Faz sentido.'});
     // terminal de ônibus
     Z.reservar('s',5,24);Z.piso(1,28.6,29,43,[.60,.58,.74],T.piso,14);Z.por('parada',9.6,27.6,0,{solto:true});Z.bloco(9.6,26.9,4.6,.5);c.luz(Z.X(9.6),Z.W(28.4),4.6,[.75,.85,1],1);Z.por('placaOnibus',20.4,25.4,Math.PI);
     o.parte({semSombra:true,semLinha:true},()=>o.chao(Z.X(9),Z.W(24.1),Z.X(21),Z.W(24.25),.013,{cor:[1,.84,.42],tipo:T.faixa}));
     c.toque(Z.X(15),Z.W(26.2),2.6,'Pegar o ônibus','onibus',{icone:'onibus'});
-    for(const x of [5,12,19,26])Z.por('canteiro',x,34.4,0);for(const x of [8.5,15.5,22.5])Z.por('banco',x,34.2,0);Z.por('maquina',26.6,30,0);Z.por('maquina',25.4,30,0);Z.por('totem',3.4,30);
-    Z.grama(3,37,27,42.6);for(const [t,x,z] of [['arvoreRoxa',5,39.4],['arvore2',10,40.4],['arvoreRoxa',15,39.2],['arvore2',20,40.4],['arvoreRoxa',25,39.4]])Z.por(t,x,z,x);for(const x of [7.5,17.5])Z.por('posteParque',x,36.2);
+    Z.por('maquina',26.6,30,0);Z.por('maquina',25.4,30,0);Z.por('totem',3.4,30);
+    // a escada do metrô no meio da praça, com jardim em volta
+    escadaDoMetro(Z);for(const [x,z] of [[4.2,33.6],[18.6,33.6]])Z.por('canteiro',x,z,0);for(const [x,z,g] of [[21,33.8,0],[25.6,33.8,0],[4.3,37.2,Math.PI/2]])Z.por('banco',x,z,g);
+    Z.grama(3,39.6,27,42.6,{mato:.22});Z.grama(19.4,35.6,26.6,38.2,{mato:.5});for(const [t,x,z] of [['arvoreRoxa',4.8,41.2],['arvore2',20.6,41.4],['arvoreRoxa',25.4,41],['arvoreRosa',23.2,36.9]])Z.por(t,x,z,x);for(const [x,z] of [[8.6,41],[11.8,41.5],[14.6,40.9],[17.4,41.4]])Z.por('arbusto',x,z,x,{y:.18});for(const [x,z] of [[6.6,39.0],[17.9,39.0]])Z.por('posteParque',x,z);
     Z.por('nome',36,34.6,0);Z.bloco(36,34.6,6.4,.9);for(const x of [31.6,40.4])Z.por('arvoreRosa',x,39.6,x);Z.por('banco',36,38.2,0);Z.por('canteiro',36,42.6,0);
     // pracinha das comidas
     Z.piso(43.4,29,61.6,43,[.72,.62,.68],T.piso,12);Z.por('carrinho',47,31.6,0);Z.por('quiosque',56,32,0);for(const [x,z,k] of [[46,36.8,[.94,.50,.52]],[52,38.6,[.62,.48,.92]],[58,37,[1,.78,.44]],[49,41.2,[.40,.74,.80]]])Z.por('mesaCafe',x,z,0,{cor:k});for(const [x,z] of [[44.4,34],[60.6,34],[44.4,42],[60.6,42]])Z.por('posteParque',x,z);Z.por('arvoreRosa',55,41.6,1);Z.por('arvoreRosa',60,40,2);
@@ -122,7 +125,7 @@ const estacao={id:'c1z5',col:1,lin:1,nome:'Estação Central',via:{x:36,norte:tr
     Z.fila('cerca',.2,43.7,29.4,43.7);Z.fila('cerca',42.6,43.7,62.6,43.7);Z.fila('cerca',.4,37,.4,43.5);
     Z.gente(7.8,27.6+.35,{molde:'nina',s:31,faz:'parado',g:0,falas:['O ônibus para Nova Prime passa rapidinho.','Leve um casaco. O vento do mar de lá é gelado.']});Z.gente(11.6,28,{faz:'telefone',molde:'caio',s:19,g:.3});Z.conversa(22.4,31.2,.1,{molde:'lia'},{molde:'davi'});
     Z.gente(47,30.3,{molde:'marina',s:27,nome:'Aiko',falas:['Lámen de bolso! Quer dizer... de copo.','O de verdade fica em Nova Prime, no porto. Mas não conte que eu falei.'],fixo:true});
-    for(const [x,z] of [[4,33],[12,31.4],[20,31.4],[27.4,33],[27.6,36],[45,29.6],[52,34.6],[60,30],[54,36.4],[46,39.4]])Z.no(x,z,{passeio:true});
+    for(const [x,z] of [[6.4,33.4],[12,31.4],[20,31.4],[27.8,33],[27.8,36.6],[18,36.4],[45,29.6],[52,34.6],[60,30],[54,36.4],[46,39.4]])Z.no(x,z,{passeio:true});
     Z.gente(24,30,{molde:'davi',s:61,nome:'Noah',falas:['Eu desenho a cidade todos os dias. Ela nunca fica igual.'],rotina:[[6,[24,33],'parado'],[12,[52.4,36.6],'parado'],[19,[13,33],'telefone']]});
   }};
 // O distrito de tecnologia: a sede da Bytelab, o estacionamento dela e a pracinha do coração em pixels.

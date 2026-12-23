@@ -39,7 +39,7 @@ export function cidadeViva(J,povo){
     if(n.rotina)return rotina(n);
     const N=c.nos.map((q,i)=>[q,i]).filter(([q])=>q.bom),r=Math.random(),n0=noite();
     if(r<(n0?.40:.24)){const f=sorteio(N.filter(([q])=>q.fora));if(f&&ir(n,f[1],n=>{n.oculto=true;n.volta=entre(2,n0?30:9)}))return}
-    if(r<.44){const p=sorteio(N.filter(([q])=>q.porta&&q.abre&&(q.abre.para||!q.abre.loja)));if(p&&ir(n,p[1],n=>{const q=p[0].abre;abre(q,2.2);reto(n,q.x,q.z-.15,n=>{n.oculto=true;n.sai=q;n.volta=entre(10,30)})}))return}
+    if(r<.46){const L=N.filter(([q])=>q.porta&&q.abre&&(q.abre.para||!q.abre.loja)),m=L.find(([q])=>q.abre.escada),p=m&&Math.random()<.5?m:sorteio(L);if(p&&ir(n,p[1],n=>{const q=p[0].abre,some=n=>{n.oculto=true;n.sai=q;n.volta=entre(10,30)};if(q.escada){const [a,b]=q.escada,d=entre(-.5,.5);return reto(n,a[0],a[1]+d,n=>reto(n,b[0],b[1]+d,some))}abre(q,2.2);reto(n,q.x,q.z-.15,some)}))return}
     if(r<.64){const a=sorteio(c.assentos.filter(s=>!s.dono));if(a){a.dono=n;if(a.banco)a.banco.cheio=true;if(ir(n,a.no,n=>reto(n,a.frente.x,a.frente.z,n=>{if(J.sentada&&J.lugar===a.banco){solta(a);return pensar(n)}n.faz=n.base='sentado';n.x=a.x;n.z=a.z;n.y=.12+a.y-SENTADO;n.g=n.g0=a.g;n.vel=0;n.assento=a;n.fica=entre(14,40)})))return;solta(a)}}
     const p=sorteio(N.filter(([q])=>q.passeio||!q.fora&&!q.porta));if(!ir(n,p[1],n=>{if(Math.random()<.45){povo.descansar(n,entre(2.5,7),Math.random()<.5?'telefone':'parado');n.alvo=null;n.pensa=n.pausa}else pensar(n)}))n.pensa=2;
   }
@@ -85,7 +85,7 @@ export function cidadeViva(J,povo){
     v.contexto.ausente=v.ausente;v.contexto.raio=J.montada?1:0;c.transito.passo(dt,v.contexto);povo.pilotar(dt);
     for(const n of gente){
       if(n.falando||n.piloto)continue;n.papo=(n.papo??0)-dt;
-      if(n.oculto){n.volta-=dt;if(n.volta<0){if(n.sai){const p=n.sai;n.sai=null;abre(p,2.2);n.oculto=false;n.x=p.x;n.z=p.z-.15;n.vel=0;n.g=0;const i=c.nos.findIndex(q=>q.abre===p);reto(n,p.x,p.z+.9,n=>{n.em=i;pensar(n)})}else chegarDeFora(n)}continue}
+      if(n.oculto){n.volta-=dt;if(n.volta<0){if(n.sai){const p=n.sai,i=c.nos.findIndex(q=>q.abre===p),fim=n=>{n.em=i;pensar(n)};n.sai=null;n.oculto=false;n.vel=0;if(p.escada){const [a,b]=p.escada,d=entre(-.5,.5);n.x=b[0];n.z=b[1]+d;n.g=-Math.PI/2;reto(n,a[0]-.5,a[1]+d,fim)}else{abre(p,2.2);n.x=p.x;n.z=p.z-.15;n.g=0;reto(n,p.x,p.z+.9,fim)}}else chegarDeFora(n)}continue}
       if(n.pensa!==undefined){n.pensa-=dt;if(n.pensa<=0){n.pensa=undefined;pensar(n)}continue}
       if(n.assento){n.fica-=dt;if(n.fica<0)levantar(n);continue}
       if(n.faz==='conversa'&&n.fica!==undefined){n.fica-=dt;if(n.fica<0){n.fica=undefined;n.faz='rota';n.base='anda'}continue}

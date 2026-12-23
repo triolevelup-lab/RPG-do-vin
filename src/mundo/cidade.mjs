@@ -3,6 +3,7 @@
 import {T,clarear,misturar,sorte} from '../pecas/obra.mjs';
 import {erguer} from '../pecas/predios.mjs';
 import {novaCena} from './cena.mjs';
+import {vaoDa} from './escada.mjs';
 import {transito} from '../vida/transito.mjs';
 export const LARGO=64,FUNDO=44;
 // Faixas de cada zona, do fundo para a frente: prédios, calçada, rua, calçada, praça.
@@ -29,10 +30,13 @@ export function zona(def,mapa){
     if(N)o.chao(X(vx-MEIA-.2),W(-4),X(vx+MEIA+.2),W(RUA0-.2),0,{cor:ASFALTO,tipo:T.asfalto});
     if(S)o.chao(X(vx-MEIA-.2),W(RUA1+.2),X(vx+MEIA+.2),W(FUNDO+1),0,{cor:ASFALTO,tipo:T.asfalto});
   });
-  const quadra=(x0,z0,x1,z1,cantos)=>{// calçada com o canto da esquina arredondado
+  // onde a escada do metrô desce, o chão é montado em volta do vão
+  const V=vaoDa(def),emVolta=(x0,z0,x1,z1,fn)=>{if(!V||x1<=V.x0||x0>=V.x1||z1<=V.z0||z0>=V.z1)return fn(x0,z0,x1,z1,'abcd');fn(x0,z0,x1,V.z0,'ab');fn(x0,V.z1,x1,z1,'cd');fn(x0,V.z0,V.x0,V.z1,'');fn(V.x1,V.z0,x1,V.z1,'')};
+  const quadra=(x0,z0,x1,z1,cantos)=>emVolta(x0,z0,x1,z1,(a,b,e,f,k)=>pedaco(a,b,e,f,[...cantos].filter(q=>k.includes(q)),k==='abcd'?.6:0));
+  const pedaco=(x0,z0,x1,z1,cantos,linha)=>{// calçada com o canto da esquina arredondado
     const R=1.7,p=[];const canto=(cx,cz,sx,sz,r)=>{if(!r){p.push([X(cx),W(cz)]);return}for(let i=0;i<=5;i++){const g=i/5*Math.PI/2,a=sx*sz>0?g:Math.PI/2-g;p.push([X(cx-sx*R+sx*R*Math.cos(a)),W(cz-sz*R+sz*R*Math.sin(a))])}};
     canto(x0,z0,-1,-1,cantos.includes('a'));canto(x1,z0,1,-1,cantos.includes('b'));canto(x1,z1,1,1,cantos.includes('c'));canto(x0,z1,-1,1,cantos.includes('d'));
-    const q=p;o.parte({},()=>{o.prisma(q,0,CALCADA,{cor:GUIA,tipo:T.fosco,linha:.6,topo:{cor:P.calcada??PEDRA,tipo:T.calcada,linha:0}})});
+    const q=p;o.parte({},()=>{o.prisma(q,0,CALCADA,{cor:GUIA,tipo:T.fosco,linha,topo:{cor:P.calcada??PEDRA,tipo:T.calcada,linha:0}})});
   };
   if(N){quadra(-1,-4,vx-MEIA,RUA0,'c');quadra(vx+MEIA,-4,LARGO+1,RUA0,'d')}else quadra(-1,-4,LARGO+1,RUA0,'');
   const FS=def.areia??FUNDO+1;if(S){quadra(-1,RUA1,vx-MEIA,FS,'b');quadra(vx+MEIA,RUA1,LARGO+1,FS,'a')}else quadra(-1,RUA1,LARGO+1,FS,'');
@@ -78,7 +82,7 @@ export function zona(def,mapa){
   };
   Z.grama=(x0,z0,x1,z1,op={})=>o.parte({semSombra:true},()=>{const cor=op.cor??P.grama??VERDE;o.caixa(X((x0+x1)/2),.05,W((z0+z1)/2),x1-x0+.24,.13,z1-z0+.24,{cor:GUIA,linha:.7,ch:.02});o.chao(X(x0),W(z0),X(x1),W(z1),.186,{cor,tipo:T.grama})
     ;const r=sorte(Math.floor(x0*7+z0*3)+1),n=Math.floor((x1-x0)*(z1-z0)*(op.mato??.10));for(let i=0;i<n;i++)c.por(r()<.22?'flores':'capim',{x:X(x0+.6+(x1-x0-1.2)*r()),z:W(z0+.5+(z1-z0-1)*r()),y:.18,g:(r()-.5),sx:.9+.5*r()})});
-  Z.piso=(x0,z0,x1,z1,cor,tipo=T.piso,x=8)=>o.parte(naoSombra,()=>o.chao(X(x0),W(z0),X(x1),W(z1),CALCADA+.008,{cor,tipo,x,b:.3}));
+  Z.piso=(x0,z0,x1,z1,cor,tipo=T.piso,x=8)=>o.parte(naoSombra,()=>emVolta(x0,z0,x1,z1,(a,b,e,f)=>o.chao(X(a),W(b),X(e),W(f),CALCADA+.008,{cor,tipo,x,b:.3})));
   Z.caminho=(pts,l,cor=[.74,.70,.80])=>{// trilha curva no meio da grama
     const e=[],d=[];pts.forEach((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],g=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/g,nz=(b[0]-a[0])/g;e.push([X(p[0]+nx*l/2),W(p[1]+nz*l/2)]);d.push([X(p[0]-nx*l/2),W(p[1]-nz*l/2)])});
     o.parte(naoSombra,()=>{for(let i=1;i<pts.length;i++){const q=[e[i-1],e[i],d[i],d[i-1]].map(p=>[p[0],.200,p[1]]);o.facetas([{p:q,uv:q.map(p=>[p[0],p[2]])}],{cor,tipo:T.calcada,linha:0})}})};

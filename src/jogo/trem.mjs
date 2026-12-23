@@ -8,9 +8,11 @@ export const CICLO=180;
 const CHEGA=9,FECHA=138,SAI=139.8,FOI=149,LONGE=47;
 const suave=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)},entre=(a,b)=>a+(b-a)*Math.random(),sorteia=L=>L[Math.floor(Math.random()*L.length)];
 export function trem(J){
-  const r={base:-(CICLO-8)};let antes=0,c=null,fila=[],prox=2;
+  const r={base:-(CICLO-8)};let antes=0,c=null,fila=[],prox=2,preso=0;
   r.t=()=>(((J.tempo-r.base)%CICLO)+CICLO)%CICLO;
   r.por=t=>{r.base=J.tempo-t;antes=t};
+  // cenas: o relógio espera neste instante até alguém soltar (0 solta)
+  r.prende=t=>{preso=t};
   r.falta=()=>{const t=r.t();return t<CHEGA?CHEGA-t:t<SAI?0:CICLO-t+CHEGA};
   r.aberto=()=>{const t=r.t();return t>CHEGA+1.1&&t<FECHA};
   const onde=t=>t<CHEGA?-LONGE*(1-t/CHEGA)**2.6:t<SAI?0:t<FOI?LONGE*((t-SAI)/(FOI-SAI))**2.3:null;
@@ -18,7 +20,7 @@ export function trem(J){
   // conta o tempo pelo jogo, então pausar o jogo também pausa a espera
   const depois=(s,fn)=>fila.push({s,fn});
   r.preparar=cena=>{
-    c=null;fila=[];if(cena.vagao){if(r.t()<20||r.t()>100)r.por(40);cena.atualizar.push(dt=>{r.base+=dt});return}
+    c=null;fila=[];preso=0;if(cena.vagao){if(r.t()<20||r.t()>100)r.por(40);cena.atualizar.push(dt=>{r.base+=dt});return}
     if(!cena.trem)return;c=cena;antes=r.t();prox=entre(1,3);
     // setinha: quem vai viajar é levado até a porta aberta mais perto; os outros, à saída
     const sai=cena.portas[0];cena.guia=e=>{if(e!=='trem')return {x:sai.x,z:sai.z};const p=r.porta();return p===null?null:{x:p,z:BORDA}};
@@ -31,7 +33,11 @@ export function trem(J){
   };
   const vagas=q=>q.vagas??=[...q.assentosDoTrem.map(s=>Object.assign(s,{banco:true,porta:PORTAS.reduce((a,b)=>Math.abs(b-s.x)<Math.abs(a-s.x)?b:a)})),
     ...PORTAS.flatMap((p,i)=>[{x:p-1.12,z:-.38,g:Math.PI+.25,porta:p},{x:p+1.15,z:-.30,g:Math.PI-.35,porta:p},...(i%3?[]:[{x:p+.05,z:.12,g:Math.PI,porta:p}])])];
-  const tirar=L=>{const f=L.filter(s=>!s.dono&&!s.guardado);return sorteia(f)};
+  // lugar onde alguém controlado pelo jogador já está sentado não serve para mais ninguém
+  const meu=s=>s.banco&&J.sentada&&Math.abs(J.h.x-s.x)<.5&&Math.abs(J.h.z-.6-s.z)<.5;
+  const tirar=L=>{const f=L.filter(s=>!s.dono&&!s.guardado&&!meu(s));return sorteia(f)};
+  // guarda um banco para uma cena: quem estiver ali sai de vista e ninguém mais senta
+  r.guardar=(x,sim=true)=>{for(const s of vagas(c)){if(!s.banco||Math.abs(s.x-x)>.5)continue;s.guardado=sim;if(sim&&s.dono){const n=s.dono;livrar(n);n.vida='fora';some(n)}}};
   function instalar(n,s){
     s.dono=n;n.vaga=s;n.vida='espera';n.oculto=false;n.mudo=false;n.vel=0;n.x=s.x;n.z=s.z;n.y=0;
     if(s.banco){n.faz=n.base=n.molde==='robo'?'parado':sorteia(['sentaFone','sentado','sentaFone']);if(n.faz==='parado'){n.z=2.35}else n.y=.01;n.g=n.g0=0}
@@ -64,7 +70,7 @@ export function trem(J){
     await ir(n,p,TRILHO+.72);await ir(n,p,.6);await ir(n,p+entre(-.4,.4),3.3);const x=-6+entre(-1,1);await ir(n,x,3.5);await ir(n,x,5.3);n.vida='fora';some(n);
   }
   function passo(dt){
-    if(!c)return;const h=J.h;let t=r.t();
+    if(!c)return;const h=J.h;let t=r.t();if(preso&&t>=preso&&t<preso+4){r.base+=t-preso;t=preso}
     // ninguém fica preso no portão: o trem espera quem está passando
     if(t>FECHA-.05&&t<FECHA+1.2&&!h.oculto&&h.z<BORDA+.55&&PORTAS.some(p=>Math.abs(h.x-p)<.95)){r.base+=dt+.05;t=r.t()}
     for(const f of [...fila])if((f.s-=dt)<=0){fila.splice(fila.indexOf(f),1);f.fn()}

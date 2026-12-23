@@ -1,6 +1,7 @@
 // Cidade 2: Nova Prime. Seis zonas claras, com palmeiras e o mar que brilha de noite.
 import {T,misturar,clarear} from '../pecas/obra.mjs';
 import {mapaDaCidade} from './cidade.mjs';
+import {escadaDoMetro} from './escada.mjs';
 import {parados,motoParada,bolsaoDeMotos} from './estacionados.mjs';
 const TURQ=[.36,.92,.90],CORAL=[1,.52,.44],OURO=[1,.78,.42],AZUL=[.42,.72,1],ROXO=[.70,.46,1],ROSA=[1,.54,.80];
 const branco=[.86,.86,.92],areia=[.88,.78,.70],mar=[.52,.74,.80],salmao=[.90,.66,.62],ceu=[.66,.76,.92],ardosia=[.36,.42,.56];
@@ -19,7 +20,7 @@ function praia(Z,{areia:za=33.4,cais}={}){
   });
   c.bloco(Z.X(32),Z.W(MAR+4.2),68,6,{escuro:0});for(let x=4;x<64;x+=9)c.luz(Z.X(x),Z.W(41.6),5.4,[.20,.95,1],.75);
 }
-const terminal={id:'c2z1',col:1,lin:0,nome:'Terminal Nova Prime',via:{x:36,sul:true},parada:15,arvores:arv,carros:9,
+const terminal={id:'c2z1',col:1,lin:0,nome:'Terminal Nova Prime',via:{x:36,sul:true},parada:15,metro:[8.6,35.3],arvores:arv,carros:9,
   monta(Z){
     const {o,c}=Z;
     Z.predio(.4,11,{cor:branco,neon:TURQ,terreo:'portaria',placa:'novaprime',andares:4,jeito:'curvo',fac:4,s:3,sacada:3});
@@ -31,13 +32,14 @@ const terminal={id:'c2z1',col:1,lin:0,nome:'Terminal Nova Prime',via:{x:36,sul:t
     Z.reservar('s',5,24);Z.piso(1,28.6,29,43,[.80,.76,.78],T.piso,14);Z.por('parada',9.6,27.6,0,{solto:true});Z.bloco(9.6,26.9,4.6,.5);c.luz(Z.X(9.6),Z.W(28.4),4.6,[.75,.95,1],1);Z.por('placaOnibus',20.4,25.4,Math.PI);
     o.parte({semSombra:true,semLinha:true},()=>o.chao(Z.X(9),Z.W(24.1),Z.X(21),Z.W(24.25),.013,{cor:[1,.84,.42],tipo:T.faixa}));
     c.toque(Z.X(15),Z.W(26.2),2.6,'Pegar o ônibus','onibus',{icone:'onibus'});
-    Z.por('holograma',15,37,0,{sx:1.2,sy:1.15});for(const [x,z,g] of [[9.6,34,.7],[20.4,34,-.7],[9.6,40.2,2.4],[20.4,40.2,-2.4]])Z.por('banco',x,z,g);
-    for(const [x,z] of [[4,33],[4,40.6],[26,33],[26,40.6]])Z.por('palmeira',x,z,x);for(const x of [7,23])Z.por('posteParque',x,37);for(const x of [11,15,19])Z.por('canteiro',x,42.4,0);Z.por('maquina',26.8,30,0);Z.por('totem',3.2,30);
+    // a escada do metrô de um lado, o planeta de luz do outro
+    escadaDoMetro(Z);Z.por('holograma',22,37,0,{sx:1.2,sy:1.15});for(const [x,z,g] of [[18.4,34,.7],[25.6,34,-.7],[18.4,40.2,2.4],[25.6,40.2,-2.4]])Z.por('banco',x,z,g);
+    for(const [x,z] of [[3,33],[3,40.8],[28,35.6],[28,41.2]])Z.por('palmeira',x,z,x);for(const [x,z] of [[16.2,40.6],[16.2,33]])Z.por('posteParque',x,z);for(const x of [8,12,16,22])Z.por('canteiro',x,42.4,0);Z.por('maquina',26.8,30,0);Z.por('totem',6.0,29.6);
     // jardim de entrada
     Z.grama(43.6,29.6,63,42.8);Z.caminho([[43,36],[48,35.4],[54,37.2],[60,36],[63.4,36]],1.8);for(const [t,x,z] of [['palmeira',46,32],['arvoreOuro',51,32.6],['palmeira',57,31.8],['arvore1',61.6,33],['palmeira',47,40.6],['arvoreOuro',54.4,41],['palmeira',61,40.6]])Z.por(t,x,z,x);Z.por('banco',51.2,38.6,Math.PI);Z.por('banco',57.4,34.9,0);for(const x of [45,58.6])Z.por('posteParque',x,38);
     Z.fila('cerca',.2,43.7,29.2,43.7);Z.fila('cerca',42.8,43.7,64,43.7);
     Z.gente(8,28,{molde:'lia',s:41,faz:'telefone',g:.2});Z.conversa(17.8,30.8,.1,{molde:'davi'},{molde:'nina'});Z.gente(23.6,31,{molde:'robo',s:9,nome:'LUX-4',g:-.4,falas:['Bem-vinda a Nova Prime, viajante.','Siga para o sul e encontrará o mar. Siga para o norte e encontrará um muro.']});
-    for(const [x,z] of [[4,36.8],[12,31.4],[20,31.4],[27,37],[15,41],[46,35.6],[54,37],[61,36]])Z.no(x,z,{passeio:true});
+    for(const [x,z] of [[4,37.6],[4.6,33],[12,31.4],[20,31.4],[27.4,37.6],[16.2,36.8],[14,40.6],[46,35.6],[54,37],[61,36]])Z.no(x,z,{passeio:true});
     Z.gente(30,15.4,{molde:'bia',s:71,nome:'Maya',falas:['Primeira vez em Nova Prime? Desça até a orla de noite.','A água acende quando a onda quebra. Eu juro.'],rotina:[[6,[24,29.6],'parado'],[17,[50,36.6],'telefone']]});
   }};
 const orbita={id:'c2z2',col:0,lin:0,nome:'Bairro Órbita',via:{x:28,sul:true},arvores:['arvoreOuro','palmeira'],carros:8,

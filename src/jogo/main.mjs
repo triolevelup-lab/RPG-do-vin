@@ -110,7 +110,7 @@ const estaNoite=()=>estado.hora<6||estado.hora>=18.4;
 function copiarTela(){const t=$('troca');t.width=tela.width;t.height=tela.height;desenhar();t.getContext('2d').drawImage(tela,0,0);t.style.transition='none';t.style.opacity=1}
 function dissolver(ms=420){const t=$('troca');requestAnimationFrame(()=>requestAnimationFrame(()=>{t.style.transition=`opacity ${ms}ms`;t.style.opacity=0}))}
 // modo: 'porta' escurece, 'zona' dissolve sem parar de andar, 'carregar' mostra a tela de espera
-J.irPara=async(id,chegada,{modo='porta',titulo,antes,arruma,depois}={})=>{
+J.irPara=async(id,chegada,{modo='porta',titulo,antes,arruma,depois,quieto}={})=>{
   if(viajando)return;viajando=true;let h=J.h;
   if(modo==='zona'){
     copiarTela();const x=h.x,z=h.z,g=h.giro,yaw=h.yaw,v=h.vel;abrirCena(id,{});
@@ -118,12 +118,13 @@ J.irPara=async(id,chegada,{modo='porta',titulo,antes,arruma,depois}={})=>{
     h.giro=g;h.yaw=yaw;h.vel=v;mirarJa();dissolver();
   }else{
     J.travar(true);let L=null;
-    if(modo==='porta'){som.tocar('porta');await ui.escuro(1,170)}else{await ui.escuro(1,220);L=ui.carregar(titulo??'');ui.escuro(0,10);await L.vai(.25)}
+    if(modo==='porta'){if(!quieto)som.tocar('porta');await ui.escuro(1,quieto?300:170)}else{await ui.escuro(1,220);L=ui.carregar(titulo??'');ui.escuro(0,10);await L.vai(.25)}
     await antes?.(L);h=J.h;await L?.vai(.45);const c=abrirCena(id,{});await L?.vai(.8);
     const p=c.portas?.find(p=>p.id===chegada),q=p?p.chega:typeof chegada==='function'?chegada(c):Array.isArray(chegada)?chegada:c.nasce??[0,0,0];h.levar(q[0],q[1],q[2]??0);h.chao=c.chaoEm?.(q[0],q[1])??0;if(J.montada)moto.parar();arruma?.(c,h);for(let i=0;i<12;i++)h.posar(1/40);
-    const anda=p?.anda??(q.length>3?[q[3],q[4]]:null);// escadas e portas do trem: termina de sair andandomirarJa();desenhar();await quadroLivre();
+    // escadas e portas do trem: termina de sair andando
+    const anda=p?.anda??(q.length>3?[q[3],q[4]]:null);mirarJa();desenhar();await quadroLivre();
     if(L){for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await L.fim()}else ui.escuro(0,240);
-    viajando=false;if(depois)await depois();else{if(anda){J.semColisao=true;await J.andarAte(anda[0],anda[1],{max:5});J.semColisao=false}J.travar(false)}
+    viajando=false;if(depois)await depois();else{if(anda){J.semColisao=true;await J.andarAte(anda[0],anda[1],{max:8});J.semColisao=false}J.travar(false)}
   }
   const c=J.cena;if(c.nome&&(modo!=='zona'||!c.dentro)&&!h.oculto)ui.lugar(c.nome,c.parte??'');viajando=false;c.entrou?.(J);if(!J.travado)J.salvar();
 };
@@ -133,7 +134,7 @@ function verSaidas(){
   for(const s of c.saidas)if(h.x>s.x0&&h.x<s.x1&&h.z>s.z0&&h.z<s.z1&&(!J.montada||s.moto||avisarMoto(s))){
     const p=s.porta;if(s.acao){J.travar(true);return s.acao(s)}
     if(p?.so&&p.so!==J.quem){J.travar(true);J.diz(p.so==='makoto'?'Este é o masculino. O meu é o do lado.':'Este é o feminino. O meu é o do lado.').then(()=>J.andarAte(p.chega[0],p.chega[1]+.4,{max:2})).then(()=>J.travar(false));return}
-    const [id,cheg]=s.para;if(id==='quarto'||J.quem!=='rachel'||estado.roupa!=='pijama'||!(id==='predio'||s.rua))return J.irPara(id,cheg,{modo:p?.segue||s.zona?'zona':'porta'});
+    const [id,cheg]=s.para;if(id==='quarto'||J.quem!=='rachel'||estado.roupa!=='pijama'||!(id==='predio'||s.rua))return J.irPara(id,cheg,{modo:p?.segue||s.zona?'zona':'porta',quieto:!!(p?.fundo||p?.escada)});
     if(!s.avisou){s.avisou=true;J.travar(true);J.diz('Sair de pijama? Nem pensar. Primeiro o guarda-roupa.').then(()=>{J.andarAte(p.chega[0]-.0,p.chega[1]+.35).then(()=>{J.travar(false);s.avisou=false})})}
     return;
   }
@@ -146,7 +147,7 @@ function mirar(){
   let alto=f?.alto??(c.dentro?limita(4.7/asp,c.alto,9.4):limita(7.2/asp,11,15.5))*(c.dentro&&estado.zoom===2?1:z);if(f&&asp<1)alto=Math.max(alto,3.1/asp);const larg=alto*asp;
   // pilotando, a câmera olha um pouco adiante
   const fx=J.montada?Math.sin(h.giro)*moto.v*.26:0,fz=J.montada?Math.cos(h.giro)*moto.v*.30:0;
-  let x=f?f.x:h.x+fx,v=f?-f.z*SEN+(f.y??.6)*COS:-(h.z+fz)*SEN+(h.y+.72)*COS+(c.dentro?0:alto*.10);
+  let x=f?f.x:h.x+fx,v=f?-f.z*SEN+(f.y??.6)*COS:-(h.z+fz)*SEN+(Math.max(h.y,c.dentro?h.y:-.35)+.72)*COS+(c.dentro?0:alto*.10);
   const L=c.lim,m=c.dentro?.9:0,X0=L.x0-m,X1=L.x1+m,V1=c.dentro?2.7*COS-L.z0*SEN+.35:-L.z0*SEN+(f?14:c.topo??0),V0=-L.z1*SEN-(c.dentro?.55:0);
   x=X1-X0<=larg?(X0+X1)/2:limita(x,X0+larg/2,X1-larg/2);v=V1-V0<=alto?(V0+V1)/2:limita(v,V0+alto/2,V1-alto/2);
   return [x,-v/SEN,alto];
@@ -252,14 +253,14 @@ async function abrir(){
   }
 }
 // Troca quem a gente controla, com tela de carregar. A outra pessoa fica guardada onde estava.
-J.trocarPessoa=async(id,{cena,chegada,titulo,etapa,hora,fica,depois}={})=>{
+J.trocarPessoa=async(id,{cena,chegada,titulo,etapa,hora,fica,arruma,depois}={})=>{
   const h=J.h,volta=estado.outro?.quem===id?estado.outro:null,ela={quem:estado.quem,etapa:estado.etapa,cafe:estado.cafe,cena:J.cena.id,x:h.x,z:h.z,g:h.giro,...fica},p=pessoas.de(id);
   await J.irPara(cena??volta.cena,chegada??(volta&&[volta.x,volta.z,volta.g]),{modo:'carregar',titulo:titulo??'Agora com '+(id==='rachel'?'a Rachel':'o '+p.nome),antes:async L=>{
     for(const [i,e] of pessoas.etapas(id).entries()){e();await L.vai(.25+.05*i)}
-    pessoas.soltar(h);J.sentada=J.semColisao=false;J.foco=null;O.cafe=null;O.fone=false;O.seguir=null;
+    pessoas.soltar(h);J.sentada=J.semColisao=false;J.foco=null;O.cafe=null;O.fone=null;O.seguir=null;
     estado.outro=ela;estado.quem=id;estado.etapa=etapa??volta?.etapa??'livre';estado.cafe=volta?.cafe??null;if(hora!==undefined)estado.hora=hora;
     J.h=p.h();pessoas.soltar(J.h);if(estado.cafe){O.cafe={...estado.cafe,em:null};J.h.segurar(poseXicara)}
-  },depois});H.mostrar();J.salvar();
+  },arruma,depois});H.mostrar();J.salvar();
 };
 J.fimDoExpediente=()=>comecoDoMakoto(J);
 J.jogarCartas=(t,d)=>jogarCartas(J,t,d);J.pulo=pular;J.quadro=quadro;J.abrirCena=abrirCena;J.vestir=vestir;J.mirarJa=mirarJa;J.levantar=levantar;J.agir=agir;J.carga=C;J.nivel=()=>nivel;

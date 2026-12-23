@@ -6,9 +6,9 @@ const FORA={x:0,y:-9,z:0,g:0,oculto:true};
 // Leva um ponto do corpo (de frente para +Z) para o mundo.
 export const doCorpo=(h,[x,y,z])=>{const s=Math.sin(h.g??h.giro),k=Math.cos(h.g??h.giro);return [h.x+k*x+s*z,(h.y??0)+y,h.z+k*z-s*x]};
 export function objetos(J){
-  const o={};let bolas=[],vez=0,xicara=null,dentro=null,fone=null,seta=null,vapor=0,t=0,giroSeta=null;
+  const o={};let bolas=[],vez=0,xicara=null,dentro=null,fone=null,luzFone=null,seta=null,vapor=0,t=0,giroSeta=null;
   o.preparar=c=>{
-    bolas=Array.from({length:14},()=>c.por('poeira',{...FORA,cor:[1,1,1]}));xicara=c.por('xicara',{...FORA,fase:0});dentro=c.por('cafeDentro',{...FORA,fase:0});fone=c.por('celular',{...FORA,fase:0});seta=c.por('setinha',{...FORA});o.xicara=xicara;o.celular=fone;giroSeta=null;
+    bolas=Array.from({length:14},()=>c.por('poeira',{...FORA,cor:[1,1,1]}));xicara=c.por('xicara',{...FORA,fase:0});dentro=c.por('cafeDentro',{...FORA,fase:0});fone=c.por('celular',{...FORA,fase:0});luzFone=c.por('poca',{...FORA,cor:[.50,.80,1],a:.5});seta=c.por('setinha',{...FORA});o.xicara=xicara;o.celular=fone;giroSeta=null;
   };
   const bola=(x,y,z,vx,vy,vz,vida,k,cor)=>{const b=bolas[vez++%bolas.length];Object.assign(b,{x,y,z,vx,vy,vz,vida,idade:0,k,cor,oculto:false,sx:.01,sy:.01})};
   o.poeira=(h,n=8,f=1)=>{const y=(h.chao??0)+.04,dentro=J.cena.dentro;for(let i=0;i<n;i++){const g=i*Math.PI*2/n+.3;bola(h.x+Math.sin(g)*.10,y,h.z+Math.cos(g)*.10,Math.sin(g)*1.15*f,.42+.25*(i%2),Math.cos(g)*.95*f,.42+.10*(i%3),.95+.40*(i%2),dentro?[.90,.86,.98]:[.88,.86,.95])}};
@@ -29,7 +29,8 @@ export function objetos(J){
       vapor-=dt;if(vapor<0&&X.resta>.15){vapor=.36;bola(p[0]+(Math.random()-.5)*.05,p[1]+.15,p[2],0,.42,0,1.0,.42+.2*Math.random(),[1,.99,1])}
     }
     // ---- celular
-    fone.oculto=!o.fone;if(o.fone){const p=mao(h);fone.x=p[0];fone.y=p[1]+.03;fone.z=p[2];fone.g=h.giro;fone.fase=.55}
+    // entre as duas mãos, com a tela virada para o rosto; a luz dela clareia as mãos e a roupa
+    fone.oculto=luzFone.oculto=!o.fone;if(o.fone){const a=mao(h),b=mao(h,'handL'),g=h.giro,s=Math.sin(g),k=Math.cos(g),f=o.fone.f??.035;fone.x=(a[0]+b[0])/2+s*f;fone.y=(a[1]+b[1])/2+(o.fone.y??.045);fone.z=(a[2]+b[2])/2+k*f;fone.g=g;fone.fase=o.fone.fase??1.22;fone.sx=fone.sy=fone.sz=o.fone.k??1.95;luzFone.x=fone.x;luzFone.z=fone.z-k*.03;luzFone.y=fone.y+.03;luzFone.sx=.42;luzFone.sz=.34;luzFone.a=.24+.04*Math.sin(t*7)}
     // ---- setinha acima da cabeça: vira devagar para onde é preciso ir
     const a=o.alvo?.();seta.oculto=!a||J.travado;
     if(a){const dx=a.x-h.x,dz=a.z-h.z,g=Math.atan2(dx,dz);if(giroSeta===null)giroSeta=g;giroSeta+=Math.atan2(Math.sin(g-giroSeta),Math.cos(g-giroSeta))*(1-Math.exp(-dt*9));const q=.05*Math.sin(t*4.2);seta.x=h.x+Math.sin(giroSeta)*q;seta.z=h.z+Math.cos(giroSeta)*q;seta.y=h.y+1.86+.02*Math.sin(t*2.6);seta.g=giroSeta;if(Math.hypot(dx,dz)<.9)seta.oculto=true}

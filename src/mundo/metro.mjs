@@ -46,7 +46,7 @@ const escadaria=t=>(c,o,x,z,l)=>{
   o.parte({},()=>{
     for(let i=0;i<DEG;i++){const zf=z-i*PISA;o.caixa(x,0,zf-(DEG-i)*PISA/2,l,(i+1)*SOBE,(DEG-i)*PISA,{cor:clarear(t.piso,.40+.03*i),tipo:T.fosco,topo:{cor:clarear(t.piso,1.12+.05*i),tipo:T.fosco}});o.caixa(x,(i+1)*SOBE-.018,zf+.004,l-.16,.016,.010,{cor:t.neon,tipo:T.neon,b:.6})}
     // no alto, a claridade da rua
-    const f=z-DEG*PISA,h=DEG*SOBE;o.caixa(x,h-.05,f-.5,l,.05,1.0,{cor:clarear(t.piso,1.5),tipo:T.fosco});o.caixa(x,h,f-.62,l+.3,1.1,.06,{cor:misturar(t.luz,t.outro,.35),tipo:T.noturna,b:.8});
+    const f=z-DEG*PISA,h=DEG*SOBE;o.caixa(x,h-.05,f-.5,l,.05,1.0,{cor:clarear(t.piso,1.5),tipo:T.fosco});o.caixa(x,h,f-.62,l+.3,1.1,.06,{cor:clarear(misturar(t.luz,t.outro,.45),.40),tipo:T.noturna,b:.8});
     for(const s of [-1,1]){o.caixa(x+s*(l/2+.10),0,z-1.3,.2,3.0,2.7,{cor:clarear(t.parede,.62),tipo:T.piso,x:9});o.caixa(x+s*(l/2+.06),0,z+.03,.14,2.58,.14,{cor:C.grafite,tipo:T.metal,ch:.015});
       o.tubo([[x+s*(l/2-.10),.02,z+.42],[x+s*(l/2-.10),.92,z+.42],[x+s*(l/2-.10),.96,z+.10],[x+s*(l/2-.10),.96+h,f+.05]],.028,{cor:PEROLA,tipo:T.metal,lados:7});o.tubo([[x+s*(l/2-.02),.36,z+.05],[x+s*(l/2-.02),.36+h,f]],.016,{cor:t.neon,tipo:T.neon,b:.9,lados:5})}
     o.caixa(x,2.55,z+.03,l+.26,.10,.14,{cor:C.grafite,tipo:T.metal,ch:.015});fio(o,x-l/2,x+l/2,2.54,z+.10,MENTA);
@@ -97,7 +97,7 @@ function saguao(n){
   for(const [x,b] of [[X0-.45,0],[X0+.45,0],[X0+2.9-.66,1],[X0+2.9,1],[7.45,0],[8.35,0]])c.toque(x,3.25,.62,'Sentar','sentar',{lugar:{x,z:2.62,g:0,y:b?.42:.43,fundo:0},icone:'senta'});
   // gente: quem chega, quem compra, quem espera
   const G=t.gente,g=[...PORTOES];
-  c.gentes=[{molde:'guarda',s:4+n,nome:n===1?'Agente Tomé':'Agente Rute',x:4.75,z:.95,g:-.5,faz:'parado',falas:n===1?['Boa viagem. O trem passa de três em três minutos.','Banheiros à esquerda, plataforma à direita. O resto é com você.']:['Bem-vindo à Estação do Mar. Cuidado com o vão, ele brilha mas é fundo.','O trem flutua. Já o meu almoço, não: cai no chão toda vez.']},
+  c.gentes=[{molde:'guarda',s:4+n,nome:n===1?'Agente Tomé':'Agente Rute',x:4.75,z:.95,g:-.5,faz:'parado',falas:n===1?['Boa viagem. O trem passa de três em três minutos.','Banheiros à esquerda, plataforma à direita. O resto é com você.']:['Bem-vinda à Estação do Mar. Cuidado com o vão, ele brilha mas é fundo.','O trem flutua. Já o meu almoço, não: cai no chão toda vez.']},
     {molde:G[0],s:semente(),x:-6.55,z:Z+1.05,g:Math.PI,faz:'parado',falas:['Um bilhete só de ida, um de volta, e um chocolate. Ah, isto não vende chocolate?']},
     {molde:G[1],s:semente(),x:X0+2.9+.66,z:2.62,y0:.0,g:0,faz:'sentaFone',falas:['Só mais uma fase e eu pego o trem. Eu disse isso três trens atrás.']},
     {molde:G[2],s:semente(),x:-8.9,z:-3,faz:'vai',passo:1.25,vaivem:[[-8.9,1.9],[g[1],1.7],[g[1],-1.7],[5.9,-2.6],[g[2],-1.6],[g[2],1.7],[-8.6,2.0],[-8.9,Z-1.3]],falas:['Se eu correr, pego o de agora. Se eu andar, pego o próximo. Vou andar.']},
