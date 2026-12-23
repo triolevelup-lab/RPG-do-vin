@@ -192,7 +192,7 @@ export function locomover(e,j,saida){
   // Parado: respiração, peso que muda de perna e olhar solto.
   const ar=Math.sin(t*1.75),ar2=Math.sin(t*1.75-.7),troca=e.peso;
   for(let i=0;i<CANAIS;i++)saida[i]=mix(base[i],j.guarda[i],guarda);
-  const qa=slerp(Array.from(base.subarray(ARMA,ARMA+4)),Array.from(j.guarda.subarray(ARMA,ARMA+4)),guarda);
+  const G=j.guarda,qa=slerp([base[ARMA],base[ARMA+1],base[ARMA+2],base[ARMA+3]],[G[ARMA],G[ARMA+1],G[ARMA+2],G[ARMA+3]],guarda);
   const O=onde;
   if(parado>0){
     const p=parado*(1-guarda*.55);
@@ -379,7 +379,7 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
 
   function montar(dt,o){
     const O=onde,v=saida,altura=o.altura??0;
-    const V=(k,n=3)=>Array.from(v.subarray(O[k],O[k]+n));
+    const V=(k,n=3)=>{const i=O[k];return n===3?[v[i],v[i+1],v[i+2]]:n===4?[v[i],v[i+1],v[i+2],v[i+3]]:[v[i],v[i+1],v[i+2],v[i+3],v[i+4]]};
     const queda=clamp(F.queda.x,-.17,0),curva=F.olha.x;
     if(dt>0)equilibrar(dt,o);
     // --- quadril
