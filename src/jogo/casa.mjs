@@ -21,7 +21,7 @@ export const textoFamilia=J=>{const L=faltam(J).map(id=>'a '+NOMES[id]);return L
 const PAI={elevador15:'',predio15:'elevador15',mkSala:'predio15',mkCozinha:'mkSala',mkCorredor:'mkSala',mkQuarto:'mkCorredor',mkNova:'mkCorredor',mkVelha:'mkCorredor',mkPais:'mkCorredor',mkBanho:'mkCorredor',mkBanhoPais:'mkPais',mkBanhoVelha:'mkVelha'},FICA={velha:'mkSala',mae:'mkCozinha',nova:'mkNova'};
 export const noPredio=id=>id in PAI;
 export function rumo(J,etapa){
-  const c=J.cena;let alvo='mkSala';if(etapa==='familia'){const L=faltam(J),id=L.find(id=>FICA[id]===c.id)??L[0];if(!id)return null;alvo=FICA[id];if(alvo===c.id){const n=quem(J,id);return n?{x:n.x,z:n.z}:null}}
+  const c=J.cena;let alvo='mkSala';if(etapa==='casa'&&c.id===alvo)return null;if(etapa==='familia'){const L=faltam(J),id=L.find(id=>FICA[id]===c.id)??L[0];if(!id)return null;alvo=FICA[id];if(alvo===c.id){const n=quem(J,id);return n?{x:n.x,z:n.z}:null}}
   let a=alvo;while(a&&PAI[a]!==c.id)a=PAI[a];const vai=a||PAI[c.id],p=c.portas.find(p=>p.para?.[0]===vai);return p?{x:p.x,z:p.z}:null;
 }
 

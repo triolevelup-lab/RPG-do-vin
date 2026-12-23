@@ -63,7 +63,7 @@ button:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
 #cartao small{font-size:15px;color:var(--neon2);font-weight:650}
 #cartao h2{margin:8px 0 0;font-size:clamp(30px,6vw,54px);font-weight:750;text-wrap:balance}
 #janela{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:rgba(7,4,26,.55);padding:14px;animation:apa .2s}
-.caixa{width:min(880px,100%);max-width:100%;max-height:calc(100dvh - 28px);overflow:auto;touch-action:pan-y;padding:0 20px 20px;border-radius:20px;background:linear-gradient(170deg,rgba(30,22,72,.97),rgba(14,10,38,.97));border:1.5px solid var(--borda);box-shadow:0 16px 60px rgba(4,2,20,.7)}
+.caixa{scroll-padding:72px 0 14px;width:min(880px,100%);max-width:100%;max-height:calc(100dvh - 28px);overflow:auto;touch-action:pan-y;padding:0 20px 20px;border-radius:20px;background:linear-gradient(170deg,rgba(30,22,72,.97),rgba(14,10,38,.97));border:1.5px solid var(--borda);box-shadow:0 16px 60px rgba(4,2,20,.7)}
 /* o título e o ✕ ficam parados no alto enquanto o resto da janela rola */
 .caixa header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -20px 4px;padding:16px 20px 10px;background:linear-gradient(#1d1547 80%,rgba(29,21,71,0))}
 .caixa h3{margin:0;font-size:22px}
@@ -8714,7 +8714,7 @@ function familia(J){
   f.passo=dt=>{
     if(!f.lista.length)return;const M=c.colisor?.moveis;
     for(const n of f.lista){
-      n.passo(dt);if(M){const d=n.disco??={x:0,z:0,r:.22};d.x=n.x;d.z=n.z;if(!n.sentada)M.push(d)}
+      n.passo(dt);if(M){const d=n.disco??={x:0,z:0,r:.22};d.x=n.h.x;d.z=n.h.z;d.r=n.sentada?.19:.22;M.push(d)}
       // quem chega perto é notado, cada um do seu jeito
       const perto=n.dJog<2.5&&!J.travado;if(perto&&!n.viu&&n.vez&&!n.aoFim){n.viu=true;notou(n)}if(n.dJog>4.2)n.viu=false;
       if(n.id==='velha')frenteDaTv(n,dt);
@@ -8731,7 +8731,6 @@ function familia(J){
     const h=J.h,x=h.x,z=h.z,dentro=x>-5.2&&x<-2.05&&Math.abs(z-(-1.30-(-1.42-x)*.46))<.42;parado=dentro&&!J.travado?parado+dt:0;
     if(parado>1.3){parado=-6;n.toque(2.2,{D:{junto:'chest',em:t=>[-.16+.13*sen(t*9),.06,.30],palma:[.8,-.2,.5],dedos:t=>[.55*sen(t*9),.25,.9],polo:[-.8,-.6,0],v:24},E:cintura,mira:'ele',rosto:{},sinal:'sRaiva',corpo:t=>({spine:[0,6,0],chest:[0,4,0]})});J.ui.aviso('“Você é de vidro? Sai da frente da tevê!”',2400)}
   }
-  f.corpos=()=>f.lista;
   return f;
 }
 
@@ -9117,7 +9116,7 @@ const textoFamilia=J=>{const L=faltam(J).map(id=>'a '+NOMES[id]);return L.length
 const PAI={elevador15:'',predio15:'elevador15',mkSala:'predio15',mkCozinha:'mkSala',mkCorredor:'mkSala',mkQuarto:'mkCorredor',mkNova:'mkCorredor',mkVelha:'mkCorredor',mkPais:'mkCorredor',mkBanho:'mkCorredor',mkBanhoPais:'mkPais',mkBanhoVelha:'mkVelha'},FICA={velha:'mkSala',mae:'mkCozinha',nova:'mkNova'};
 const noPredio=id=>id in PAI;
 function rumo(J,etapa){
-  const c=J.cena;let alvo='mkSala';if(etapa==='familia'){const L=faltam(J),id=L.find(id=>FICA[id]===c.id)??L[0];if(!id)return null;alvo=FICA[id];if(alvo===c.id){const n=quem(J,id);return n?{x:n.x,z:n.z}:null}}
+  const c=J.cena;let alvo='mkSala';if(etapa==='casa'&&c.id===alvo)return null;if(etapa==='familia'){const L=faltam(J),id=L.find(id=>FICA[id]===c.id)??L[0];if(!id)return null;alvo=FICA[id];if(alvo===c.id){const n=quem(J,id);return n?{x:n.x,z:n.z}:null}}
   let a=alvo;while(a&&PAI[a]!==c.id)a=PAI[a];const vai=a||PAI[c.id],p=c.portas.find(p=>p.para?.[0]===vai);return p?{x:p.x,z:p.z}:null;
 }
 
@@ -9355,7 +9354,7 @@ function roteiro(J){
     if(!minha())return '';const e=etapa(),c=J.cena;
     if(e==='moto'&&c?.id==='garagem'&&E.moto?.cena==='garagem')return 'Procure a sua moto: ela é roxa e preta';
     if(e==='trem')return c?.vagao?'Sente-se para escolher a cidade':c?.trem?(J.trem.aberto()?'O trem chegou: embarque para Nexus Prime':'Espere o trem para Nexus Prime'):texto.trem;
-    if(e==='casa'&&noPredio(c?.id))return 'Entre em casa: apartamento 1502';if(e==='familia')return textoFamilia(J);
+    if(e==='casa'&&noPredio(c?.id))return c.id==='mkSala'?'':'Entre em casa: apartamento 1502';if(e==='familia')return textoFamilia(J);
     return texto[e]??'';
   };
   // a noite espera por ele: o relógio anda devagar até ele estar em casa
@@ -10002,7 +10001,7 @@ const ajustes=()=>ui.abrir('Configurações',c=>{
   linha('Câmera',escolha([[1,'Perto'],[0,'Normal'],[2,'Longe']],estado.zoom,v=>{estado.zoom=v}));
   linha('Horário',escolha([[7,'Manhã'],[13,'Tarde'],[18,'Entardecer'],[21,'Noite']],-1,v=>{estado.hora=v;ui.relogio(v,estado.dia)}));c.append(g);
 },{larga:'640px'});
-const creditos=()=>ui.abrir('Créditos',c=>{c.append(ui.el('p','','Project Horizon: Echoes of Tomorrow. Mundo, história e Rachel Sinclair criados pelo dono do jogo. Personagens feitas com o Character Engine; cidade, móveis, carros e sons desenhados em código.'))},{larga:'520px'});
+const creditos=()=>ui.abrir('Créditos',c=>{c.append(ui.el('p','','Project Horizon: Echoes of Tomorrow. Mundo, história e personagens criados pelo dono do jogo. Corpos feitos com o Character Engine; cidade, móveis, carros e sons desenhados em código.'))},{larga:'520px'});
 
 // O menu não usa nada em 3D: aparece na hora, e a cidade vai ficando pronta atrás dele.
 let letreiros=null;const pintar=()=>letreiros??=(async()=>{try{await Promise.race([document.fonts?.ready,espera(2500)])}catch{}await quadroLivre();await quadroLivre();R.usarLetras(pintarLetreiros())})();

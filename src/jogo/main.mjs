@@ -234,7 +234,7 @@ const ajustes=()=>ui.abrir('Configurações',c=>{
   linha('Câmera',escolha([[1,'Perto'],[0,'Normal'],[2,'Longe']],estado.zoom,v=>{estado.zoom=v}));
   linha('Horário',escolha([[7,'Manhã'],[13,'Tarde'],[18,'Entardecer'],[21,'Noite']],-1,v=>{estado.hora=v;ui.relogio(v,estado.dia)}));c.append(g);
 },{larga:'640px'});
-const creditos=()=>ui.abrir('Créditos',c=>{c.append(ui.el('p','','Project Horizon: Echoes of Tomorrow. Mundo, história e Rachel Sinclair criados pelo dono do jogo. Personagens feitas com o Character Engine; cidade, móveis, carros e sons desenhados em código.'))},{larga:'520px'});
+const creditos=()=>ui.abrir('Créditos',c=>{c.append(ui.el('p','','Project Horizon: Echoes of Tomorrow. Mundo, história e personagens criados pelo dono do jogo. Corpos feitos com o Character Engine; cidade, móveis, carros e sons desenhados em código.'))},{larga:'520px'});
 
 // O menu não usa nada em 3D: aparece na hora, e a cidade vai ficando pronta atrás dele.
 let letreiros=null;const pintar=()=>letreiros??=(async()=>{try{await Promise.race([document.fonts?.ready,espera(2500)])}catch{}await quadroLivre();await quadroLivre();R.usarLetras(pintarLetreiros())})();

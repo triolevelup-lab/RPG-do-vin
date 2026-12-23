@@ -16,7 +16,7 @@ export function roteiro(J){
     if(!minha())return '';const e=etapa(),c=J.cena;
     if(e==='moto'&&c?.id==='garagem'&&E.moto?.cena==='garagem')return 'Procure a sua moto: ela é roxa e preta';
     if(e==='trem')return c?.vagao?'Sente-se para escolher a cidade':c?.trem?(J.trem.aberto()?'O trem chegou: embarque para Nexus Prime':'Espere o trem para Nexus Prime'):texto.trem;
-    if(e==='casa'&&noPredio(c?.id))return 'Entre em casa: apartamento 1502';if(e==='familia')return textoFamilia(J);
+    if(e==='casa'&&noPredio(c?.id))return c.id==='mkSala'?'':'Entre em casa: apartamento 1502';if(e==='familia')return textoFamilia(J);
     return texto[e]??'';
   };
   // a noite espera por ele: o relógio anda devagar até ele estar em casa

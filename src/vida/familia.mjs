@@ -219,7 +219,7 @@ export function familia(J){
   f.passo=dt=>{
     if(!f.lista.length)return;const M=c.colisor?.moveis;
     for(const n of f.lista){
-      n.passo(dt);if(M){const d=n.disco??={x:0,z:0,r:.22};d.x=n.x;d.z=n.z;if(!n.sentada)M.push(d)}
+      n.passo(dt);if(M){const d=n.disco??={x:0,z:0,r:.22};d.x=n.h.x;d.z=n.h.z;d.r=n.sentada?.19:.22;M.push(d)}
       // quem chega perto é notado, cada um do seu jeito
       const perto=n.dJog<2.5&&!J.travado;if(perto&&!n.viu&&n.vez&&!n.aoFim){n.viu=true;notou(n)}if(n.dJog>4.2)n.viu=false;
       if(n.id==='velha')frenteDaTv(n,dt);
@@ -236,6 +236,5 @@ export function familia(J){
     const h=J.h,x=h.x,z=h.z,dentro=x>-5.2&&x<-2.05&&Math.abs(z-(-1.30-(-1.42-x)*.46))<.42;parado=dentro&&!J.travado?parado+dt:0;
     if(parado>1.3){parado=-6;n.toque(2.2,{D:{junto:'chest',em:t=>[-.16+.13*sen(t*9),.06,.30],palma:[.8,-.2,.5],dedos:t=>[.55*sen(t*9),.25,.9],polo:[-.8,-.6,0],v:24},E:cintura,mira:'ele',rosto:{},sinal:'sRaiva',corpo:t=>({spine:[0,6,0],chest:[0,4,0]})});J.ui.aviso('“Você é de vidro? Sai da frente da tevê!”',2400)}
   }
-  f.corpos=()=>f.lista;
   return f;
 }

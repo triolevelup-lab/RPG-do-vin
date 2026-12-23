@@ -54,7 +54,7 @@ button:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
 #cartao small{font-size:15px;color:var(--neon2);font-weight:650}
 #cartao h2{margin:8px 0 0;font-size:clamp(30px,6vw,54px);font-weight:750;text-wrap:balance}
 #janela{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:rgba(7,4,26,.55);padding:14px;animation:apa .2s}
-.caixa{width:min(880px,100%);max-width:100%;max-height:calc(100dvh - 28px);overflow:auto;touch-action:pan-y;padding:0 20px 20px;border-radius:20px;background:linear-gradient(170deg,rgba(30,22,72,.97),rgba(14,10,38,.97));border:1.5px solid var(--borda);box-shadow:0 16px 60px rgba(4,2,20,.7)}
+.caixa{scroll-padding:72px 0 14px;width:min(880px,100%);max-width:100%;max-height:calc(100dvh - 28px);overflow:auto;touch-action:pan-y;padding:0 20px 20px;border-radius:20px;background:linear-gradient(170deg,rgba(30,22,72,.97),rgba(14,10,38,.97));border:1.5px solid var(--borda);box-shadow:0 16px 60px rgba(4,2,20,.7)}
 /* o título e o ✕ ficam parados no alto enquanto o resto da janela rola */
 .caixa header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -20px 4px;padding:16px 20px 10px;background:linear-gradient(#1d1547 80%,rgba(29,21,71,0))}
 .caixa h3{margin:0;font-size:22px}
