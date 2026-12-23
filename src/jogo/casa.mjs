@@ -6,9 +6,9 @@ import {LUGAR} from '../mundo/casaMakoto.mjs';
 import * as G from '../vida/familia.mjs';
 const sorteia=L=>L[Math.floor(Math.random()*L.length)],sen=Math.sin;
 // o tempo das cenas é o do jogo: pausar pausa tudo junto
-const pausa=(J,s)=>J.animar(s,()=>{}),fala=(J,n,t)=>J.ui.falar(n.nome,t,{aoFalar:n.h.falar}),quem=(J,id)=>J.familia.lista.find(n=>n.id===id);
+export const pausa=(J,s)=>J.animar(s,()=>{}),fala=(J,n,t)=>J.ui.falar(n.nome,t,{aoFalar:n.h.falar}),quem=(J,id)=>J.familia.lista.find(n=>n.id===id);
 // enquadra quem conversa na parte de cima da tela: a caixa de fala ocupa a de baixo
-function enquadrar(J,n,alto=2.8,topo=n.sentada?1.44:1.74){const h=J.h,v=Math.max(topo*COS-n.z*SEN,1.72*COS-h.z*SEN);J.foco={x:(n.x+h.x)/2,z:0,y:(v-alto*.37)/COS,alto:Math.max(alto,Math.abs(n.x-h.x)*1.1)}}
+export function enquadrar(J,n,alto=2.8,topo=n.sentada?1.44:1.74){const h=J.h,v=Math.max(topo*COS-n.z*SEN,1.72*COS-h.z*SEN);J.foco={x:(n.x+h.x)/2,z:0,y:(v-alto*.37)/COS,alto:Math.max(alto,Math.abs(n.x-h.x)*1.1)}}
 // a câmera olha de cima: numa conversa o queixo dele sobe um pouco, e o rosto aparece
 const queixo=(J,v)=>{const h=J.h;if(!h.extra){if(!v)return;h.extra={head:[0,0,0]}}const V=h.extra.head,a=V[1];return J.animar(.35,k=>{V[1]=a+(v-a)*k*k*(3-2*k)}).then(()=>{if(!v&&h.extra?.head===V)h.extra=null})};
 const aceno=async J=>{const h=J.h,V=(h.extra??={head:[0,0,0]}).head,a=V[1];await J.animar(.6,k=>{V[1]=a+14*sen(Math.PI*k)});V[1]=a};
@@ -25,7 +25,7 @@ export const textoFamilia=J=>{const L=faltam(J).map(id=>'a '+NOMES[id]);return L
 const PAI={elevador15:'',predio15:'elevador15',mkSala:'predio15',mkCozinha:'mkSala',mkCorredor:'mkSala',mkQuarto:'mkCorredor',mkNova:'mkCorredor',mkVelha:'mkCorredor',mkPais:'mkCorredor',mkBanho:'mkCorredor',mkBanhoPais:'mkPais',mkBanhoVelha:'mkVelha'},FICA={velha:'mkSala',mae:'mkCozinha',nova:'mkNova'};
 export const noPredio=id=>id in PAI;
 export function rumo(J,etapa){
-  const c=J.cena;let alvo='mkSala';if(etapa==='casa'&&c.id===alvo)return null;if(etapa==='familia'){const L=faltam(J),id=L.find(id=>FICA[id]===c.id)??L[0];if(!id)return null;alvo=FICA[id];if(alvo===c.id){const n=quem(J,id);return n?{x:n.x,z:n.z}:null}}
+  const c=J.cena;let alvo='mkSala';if(c.id===alvo&&etapa!=='familia')return etapa==='sofa'?{x:c.sentar.x-.55,z:c.sentar.z}:null;if(etapa==='familia'){const L=faltam(J),id=L.find(id=>FICA[id]===c.id)??L[0];if(!id)return null;alvo=FICA[id];if(alvo===c.id){const n=quem(J,id);return n?{x:n.x,z:n.z}:null}}
   let a=alvo;while(a&&PAI[a]!==c.id)a=PAI[a];const vai=a||PAI[c.id],p=c.portas.find(p=>p.para?.[0]===vai);return p?{x:p.x,z:p.z}:null;
 }
 
@@ -113,11 +113,12 @@ async function conversar(J,n){
   try{
     if(E.quem==='makoto'&&oi[n.id]&&!V[n.id]){await oi[n.id](J,n);V[n.id]=1;await pausa(J,.2);J.foco=null;
       if(E.etapa==='familia'){if(faltam(J).length){J.historia.mostrar();J.som.tocar('achado');J.salvar()}else await emCasa(J)}}
+    else if(E.quem==='makoto'&&E.etapa==='sofa'&&n.id==='velha'){enquadrar(J,n,2.6);n.ato(G.tedio);n.toque(3,G.hmph);await fala(J,n,'Vai sentar ou vai ficar em pé aí?')}
     else{enquadrar(J,n,n.sentada?2.6:2.8);if(n.id==='velha')n.ato(G.tedio);let i;do i=Math.floor(Math.random()*papo[n.id].length);while(i===ultima[n.id]);ultima[n.id]=i;await papo[n.id][i](J,n)}
   }finally{J.foco=null;J.h.olhar=null;queixo(J,0)}
 }
 async function emCasa(J){
-  J.travar(true);await pausa(J,.5);await J.diz('Panela no fogo, tevê ligada, lápis correndo no papel.');await J.diz('Agora sim. Estou em casa.');J.estado.viu.familia=true;J.historia.ir('livre');J.travar(false);setTimeout(()=>J.ui.aviso('A casa é sua: entre nos quartos, mexa nas coisas e converse com a família.',4600),900);
+  J.travar(true);await pausa(J,.5);await J.diz('Panela no fogo, tevê ligada, lápis correndo no papel.');await J.diz('Agora sim. Estou em casa. Vou sentar um pouco no sofá.');J.estado.viu.familia=true;J.historia.ir('sofa');J.travar(false);J.tutorial.adiantar();
 }
 export function ligarCasa(J){
   for(const id of ['pai','mae','velha','nova'])J.familia.fala(id,conversar);

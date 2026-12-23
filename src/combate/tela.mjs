@@ -39,7 +39,7 @@ export function telaDeCombate(J){
   };
   poderes.forEach((b,i)=>tocavel(b,()=>T.usar(i)));
   tocavel(mais,()=>{if(livre())T.abrirBase()});
-  T.abrirBase=async()=>{batendo=false;await T.base.abrir(L.eu);T.trocou()};
+  T.abrirBase=async()=>{batendo=false;L.avisar('base',L.eu);await T.base.abrir(L.eu);T.trocou()};
   const TECLAS={KeyJ:()=>T.bater(),Digit1:()=>T.usar(0),Digit2:()=>T.usar(1),Digit3:()=>T.usar(2),KeyB:()=>{if(livre())T.abrirBase()},Tab:()=>{const V=L.herois,n=V.indexOf(L.eu);for(let k=1;k<V.length;k++){const f=V[(n+k)%V.length];if(!f.caido){escolher(f);break}}}};
   addEventListener('keydown',e=>{const f=TECLAS[e.code];if(!f||e.repeat||raiz.hidden||!livre())return;e.preventDefault();f()});
 
@@ -85,7 +85,7 @@ export function telaDeCombate(J){
   // os desenhos já ficam prontos na página, para nenhum botão piscar vazio na primeira troca
   {const g=el('div','gaveta');for(const n in ICONES){const i=el('i');desenho(i,n);g.append(i)}raiz.append(g)}
   T.abrir=()=>{document.body.classList.add('lutando');raiz.hidden=false;arrumar();montarTime();T.trocou();L.ouvintes.add(ouvir);n=nT=0;combo.hidden=dica.hidden=true};
-  T.fechar=()=>{document.body.classList.remove('lutando');raiz.hidden=true;batendo=false;L.ouvintes.delete(ouvir);for(const k of ['right','bottom','width','height'])pulo.style[k]='';T.mostrar();time.textContent=inimigos.textContent='';casas.clear();pintas=[];barras=[]};
+  T.fechar=()=>{raiz.hidden=true;document.body.classList.remove('lutando');batendo=false;L.ouvintes.delete(ouvir);for(const k of ['right','bottom','width','height'])pulo.style[k]='';T.mostrar();time.textContent=inimigos.textContent='';casas.clear();pintas=[];barras=[]};
   T.soltar=()=>{T.fechar();F.soltar();T.cabecas=null;T.base.soltar()};
   T.passo=dt=>{
     if(raiz.hidden)return;const f=L.eu;if(!f)return;

@@ -1,13 +1,13 @@
 // A história em etapas: o que fazer agora, para onde a setinha aponta e o que muda a cada passo.
-// Ordem: acordar > vestir > cafe > moto > empresa > mesa > trem > casa > familia > livre
+// Ordem: acordar > vestir > cafe > moto > empresa > mesa > trem > casa > familia > sofa > luta > livre
 import {cidades} from '../mundo/lugares.mjs';
 import {rumo,noPredio,textoFamilia} from './casa.mjs';
 const texto={
   vestir:'Troque o pijama no guarda-roupa do quarto',cafe:'Vá ao Café Luar tomar um café',moto:'Pegue a sua moto na garagem do prédio',
   empresa:'Vá de moto até a Bytelab',mesa:'Suba de elevador e vá até a sua mesa',trem:'Pegue o trem para Nexus Prime',casa:'Vá para casa: Residencial Eclipse, 15º andar'
-},DELE=['trem','casa','familia'];// etapas do Makoto; as outras são da Rachel
+},DELE=['trem','casa','familia','sofa','luta'];// etapas do Makoto; as outras são da Rachel
 // destino de cada etapa: mapa e porta (ou ponto). Só vale para quem está na história daquela etapa.
-const destino={trem:['c2z1','metro'],casa:['c1z1','predio'],familia:['c1z1','predio'],cafe:['c1z1','cafe'],moto:['c1z1','garagem'],empresa:['c1z6','bytelab'],mesa:['bytelabAndar','mesa']};
+const destino={trem:['c2z1','metro'],casa:['c1z1','predio'],familia:['c1z1','predio'],sofa:['c1z1','predio'],cafe:['c1z1','cafe'],moto:['c1z1','garagem'],empresa:['c1z6','bytelab'],mesa:['bytelabAndar','mesa']};
 export function roteiro(J){
   const r={},E=J.estado;
   // longe de casa, ir para casa quer dizer pegar o trem
@@ -17,6 +17,7 @@ export function roteiro(J){
     if(e==='moto'&&c?.id==='garagem'&&E.moto?.cena==='garagem')return 'Procure a sua moto: ela é roxa e preta';
     if(e==='trem')return c?.vagao?'Sente-se para escolher a cidade':c?.trem?(J.trem.aberto()?'O trem chegou: embarque para Nexus Prime':'Espere o trem para Nexus Prime'):texto.trem;
     if(e==='casa'&&noPredio(c?.id))return c.id==='mkSala'?'':'Entre em casa: apartamento 1502';if(e==='familia')return textoFamilia(J);
+    if(e==='sofa')return !noPredio(c?.id)?texto.casa:c.id==='mkSala'?'Sente-se no sofá com a irmã mais velha':'Volte para a sala: a irmã mais velha está no sofá';
     return texto[e]??'';
   };
   // a noite espera por ele: o relógio anda devagar até ele estar em casa

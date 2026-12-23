@@ -61,7 +61,7 @@ export const sombraF='void main(){}';
 
 export const mundoF=`
 in vec3 wp,wn,lp;in vec4 cor;in vec2 uv;flat in uvec4 mat;flat in vec4 tom;in float vz;
-uniform float linha,some;uniform sampler2D letras;uniform vec3 olho;uniform vec2 aberta;
+uniform float linha,some,canal;uniform sampler2D letras;uniform vec3 olho;uniform vec2 aberta;
 out vec4 saida;
 ${RUIDO}${LUZ}
 float r1(vec2 c,float s){return grao(c+s*17.31+3.7);}
@@ -135,6 +135,23 @@ float digito(vec2 p,int d){
   if((m&8)!=0)v=max(v,ret(p,vec2(.14,.0),vec2(.86,.14)));if((m&16)!=0)v=max(v,ret(p,vec2(.0,.04),vec2(.22,.46)));if((m&32)!=0)v=max(v,ret(p,vec2(.0,.54),vec2(.22,.96)));if((m&64)!=0)v=max(v,ret(p,vec2(.14,.43),vec2(.86,.57)));
   return v;
 }
+// ---- o plantão da tevê: a cidade em chamas e a sombra de um corrompido
+float osso(vec2 p,vec2 a,vec2 b,float r0,float r1){vec2 d=b-a;float k=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*k)-mix(r0,r1,k);}
+vec3 plantao(vec2 q,float asp,float lado){
+  float t=tempo;vec2 a=(q*2.-1.)*vec2(asp,1.);vec3 c=mix(vec3(1.,.46,.17),vec3(.20,.065,.23),smoothstep(.05,.92,q.y));
+  float fu=nevoa(vec2(q.x*5.+t*.10,q.y*3.2-t*.32))*.6+nevoa(vec2(q.x*11.-t*.07,q.y*7.-t*.6))*.4;c=mix(c,vec3(.115,.055,.135),smoothstep(.40,.74,fu)*smoothstep(.12,.55,q.y)*.88);
+  for(int k=0;k<2;k++){float f=float(k),x=q.x*(8.+3.*f)+f*3.7,i=floor(x),u=fract(x),r=grao(vec2(i,5.+f)),h=(.74-.27*f)*(.50+.62*r)-.13*step(.5,grao(vec2(i,9.)))*step(.45+.12*sin(q.y*70.),u);
+    if(q.y<h&&u>.045){vec2 jn=vec2(u*5.,q.y*30.),j=fract(jn);c=mix(mix(vec3(.36,.13,.19),vec3(.100,.045,.13),f),vec3(1.,.40,.12),.50*smoothstep(.36,.0,q.y)*(1.-.45*f));c+=vec3(1.,.55,.18)*step(.88,grao(floor(jn)+i*7.+f))*step(.3,j.x)*step(j.x,.8)*step(.3,j.y)*step(j.y,.75)*.8;}}
+  float fo=nevoa(vec2(q.x*13.,q.y*6.-t*2.2))+.62-q.y*4.4;c=mix(c,vec3(1.,.42,.09),smoothstep(.55,.72,fo));c=mix(c,vec3(1.,.86,.42),smoothstep(.86,1.02,fo));
+  // curvado, ombros mais altos que o pescoço, uma garra erguida, cabelo em pontas e os olhos acesos
+  vec2 s=a-vec2(asp*lado,-.42+.022*sin(t*1.7)),k0=s-vec2(-.12,.30);float g=.03*sin(t*2.3),an=atan(k0.x,k0.y),H=length(k0*vec2(1.10,.94))-.175-.105*pow(abs(fract(an*1.43+.62)-.5)*2.,1.7)*smoothstep(-.12,.06,k0.y);
+  float d=min(H,min(osso(s,vec2(.04,-1.2),vec2(.05,-.02),.30,.27),min(osso(s,vec2(-.40,.06),vec2(.48,.12),.14,.17),length(s-vec2(.12,.15))-.21)));
+  d=min(d,min(osso(s,vec2(-.48,.02),vec2(-.90,-.20+g),.125,.085),osso(s,vec2(-.90,-.20+g),vec2(-.82,.30+g),.085,.060)));d=min(d,min(osso(s,vec2(.54,.06),vec2(.80,-.40),.13,.09),osso(s,vec2(.80,-.40),vec2(.64,-1.1),.09,.07)));
+  for(int k=0;k<4;k++){float x=-.12+.08*float(k);d=min(d,osso(s,vec2(-.82+x*.55,.31+g),vec2(-.84+x*1.9,.70-x*x*7.+g),.036,.002));}
+  d+=.030*(nevoa(s*vec2(15.,11.))-.5)*smoothstep(.10,-.10,s.y);c=mix(c,vec3(.86,.09,.20),smoothstep(.075,.0,d)*.60);c=mix(c,mix(vec3(.045,.020,.070),vec3(.21,.055,.15),smoothstep(-.10,.0,d)),smoothstep(.006,-.006,d));
+  vec2 e=vec2(abs(s.x+.13)-.082,s.y-.285);e.y-=e.x*.55;float o=length(e*vec2(1.,3.1));c+=vec3(1.,.08,.06)*smoothstep(.16,.0,o)*.70;c=mix(c,vec3(1.,.74,.52),smoothstep(.066,.048,o));
+  return c;
+}
 // ---- telas e anúncios desenhados na hora
 vec3 telaViva(vec2 q,uint jeito,float s,vec3 base){
   vec2 p=q*2.-1.;float t=tempo+s*3.1;vec3 c=base*.16;
@@ -155,6 +172,10 @@ vec3 telaViva(vec2 q,uint jeito,float s,vec3 base){
     float x=q.x*14.+t*.4,i=floor(x);vec2 jn=vec2(fract(x)*5.,q.y*30.),jf=fract(jn);c=mix(c,mix(vec3(.13,.07,.27),vec3(.24,.12,.36),grao(vec2(i,7.)))+vec3(.95,.72,.42)*step(.62,grao(floor(jn)+i*9.))*step(.25,jf.x)*step(jf.x,.8)*step(.3,jf.y)*step(jf.y,.75)*.7,step(q.y,.18+.34*grao(vec2(i,2.)))*step(.04,fract(x)));
   }else if(jeito==5u){// losangos girando
     float a=t*.5,k=abs(p.x*cos(a)-p.y*sin(a))+abs(p.x*sin(a)+p.y*cos(a));c+=mix(base,vec3(1.),.2)*smoothstep(.08,.0,abs(fract(k*2.4-t*.35)-.5)-.10);
+  }else if(jeito==9u){c=plantao(q,s*.1,.52)*.74;
+  }else if(jeito==8u&&canal>.5){// o plantão entra no lugar do desenho: faixa vermelha, tarja e o aviso
+    c=plantao(q,1.8,.34);vec2 k=q;c=mix(c,vec3(.07,.09,.26),step(k.y,.27));c=mix(c,vec3(.90,.15,.20),step(abs(k.y-.225),.055)*step(k.x,.97)*step(.03,k.x));c=mix(c,vec3(1.),step(abs(k.y-.225),.021)*step(.06,k.x)*step(k.x,.62)*step(.22,fract(k.x*15.)));
+    c=mix(c,vec3(.80,.86,1.),step(abs(k.y-.095),.018)*step(.06,k.x)*step(.25,fract(k.x*21.+t*1.6))*step(k.x,.94));vec2 r=(q-vec2(.135,.70))*vec2(1.8,1.);float b=max(abs(r.x)*1.73+r.y*1.,-r.y*2.)-.20;c=mix(c,vec3(.12,.05,.08),step(b,.035));c=mix(c,vec3(1.,.82,.20)*(.80+.20*sin(tempo*5.)),step(b,.0));c=mix(c,vec3(.12,.05,.08),step(length((r-vec2(0.,.035))*vec2(1.,.36)),.026)+step(length(r-vec2(0.,-.063)),.020));
   }else if(jeito==8u){// desenho animado: o herói corre, faz cara de bravo e vem a explosão
     float k=mod(floor(tempo/3.4+s),3.),u=fract(tempo/3.4+s),an=atan(p.y,p.x*1.8),r=length(p*vec2(1.8,1.));vec2 a=p*vec2(1.8,1.);
     if(k<.5){c=mix(vec3(1.,.84,.52),vec3(.30,.72,.78),q.y);c=mix(c,vec3(1.,.96,.78),step(length(a-vec2(1.05,.48)),.24));c=mix(c,vec3(.36,.68,.44),step(q.y,.42+.10*sin(q.x*6.+t*1.2)));c=mix(c,vec3(.14,.42,.28),step(q.y,.22+.06*sin(q.x*9.+t*3.6)));

@@ -53,6 +53,19 @@ button:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
 #cartao{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#07051a;transition:opacity .8s;padding:24px}
 #cartao small{font-size:15px;color:var(--neon2);font-weight:650}
 #cartao h2{margin:8px 0 0;font-size:clamp(30px,6vw,54px);font-weight:750;text-wrap:balance}
+/* a reportagem: moldura de televisão por cima do estúdio */
+#tv{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#tv canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;image-rendering:pixelated}
+#tv .linhas{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(8,4,26,.12) 0 1px,transparent 1px 3px),radial-gradient(118% 128% at 50% 50%,transparent 64%,rgba(6,3,20,.60))}
+#tv.noar .linhas{opacity:1}
+#tv .topo{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));right:14px;display:none;gap:8px;align-items:center;font-weight:750}#tv.noar .topo{display:flex}
+#tv .vivo{display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:6px;background:#d81f33;font-size:13px;letter-spacing:.04em;box-shadow:0 2px 10px rgba(6,3,20,.5)}#tv .vivo i{width:9px;height:9px;border-radius:50%;background:#fff;animation:vivo 1.3s ease-in-out infinite alternate}
+#tv .tarja{display:flex;align-items:stretch;min-width:0;border-radius:6px;overflow:hidden;background:rgba(10,14,46,.92);font-size:13.5px;box-shadow:0 2px 10px rgba(6,3,20,.5)}#tv .tarja.vazia{display:none}
+#tv .tarja b{padding:5px 10px;background:#fff;color:#b3122a}#tv .tarja span{padding:5px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tv .tarja.entra{animation:tarja .38s cubic-bezier(.2,.8,.3,1)}
+#tv .barra7{position:absolute;inset:0;display:none;place-content:center;background:linear-gradient(90deg,#c9c9cf 0 14.28%,#c6bf3a 0 28.57%,#38bdc2 0 42.85%,#3fb14c 0 57.14%,#b645b8 0 71.42%,#c13a35 0 85.71%,#3b46b9 0)}#tv.barras .barra7{display:grid}
+#tv .barra7 b{padding:10px 26px;border-radius:8px;background:#0b0a1a;font-size:22px;letter-spacing:.10em}
+@keyframes vivo{to{opacity:.25}}@keyframes tarja{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}}
+
 /* tela de carregar com imagem e narrador */
 #quadro{position:fixed;inset:0;overflow:hidden;background:#07051a;transition:opacity .6s;cursor:pointer}
 #quadro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--foco,20% 40%);transform-origin:24% 34%;animation:chega 16s cubic-bezier(.2,.6,.2,1) both}
@@ -97,6 +110,7 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
 #carga .miolo{width:min(520px,86vw)}
 #carga img{width:min(300px,60vw);margin-bottom:14px}
 #carga h3{margin:0 0 14px;font-size:22px;font-weight:650}
+#carga small{display:block;font-size:14px;color:var(--neon2);font-weight:700;letter-spacing:.05em}#carga small:empty{display:none}#carga small:not(:empty)+h3{font-size:clamp(28px,6vw,44px);font-weight:760;line-height:1.1;margin:4px 0 16px}
 #carga p{color:var(--fraco);font-size:15px;line-height:1.45;min-height:3em}
 .barra{height:8px;border-radius:4px;background:#241a55;overflow:hidden}
 .barra i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#7aa2ff,#c78bff,#ff8ad8);transition:width .25s}

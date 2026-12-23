@@ -99,7 +99,7 @@ export function render(tela){
   const linhaDe=()=>Math.max(1.15*(W/Math.max(1,tela.clientWidth)),1);
   function luzes(p,L,cena){
     gl.uniform3fv(p.u('solDir'),L.solDir);gl.uniform3fv(p.u('solCor'),L.solCor);gl.uniform3fv(p.u('sombraCor'),L.sombraCor);gl.uniform3fv(p.u('ceuAlto'),L.ceuAlto);gl.uniform3fv(p.u('ceuBaixo'),L.ceuBaixo);
-    gl.uniform1f(p.u('noite'),L.noite);gl.uniform1f(p.u('tempo'),L.tempo);gl.uniform1f(p.u('dentro'),cena.dentro?1:0);gl.uniform1f(p.u('temSombra'),1);gl.uniform1f(p.u('acesa'),L.acesa);
+    gl.uniform1f(p.u('noite'),L.noite);gl.uniform1f(p.u('tempo'),L.tempo);gl.uniform1f(p.u('dentro'),cena.dentro?1:0);gl.uniform1f(p.u('temSombra'),1);gl.uniform1f(p.u('acesa'),L.acesa);gl.uniform1f(p.u('canal'),L.canal??0);
     gl.uniformMatrix4fv(p.u('sombraM'),false,sombra.m);gl.uniform1i(p.u('sombraT'),1);gl.uniform1i(p.u('luzT'),2);gl.uniform4fv(p.u('luzR'),cena.luz.r);
   }
   // ---- o que o sol vê: eixos (r deitado, u em pé) e a caixa mínima, neles, do que aparece na tela

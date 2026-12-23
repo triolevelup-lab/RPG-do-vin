@@ -155,15 +155,6 @@ function cano(){
   for(const [x,y,z] of [[.040,-.110,.60],[-.036,-.020,.65]])a.tubo([[0,-.050,.55,.0052],[x*.7,y*.8,z*.96,.0050],[x,y,z+.03,.0046]],{lados:5,mat:M.metal,cor:FERRUGEM,peso:'base'});
   return fim();
 }
-// ---- Microfone do repórter, com a caixinha da emissora
-function microfone(){
-  const {a,bloco,fim}=ferreiro();
-  a.tubo([[0,0,-.075,.0105],[0,0,-.06,.0125],[0,0,.085,.0145],[0,0,.100,.0175]],{lados:10,mat:M.metal,cor:PRETO,peso:'base'});
-  a.aneis([[0,1],[1,1],[2,1],[3,1],[4,1]],{lados:12,mat:M.pano,cor:[.23,.23,.27],peso:'base',fn:(q,g,i)=>{const r=[.012,.026,.0300,.024,.006][i],z=[.098,.108,.128,.148,.157][i];return [Math.sin(g)*r,Math.cos(g)*r,z]}});
-  bloco(-.030,.030,.040,.086,.0300,[.90,.20,.26],{mat:M.pano,c:.005});for(const s of [-1,1]){a.tubo([[s*.0305,-.016,.063,.0050],[s*.0305,.016,.063,.0050]],{lados:4,mat:M.pano,cor:BRANCO,peso:'base'});a.tubo([[-.016,s*.0305,.063,.0050],[.016,s*.0305,.063,.0050]],{lados:4,mat:M.pano,cor:BRANCO,peso:'base'})}
-  return fim();
-}
-
-const FEITAS={lancador,arco,flecha,lamina:laminaKasumi,pistola:()=>pistola('kasumi'),fuzilK:()=>fuzil('kasumi'),fuzil:()=>fuzil('corrompido'),pistolaB:()=>pistola('corrompida'),machadinhaA:()=>machadinha('a'),machadinhaB:()=>machadinha('b'),faca,cano,microfone};
+const FEITAS={lancador,arco,flecha,lamina:laminaKasumi,pistola:()=>pistola('kasumi'),fuzilK:()=>fuzil('kasumi'),fuzil:()=>fuzil('corrompido'),pistolaB:()=>pistola('corrompida'),machadinhaA:()=>machadinha('a'),machadinhaB:()=>machadinha('b'),faca,cano};
 export const armas=Object.keys(FEITAS);
 export const arma=id=>FEITAS[id]();

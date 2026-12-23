@@ -62,6 +62,19 @@ button:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
 #cartao{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#07051a;transition:opacity .8s;padding:24px}
 #cartao small{font-size:15px;color:var(--neon2);font-weight:650}
 #cartao h2{margin:8px 0 0;font-size:clamp(30px,6vw,54px);font-weight:750;text-wrap:balance}
+/* a reportagem: moldura de televisão por cima do estúdio */
+#tv{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#tv canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;image-rendering:pixelated}
+#tv .linhas{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(8,4,26,.12) 0 1px,transparent 1px 3px),radial-gradient(118% 128% at 50% 50%,transparent 64%,rgba(6,3,20,.60))}
+#tv.noar .linhas{opacity:1}
+#tv .topo{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));right:14px;display:none;gap:8px;align-items:center;font-weight:750}#tv.noar .topo{display:flex}
+#tv .vivo{display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:6px;background:#d81f33;font-size:13px;letter-spacing:.04em;box-shadow:0 2px 10px rgba(6,3,20,.5)}#tv .vivo i{width:9px;height:9px;border-radius:50%;background:#fff;animation:vivo 1.3s ease-in-out infinite alternate}
+#tv .tarja{display:flex;align-items:stretch;min-width:0;border-radius:6px;overflow:hidden;background:rgba(10,14,46,.92);font-size:13.5px;box-shadow:0 2px 10px rgba(6,3,20,.5)}#tv .tarja.vazia{display:none}
+#tv .tarja b{padding:5px 10px;background:#fff;color:#b3122a}#tv .tarja span{padding:5px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tv .tarja.entra{animation:tarja .38s cubic-bezier(.2,.8,.3,1)}
+#tv .barra7{position:absolute;inset:0;display:none;place-content:center;background:linear-gradient(90deg,#c9c9cf 0 14.28%,#c6bf3a 0 28.57%,#38bdc2 0 42.85%,#3fb14c 0 57.14%,#b645b8 0 71.42%,#c13a35 0 85.71%,#3b46b9 0)}#tv.barras .barra7{display:grid}
+#tv .barra7 b{padding:10px 26px;border-radius:8px;background:#0b0a1a;font-size:22px;letter-spacing:.10em}
+@keyframes vivo{to{opacity:.25}}@keyframes tarja{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}}
+
 /* tela de carregar com imagem e narrador */
 #quadro{position:fixed;inset:0;overflow:hidden;background:#07051a;transition:opacity .6s;cursor:pointer}
 #quadro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--foco,20% 40%);transform-origin:24% 34%;animation:chega 16s cubic-bezier(.2,.6,.2,1) both}
@@ -106,6 +119,7 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
 #carga .miolo{width:min(520px,86vw)}
 #carga img{width:min(300px,60vw);margin-bottom:14px}
 #carga h3{margin:0 0 14px;font-size:22px;font-weight:650}
+#carga small{display:block;font-size:14px;color:var(--neon2);font-weight:700;letter-spacing:.05em}#carga small:empty{display:none}#carga small:not(:empty)+h3{font-size:clamp(28px,6vw,44px);font-weight:760;line-height:1.1;margin:4px 0 16px}
 #carga p{color:var(--fraco);font-size:15px;line-height:1.45;min-height:3em}
 .barra{height:8px;border-radius:4px;background:#241a55;overflow:hidden}
 .barra i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#7aa2ff,#c78bff,#ff8ad8);transition:width .25s}
@@ -281,11 +295,12 @@ body.lutando #lugar{top:max(84px,calc(env(safe-area-inset-top) + 72px))}
   <button id="bAcao" hidden><i></i><span></span></button>
 </div>
 <div id="manche"><i></i></div>
+<div id="tv" hidden><canvas></canvas><div class="linhas"></div><div class="topo"><div class="vivo"><i></i>AO VIVO</div><div class="tarja vazia"><b>PLANTÃO</b><span></span></div></div><div class="barra7"><b>VOLTAMOS JÁ</b></div></div>
 <div id="fala" hidden><b></b><p></p><div class="opcoes"></div><em>toque para continuar</em></div>
 <div id="quadro" hidden><img alt=""><div class="narra"><b></b><p></p><div class="barra"><i></i></div><em></em></div></div>
 <div id="cartao" hidden><small></small><h2></h2></div>
 <div id="mini" hidden><canvas aria-label="Cartas no Ar, jogo 2D"></canvas><div class="conta"><i></i><b>0</b><span>/ 20</span></div><div class="dica">Pegue as 20 cartas!</div><div class="fim" hidden><b>20 cartas!</b><span>Expediente concluído</span></div><button data-k="e" aria-label="Esquerda"><i></i></button><button data-k="d" aria-label="Direita"><i></i></button><button data-k="p" aria-label="Pular"><i></i></button></div>
-<div id="carga" hidden><div class="miolo"><img alt=""><h3></h3><div class="barra"><i></i></div><p></p></div></div>
+<div id="carga" hidden><div class="miolo"><img alt=""><small></small><h3></h3><div class="barra"><i></i></div><p></p></div></div>
 <div id="menu" hidden></div>
 <!-- a janela vem por último de propósito: ela abre por cima do menu, do carregamento e do jogo 2D -->
 <div id="janela" hidden></div>
@@ -1724,7 +1739,7 @@ const sombraF='void main(){}';
 
 const mundoF=`
 in vec3 wp,wn,lp;in vec4 cor;in vec2 uv;flat in uvec4 mat;flat in vec4 tom;in float vz;
-uniform float linha,some;uniform sampler2D letras;uniform vec3 olho;uniform vec2 aberta;
+uniform float linha,some,canal;uniform sampler2D letras;uniform vec3 olho;uniform vec2 aberta;
 out vec4 saida;
 ${RUIDO}${LUZ}
 float r1(vec2 c,float s){return grao(c+s*17.31+3.7);}
@@ -1798,6 +1813,23 @@ float digito(vec2 p,int d){
   if((m&8)!=0)v=max(v,ret(p,vec2(.14,.0),vec2(.86,.14)));if((m&16)!=0)v=max(v,ret(p,vec2(.0,.04),vec2(.22,.46)));if((m&32)!=0)v=max(v,ret(p,vec2(.0,.54),vec2(.22,.96)));if((m&64)!=0)v=max(v,ret(p,vec2(.14,.43),vec2(.86,.57)));
   return v;
 }
+// ---- o plantão da tevê: a cidade em chamas e a sombra de um corrompido
+float osso(vec2 p,vec2 a,vec2 b,float r0,float r1){vec2 d=b-a;float k=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*k)-mix(r0,r1,k);}
+vec3 plantao(vec2 q,float asp,float lado){
+  float t=tempo;vec2 a=(q*2.-1.)*vec2(asp,1.);vec3 c=mix(vec3(1.,.46,.17),vec3(.20,.065,.23),smoothstep(.05,.92,q.y));
+  float fu=nevoa(vec2(q.x*5.+t*.10,q.y*3.2-t*.32))*.6+nevoa(vec2(q.x*11.-t*.07,q.y*7.-t*.6))*.4;c=mix(c,vec3(.115,.055,.135),smoothstep(.40,.74,fu)*smoothstep(.12,.55,q.y)*.88);
+  for(int k=0;k<2;k++){float f=float(k),x=q.x*(8.+3.*f)+f*3.7,i=floor(x),u=fract(x),r=grao(vec2(i,5.+f)),h=(.74-.27*f)*(.50+.62*r)-.13*step(.5,grao(vec2(i,9.)))*step(.45+.12*sin(q.y*70.),u);
+    if(q.y<h&&u>.045){vec2 jn=vec2(u*5.,q.y*30.),j=fract(jn);c=mix(mix(vec3(.36,.13,.19),vec3(.100,.045,.13),f),vec3(1.,.40,.12),.50*smoothstep(.36,.0,q.y)*(1.-.45*f));c+=vec3(1.,.55,.18)*step(.88,grao(floor(jn)+i*7.+f))*step(.3,j.x)*step(j.x,.8)*step(.3,j.y)*step(j.y,.75)*.8;}}
+  float fo=nevoa(vec2(q.x*13.,q.y*6.-t*2.2))+.62-q.y*4.4;c=mix(c,vec3(1.,.42,.09),smoothstep(.55,.72,fo));c=mix(c,vec3(1.,.86,.42),smoothstep(.86,1.02,fo));
+  // curvado, ombros mais altos que o pescoço, uma garra erguida, cabelo em pontas e os olhos acesos
+  vec2 s=a-vec2(asp*lado,-.42+.022*sin(t*1.7)),k0=s-vec2(-.12,.30);float g=.03*sin(t*2.3),an=atan(k0.x,k0.y),H=length(k0*vec2(1.10,.94))-.175-.105*pow(abs(fract(an*1.43+.62)-.5)*2.,1.7)*smoothstep(-.12,.06,k0.y);
+  float d=min(H,min(osso(s,vec2(.04,-1.2),vec2(.05,-.02),.30,.27),min(osso(s,vec2(-.40,.06),vec2(.48,.12),.14,.17),length(s-vec2(.12,.15))-.21)));
+  d=min(d,min(osso(s,vec2(-.48,.02),vec2(-.90,-.20+g),.125,.085),osso(s,vec2(-.90,-.20+g),vec2(-.82,.30+g),.085,.060)));d=min(d,min(osso(s,vec2(.54,.06),vec2(.80,-.40),.13,.09),osso(s,vec2(.80,-.40),vec2(.64,-1.1),.09,.07)));
+  for(int k=0;k<4;k++){float x=-.12+.08*float(k);d=min(d,osso(s,vec2(-.82+x*.55,.31+g),vec2(-.84+x*1.9,.70-x*x*7.+g),.036,.002));}
+  d+=.030*(nevoa(s*vec2(15.,11.))-.5)*smoothstep(.10,-.10,s.y);c=mix(c,vec3(.86,.09,.20),smoothstep(.075,.0,d)*.60);c=mix(c,mix(vec3(.045,.020,.070),vec3(.21,.055,.15),smoothstep(-.10,.0,d)),smoothstep(.006,-.006,d));
+  vec2 e=vec2(abs(s.x+.13)-.082,s.y-.285);e.y-=e.x*.55;float o=length(e*vec2(1.,3.1));c+=vec3(1.,.08,.06)*smoothstep(.16,.0,o)*.70;c=mix(c,vec3(1.,.74,.52),smoothstep(.066,.048,o));
+  return c;
+}
 // ---- telas e anúncios desenhados na hora
 vec3 telaViva(vec2 q,uint jeito,float s,vec3 base){
   vec2 p=q*2.-1.;float t=tempo+s*3.1;vec3 c=base*.16;
@@ -1818,6 +1850,10 @@ vec3 telaViva(vec2 q,uint jeito,float s,vec3 base){
     float x=q.x*14.+t*.4,i=floor(x);vec2 jn=vec2(fract(x)*5.,q.y*30.),jf=fract(jn);c=mix(c,mix(vec3(.13,.07,.27),vec3(.24,.12,.36),grao(vec2(i,7.)))+vec3(.95,.72,.42)*step(.62,grao(floor(jn)+i*9.))*step(.25,jf.x)*step(jf.x,.8)*step(.3,jf.y)*step(jf.y,.75)*.7,step(q.y,.18+.34*grao(vec2(i,2.)))*step(.04,fract(x)));
   }else if(jeito==5u){// losangos girando
     float a=t*.5,k=abs(p.x*cos(a)-p.y*sin(a))+abs(p.x*sin(a)+p.y*cos(a));c+=mix(base,vec3(1.),.2)*smoothstep(.08,.0,abs(fract(k*2.4-t*.35)-.5)-.10);
+  }else if(jeito==9u){c=plantao(q,s*.1,.52)*.74;
+  }else if(jeito==8u&&canal>.5){// o plantão entra no lugar do desenho: faixa vermelha, tarja e o aviso
+    c=plantao(q,1.8,.34);vec2 k=q;c=mix(c,vec3(.07,.09,.26),step(k.y,.27));c=mix(c,vec3(.90,.15,.20),step(abs(k.y-.225),.055)*step(k.x,.97)*step(.03,k.x));c=mix(c,vec3(1.),step(abs(k.y-.225),.021)*step(.06,k.x)*step(k.x,.62)*step(.22,fract(k.x*15.)));
+    c=mix(c,vec3(.80,.86,1.),step(abs(k.y-.095),.018)*step(.06,k.x)*step(.25,fract(k.x*21.+t*1.6))*step(k.x,.94));vec2 r=(q-vec2(.135,.70))*vec2(1.8,1.);float b=max(abs(r.x)*1.73+r.y*1.,-r.y*2.)-.20;c=mix(c,vec3(.12,.05,.08),step(b,.035));c=mix(c,vec3(1.,.82,.20)*(.80+.20*sin(tempo*5.)),step(b,.0));c=mix(c,vec3(.12,.05,.08),step(length((r-vec2(0.,.035))*vec2(1.,.36)),.026)+step(length(r-vec2(0.,-.063)),.020));
   }else if(jeito==8u){// desenho animado: o herói corre, faz cara de bravo e vem a explosão
     float k=mod(floor(tempo/3.4+s),3.),u=fract(tempo/3.4+s),an=atan(p.y,p.x*1.8),r=length(p*vec2(1.8,1.));vec2 a=p*vec2(1.8,1.);
     if(k<.5){c=mix(vec3(1.,.84,.52),vec3(.30,.72,.78),q.y);c=mix(c,vec3(1.,.96,.78),step(length(a-vec2(1.05,.48)),.24));c=mix(c,vec3(.36,.68,.44),step(q.y,.42+.10*sin(q.x*6.+t*1.2)));c=mix(c,vec3(.14,.42,.28),step(q.y,.22+.06*sin(q.x*9.+t*3.6)));
@@ -3886,7 +3922,7 @@ const lista=[
   L('n1201','1201','#d9ccff'),L('n1202','1202','#d9ccff'),L('n1203','1203','#d9ccff'),L('n1204','1204','#ffe2a8'),L('n1205','1205','#d9ccff'),L('n1206','1206','#d9ccff'),L('andar12','12º ANDAR','#d9ccff'),L('n1501','1501','#d9ccff'),L('n1502','1502','#ffe2a8'),L('n1503','1503','#d9ccff'),L('n1504','1504','#d9ccff'),L('n1505','1505','#d9ccff'),L('andar15','15º ANDAR','#d9ccff'),L('mkMakoto','MAKOTO','#ffffff'),L('naoEntre','NÃO ENTRE','#ffffff'),L('estudando','ESTUDANDO!','#ffffff'),L('mkPais','PAIS','#ffe9c4'),L('mkBanho','BANHEIRO','#d8fff0'),L('bemvindo','BEM-VINDO','#fff3da'),L('elevador','ELEVADOR','#bfe0ff'),
   L('beba','BEBA NÉBULA','#ff9df0',{sub:'SABOR UVA'}),L('voe','VOE NOVA PRIME','#9fe0ff',{sub:'O CÉU É PERTO'}),L('sonhe','SONHE ALTO','#ffd0a0'),L('neo','NEO','#ff8ad8'),L('sync','SYNC','#8ad4ff'),L('orbe','ORBE','#c6a0ff'),L('kaze','KAZE','#ffb38a'),L('sol','SÓL','#ffe28a'),
   L('metroV','METRÔ','#ffffff'),L('proximo','PRÓXIMO TREM','#ffd98a'),L('bilhetes','BILHETES','#d9f0ff'),L('plataforma','PLATAFORMA','#cfe9ff'),L('masc','MASCULINO','#a9d4ff'),L('fem','FEMININO','#ffc2e4'),L('saida','SAÍDA','#b8ffd9'),L('estNexus','NEXUS PRIME','#e6d2ff',{sub:'ESTAÇÃO CENTRAL'}),L('estNova','NOVA PRIME','#bdf6ff',{sub:'ESTAÇÃO DO MAR'}),L('paraNexus','PARA NEXUS PRIME','#ffd98a'),L('paraNova','PARA NOVA PRIME','#ffd98a'),
-  L('placaR','RCH 07','#3a2470'),L('garagem','GARAGEM','#ffe9a8'),L('garagemE','GARAGEM ECLIPSE','#cfe4ff',{sub:'MORADORES'}),L('motos','MOTOS','#e6ccff'),L('devagar','DEVAGAR','#ffd98a'),...['A1','A2','A3','A4','A5','A6'].map(t=>L('v'+t,t,'#dfe6ff')),L('lab','LABORATÓRIO','#a8fff0'),L('bytelab','BYTELAB','#bffcff',{sub:'COMPUTAÇÃO E SISTEMAS'}),L('byte','BYTELAB','#c9fbff'),L('refeitorio','REFEITÓRIO','#ffe2b0'),L('recepcao','RECEPÇÃO','#d6fbff'),L('andar9','9º ANDAR','#c9fbff',{sub:'DESENVOLVIMENTO'}),L('funcionarios','FUNCIONÁRIOS','#c9fbff'),L('visitantes','VISITANTES','#e6dcff'),L('nuvem','DATACENTER NUVEM','#a9dcff'),L('pixel','EDIFÍCIO PIXEL','#e2d6ff'),L('hoje','HOJE TEM LASANHA','#ffe2b0',{sub:'SOPA · SALADA · SUCO'}),L('ideias','SALA DE IDEIAS','#d6fbff'),L('padaria','PADARIA BIT','#ffd9a0',{sub:'PÃO QUENTE A CADA HORA'}),L('escola','ESCOLA CELESTE','#cfe6ff'),L('novaprime','NOVA PRIME','#ffe6b0'),L('nexusprime','NEXUS PRIME','#e8ccff'),L('saida','SAÍDA','#a8ffc9'),L('caixa','CAIXA','#ffe2a8'),L('menu','CARDÁPIO','#ffd59a',{sub:'CAFÉ · CHÁ · TORTA'}),L('interditada','ZONA INTERDITADA','#ffb35c'),L('perigo','PERIGO','#ff8a5c'),L('aovivo','AO VIVO','#ffffff')
+  L('placaR','RCH 07','#3a2470'),L('garagem','GARAGEM','#ffe9a8'),L('garagemE','GARAGEM ECLIPSE','#cfe4ff',{sub:'MORADORES'}),L('motos','MOTOS','#e6ccff'),L('devagar','DEVAGAR','#ffd98a'),...['A1','A2','A3','A4','A5','A6'].map(t=>L('v'+t,t,'#dfe6ff')),L('lab','LABORATÓRIO','#a8fff0'),L('bytelab','BYTELAB','#bffcff',{sub:'COMPUTAÇÃO E SISTEMAS'}),L('byte','BYTELAB','#c9fbff'),L('refeitorio','REFEITÓRIO','#ffe2b0'),L('recepcao','RECEPÇÃO','#d6fbff'),L('andar9','9º ANDAR','#c9fbff',{sub:'DESENVOLVIMENTO'}),L('funcionarios','FUNCIONÁRIOS','#c9fbff'),L('visitantes','VISITANTES','#e6dcff'),L('nuvem','DATACENTER NUVEM','#a9dcff'),L('pixel','EDIFÍCIO PIXEL','#e2d6ff'),L('hoje','HOJE TEM LASANHA','#ffe2b0',{sub:'SOPA · SALADA · SUCO'}),L('ideias','SALA DE IDEIAS','#d6fbff'),L('padaria','PADARIA BIT','#ffd9a0',{sub:'PÃO QUENTE A CADA HORA'}),L('escola','ESCOLA CELESTE','#cfe6ff'),L('novaprime','NOVA PRIME','#ffe6b0'),L('nexusprime','NEXUS PRIME','#e8ccff'),L('saida','SAÍDA','#a8ffc9'),L('caixa','CAIXA','#ffe2a8'),L('menu','CARDÁPIO','#ffd59a',{sub:'CAFÉ · CHÁ · TORTA'}),L('interditada','ZONA INTERDITADA','#ffb35c'),L('perigo','PERIGO','#ff8a5c'),L('aovivo','AO VIVO','#ffffff'),L('plantao','PLANTÃO','#ffffff')
 ];
 const lugar=new Map();
 function pintarLetreiros(){
@@ -4231,6 +4267,7 @@ const gestos={
   escuta:[4.6,[J({em:0,j:{armR:[0,-22,14],forearmR:[62,-86,0],armL:[0,-22,-14],forearmL:[-62,-94,0],head:[0,2,3]}}),J({em:1.5,j:{armR:[0,-22,14],forearmR:[62,-86,0],armL:[0,-22,-14],forearmL:[-62,-94,0],head:[0,9,3]}}),J({em:2.1,j:{armR:[0,-22,14],forearmR:[62,-86,0],armL:[0,-22,-14],forearmL:[-62,-94,0],head:[0,1,-3],chest:[3,0,0]}}),J({em:3.2,j:{armR:[0,-22,14],forearmR:[62,-86,0],armL:[0,-22,-14],forearmL:[-62,-94,0],head:[-7,4,-4]}}),J({em:4.6,j:{armR:[0,-22,14],forearmR:[62,-86,0],armL:[0,-22,-14],forearmL:[-62,-94,0],head:[0,2,3]}})]],
   telefone:[3.6,[J({em:0,j:{armR:[0,-26,4],forearmR:[14,-104,0],head:[-6,20,0],armL:[0,2,3]}}),J({em:1.8,j:{armR:[0,-27,4],forearmR:[16,-108,0],head:[-9,23,2],armL:[0,2,3],chest:[0,3,0]}}),J({em:3.6,j:{armR:[0,-26,4],forearmR:[14,-104,0],head:[-6,20,0],armL:[0,2,3]}})]],
   acena:[1.6,[J({em:0,j:{armR:[0,-34,-96],forearmR:[0,-62,-34],head:[0,-4,4]}}),J({em:.4,j:{armR:[0,-34,-100],forearmR:[0,-62,6],head:[0,-4,5]}}),J({em:.8,j:{armR:[0,-34,-96],forearmR:[0,-62,-34],head:[0,-4,4]}}),J({em:1.2,j:{armR:[0,-34,-100],forearmR:[0,-62,6],head:[0,-4,5]}}),J({em:1.6,j:{armR:[0,-34,-96],forearmR:[0,-62,-34],head:[0,-4,4]}})]],
+  desculpa:[2.0,[[0,0],[.35,1],[1.0,.86],[1.35,1.06],[2.0,0]].map(([em,k],i)=>J({em,j:{armR:[-34*k,-26*k,-30*k-6],forearmR:[-46*k,-86*k,-10*k],armL:[34*k,-26*k,30*k+6],forearmL:[46*k,-86*k,10*k],clavicleR:[0,0,-9*k],clavicleL:[0,0,9*k],head:[(i%2?9:-7)*k,-3*k,(i%2?8:-6)*k],spine:[0,-3*k,0]}}))],
   sentado:[4,[J({em:0,raiz:[0,-.235,0],j:{thighL:[-5,-86,0],thighR:[5,-86,0],shinL:[0,84,0],shinR:[0,84,0],footL:[0,2,0],footR:[0,2,0],armL:[0,-26,4],armR:[0,-26,-4],forearmL:[-12,-46,0],forearmR:[12,-46,0],spine:[0,4,0]}}),J({em:2,raiz:[0,-.235,0],j:{thighL:[-5,-86,0],thighR:[5,-86,0],shinL:[0,80,0],shinR:[0,84,0],footL:[0,2,0],footR:[0,2,0],armL:[0,-26,4],armR:[0,-28,-4],forearmL:[-12,-46,0],forearmR:[12,-48,0],spine:[0,6,0],head:[9,3,2]}}),J({em:4,raiz:[0,-.235,0],j:{thighL:[-5,-86,0],thighR:[5,-86,0],shinL:[0,84,0],shinR:[0,84,0],footL:[0,2,0],footR:[0,2,0],armL:[0,-26,4],armR:[0,-26,-4],forearmL:[-12,-46,0],forearmR:[12,-46,0],spine:[0,4,0]}})]]
 };
 // Digitando sentado: as mãos alternam no teclado, com uma pausa para ler a tela.
@@ -5701,16 +5738,7 @@ function cano(){
   for(const [x,y,z] of [[.040,-.110,.60],[-.036,-.020,.65]])a.tubo([[0,-.050,.55,.0052],[x*.7,y*.8,z*.96,.0050],[x,y,z+.03,.0046]],{lados:5,mat:M.metal,cor:FERRUGEM,peso:'base'});
   return fim();
 }
-// ---- Microfone do repórter, com a caixinha da emissora
-function microfone(){
-  const {a,bloco,fim}=ferreiro();
-  a.tubo([[0,0,-.075,.0105],[0,0,-.06,.0125],[0,0,.085,.0145],[0,0,.100,.0175]],{lados:10,mat:M.metal,cor:PRETO,peso:'base'});
-  a.aneis([[0,1],[1,1],[2,1],[3,1],[4,1]],{lados:12,mat:M.pano,cor:[.23,.23,.27],peso:'base',fn:(q,g,i)=>{const r=[.012,.026,.0300,.024,.006][i],z=[.098,.108,.128,.148,.157][i];return [Math.sin(g)*r,Math.cos(g)*r,z]}});
-  bloco(-.030,.030,.040,.086,.0300,[.90,.20,.26],{mat:M.pano,c:.005});for(const s of [-1,1]){a.tubo([[s*.0305,-.016,.063,.0050],[s*.0305,.016,.063,.0050]],{lados:4,mat:M.pano,cor:BRANCO,peso:'base'});a.tubo([[-.016,s*.0305,.063,.0050],[.016,s*.0305,.063,.0050]],{lados:4,mat:M.pano,cor:BRANCO,peso:'base'})}
-  return fim();
-}
-
-const FEITAS={lancador,arco,flecha,lamina:laminaKasumi,pistola:()=>pistola('kasumi'),fuzilK:()=>fuzil('kasumi'),fuzil:()=>fuzil('corrompido'),pistolaB:()=>pistola('corrompida'),machadinhaA:()=>machadinha('a'),machadinhaB:()=>machadinha('b'),faca,cano,microfone};
+const FEITAS={lancador,arco,flecha,lamina:laminaKasumi,pistola:()=>pistola('kasumi'),fuzilK:()=>fuzil('kasumi'),fuzil:()=>fuzil('corrompido'),pistolaB:()=>pistola('corrompida'),machadinhaA:()=>machadinha('a'),machadinhaB:()=>machadinha('b'),faca,cano};
 const armas=Object.keys(FEITAS);
 const arma=id=>FEITAS[id]();
 
@@ -6043,7 +6071,7 @@ function render(tela){
   const linhaDe=()=>Math.max(1.15*(W/Math.max(1,tela.clientWidth)),1);
   function luzes(p,L,cena){
     gl.uniform3fv(p.u('solDir'),L.solDir);gl.uniform3fv(p.u('solCor'),L.solCor);gl.uniform3fv(p.u('sombraCor'),L.sombraCor);gl.uniform3fv(p.u('ceuAlto'),L.ceuAlto);gl.uniform3fv(p.u('ceuBaixo'),L.ceuBaixo);
-    gl.uniform1f(p.u('noite'),L.noite);gl.uniform1f(p.u('tempo'),L.tempo);gl.uniform1f(p.u('dentro'),cena.dentro?1:0);gl.uniform1f(p.u('temSombra'),1);gl.uniform1f(p.u('acesa'),L.acesa);
+    gl.uniform1f(p.u('noite'),L.noite);gl.uniform1f(p.u('tempo'),L.tempo);gl.uniform1f(p.u('dentro'),cena.dentro?1:0);gl.uniform1f(p.u('temSombra'),1);gl.uniform1f(p.u('acesa'),L.acesa);gl.uniform1f(p.u('canal'),L.canal??0);
     gl.uniformMatrix4fv(p.u('sombraM'),false,sombra.m);gl.uniform1i(p.u('sombraT'),1);gl.uniform1i(p.u('luzT'),2);gl.uniform4fv(p.u('luzR'),cena.luz.r);
   }
   // ---- o que o sol vê: eixos (r deitado, u em pé) e a caixa mínima, neles, do que aparece na tela
@@ -6966,6 +6994,10 @@ const coisasDeMao={
   pipoca(o){o.torno(0,0,0,[[0,.050],[.02,.075],[.085,.115],[.085,.104],[.03,.070]],{cor:C.verde,tipo:T.brilho,lados:18,fecha:false});for(let i=0;i<30;i++){const g=i*2.399,r=.094*Math.sqrt((i+.5)/30);o.bola(Math.sin(g)*r,.082+.022*Math.cos(r*14)+.006*(i%3),Math.cos(g)*r,.020,.017,.020,{cor:i%4?[1,.96,.82]:[1,.86,.52],lados:6,voltas:4,linha:.4})}},
   milho(o){for(const [x,y,z] of [[0,0,0],[.012,.010,.006],[-.010,.008,.010]])o.bola(x,y,z,.017,.015,.017,{...M,cor:[1,.96,.82],lados:6,voltas:4,linha:.5})},
   regador(o){o.torno(0,-.17,0,[[0,.070],[.13,.080],[.135,.066]],{...M,cor:C.verde,tipo:T.brilho,lados:14});o.tubo([[0,-.15,.07],[0,-.08,.16],[0,-.02,.215]],.015,{...M,cor:C.verde,tipo:T.brilho,lados:7});o.bola(0,-.012,.222,.030,.018,.030,{...M,cor:clarear(C.verde,1.2),tipo:T.brilho,lados:9,voltas:5});o.tubo([[0,-.05,-.072],[0,-.02,-.105],[0,.012,-.06],[0,.012,.04],[0,-.035,.066]],.011,{...M,cor:clarear(C.verde,.8),tipo:T.brilho,lados:6})},
+  // o microfone da emissora e a ficha de onde o repórter lê (a gente só vê as costas dela)
+  microfone(o){o.tubo([[0,0,-.100],[0,0,-.088],[0,0,.075]],u=>u<.05?.0095:.0118+.0034*u,{...M,cor:[.13,.12,.18],tipo:T.metal,lados:10});o.caixa(0,-.0300,.062,.060,.060,.046,{...M,cor:[.86,.16,.22],tipo:T.brilho,ch:.007});for(const s of [-1,1]){o.caixa(s*.0305,-.017,.062,.002,.034,.022,{...M,cor:[1,.97,.95],linha:0});o.caixa(0,s>0?.0300:-.0320,.062,.034,.002,.022,{...M,cor:[1,.97,.95],linha:0})}
+    o.fatias([[.086,.012],[.094,.027],[.112,.0325],[.132,.0310],[.147,.021],[.153,.006]].map(([z,r])=>Array.from({length:14},(_,i)=>{const g=i*TAU/14;return [Math.cos(g)*r,Math.sin(g)*r,z]})),{...M,cor:[.215,.21,.28],tipo:T.felpudo})},
+  ficha(o){o.caixa(0,-.110,0,.165,.220,.006,{...M,cor:[.16,.25,.62],tipo:T.brilho});o.caixa(0,-.098,.0035,.145,.196,.001,{...M,cor:[.24,.36,.80],linha:0});const e=.0048;o.placa([-.050,-.030,e],[.050,-.030,e],.060,{parte:10,cor:[1,.97,.95]});o.placa([-.044,-.024,e+.0006],[.044,-.024,e+.0006],.048,{parte:10,cor:[.86,.16,.22]});for(const y of [-.078,-.062])o.placa([-.050,y,e],[.050,y,e],.007,{parte:10,cor:[.70,.78,1]});o.placa([.078,-.104,-.004],[-.078,-.104,-.004],.208,{parte:10,cor:C.creme})},
   vapor(o){o.facetas([{p:[[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0]],uv:[[0,0],[1,0],[1,1],[0,1]]}],{tipo:T.halo,cor:[1,.97,.92],b:1,x:2})},
   // ---- sinais
   sCoracao(o){const L=[];for(let i=0;i<24;i++){const t=TAU*i/24;L.push([.0072*16*Math.sin(t)**3,.0072*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))])}placa(o,L,[.84,.10,.28])},
@@ -7857,7 +7889,7 @@ function interface_(som){
   });
   ui.fecharJanela=()=>{if(janela){janela.fechar();return true}return false};
   const G=$('carga'),dicas=['Segure e puxe o lado esquerdo da tela para andar. Puxe até o fim para correr.','Com dois dedos você aproxima e afasta a câmera.','Os carros param quando alguém pisa na faixa.','À noite, vale a pena olhar a cidade do parque.','O ponto de ônibus leva você para a outra cidade.','O trem do metrô passa de três em três minutos.','No trem, sente-se para abrir o mapa das cidades.','A escada do metrô desce da rua direto para a estação.','A moto anda duas vezes mais rápido do que correr.','Segure o botão do café para tomar tudo de uma vez.','O botão de pulo também funciona correndo.','No guarda-roupa do quarto dá para trocar de roupa.','Nas lojas de armas você pode olhar cada peça de perto.'];
-  ui.carregar=(titulo,comLogo=false,dica='')=>{G.querySelector('h3').textContent=titulo;const i=G.querySelector('img');i.hidden=!comLogo;if(comLogo)i.src=globalThis.ARTE?.logo??'';G.querySelector('p').textContent=dica||dicas[Math.floor(Math.random()*dicas.length)];G.querySelector('.barra i').style.width='0';G.style.opacity=1;G.hidden=false;return {vai:async k=>{G.querySelector('.barra i').style.width=Math.round(k*100)+'%';await quadroLivre()},fim:async()=>{G.querySelector('.barra i').style.width='100%';await espera(260);G.style.opacity=0;await espera(330);G.hidden=true}}};
+  ui.carregar=(titulo,comLogo=false,dica='',cima='')=>{G.querySelector('h3').textContent=titulo;G.querySelector('small').textContent=cima;const i=G.querySelector('img');i.hidden=!comLogo;if(comLogo)i.src=globalThis.ARTE?.logo??'';G.querySelector('p').textContent=dica||dicas[Math.floor(Math.random()*dicas.length)];G.querySelector('.barra i').style.width='0';G.style.opacity=1;G.hidden=false;return {vai:async k=>{G.querySelector('.barra i').style.width=Math.round(k*100)+'%';await quadroLivre()},fim:async()=>{G.querySelector('.barra i').style.width='100%';await espera(260);G.style.opacity=0;await espera(330);G.hidden=true}}};
   ui.escuro=async(v,ms=200,cor)=>{const e=$('escuro');e.style.background=cor??'#07051a';e.style.transition=`opacity ${ms}ms`;e.style.opacity=v;await espera(ms+20)};
   ui.menu=(itens)=>new Promise(ok=>{const m=$('menu');m.textContent='';m.style.backgroundImage=globalThis.ARTE?`url(${ARTE.menu})`:'';const g=el('img');g.src=globalThis.ARTE?.logo??'';g.alt='Project Horizon: Echoes of Tomorrow';const L=el('div','itens');for(const [id,nome,forte] of itens){const b=el('button','bt'+(forte?' forte':''),nome);b.onclick=()=>{ok(id);som.ligar();som.tocar('clique')};L.append(b)}m.append(g,L);m.style.opacity=1;m.hidden=false});
   ui.fecharMenu=async()=>{const m=$('menu');m.style.opacity=0;await espera(500);m.hidden=true;m.style.backgroundImage=''};
@@ -8732,8 +8764,78 @@ function ruinas(){
 
 return {PALCO,ruinas};
 })();
-// src/pecas/predios.mjs
+// src/mundo/estudio.mjs
 const M72=(()=>{
+// O estúdio de tevê do plantão: bancada em curva, telão com a cidade em chamas, refletores e a equipe
+// atrás das câmeras. Só aparece durante a reportagem; ninguém anda por aqui.
+const {novaCena}=M57;
+const {T,clarear}=M11;
+const {led}=M46;
+const {escrever}=M27;
+const TAU=Math.PI*2,AZUL=[.115,.165,.420],NOITE=[.060,.075,.190],VIVO=[1,.17,.22],CIANO=[.30,.66,1],METAL=[.60,.63,.74],PRETO=[.085,.080,.125],BRANCO=[.93,.94,.98];
+// a bancada é um arco em volta de quem apresenta
+const ARCO={z:-1.55,a:1.56,b:2.12,abre:.96,y:.90},naBorda=(g,r)=>[Math.sin(g)*r,ARCO.z+Math.cos(g)*r];
+const CAMERAS=[{x:-2.55,z:1.45},{x:2.55,z:1.45}];// onde ficam as duas câmeras e quem filma
+const olhaPara=q=>Math.atan2(q.x,q.z),EQUIPE_TV=['davi','caio','bia'];
+const equipe=[...CAMERAS.map((q,i)=>({molde:EQUIPE_TV[i],s:11+i*5,faz:'prepara',x:q.x*1.27,z:q.z*1.27,g:olhaPara(q)+Math.PI,cena:true,mudo:true})),{molde:EQUIPE_TV[2],s:31,faz:'telefone',x:-4.05,z:-.20,g:1.45,cena:true,mudo:true}];
+
+function camera(o,{x,z}){// a gente vê as costas: visor aceso, manoplas e a luz vermelha de "no ar"
+  o.em([x,0,z],olhaPara({x,z}),()=>{
+    o.torno(0,0,0,[[0,.36],[.05,.36],[.09,.16],[.14,.10]],{cor:PRETO,tipo:T.brilho,lados:22});for(let i=0;i<3;i++){const g=i*TAU/3+.4;o.bola(Math.sin(g)*.33,.045,Math.cos(g)*.33,.050,.045,.050,{cor:[.16,.15,.22],lados:9,voltas:5})}
+    o.cilindro(0,.12,0,.070,.52,{cor:METAL,tipo:T.metal,lados:12});o.cilindro(0,.62,0,.048,.50,{cor:clarear(METAL,1.2),tipo:T.metal,lados:12});o.caixa(0,1.10,0,.22,.10,.28,{cor:PRETO,tipo:T.metal,ch:.02});
+    o.macia(0,1.19,-.02,.32,.36,.64,.045,{cor:[.155,.150,.220],tipo:T.brilho,n:2});o.caixa(.163,1.25,-.02,.012,.24,.46,{cor:[.25,.24,.34],ch:.004});o.caixa(-.163,1.25,-.02,.012,.24,.46,{cor:[.25,.24,.34],ch:.004});
+    o.tubo([[0,1.38,-.33],[0,1.38,-.70]],u=>.105+.020*u,{cor:PRETO,tipo:T.brilho,lados:16});o.caixa(0,1.23,-.80,.36,.30,.20,{cor:[.12,.115,.17],tipo:T.fosco,ch:.02});
+    o.em([0,1.565,.16],[0,-.10,0],()=>{o.caixa(0,0,0,.40,.27,.07,{cor:PRETO,tipo:T.brilho,ch:.012});o.placa([-.175,.025,.037],[.175,.025,.037],.215,{tipo:T.tela,x:9,s:16,cor:VIVO})});
+    o.caixa(0,1.56,-.20,.13,.055,.10,{cor:VIVO,tipo:T.neon,b:1});for(const s of [-1,1]){o.tubo([[s*.10,1.14,.10],[s*.22,1.10,.32],[s*.25,1.13,.56]],.017,{cor:METAL,tipo:T.metal,lados:7});o.tubo([[s*.245,1.125,.48],[s*.252,1.135,.60]],.028,{cor:PRETO,lados:8})}
+    o.tubo([[.12,1.20,.24],[.20,.70,.30],[.16,.10,.34],[.46,.022,.80],[1.0,.022,1.5]],.020,{cor:PRETO,lados:6});
+  });
+}
+function refletor(o,x,z,alvo=[0,0]){// caixa de luz num tripé
+  o.em([x,0,z],Math.atan2(alvo[0]-x,alvo[1]-z),()=>{for(let i=0;i<3;i++){const g=i*TAU/3;o.tubo([[0,.62,0],[Math.sin(g)*.42,.02,Math.cos(g)*.42]],.016,{cor:PRETO,tipo:T.metal,lados:6})}o.tubo([[0,.4,0],[0,2.02,0]],.022,{cor:METAL,tipo:T.metal,lados:8});
+    o.em([0,2.18,0],[0,.32,0],()=>{o.fatias([[-.24,.10,.08],[.10,.44,.32],[.14,.45,.33]].map(([z,a,b])=>[[-a,-b],[a,-b],[a,b],[-a,b]].map(([X,Y])=>[X,Y,z])),{cor:PRETO,tipo:T.tecido});o.placa([-.42,-.30,.146],[.42,-.30,.146],.60,{cor:[1,.96,.88],tipo:T.noturna,b:1})})});
+}
+function tv(){
+  const c=novaCena('tv','',{x0:-6.4,x1:6.4,z0:-2.4,z1:3.6},{dentro:true,semSalvar:true,alto:5,fundo:[.018,.020,.050],passo:'passoMadeira',clima:'tv'}),o=c.obra;
+  // luz de palco: branca e firme em quem apresenta, azul no resto
+  c.luzPropria=L=>{L.noite=1;L.acesa=1;const p=(a,x,y,z)=>{a[0]=x;a[1]=y;a[2]=z};L.solCor=[.92,.90,.94];L.sombraCor=[.40,.42,.66];p(L.ceuAlto,.08,.10,.24);p(L.ceuBaixo,.20,.24,.46)};
+  o.parte({semSombra:true,semLinha:true},()=>{o.chao(-9,-2.7,9,7,0,{cor:[.115,.135,.290],tipo:T.piso,x:3,b:.9,uv:[[-9,7],[9,7],[9,-2.7],[-9,-2.7]]})});
+  // ---- tablado redondo e os aros de luz no chão
+  const aro=(r,w,cor,y=.012,b=.9)=>o.torno(0,0,-.05,[[0,r-w],[y,r-w],[y,r],[0,r]],{cor,tipo:T.neon,b,lados:64,fecha:false,linha:0});
+  o.cilindro(0,.0,-.05,2.72,.016,{cor:[.10,.12,.28],tipo:T.brilho,lados:64,topo:{cor:[.150,.185,.420],tipo:T.brilho}});aro(2.78,.055,CIANO,.024);aro(3.55,.030,[.42,.30,1],.010,.7);aro(1.42,.022,CIANO,.022,.6);
+  for(let i=0;i<24;i++){const g=(i+.5)*TAU/24;o.em([Math.sin(g)*3.16,0,-.05+Math.cos(g)*3.16],g,()=>o.caixa(0,.0,0,.030,.010,.34,{cor:[.42,.30,1],tipo:T.neon,b:.55,linha:0}))}
+  // cortina escura no fundo, em pregas
+  {const F=[],n=72;for(let i=0;i<n;i++){const X=u=>-9+18*u/n,Z=u=>-2.55+.11*Math.sin(u*1.9)+.04*Math.sin(u*4.7);F.push({p:[[X(i),0,Z(i)],[X(i+1),0,Z(i+1)],[X(i+1),4.9,Z(i+1)],[X(i),4.9,Z(i)]]})}o.facetas(F,{cor:p=>clarear([.085,.075,.190],1.25-.16*p[1]),tipo:T.tecido,linha:0})}
+  // ---- telão no meio e dois painéis virados para dentro
+  const painel=(w,h,tela)=>{o.caixa(0,0,-.10,w+.26,h+.36,.18,{cor:PRETO,tipo:T.brilho,ch:.03});o.caixa(0,.13,.0,w+.12,h+.12,.05,{cor:METAL,tipo:T.metal,ch:.012});o.placa([-w/2,.19,.028],[w/2,.19,.028],h,{tipo:T.tela,cor:CIANO,...tela});led(o,[-w/2-.10,.08,.03],[w/2+.10,.08,.03],CIANO,.020);led(o,[-w/2-.10,h+.30,.03],[w/2+.10,h+.30,.03],CIANO,.020)};
+  o.em([0,0,-1.62],0,()=>painel(4.5,2.40,{x:9,s:19}));
+  for(const s of [-1,1]){o.em([s*3.72,0,-1.06],-s*.62,()=>painel(2.35,2.40,{x:2,s:s>0?4:7,cor:[1,.34,.34]}));o.em([s*5.42,0,.42],-s*1.05,()=>{o.caixa(0,0,0,1.9,2.7,.12,{cor:NOITE,tipo:T.brilho,ch:.03});for(let i=0;i<6;i++)led(o,[-.75+i*.30,.18,.075],[-.75+i*.30,2.5,.075],i%2?CIANO:[.42,.30,1],.014)})}
+  // a placa vermelha pendurada
+  for(const s of [-1,1])o.tubo([[s*.62,3.02,-1.30],[s*.62,3.42,-1.30]],.012,{cor:METAL,tipo:T.metal,lados:5});o.caixa(0,2.86,-1.32,1.78,.36,.12,{cor:[.80,.09,.13],tipo:T.brilho,ch:.03});o.caixa(0,2.84,-1.33,1.86,.40,.10,{cor:PRETO,tipo:T.brilho,ch:.02});escrever(o,'aovivo',0,3.04,-1.252,.26,{max:1.5});
+  // treliça com refletores
+  for(const y of [3.42,3.66])o.tubo([[-6,y,-.95],[6,y,-.95]],.026,{cor:METAL,tipo:T.metal,lados:7});for(let i=0;i<30;i++){const x=-5.8+i*.4;o.tubo([[x,i%2?3.42:3.66,-.95],[x+.4,i%2?3.66:3.42,-.95]],.013,{cor:METAL,tipo:T.metal,lados:5})}
+  for(const x of [-3.6,-1.9,1.9,3.6])o.em([x,3.30,-.90],[-Math.atan2(x,3)*.8,.55,0],()=>{o.tubo([[0,0,-.20],[0,0,.16]],u=>.10+.05*u,{cor:PRETO,tipo:T.brilho,lados:12});o.cilindro(0,.10,-.02,.02,.10,{cor:METAL,lados:6});o.em([0,0,.165],[0,Math.PI/2,0],()=>o.cilindro(0,0,0,.135,.012,{cor:[1,.97,.88],tipo:T.neon,b:1,lados:14}))});
+  // ---- bancada: tampo claro com a beira acesa, frente azul em gomos e o nome do programa
+  {const n=18,{a,b,abre,y}=ARCO,G=i=>-abre+2*abre*i/n,topo=[],frente=[],dentro=[],pe=[],pt=(g,r,y)=>{const [x,z]=naBorda(g,r);return [x,y,z]};
+    for(let i=0;i<n;i++){const g=G(i),h=G(i+1);topo.push({p:[pt(g,a,y),pt(g,b,y),pt(h,b,y),pt(h,a,y)]});frente.push({p:[pt(g,b,y-.055),pt(h,b,y-.055),pt(h,b,y),pt(g,b,y)]});pe.push({p:[pt(g,b-.16,0),pt(h,b-.16,0),pt(h,b-.10,y-.055),pt(g,b-.10,y-.055)]})}
+    o.facetas(topo,{cor:[.86,.90,1],tipo:T.marmore,b:.7,linha:0});o.facetas(frente,{cor:BRANCO,tipo:T.brilho,linha:0});o.facetas(pe,{cor:p=>clarear(AZUL,.55+.75*Math.min(1,p[1]/.8)),tipo:T.brilho,linha:0});
+    for(let i=0;i<=n;i+=1)o.tubo([pt(G(i),b-.155,.02),pt(G(i),b-.095,y-.06)],.011,{cor:i%3?[.20,.28,.62]:CIANO,tipo:i%3?T.metal:T.neon,b:.7,lados:5,linha:0});
+    const fio=(r,yy,cor,k,tipo=T.neon)=>{const L=[];for(let i=0;i<=n;i++)L.push(pt(G(i),r,yy));o.tubo(L,k,{cor,tipo,b:.95,lados:6})};fio(b+.004,y-.030,CIANO,.013);fio(b-.165,.030,CIANO,.020);fio(a,y-.004,METAL,.010,T.metal);
+    for(const s of [-1,1])o.facetas([{p:s<0?[pt(-abre,a+.10,0),pt(-abre,b-.14,0),pt(-abre,b-.05,y),pt(-abre,a,y)]:[pt(abre,b-.14,0),pt(abre,a+.10,0),pt(abre,a,y),pt(abre,b-.05,y)]}],{cor:clarear(AZUL,.7),tipo:T.brilho});
+    o.caixa(0,.30,ARCO.z+b-.10,1.26,.34,.05,{cor:[.80,.09,.13],tipo:T.brilho,ch:.02});escrever(o,'plantao',0,.47,ARCO.z+b-.070,.24,{max:1.1});
+    // em cima dela: papéis, caneca com vapor nenhum (esfriou faz tempo) e um visor deitado
+    o.em([-.62,y+.004,-.10],-.42,()=>{for(let i=0;i<3;i++)o.caixa(.012*i,.003*i,-.010*i,.21,.003,.29,{cor:[.97,.97,1],linha:.5})});o.em([.58,y+.010,-.06],[.35,-.35,0],()=>{o.caixa(0,0,0,.34,.018,.24,{cor:PRETO,tipo:T.brilho,ch:.006});o.em([0,.0195,.115],[0,-Math.PI/2,0],()=>o.placa([-.155,.012,.0],[.155,.012,.0],.205,{tipo:T.tela,x:3,s:3,cor:CIANO}))});
+    o.torno(1.02,y,-.38,[[0,.040],[.10,.044],[.10,.037],[.02,.033]],{cor:VIVO,tipo:T.brilho,lados:16,fecha:false});o.tubo([[1.062,y+.078,-.38],[1.092,y+.066,-.38],[1.090,y+.036,-.38],[1.060,y+.026,-.38]],.008,{cor:VIVO,tipo:T.brilho,lados:6});o.cilindro(1.02,y+.082,-.38,.036,.003,{cor:[.22,.12,.08],tipo:T.brilho,lados:14,linha:0});
+  }
+  for(const q of CAMERAS)camera(o,q);refletor(o,-4.35,1.15,[0,0]);refletor(o,4.35,1.15,[0,0]);
+  for(const s of [-1,1])o.tubo([[s*4.35,.02,1.15],[s*4.9,.022,2.0],[s*4.3,.022,2.9],[s*5.6,.022,3.9]],.022,{cor:PRETO,lados:6});
+  c.luz(0,.2,2.6,[1,.95,.90],.55);c.luz(0,-1.1,3.0,[1,.42,.26],.50,{sx:1.5,sz:.6});for(const s of [-1,1]){c.luz(s*3.4,-.5,1.7,[1,.30,.34],.40);c.luz(s*2.9,1.4,1.9,CIANO,.42)}c.luz(0,1.7,2.4,CIANO,.40,{sx:1.5,sz:.7});
+  c.gentes=equipe;c.nasce=[0,0,0];return c;
+}
+
+return {CAMERAS,olhaPara,EQUIPE_TV,tv};
+})();
+// src/pecas/predios.mjs
+const M73=(()=>{
 // Prédios: térreo com vitrine ou portaria, andares, sacadas, letreiros e telhado.
 // Cada prédio é uma parte só, para sumir inteiro quando a Rachel passa por trás.
 // Fica no chão apenas o contorno baixo do terreno. Origem: meio da fachada, z cresce para a rua.
@@ -8897,7 +8999,7 @@ function erguer(o,c,p){
 return {TERREO,ANDAR,erguer};
 })();
 // src/mundo/escada.mjs
-const M73=(()=>{
+const M74=(()=>{
 // A entrada do metrô na rua: um vão de verdade no chão da praça, com escada que desce,
 // parede de azulejo, corrimão de luz, grade de vidro e a cobertura em onda por cima.
 // Desce do oeste para o leste: assim a câmera vê os degraus sumindo embaixo da calçada.
@@ -8954,7 +9056,7 @@ function escadaDoMetro(Z){
 return {VAO,vaoDa,escadaDoMetro};
 })();
 // src/vida/transito.mjs
-const M74=(()=>{
+const M75=(()=>{
 // Carros: cada um segue uma linha pela pista, guarda distância, respeita o sinal e
 // para na faixa quando alguém quer atravessar.
 const {medidasCarro : MC}=M28;
@@ -9080,14 +9182,14 @@ function transito(c,m){
 return {transito};
 })();
 // src/mundo/cidade.mjs
-const M75=(()=>{
+const M76=(()=>{
 // A cidade foi desenhada inteira num plano só e depois cortada em zonas de 64 x 44 m.
 // Por isso a rua, a calçada e o parque continuam no lugar certo quando a zona muda.
 const {T,clarear,misturar,sorte}=M11;
-const {erguer}=M72;
+const {erguer}=M73;
 const {novaCena}=M57;
-const {vaoDa}=M73;
-const {transito}=M74;
+const {vaoDa}=M74;
+const {transito}=M75;
 const LARGO=64,FUNDO=44;
 // Faixas de cada zona, do fundo para a frente: prédios, calçada, rua, calçada, praça.
 const LOTE=14,RUA0=17.6,RUA1=24.6,PRACA=28.2,MEIO=(RUA0+RUA1)/2,CALCADA=.12,MEIA=3.5,LADO=5.2;
@@ -9216,12 +9318,12 @@ function mapaDaCidade(cidade,nome,cores,zonas,extra={}){
 return {LARGO,FUNDO,LOTE,RUA0,RUA1,PRACA,MEIO,CALCADA,MEIA,LADO,ehArvore,zona,mapaDaCidade};
 })();
 // src/mundo/nexus.mjs
-const M76=(()=>{
+const M77=(()=>{
 // Cidade 1: Nexus Prime. Seis zonas roxas e azuis em volta do prédio da Rachel.
 const {T,misturar}=M11;
 const {escrever}=M27;
-const {mapaDaCidade}=M75;
-const {escadaDoMetro}=M73;
+const {mapaDaCidade}=M76;
+const {escadaDoMetro}=M74;
 const {parados,motoParada,bolsaoDeMotos}=M67;
 const ROXO=[.72,.44,1],AZUL=[.40,.74,1],ROSA=[1,.50,.80],OURO=[1,.76,.40],VERM=[1,.34,.36],MENTA=[.44,1,.78];
 const lilas=[.56,.50,.74],anil=[.40,.42,.66],pedra=[.66,.64,.76],vinho=[.54,.40,.56],noite=[.27,.25,.42],creme=[.80,.75,.80];
@@ -9397,11 +9499,11 @@ const nexus=mapaDaCidade(1,'Nexus Prime',{...cores,arvores:arv},[eclipse,horizon
 return {cores,nexus};
 })();
 // src/mundo/nova.mjs
-const M77=(()=>{
+const M78=(()=>{
 // Cidade 2: Nova Prime. Seis zonas claras, com palmeiras e o mar que brilha de noite.
 const {T,misturar,clarear}=M11;
-const {mapaDaCidade}=M75;
-const {escadaDoMetro}=M73;
+const {mapaDaCidade}=M76;
+const {escadaDoMetro}=M74;
 const {parados,motoParada,bolsaoDeMotos}=M67;
 const TURQ=[.36,.92,.90],CORAL=[1,.52,.44],OURO=[1,.78,.42],AZUL=[.42,.72,1],ROXO=[.70,.46,1],ROSA=[1,.54,.80];
 const branco=[.86,.86,.92],areia=[.88,.78,.70],mar=[.52,.74,.80],salmao=[.90,.66,.62],ceu=[.66,.76,.92],ardosia=[.36,.42,.56];
@@ -9522,7 +9624,7 @@ const nova=mapaDaCidade(2,'Nova Prime',{...cores,arvores:arv},[terminal,orbita,e
 return {cores,nova};
 })();
 // src/mundo/lugares.mjs
-const M78=(()=>{
+const M79=(()=>{
 // O índice de todos os mapas do jogo. Só um fica carregado por vez.
 const {quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho}=M60;
 const {predio,elevador,predio15,elevador15}=M61;
@@ -9532,17 +9634,18 @@ const {garagem}=M68;
 const {bytelab,bytelabRefeitorio,bytelabElevador,bytelabAndar}=M69;
 const {metro}=M70;
 const {ruinas}=M71;
-const {nexus}=M76;
-const {nova}=M77;
+const {tv}=M72;
+const {nexus}=M77;
+const {nova}=M78;
 const cidades=[nexus,nova];
-const lugares={ruinas,quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho,predio,elevador,predio15,elevador15,mkSala,mkCozinha,mkCorredor,mkQuarto,mkNova,mkVelha,mkPais,mkBanho,mkBanhoVelha,mkBanhoPais,cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario,garagem,bytelab,bytelabRefeitorio,bytelabElevador,bytelabAndar,...metro,...nexus.fazer(),...nova.fazer()};
+const lugares={tv,ruinas,quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho,predio,elevador,predio15,elevador15,mkSala,mkCozinha,mkCorredor,mkQuarto,mkNova,mkVelha,mkPais,mkBanho,mkBanhoVelha,mkBanhoPais,cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario,garagem,bytelab,bytelabRefeitorio,bytelabElevador,bytelabAndar,...metro,...nexus.fazer(),...nova.fazer()};
 
 return {cidades,lugares};
 })();
 // src/jogo/mapa.mjs
-const M79=(()=>{
+const M80=(()=>{
 // O mapa desenhado: usa o mesmo plano que constrói a cidade, então está sempre certo.
-const {LARGO,FUNDO,LOTE,RUA0,RUA1,MEIA}=M75;
+const {LARGO,FUNDO,LOTE,RUA0,RUA1,MEIA}=M76;
 const css=(c,a=1)=>`rgba(${c.map(v=>Math.round(v*255)).join(',')},${a})`;
 const guardado=new Map();
 // Roda o desenho da zona com uma prancheta no lugar do construtor e anota as formas.
@@ -9584,7 +9687,7 @@ function desenharMapa(tela,mapa,{aqui,x,z,moto,nomes=true}={}){
 return {desenharMapa};
 })();
 // src/vida/falas.mjs
-const M80=(()=>{
+const M81=(()=>{
 // O que as pessoas dizem. Cada morador sorteia um assunto e fica com ele.
 const nomes=[['Íris','Luna','Maya','Helena','Yumi','Clara','Dandara','Sofia','Nara','Aiko','Bruna','Zoe'],['Téo','Kaio','Ícaro','Bento','Ravi','Hugo','Noah','Caetano','Enzo','Akira','Davi','Otto'],['B-17','Pixo','Zeta','LUX-4','Orbi','Nix-9']];
 const rua=[
@@ -9600,11 +9703,11 @@ function falasDaRua(s,molde){const L=molde==='robo'?robos:rua;return L[(s*13+5)%
 return {nomes,falasDaRua};
 })();
 // src/vida/povo.mjs
-const M81=(()=>{
+const M82=(()=>{
 // A vida das pessoas: quem existe em cada mapa, o que está fazendo e por onde anda.
 const {moldes,daRua,paletaDe,folhaDePaletas,ehHomem}=M17;
 const {SENTADOS}=M31;
-const {falasDaRua,nomes}=M80;
+const {falasDaRua,nomes}=M81;
 const curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function povo(R,equipe){
   const malhas=new Map(),mov=[null,null],tex=[null,null];let pal=null,lista=[],grupos=[];
@@ -9698,10 +9801,10 @@ function povo(R,equipe){
 return {povo};
 })();
 // src/jogo/viagem.mjs
-const M82=(()=>{
+const M83=(()=>{
 // Sair do prédio e viajar de ônibus: as duas chegadas do jogo.
-const {cidades}=M78;
-const {desenharMapa}=M79;
+const {cidades}=M79;
+const {desenharMapa}=M80;
 const {espera}=M64;
 const R='Rachel';
 const quando=async(fn,max=12000)=>{const t=performance.now();while(!fn()){if(performance.now()-t>max)return false;await espera(50)}return true};
@@ -9748,14 +9851,14 @@ async function primeiraVez(J,destino){
 return {sairDoPredio,escolherCidade,pegarOnibus,primeiraVez};
 })();
 // src/vida/cidade.mjs
-const M83=(()=>{
+const M84=(()=>{
 // A cabeça das pessoas e o que some na frente da Rachel.
 // Cada morador escolhe um destino (loja, banco, passeio, outra zona), anda até lá pela
 // calçada, atravessa na faixa, faz o que tinha para fazer e escolhe de novo.
 const {SEN,COS}=M43;
 const {daRua}=M17;
 const {SENTADOS}=M31;
-const {sairDoPredio}=M82;
+const {sairDoPredio}=M83;
 const sorteio=L=>L[Math.floor(Math.random()*L.length)],entre=(a,b)=>a+(b-a)*Math.random();
 const enxerga=(c,a,b)=>{const d=Math.hypot(a.x-b.x,a.z-b.z),n=Math.ceil(d/.45);for(let i=0;i<=n;i++){const u=i/Math.max(1,n);if(c.naRua(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u,-.15))return false}return true};
 function cidadeViva(J,povo){
@@ -9868,7 +9971,7 @@ function cidadeViva(J,povo){
 return {cidadeViva};
 })();
 // src/jogo/objetos.mjs
-const M84=(()=>{
+const M85=(()=>{
 // O que acompanha quem a gente controla: poeira do pulo, xícara, celular e a setinha.
 // As cópias nascem escondidas em cada mapa, então aparecer e sumir não custa nada.
 const {socket}=M2;
@@ -9912,7 +10015,7 @@ function objetos(J){
 return {doCorpo,objetos};
 })();
 // src/vida/familia.mjs
-const M85=(()=>{
+const M86=(()=>{
 // A família do Makoto dentro de casa. Cada um usa o corpo completo do motor (o mesmo de quem a gente
 // controla) e tem rotina própria. Uma rotina é uma lista de atos; um ato diz onde ficam as mãos, para
 // onde se olha, como o corpo balança e que cara fazer. Tudo passa por amortecimento, então trocar de
@@ -9921,7 +10024,7 @@ const {poseDeJuntas}=M26;
 const {maoEm,deEixos}=M24;
 const {socket}=M2;
 const {slerp,qmul}=M0;
-const {doCorpo}=M84;
+const {doCorpo}=M85;
 const {LUGAR}=M62;
 const P=poseDeJuntas,sen=Math.sin,TAU=Math.PI*2,FORA={x:0,y:-9,z:0,g:0,oculto:true},limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a)),suave=k=>{k=limita(k,0,1);return k*k*(3-2*k)},vale=(v,t)=>typeof v==='function'?v(t):v;
 const cruz=([a,b,c],[d,e,f])=>[b*f-c*e,c*d-a*f,a*e-b*d],ponto=(m,[x,y,z])=>[m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]],giroDe=m=>deEixos([m[0],m[1],m[2]],[m[4],m[5],m[6]],[m[8],m[9],m[10]]);
@@ -10113,6 +10216,8 @@ const ROTINA={pai,mae,velha,nova},falas={};
 function familia(J){
   const f={lista:[]},todos=new Map();let c=null,vapor=[];
   const de=id=>{if(!todos.has(id)){const n=ator(J,id);n.J=J;todos.set(id,n)}return todos.get(id)};
+  // gente de fora da família que usa o mesmo corpo numa cena só (o repórter no estúdio)
+  const FORA_DAQUI={};f.morador=(cena,id,{lugar,leva})=>{MORA[cena]=[id];LEVA[id]=leva;FORA_DAQUI[id]=lugar};f.esquecer=id=>todos.delete(id);
   f.de=de;f.fala=(id,fn)=>{falas[id]=fn};f.aoEntrar=null;f.onde=id=>MORA[id]??[];
   // o que ainda precisa vir da oficina: a família toda, ou só quem mora naquele cômodo
   f.falta=(L=['pai','velha','mae','nova'])=>L.flatMap(id=>J.pessoas.de(id).falta());f.faltaEm=id=>f.falta(f.onde(id));
@@ -10123,9 +10228,9 @@ function familia(J){
     for(const id of f.onde(c.id)){
       const n=de(id),h=n.h;c.gente.push(...n.p.gente());f.lista.push(n);
       Object.assign(n,{falando:false,vez:null,aoFim:null,espera:0,caminho:null,camada:null,sinal_:null,sentada:false,mudo:false,oculto:false,viu:false,faz:{},atencao:0,olha:[0,0]});for(const b in n.extra)n.extra[b]=[0,0,0];n.D.w=n.E.w=0;h.encena=null;h.w=0;h.firmes=null;h.pega=[0,0];h.oculto=false;h.livre=true;
-      const L=LUGAR[id==='pai'?(J.estado.etapa==='casa'?'recebe':'poltrona'):id==='velha'?'sofa':id==='mae'?'fogao':'estudo'],m=COLO[id],chega=id==='pai'&&J.estado.etapa==='casa';n.firme=false;n.longe=id==='mae'?2.1:id==='nova'?1.8:id==='velha'?1.85:1.6;
+      const L=FORA_DAQUI[id]??LUGAR[id==='pai'?(J.estado.etapa==='casa'?'recebe':'poltrona'):id==='velha'?'sofa':id==='mae'?'fogao':'estudo'],m=COLO[id],chega=id==='pai'&&J.estado.etapa==='casa';n.firme=false;n.longe=id==='mae'?2.1:id==='nova'?1.8:id==='velha'?1.85:1.6;
       const d=m&&!chega?m.d:0;h.levar(L.x+Math.sin(L.g)*d,L.z+Math.cos(L.g)*d,L.g);if(m&&!chega)n.senta(true);
-      if(chega){n.ato(esperando)}else n.vez=ROTINA[id](n);
+      if(chega){n.ato(esperando)}else n.vez=ROTINA[id]?.(n)??null;
       for(let i=0;i<14;i++)n.passo(1/28);
     }
   };
@@ -10157,7 +10262,7 @@ function familia(J){
 return {noCorpo,cintura,cinturaD,abana,ajeitaOculos,esperando,acenaPai,surpresoPai,sorrisoPai,riMae,tedio,canal,hmph,vergonha,assusta,brava,festeja,acenaNova,timida,maosJuntas,determinada,familia};
 })();
 // src/jogo/som.mjs
-const M86=(()=>{
+const M87=(()=>{
 // Todo o som é feito na hora, com osciladores e ruído: não existe arquivo de áudio.
 function som(){
   let c=null,geral,musica,efeitos,ruido,ambiente=null,pista=null,volM=.55,volE=.8,modo='';
@@ -10244,7 +10349,7 @@ function som(){
 return {som};
 })();
 // src/jogo/guarda.mjs
-const M87=(()=>{
+const M88=(()=>{
 // O que fica salvo no aparelho: lugar, roupa, hora, história e ajustes. Um lugar só.
 const CHAVE='project-horizon-1',ROUPAS=['horizonte','neon','moletom','pijama'];
 // etapa: em que parte da história o jogo está (a lista fica em roteiro.mjs)
@@ -10260,7 +10365,10 @@ function ler(){
       if(e.quem==='rachel'&&e.outro?.quem==='makoto'){/* dava para voltar para a Rachel no menu; a história já é dele */
         const m=e.outro;e.outro={quem:'rachel',etapa:'livre',cafe:null,cena:e.cena,x:e.x,z:e.z,g:e.g};Object.assign(e,{quem:'makoto',etapa:m.etapa,cafe:m.cafe??null,cena:m.cena,x:m.x,z:m.z,g:m.g,montada:false});
       }
-      if(e.quem==='makoto'&&e.etapa==='livre'&&!e.viu.familia)e.etapa='casa';/* partida de antes de ele ter casa */
+      if(e.quem==='makoto'&&e.etapa==='livre'){
+        if(!e.viu.familia)e.etapa='casa';/* partida de antes de ele ter casa */
+        else if(!e.viu.luta){e.etapa='sofa';if(e.hora>=5&&e.hora<18.5)e.hora=20.6}/* e de antes do plantão, que é de noite */
+      }
       return e;
     }
   }catch{}
@@ -10271,7 +10379,7 @@ function gravar(e){try{localStorage.setItem(CHAVE,JSON.stringify(e));return true
 return {novo,ler,gravar};
 })();
 // src/jogo/minijogo.mjs
-const M88=(()=>{
+const M89=(()=>{
 // Cartas no Ar: o jogo 2D que a Rachel joga no trabalho. Tudo em pixel art, com a boneca
 // tirada do próprio modelo 3D (então ela usa a roupa que estiver vestindo).
 // Pegue as 20 cartas que estão voando. Cair não faz perder: ela volta para o último chão.
@@ -10396,14 +10504,14 @@ function minijogo({ui,som,quadros}){
 return {pixelar,minijogo};
 })();
 // src/jogo/trabalho.mjs
-const M89=(()=>{
+const M90=(()=>{
 // O expediente na Bytelab: ela gira a cadeira, senta, vira para o computador e trabalha.
 // O trabalho é o jogo 2D das 20 cartas. Quando acaba, já é noite.
 const {poseDeJuntas}=M26;
 const {maoEm}=M24;
 const {espera}=M64;
 const {poseXicara}=M65;
-const {minijogo,pixelar}=M88;
+const {minijogo,pixelar}=M89;
 const P=poseDeJuntas,D=.56,Y=-.150,PI=Math.PI,suave=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 // Sentada na cadeira de rodinhas: a raiz fica D à frente do quadril.
 const nela=(em,{j={},...mais}={})=>P({em,raiz:[0,Y,-D],giro:[0,-3,0],mao:.4,...mais,j:{thighL:[-7,-64,0],thighR:[7,-64,0],shinL:[0,62,0],shinR:[0,62,0],footL:[0,2,0],footR:[0,2,0],armL:[0,-16,9],armR:[0,-16,-9],forearmL:[-24,-46,0],forearmR:[24,-46,0],spine:[0,3,0],...j}});
@@ -10467,13 +10575,13 @@ async function trabalhar(J){
 return {sentarNaMesa,sairDaMesa,jogarCartas,trabalhar};
 })();
 // src/jogo/casa.mjs
-const M90=(()=>{
+const M91=(()=>{
 // O Makoto em casa: o pai recebe na porta, cada um está no seu canto, e o que ele comenta das coisas.
 const {SEN,COS}=M43;
 const {maoEm}=M24;
-const {doCorpo}=M84;
+const {doCorpo}=M85;
 const {LUGAR}=M62;
-const G=M85;
+const G=M86;
 const sorteia=L=>L[Math.floor(Math.random()*L.length)],sen=Math.sin;
 // o tempo das cenas é o do jogo: pausar pausa tudo junto
 const pausa=(J,s)=>J.animar(s,()=>{}),fala=(J,n,t)=>J.ui.falar(n.nome,t,{aoFalar:n.h.falar}),quem=(J,id)=>J.familia.lista.find(n=>n.id===id);
@@ -10495,7 +10603,7 @@ const textoFamilia=J=>{const L=faltam(J).map(id=>'a '+NOMES[id]);return L.length
 const PAI={elevador15:'',predio15:'elevador15',mkSala:'predio15',mkCozinha:'mkSala',mkCorredor:'mkSala',mkQuarto:'mkCorredor',mkNova:'mkCorredor',mkVelha:'mkCorredor',mkPais:'mkCorredor',mkBanho:'mkCorredor',mkBanhoPais:'mkPais',mkBanhoVelha:'mkVelha'},FICA={velha:'mkSala',mae:'mkCozinha',nova:'mkNova'};
 const noPredio=id=>id in PAI;
 function rumo(J,etapa){
-  const c=J.cena;let alvo='mkSala';if(etapa==='casa'&&c.id===alvo)return null;if(etapa==='familia'){const L=faltam(J),id=L.find(id=>FICA[id]===c.id)??L[0];if(!id)return null;alvo=FICA[id];if(alvo===c.id){const n=quem(J,id);return n?{x:n.x,z:n.z}:null}}
+  const c=J.cena;let alvo='mkSala';if(c.id===alvo&&etapa!=='familia')return etapa==='sofa'?{x:c.sentar.x-.55,z:c.sentar.z}:null;if(etapa==='familia'){const L=faltam(J),id=L.find(id=>FICA[id]===c.id)??L[0];if(!id)return null;alvo=FICA[id];if(alvo===c.id){const n=quem(J,id);return n?{x:n.x,z:n.z}:null}}
   let a=alvo;while(a&&PAI[a]!==c.id)a=PAI[a];const vai=a||PAI[c.id],p=c.portas.find(p=>p.para?.[0]===vai);return p?{x:p.x,z:p.z}:null;
 }
 
@@ -10583,11 +10691,12 @@ async function conversar(J,n){
   try{
     if(E.quem==='makoto'&&oi[n.id]&&!V[n.id]){await oi[n.id](J,n);V[n.id]=1;await pausa(J,.2);J.foco=null;
       if(E.etapa==='familia'){if(faltam(J).length){J.historia.mostrar();J.som.tocar('achado');J.salvar()}else await emCasa(J)}}
+    else if(E.quem==='makoto'&&E.etapa==='sofa'&&n.id==='velha'){enquadrar(J,n,2.6);n.ato(G.tedio);n.toque(3,G.hmph);await fala(J,n,'Vai sentar ou vai ficar em pé aí?')}
     else{enquadrar(J,n,n.sentada?2.6:2.8);if(n.id==='velha')n.ato(G.tedio);let i;do i=Math.floor(Math.random()*papo[n.id].length);while(i===ultima[n.id]);ultima[n.id]=i;await papo[n.id][i](J,n)}
   }finally{J.foco=null;J.h.olhar=null;queixo(J,0)}
 }
 async function emCasa(J){
-  J.travar(true);await pausa(J,.5);await J.diz('Panela no fogo, tevê ligada, lápis correndo no papel.');await J.diz('Agora sim. Estou em casa.');J.estado.viu.familia=true;J.historia.ir('livre');J.travar(false);setTimeout(()=>J.ui.aviso('A casa é sua: entre nos quartos, mexa nas coisas e converse com a família.',4600),900);
+  J.travar(true);await pausa(J,.5);await J.diz('Panela no fogo, tevê ligada, lápis correndo no papel.');await J.diz('Agora sim. Estou em casa. Vou sentar um pouco no sofá.');J.estado.viu.familia=true;J.historia.ir('sofa');J.travar(false);J.tutorial.adiantar();
 }
 function ligarCasa(J){
   for(const id of ['pai','mae','velha','nova'])J.familia.fala(id,conversar);
@@ -10614,18 +10723,18 @@ function coisasDeCasa(J,{lavarMaos}){
   };
 }
 
-return {faltam,textoFamilia,noPredio,rumo,chegarEmCasa,ligarCasa,coisasDeCasa};
+return {pausa,fala,quem,enquadrar,faltam,textoFamilia,noPredio,rumo,chegarEmCasa,ligarCasa,coisasDeCasa};
 })();
 // src/jogo/historia.mjs
-const M91=(()=>{
+const M92=(()=>{
 // O começo do jogo e tudo que a Rachel comenta quando mexe nas coisas de casa.
 const {poseDeJuntas}=M26;
 const {trajes}=M25;
 const {CAMA}=M60;
 const {espera}=M64;
-const {pegarOnibus}=M82;
-const {trabalhar}=M89;
-const {coisasDeCasa}=M90;
+const {pegarOnibus}=M83;
+const {trabalhar}=M90;
+const {coisasDeCasa}=M91;
 const P=poseDeJuntas,R='Rachel';
 // Deitada de lado, de frente para a câmera; a raiz do corpo fica na beira da cama.
 const base=[CAMA.x+.10,CAMA.z+.98];
@@ -10714,17 +10823,17 @@ function acoes(J){
 return {sentar,passarPerna,giraNoBanco,acordar,descer,subir,elevadorByte,acoes};
 })();
 // src/jogo/roteiro.mjs
-const M92=(()=>{
+const M93=(()=>{
 // A história em etapas: o que fazer agora, para onde a setinha aponta e o que muda a cada passo.
-// Ordem: acordar > vestir > cafe > moto > empresa > mesa > trem > casa > familia > livre
-const {cidades}=M78;
-const {rumo,noPredio,textoFamilia}=M90;
+// Ordem: acordar > vestir > cafe > moto > empresa > mesa > trem > casa > familia > sofa > luta > livre
+const {cidades}=M79;
+const {rumo,noPredio,textoFamilia}=M91;
 const texto={
   vestir:'Troque o pijama no guarda-roupa do quarto',cafe:'Vá ao Café Luar tomar um café',moto:'Pegue a sua moto na garagem do prédio',
   empresa:'Vá de moto até a Bytelab',mesa:'Suba de elevador e vá até a sua mesa',trem:'Pegue o trem para Nexus Prime',casa:'Vá para casa: Residencial Eclipse, 15º andar'
-},DELE=['trem','casa','familia'];// etapas do Makoto; as outras são da Rachel
+},DELE=['trem','casa','familia','sofa','luta'];// etapas do Makoto; as outras são da Rachel
 // destino de cada etapa: mapa e porta (ou ponto). Só vale para quem está na história daquela etapa.
-const destino={trem:['c2z1','metro'],casa:['c1z1','predio'],familia:['c1z1','predio'],cafe:['c1z1','cafe'],moto:['c1z1','garagem'],empresa:['c1z6','bytelab'],mesa:['bytelabAndar','mesa']};
+const destino={trem:['c2z1','metro'],casa:['c1z1','predio'],familia:['c1z1','predio'],sofa:['c1z1','predio'],cafe:['c1z1','cafe'],moto:['c1z1','garagem'],empresa:['c1z6','bytelab'],mesa:['bytelabAndar','mesa']};
 function roteiro(J){
   const r={},E=J.estado;
   // longe de casa, ir para casa quer dizer pegar o trem
@@ -10734,6 +10843,7 @@ function roteiro(J){
     if(e==='moto'&&c?.id==='garagem'&&E.moto?.cena==='garagem')return 'Procure a sua moto: ela é roxa e preta';
     if(e==='trem')return c?.vagao?'Sente-se para escolher a cidade':c?.trem?(J.trem.aberto()?'O trem chegou: embarque para Nexus Prime':'Espere o trem para Nexus Prime'):texto.trem;
     if(e==='casa'&&noPredio(c?.id))return c.id==='mkSala'?'':'Entre em casa: apartamento 1502';if(e==='familia')return textoFamilia(J);
+    if(e==='sofa')return !noPredio(c?.id)?texto.casa:c.id==='mkSala'?'Sente-se no sofá com a irmã mais velha':'Volte para a sala: a irmã mais velha está no sofá';
     return texto[e]??'';
   };
   // a noite espera por ele: o relógio anda devagar até ele estar em casa
@@ -10769,7 +10879,7 @@ function roteiro(J){
 return {roteiro};
 })();
 // src/jogo/moto.mjs
-const M93=(()=>{
+const M94=(()=>{
 // A moto da Rachel: onde está parada, a animação de subir e descer e a pilotagem.
 const {medidasMoto : M}=M29;
 const {sentadaNaMoto,pontosDaMoto,naPose,subida,descida,pesosDaSubida : pesos,LADO,ATRAS,PARADA}=M30;
@@ -10873,7 +10983,7 @@ function motoDaRachel(J){
 return {TOPO,motoDaRachel};
 })();
 // src/jogo/elenco.mjs
-const M94=(()=>{
+const M95=(()=>{
 // Quem dá para controlar. Cada pessoa tem corpo, cabeça, roupas e jeito de andar próprios,
 // e só é construída quando vai aparecer: quem não está em cena não pesa.
 const {jogadora}=M26;
@@ -10916,7 +11026,7 @@ function elenco(R,estado,equipe){
 return {elenco};
 })();
 // src/jogo/vozes.mjs
-const M95=(()=>{
+const M96=(()=>{
 // Quem a gente controla muda o que se diz. As falas do jogo foram escritas para a Rachel;
 // aqui estão as mesmas situações na voz do Makoto (calmo, observador) e o que os outros
 // dizem para ele. O que não estiver na lista só passa para o masculino.
@@ -10988,11 +11098,11 @@ const voz=(texto,quem,hora)=>typeof texto==='string'?saudar(quem==='makoto'?DELE
 return {voz};
 })();
 // src/jogo/trem.mjs
-const M96=(()=>{
+const M97=(()=>{
 // O trem: relógio de três em três minutos, chegada flutuando, gente que desce e embarca,
 // o banco do vagão onde se escolhe a cidade e a saída do outro lado.
 const {TRILHO,BORDA,PORTAS}=M70;
-const {escolherCidade,primeiraVez}=M82;
+const {escolherCidade,primeiraVez}=M83;
 const {espera}=M64;
 const CICLO=180;
 // segundos do ciclo: chega até 9, fica parado até 138, some no túnel aos 149 e volta aos 180
@@ -11106,12 +11216,12 @@ function trem(J){
 return {CICLO,trem};
 })();
 // src/jogo/capitulo2.mjs
-const M97=(()=>{
+const M98=(()=>{
 // O corte para o Makoto: o dia da Rachel acaba e, na mesma noite, a outra cidade aparece.
 // Ele está sentado no banco de vidro da plataforma, mexendo no celular, esperando o trem.
 const {poseDeJuntas}=M26;
 const {espera}=M64;
-const {CICLO}=M96;
+const {CICLO}=M97;
 const LUGAR={x:-.45,z:1.62,y:.43},FRENTE=.60,P=poseDeJuntas;
 // Sentado com o celular entre as duas mãos. a e b são os polegares; "olha" ergue ou baixa o rosto.
 const sentado=(em,{a=0,b=0,lado=0,olha=0,pende=0,mao=.7,...mais}={})=>P({em,raiz:[0,LUGAR.y-.585,-FRENTE],giro:[0,-2,0],mao,...mais,j:{thighL:[6,-80,0],thighR:[-6,-80,0],shinL:[0,77,0],shinR:[0,79,0],armL:[-6,-32,-3],armR:[6,-32,3],forearmL:[-44,-72+a,0],forearmR:[44,-72+b,0],spine:[0,6,0],head:[lado,11+olha,pende],...mais.j}});
@@ -11147,8 +11257,208 @@ async function esperandoOTrem(J){
 
 return {comecoDoMakoto};
 })();
+// src/jogo/plantao.mjs
+const M99=(()=>{
+// O plantão da tevê: chuvisco, moldura de televisão e o repórter que descobre, ao vivo, que ninguém
+// escreveu o nome da organização na ficha dele.
+const {espera,quadroLivre}=M64;
+const {EQUIPE_TV}=M72;
+const {COS}=M43;
+const sen=Math.sin,suave=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)},$=i=>document.getElementById(i);
+// ---- por cima da imagem: chuvisco, linhas, "ao vivo" e a tarja
+function televisor(){
+  const e=$('tv'),tela=e.querySelector('canvas'),tarja=e.querySelector('.tarja'),g=tela.getContext('2d'),W=tela.width=168,H=tela.height=72,img=g.createImageData(W,H),D=new Uint32Array(img.data.buffer);let forca=0,liga=false;
+  // granulado escuro e macio, com uma faixa que sobe: chuvisco de tevê sem piscar a tela inteira
+  function chuvisca(t){if(!liga)return;const f=(t*.03)%H;for(let y=0,i=0;y<H;y++){const k=38+(Math.abs(y-f)<7?26:0);for(let x=0;x<W;x++,i++){const v=k+Math.random()*92|0;D[i]=0xff000000|v+14<<16|v<<8|v}}g.putImageData(img,0,0);setTimeout(()=>requestAnimationFrame(chuvisca),42)}
+  const T={
+    // v de 0 a 1; devolve quando a mudança acabou
+    async chiado(v,ms=260){if(v>0)e.hidden=false;if(v>0&&!liga){liga=true;requestAnimationFrame(chuvisca)}tela.style.transition=`opacity ${ms}ms`;tela.style.opacity=forca=v;await espera(ms+20);if(!forca)liga=false},
+    noAr(v){e.classList.toggle('noar',v);if(v)e.hidden=false},
+    tarja(t,ms){tarja.querySelector('span').textContent=t;tarja.classList.toggle('vazia',!t);if(t){tarja.classList.remove('entra');void tarja.offsetWidth;tarja.classList.add('entra')}},
+    barras(v){e.classList.toggle('barras',v)},
+    fim(){liga=false;forca=0;tela.style.transition='none';tela.style.opacity=0;e.className='';e.hidden=true;T.tarja('')}
+  };
+  return T;
+}
+// ---- o corpo dele: microfone sempre na mão direita, ficha na esquerda, olhos na câmera
+const LENTE=[0,4.6,6],MIC={junto:'head',em:[-.040,-.232,.262],palma:[.10,-.42,-.90],dedos:[.98,.10,.02],polo:[-.80,-.80,.05],fecha:1,v:15},mic={microfone:{mao:'handR',k:1.12}};
+const naFicha={junto:'chest',em:[.118,-.128,.292],palma:[-.30,.28,-.90],dedos:[-.80,.55,.18],polo:[.80,-.75,-.05],fecha:.42,v:15},ficha=(em=[.030,-.055,.300],fase=.52,g=0,rola=.10)=>({pose:()=>({junto:'chest',em,g,fase,rola}),k:1.06});
+const calmo=n=>({seg:99,D:MIC,E:naFicha,mira:LENTE,baixa:4,rosto:{sorri:.10},corpo:t=>({spine:[1.1*sen(t*.9),0,0],chest:[1.6*sen(t*1.1),-1+.8*sen(t*2.1),0],head:[2.2*sen(t*1.35),1.6*sen(t*2.7),1.4*sen(t*.8)]}),usa:{...mic,ficha:ficha()}});
+const mostra=n=>({...calmo(n),E:{junto:'chest',em:t=>[.335+.012*sen(t*3),.095+.016*sen(t*2.2),.150],palma:[-.10,.60,.80],dedos:[.86,.46,-.20],polo:[.85,-.65,-.15],fecha:.06,v:12},corpo:t=>({spine:[5,0,0],chest:[9+1.5*sen(t*1.4),-1,-2],head:[-9+2*sen(t*1.6),1.5*sen(t*2.7),2]}),usa:mic});
+const naLeitura={...naFicha,em:[.118,-.045,.300]};
+const le=n=>({...calmo(n),E:naLeitura,mira:null,rosto:{fecha:.18},corpo:t=>({chest:[2,3,0],neck:[4,8,0],head:[5+3.5*sen(t*2.4),13,2]}),usa:{...mic,ficha:ficha([.030,.030,.300],.40)}});
+// vira a ficha de um lado e do outro: nada escrito
+const vira=n=>({...le(n),rosto:{fecha:.05,brava:.25},corpo:t=>({chest:[2,3,0],neck:[4,7,0],head:[4,12,-5+4*suave((t-.55)*3)]}),usa:{...mic,ficha:{k:1.06,pose:t=>({junto:'chest',em:[.030,.035+.018*sen(Math.PI*suave(t*1.7)),.300],g:Math.PI*suave(t*1.7)-Math.PI*suave((t-1.0)*1.7),fase:.40,rola:.10})}}});
+const procura=(s,ira)=>n=>({seg:99,D:{junto:'chest',em:[-.125,-.075,.262],palma:[.72,-.10,-.68],dedos:[.62,.10,.76],polo:[-.85,-.70,0],fecha:1,v:13},E:{junto:'chest',em:[.205,-.140,.205],palma:[-.55,-.10,-.82],dedos:[-.60,.10,.40],polo:[.95,-.45,-.10],fecha:.9,v:13},mira:null,rosto:{brava:ira},v:13,
+  corpo:t=>({spine:[s*4,2,0],chest:[s*9,3,0],neck:[s*11,-3,0],head:[s*21+1.2*sen(t*19)*ira,-8,s*-4]}),usa:{...mic,ficha:ficha([.190,-.180,.235],.30,.5,-.75)}});
+const grita=n=>({seg:99,D:{junto:'chest',em:t=>[-.185,.215+.030*sen(t*21),.330],palma:[.72,-.30,.55],dedos:[.10,.25,.96],polo:[-.95,-.50,-.10],fecha:1,v:24},E:{junto:'chest',em:t=>[.230,.120+.034*sen(t*21+.9),.330],palma:[-.50,-.30,-.80],dedos:[-.30,.70,.55],polo:[.95,-.50,-.10],fecha:.95,v:24},mira:null,rapido:true,v:22,rosto:{brava:1,grito:1},
+  corpo:t=>({spine:[0,8,0],chest:[2.5*sen(t*9),7+1.5*sen(t*21),0],neck:[0,-5,0],head:[4*sen(t*10.5),-13+2.5*sen(t*21),2*sen(t*17)]}),usa:{...mic,ficha:{k:1.06,pose:t=>({junto:'chest',em:[.215,.205+.034*sen(t*21+.9),.330],g:-.2,fase:.25+.18*sen(t*21),rola:-.35})}}});
+// percebe que a luz vermelha continua acesa
+const opa=n=>({...calmo(n),rosto:{sorri:.75},corpo:t=>({chest:[0,-4,0],head:[3*sen(t*14)*Math.exp(-t*2),-5,5]}),v:18});
+
+function plantao(J){
+  const {ui,som}=J,tv=televisor(),f=J.familia;
+  f.morador('tv','reporter',{lugar:{x:0,z:-.45,g:0},leva:{microfone:'microfone',ficha:'ficha'}});
+  const P={tv};
+  // o que a cena precisa, pedido com antecedência enquanto a história ainda está no sofá
+  P.falta=()=>[...f.faltaEm('tv'),...J.povo.falta(EQUIPE_TV)];
+  P.assistir=async()=>{
+    // na tevê a imagem não desliza: corta de uma câmera para outra. "topo" é a altura da beira de cima do quadro.
+    const fala=(t,o)=>ui.falar('Repórter',t,{aoFalar:n.h.falar,cru:true,...o}),plano=(topo,alto,x=0)=>{J.foco={x,z:0,y:(topo-alto/2)/COS,alto};J.focoJa()},pausa=s=>J.animar(s,()=>{});
+    const perto=()=>plano(2.08,1.42),braco=()=>plano(2.13,1.92),rosto=()=>plano(2.07,1.30),berro=()=>plano(1.95,1.30),leitura=()=>plano(1.95,1.42),aberto=()=>plano(3.05,4.25);
+    await J.equipe.trazer(P.falta(),{urgente:true});ui.mostrarHud(false);
+    await J.irPara('tv',[0,-1.6,0],{modo:'porta',quieto:true,arruma:(c,h)=>{h.oculto=true;J.semColisao=true;aberto()},depois:()=>{}});
+    const n=f.lista[0],time=J.cena.povo,encolhe=(...e)=>{for(const i of e)if(time[i])time[i].gesto='desculpa'};n.mudo=n.firme=true;n.vez=null;n.ato(calmo);
+    for(let i=0;i<2;i++)await quadroLivre();
+    tv.noAr(true);som.tocar('plantao');await tv.chiado(0,420);await pausa(1.5);
+    perto();tv.tarja('Corrompido ataca em Nexus Prime');await pausa(.35);await fala('Interrompemos a programação para um plantão de última hora.');
+    n.ato(mostra);braco();await fala('Um corrompido atacou agora há pouco uma parte de Nexus Prime. O lugar está em ruínas.');
+    n.ato(calmo);perto();tv.tarja('Equipe da ( NOME AQUI ) já foi enviada');await fala('Uma equipe já foi mandada para lá, para conter a criatura.');
+    n.ato(le);leitura();await fala('Eles são os agentes da maior organização de defesa do planeta, a...');
+    som.tocar('papel');n.ato(vira);await fala('A...');await pausa(.8);
+    // procura ajuda de um lado e do outro; a equipe só encolhe os ombros
+    rosto();n.ato(procura(1,.7));await pausa(1.05);n.ato(procura(-1,.9));await pausa(1.0);
+    aberto();encolhe(0,1);n.ato(procura(1,1));await pausa(.75);encolhe(2);await pausa(.75);
+    berro();n.ato(grita);n.sinal('sRaiva',6);som.tocar('bronca');await fala('Cadê o nome da organização, seus palermas?!');
+    // a luz vermelha continua acesa
+    n.ato(opa);n.sinal('sGota',1.4);await pausa(1.0);tv.barras(true);som.tocar('foraDoAr');await espera(1250);
+  };
+  P.fim=()=>{tv.fim();J.pessoas.largar('reporter');f.esquecer('reporter')};
+  return P;
+}
+
+return {televisor,plantao};
+})();
+// src/jogo/tutorial.mjs
+const M100=(()=>{
+// A noite em que a história vira. O Makoto senta ao lado da irmã, a tevê corta para o plantão e, na rua
+// destruída, os três agentes enfrentam os corrompidos: é o tutorial de combate. Depois a tela volta ao sofá.
+const {quadroLivre}=M64;
+const {gravar}=M88;
+const {sentar}=M92;
+const {plantao}=M99;
+const {COS}=M43;
+const {enquadrar,fala,pausa,quem}=M91;
+const G=M86;
+const PI=Math.PI,SOFA=.60;// a quanto do assento fica o pé de quem está sentado
+// onde cada um está quando a cena abre: [molde, x, z, olha para, cor, diferença de tamanho]
+const HEROIS=[['crane',-.15,2.35,PI],['reika',-1.75,2.95,PI-.25],['kasumi',1.45,3.05,PI+.2]];
+const COMUNS=[['comum1',-3.9,-1.5,.35,0,0],['comum2',-1.35,-2.35,.1,1,.02],['comum3',.95,-1.95,0,2,0],['comum1',3.05,-2.3,-.2,3,.05],['comum3',5.1,-1.3,-.45,4,-.03]];
+const CHEFES=[['chefeA',1.62,-5.75,-.05],['chefeB',3.30,-5.72,-.25]],POUSO=[[.95,-2.35],[3.55,-2.55]];
+
+function tutorial(J){
+  const {ui,som,luta:L,combate:K,estado:E}=J,P=plantao(J),T={},esperas=new Set(),na=(...e)=>E.quem==='makoto'&&e.includes(E.etapa);
+  // espera uma coisa acontecer no jogo, e não no relógio: a pausa para tudo junto. Devolve se aconteceu a tempo.
+  const ate=(cond,max=1e9)=>new Promise(ok=>esperas.add({cond,max,ok}));
+  T.passo=dt=>{for(const e of esperas){const v=e.cond();if(v||(e.max-=dt)<=0){esperas.delete(e);e.ok(!!v)}}};
+  // Tudo o que vem depois do sofá é preparado enquanto a história ainda está em casa.
+  T.adiantar=()=>{if(na('sofa','luta'))J.equipe.trazer([...(na('sofa')?P.falta():[]),...L.falta()]).catch(console.error)};
+
+  // ================= no sofá, com a irmã =================
+  // O lugar vazio do sofá é o destino desta etapa: o botão ganha outro nome e chama de mais longe.
+  T.preparar=c=>{
+    if(c.id!=='mkSala')return;const t=c.toques.find(t=>t.acao==='sentar'),{r}=t;
+    Object.defineProperties(t,{nome:{get:()=>na('sofa')?'Sentar com ela':'Sofá'},r:{get:()=>na('sofa')?1.15:r},antes:{get:()=>na('sofa')}});
+  };
+  const doSofa=J.fazer.sentar;J.fazer.sentar=t=>na('sofa')&&J.cena.id==='mkSala'?comEla(t):doSofa(t);
+  async function comEla(t){
+    const n=quem(J,'velha'),h=J.h;T.adiantar();n.mudo=true;
+    await J.sentar(t);J.sentada=false;J.travar(true);J.semRelogio=true;J.salvar();
+    n.falando=true;enquadrar(J,n,2.7,1.52);n.ato(G.tedio);n.toque(2.4,{...G.hmph,sinal:'sPontos'});await fala(J,n,'Vai me atrapalhar de novo?');
+    h.olhar=n;await J.diz('Só vim ver televisão.');
+    n.toque(3,{...G.vergonha});await fala(J,n,'...Então fica quieto. E a pipoca fica no meio.');
+    // a tevê corta o desenho no meio
+    h.olhar=null;som.tocar('plantao');J.canal=1;n.toque(1.4,{...G.assusta,mira:null,sinal:'sSusto'});await pausa(J,.7);
+    n.toque(3,{...G.brava,sinal:'sRaiva'});await fala(J,n,'Ei! Bem na melhor parte do meu desen... do meu documentário!');
+    n.falando=false;n.ato(G.tedio);await J.diz('Espera. É um plantão.');
+    J.foco={x:-5.72,z:-3.22,y:1.16,alto:1.9};await pausa(J,1.15);som.tocar('estatica');await P.tv.chiado(1,420);
+    await P.assistir();await T.lutar();
+  }
+
+  // ================= a luta =================
+  const chefes=()=>L.corrompidos.filter(o=>o.chefe),vivos=q=>L.corrompidos.some(o=>o.vivo&&!!o.chefe===q),foco=(x,z,y,alto)=>{L.foco={x,z,y,alto}};
+  const diz=(f,t)=>ui.falar(f.nome,t,{aoFalar:f.h.falar,cru:true});
+  // Plano fechado: corta para quem fala, meio de frente e com o queixo erguido. A cabeça fica perto da beira de
+  // cima do quadro, porque a caixa de fala ocupa a parte de baixo.
+  const plano=(f,alto,lado=0)=>{foco(f.x+lado,f.z,(f.h.chao||0)+1.82*f.h.k+(.08-.5)*alto/COS,alto);J.focoJa()};
+  const close=async(f,t,{g=.45,alto=2.0,seg=.35}={})=>{f.calma=true;f.h.extra={neck:[0,-5,0],head:[0,-9,0]};if(g!==null){f.h.levar(f.x,f.z,g);f.virar(g)}plano(f,alto);await pausa(J,seg);await diz(f,t);f.h.extra=null};
+  // Enquanto a câmera olha para outro lado, os três se juntam de novo: ninguém fala atrás de um poste.
+  const formar=(L_)=>L.herois.forEach((f,i)=>{const [x,z,g]=L_[i];if(f.acao)f.largar(0);f.h.levar(x,z,g);f.h.impulso=null;f.virar(g)});
+  T.lutar=async()=>{
+    E.etapa='luta';E.montada=false;J.travar(true);J.semRelogio=true;gravar(E);
+    await J.irPara('ruinas',null,{modo:'carregar',cima:'TUTORIAL DO CAPÍTULO 1',titulo:'A Primeira Luta',dica:'Três agentes, cinco corrompidos na rua e dois que só observam. Você começa com o Crane.',
+      antes:async V=>{P.fim();ui.mostrarHud(true);J.pessoas.soltar(J.h);J.sentada=J.semColisao=false;J.foco=null;J.canal=0;await J.equipe.trazer(L.falta(),{urgente:true,aviso:k=>V.vai(.25+.2*k)})},
+      arruma:c=>{L.montar(c,{herois:HEROIS,comuns:COMUNS,chefes:CHEFES});K.fotografar();for(const o of chefes())o.naLuta=false;L.parada=true;for(const f of L.herois)f.calma=true;foco(1.0,-1.6,1.1,6.6);document.body.classList.add('lutando')},
+      // a luta corre por conta própria: a troca de mapa não espera por ela
+      depois:()=>{luta().catch(e=>{console.error(e);T.voltar()})}});
+  };
+  async function luta(){
+    const [crane,reika,kasumi]=L.herois,conta={bateu:0,tiro:0,poder:0,trocou:0,base:0};
+    L.ouvintes.add((n,d)=>{if(n==='feriu'&&d.de===L.eu)conta.bateu++;if(n==='poder'&&d.f===L.eu)conta.poder++;if(n==='trocou')conta.trocou++;if(n==='tiro'&&d===L.eu)conta.tiro++;if(n==='base')conta.base++;
+      // ninguém perde o tutorial: se os três caírem, os três levantam
+      if(n==='caiu'&&L.herois.every(f=>f.caido))L.depois(1.5,()=>{for(const f of L.herois)if(f.caido){f.levantar(.7);L.fx.levantou(f)}L.controlar(L.herois[0],true);K.dizer('De pé! Eles também estão cansados.',3.2)})});
+    // ---- eles chegam
+    await pausa(J,1.3);foco(2.45,-4.4,1.5,4.6);await pausa(J,1.5);
+    await close(kasumi,'Cinco na rua. E os dois lá atrás não se mexem.',{g:-.35});
+    await close(reika,'Estão esperando. Então vamos pela ordem.',{g:.40});
+    await close(crane,'Deixe comigo. Eu resolvo.',{g:.25});
+    for(const f of L.herois)f.virar(PI);comeca();K.comuns();
+    // ---- as dicas entram uma de cada vez e saem assim que a pessoa faz
+    const acabou=()=>!vivos(false),dica=async(t,onde,cond,max=15)=>{if(acabou()||cond())return;K.mostrar(...onde);K.dizer(t,max);await ate(()=>cond()||acabou(),max);K.mostrar();K.dizer('');await ate(acabou,1.1)};
+    (async()=>{
+      const c0={...conta};await dica([K.icone('punho'),'Chegue perto e toque para bater. Segure para não parar.'],['bater'],()=>conta.bateu>c0.bateu+3);
+      const t0=conta.tiro;await dica([K.icone('disco'),'De longe o botão vira a arma: o disco vai e volta.'],['bater'],()=>conta.tiro>t0);
+      const p0=conta.poder;await dica(['Os três botões em volta são os poderes dele.'],['poderes'],()=>conta.poder>p0);
+      const q0=conta.trocou;await dica(['Toque em um rosto lá em cima para lutar com outra pessoa.'],['time'],()=>conta.trocou>q0);
+      const b0=conta.base;await dica([K.icone('mais'),'Aqui ficam os poderes e as armas de quem você controla.'],['mais'],()=>conta.base>b0);
+    })().catch(console.error);
+    await ate(acabou);K.mostrar();K.dizer('');await pausa(J,1.7);
+    // ---- os dois do fundo resolvem descer
+    para();const [a,b]=chefes();for(const f of L.herois){if(f.caido)f.levantar(1);f.vida=f.vidaMax;f.tonto=f.preso=0;L.fx.levantou(f)}
+    plano(a,3.0,.84);formar([[.55,1.55,PI],[-1.05,2.05,PI-.2],[2.35,2.15,PI+.2]]);await pausa(J,.9);await diz(a,'A Humanidade já não é mais o suficiente.');
+    await close(kasumi,'O alvo nunca escapa.',{g:-.40});await close(reika,'O invisível também protege. E eu sou a prova disso.',{g:.40});
+    for(const f of L.herois)f.virar(PI);foco(2.0,-3.0,1.15,6.4);J.focoJa();await pausa(J,.7);await Promise.all([a,b].map((f,i)=>desce(f,...POUSO[i],i*.22)));await pausa(J,.45);
+    K.chefes();for(const f of [a,b])f.naLuta=true;comeca();K.dizer('Os dois de uma vez! Saia de cima da marca no chão antes do golpe.',5);
+    await ate(()=>!vivos(true));K.dizer('');await pausa(J,2.1);
+    // ---- acabou
+    para();for(const f of L.herois)if(f.caido)f.levantar(1);await pausa(J,.4);formar([[.55,1.55,.3],[-.85,1.85,.5],[1.95,1.95,-.4]]);
+    await close(crane,'Pronto. Eu disse que resolvia.',{g:.3,alto:2.5});await close(reika,'Nós resolvemos.',{g:.5});
+    await pausa(J,.3);T.voltar();
+  }
+  // solta todo mundo para lutar, ou para todo mundo para conversar
+  function comeca(){for(const f of L.lutadores)f.calma=false;L.parada=false;L.foco=null;K.raiz.hidden?K.abrir():0;J.travar(false)}
+  function para(){L.parada=true;J.travar(true);K.mostrar();K.dizer('')}
+  // Desce do monte num pulo: corre até a beira, salta e bate no chão com força.
+  async function desce(f,x,z,espera){
+    if(espera)await pausa(J,espera);f.semColisao=true;f.calma=false;const g=Math.atan2(x-f.x,z-f.z),en=f.guiado={x:Math.sin(g),z:Math.cos(g),forca:.9,correr:true};
+    await ate(()=>f.z>-5.25,1.2);en.pular=true;await ate(()=>f.h.noAr,.6);en.pular=false;await ate(()=>!f.h.noAr,1.6);f.guiado=null;f.semColisao=false;
+    L.fx.pancada(f,f.x,f.z+.1,2.2);L.tremer(.16);som.tocar('pancada');som.tocar('rugido');
+  }
+
+  // ================= de volta ao sofá =================
+  T.voltar=async()=>{
+    J.travar(true);som.tocar('estatica');await P.tv.chiado(1,520);const s={x:-1.42,z:-2.25,y:.47,g:-PI/2};
+    await J.irPara('mkSala',[s.x+Math.sin(s.g)*SOFA,s.z+Math.cos(s.g)*SOFA,s.g],{modo:'porta',quieto:true,titulo:'De volta para casa',
+      antes:async()=>{K.soltar();L.soltar();J.h=J.pessoas.atual().h();J.pessoas.soltar(J.h);J.foco=null},
+      arruma:(c,h)=>{const p=sentar(SOFA-.02,s.y-.585).at(-1);J.semColisao=true;h.livre=false;h.encenar([{...p,em:0},{...p,em:99}],{entra:0,segura:true});J.canal=1;enquadrar(J,quem(J,'velha'),2.7,1.52)},
+      depois:()=>{fim().catch(console.error)}});
+  };
+  async function fim(){
+    const n=quem(J,'velha'),h=J.h;n.mudo=true;n.vez=null;n.ato({...G.tedio,corpo:null});for(let i=0;i<2;i++)await quadroLivre();
+    await P.tv.chiado(0,620);P.tv.fim();await pausa(J,1.1);h.olhar=n;await J.diz('Nossa...');
+    n.falando=true;n.ato(G.canal(n),99);await pausa(J,.45);J.canal=0;som.tocar('tv');await fala(J,n,'Pronto, acabou. Agora fica quieto que o meu documentário voltou.');
+    h.olhar=null;n.falando=n.mudo=false;J.familia.voltar(n);J.foco=null;J.semRelogio=false;E.viu.luta=true;J.historia.ir('livre',false);J.ficarSentado();
+    ui.aviso('Fim desta parte! A história do Makoto continua na próxima atualização. Enquanto isso, a casa é sua.',7000);
+  }
+  // Quem saiu no meio da luta volta direto para o começo dela.
+  T.noMeio=()=>na('luta');T.assistir=P.assistir;T.tv=P.tv;
+  return T;
+}
+
+return {tutorial};
+})();
 // src/combate/armamento.mjs
-const M98=(()=>{
+const M101=(()=>{
 // As armas em cena: uma malha por tipo e uma linha de ossos para cada cópia, na mão de alguém ou voando.
 const {OSSOS_ARMA}=M38;
 const N=OSSOS_ARMA.length,LINHA=N*12;
@@ -11197,7 +11507,7 @@ function armamento(R,equipe){
 return {armamento};
 })();
 // src/combate/poses.mjs
-const M99=(()=>{
+const M102=(()=>{
 // O jeito de lutar de cada um: posturas, o modo de carregar a arma e as sequências de golpes.
 // Números em metros, segundos e radianos, nas medidas de molde (veja corpo/porte.mjs). x positivo é a
 // esquerda da pessoa e z é a frente. Numa sequência, o fim de um golpe é o começo do outro.
@@ -11604,7 +11914,7 @@ const REACOES={
 return {espelhar,depois,POSTURAS,compasso,COMBOS,GESTOS,ATAQUES,REACOES};
 })();
 // src/combate/arsenal.mjs
-const M100=(()=>{
+const M103=(()=>{
 // O que cada herói sabe fazer: armas, poderes, o que cada coisa faz e o que ainda está trancado.
 // Quem lê: o combate (poderes.mjs), a tela dos botões (tela.mjs) e a base de poderes (base.mjs).
 // "pega" é onde a palma segura a peça; "guarda" é o lugar dela no corpo quando a mão está ocupada.
@@ -11654,11 +11964,11 @@ const TIME=['crane','reika','kasumi'];
 return {ARMAS,PODERES,LUTA,TIME};
 })();
 // src/combate/lutador.mjs
-const M101=(()=>{
+const M104=(()=>{
 // Um lutador: o corpo (gente/personagem.mjs) mais vida, armas, golpes e o que sente quando apanha.
 // Quem decide o que ele faz é o dedo do jogador ou a cabeça dele (ias.mjs); aqui só se cumpre.
-const {POSTURAS,COMBOS,REACOES,compasso}=M99;
-const {ARMAS}=M100;
+const {POSTURAS,COMBOS,REACOES,compasso}=M102;
+const {ARMAS}=M103;
 const {avancoEm}=M22;
 const limita=(v,a,b)=>v<a?a:v>b?b:v,curto=a=>Math.atan2(Math.sin(a),Math.cos(a)),mistura=(a,b,t)=>a+(b-a)*t;
 const semArma=()=>{};
@@ -11814,12 +12124,12 @@ function lutador(L,{id,nome,lado,h,vida,raio=.27,forca=1,chefe=false,postura,com
 return {limita,curto,mistura,lutador};
 })();
 // src/combate/poderes.mjs
-const M102=(()=>{
+const M105=(()=>{
 // O que cada poder faz, na ordem em que acontece: o gesto do corpo, quem é atingido e quando o efeito
 // aparece. A beleza é de efeitos.mjs; aqui ficam o tempo e a conta. Também moram aqui os tiros comuns.
-const {GESTOS,ATAQUES,COMBOS}=M99;
-const {ARMAS,PODERES}=M100;
-const {limita}=M101;
+const {GESTOS,ATAQUES,COMBOS}=M102;
+const {ARMAS,PODERES}=M103;
+const {limita}=M104;
 const frente=(f,d,g=f.h.yaw)=>[f.x+Math.sin(g)*d,f.z+Math.cos(g)*d];
 const virarPara=(f,a)=>{if(a)f.virar(f.para(a))};
 const precisaDe=(f,id)=>{const p=PODERES[id].precisa;return p&&!f.tem(p)?p:null};
@@ -11984,12 +12294,12 @@ const INVESTIR={
 return {precisaDe,bala,atirar,USAR,INVESTIR};
 })();
 // src/combate/ias.mjs
-const M103=(()=>{
+const M106=(()=>{
 // A cabeça de quem não está sendo controlado: os dois aliados, os corrompidos comuns e os dois chefes.
 // Todos usam os mesmos golpes que o jogador vê; aqui só se decide para onde ir, quem acertar e quando.
-const {ARMAS}=M100;
-const {atirar,precisaDe,INVESTIR}=M102;
-const {limita,curto}=M101;
+const {ARMAS}=M103;
+const {atirar,precisaDe,INVESTIR}=M105;
+const {limita,curto}=M104;
 const R=Math.random,PARADO={x:0,z:0,forca:0};
 // Se o caminho reto está fechado, tenta desviar para um dos lados.
 function rumo(L,f,x,z,forca,correr){
@@ -12141,7 +12451,7 @@ function pensar(L,f,dt){
 return {perigo,pensar};
 })();
 // src/combate/efeitos.mjs
-const M104=(()=>{
+const M107=(()=>{
 // Tudo que brilha na luta, desenhado em 2D com o pincel de nucleo/efeitos.mjs. Três jeitos de fazer:
 // - gotas: peças soltas que voam, crescem e se desfazem (faísca, poeira, pedra, estrela do impacto);
 // - fitas: o rastro de uma lâmina, de um punho ou de uma arma que voa;
@@ -12597,7 +12907,7 @@ function efeitos(L){
 return {efeitos};
 })();
 // src/combate/destrocos.mjs
-const M105=(()=>{
+const M108=(()=>{
 // O cenário reage à luta: o que quebra, o que voa, o fogo, a fumaça, as cinzas e as faíscas da rua.
 // As peças e os lugares vêm da cena (mundo/ruinas.mjs); aqui fica só o movimento delas.
 const {sin,cos,min,max,abs,hypot,round,PI}=Math,TAU=PI*2,R=Math.random,acaso=(a,b)=>a+(b-a)*R(),mix=(a,b,t)=>a+(b-a)*t,resto=(a,b)=>((a%b)+b)%b;
@@ -12690,7 +13000,7 @@ function destrocos(L,c){
 return {destrocos};
 })();
 // src/nucleo/efeitos.mjs
-const M106=(()=>{
+const M109=(()=>{
 // O pincel dos efeitos 2D do combate: folhas chatas com formas desenhadas por conta, sem imagem nenhuma.
 // Tudo vai numa lista só e sai em dois desenhos: o que cobre (fumaça, corpo colorido, pedra) e o que soma luz.
 // A câmera nunca gira, então cada folha já nasce virada para ela aqui mesmo, com quatro cantos no mundo.
@@ -12837,23 +13147,23 @@ function pincel(R){
 return {nevoa,FORMAS,pincel};
 })();
 // src/combate/luta.mjs
-const M107=(()=>{
+const M110=(()=>{
 // A luta: quem está nela, golpes que acertam, projéteis, alvo, câmera e a ordem das coisas.
 // O corpo de cada um é de lutador.mjs, as decisões são de ias.mjs, os poderes de poderes.mjs e tudo
 // que brilha é de efeitos.mjs. Aqui fica só o que liga um no outro.
-const {armamento}=M98;
-const {lutador,limita,curto}=M101;
-const {ARMAS,PODERES,LUTA,TIME}=M100;
-const {COMBOS,ATAQUES}=M99;
-const {USAR,INVESTIR,atirar,precisaDe}=M102;
-const {pensar}=M103;
-const {efeitos}=M104;
-const {destrocos}=M105;
+const {armamento}=M101;
+const {lutador,limita,curto}=M104;
+const {ARMAS,PODERES,LUTA,TIME}=M103;
+const {COMBOS,ATAQUES}=M102;
+const {USAR,INVESTIR,atirar,precisaDe}=M105;
+const {pensar}=M106;
+const {efeitos}=M107;
+const {destrocos}=M108;
 const {CORROMPIDOS,PALETA_CORROMPIDA}=M37;
 const {jogadora}=M26;
-const {pincel}=M106;
+const {pincel}=M109;
 
-const ECOS=3,PERTO=2.35;// linhas a mais na textura de ossos de cada herói: as imagens que ficam para trás
+const ECOS=3,PERTO=2.35,PARADO={x:0,z:0,forca:0};// linhas a mais na textura de ossos de cada herói: as imagens que ficam para trás
 // Quanto cada tipo aguenta e bate. "firmeza" é quantos golpes ele leva antes de balançar.
 const NUMEROS={
   heroi:{dano:17,arma:23,aliado:.60},
@@ -12879,6 +13189,7 @@ function luta(J){
   function textura(h,linhas=1){const d=new Float32Array(h.total*12*linhas);for(let i=0;i<linhas;i++)d.set(h.ossos,i*h.total*12);const t=R.texturaOssos(h.total,linhas,d);texturas.push(t);return t}
   function heroi(id,x,z,g){
     const p=J.pessoas.de(id),h=p.h(),D=LUTA[id];h.levar(x,z,g);h.l0=0;h.livre=true;
+    h.rosto={fecha:0,sorri:0,brava:0,grito:0};
     const f=lutador(L,{id,nome:p.nome,lado:'heroi',h,vida:D.vida,raio:.25,forca:NUMEROS.heroi.dano,postura:D.postura,combo:D.combo,cor:D.cor,nucleo:D.nucleo,escuro:D.escuro,firmeza:3.2});
     f.ficha=D;f.poderes=[...D.comeca.poderes];f.ossos=textura(h,1+ECOS);f.ecos=[];
     const g1={malha:p.cabeca(),ossos:f.ossos,lista:[h],aura:new Float32Array(4)},g2={malha:p.roupa(),ossos:f.ossos,lista:[h],aura:g1.aura,ecos:f.ecos};
@@ -12938,7 +13249,7 @@ function luta(J){
     const id=f.poderes[i],P=PODERES[id];if(!id||L.parada)return 'nada';if(f.recarga[id]>0)return 'recarga';const p=precisaDe(f,id);if(p)return p;
     if(f.caido||f.morto||f.h.noAr||f.tonto>0)return 'nada';if(id==='absorver'&&f.absorve){f.absorve.solta?.();return 'foi'}
     if(f.acao&&f.acao.tipo!=='golpe'&&f.acao.t<f.acao.livre)return 'nada';
-    if(USAR[id](L,f)===false)return 'longe';f.recarga[id]=P.recarga;L.avisar('poder',{f,id});return 'foi';
+    if(USAR[id](L,f)===false)return 'longe';f.recarga[id]=P.recarga;grita(f,.55);L.avisar('poder',{f,id});return 'foi';
   };
 
   // ---------------------------------------------------------------- acertar
@@ -12955,7 +13266,7 @@ function luta(J){
   };
   // Tudo que está num círculo (ondas, explosões).
   L.emVolta=(f,x,z,r,op,visto)=>{let n=0;for(const o of L.lutadores){if(!vale(f,o)||visto?.has(o))continue;const d=Math.hypot(o.x-x,o.z-z);if(d>r+o.raio)continue;visto?.add(o);const q=o.ferir({...op,de:f,x,z,dano:L.dano(f,op.k*(op.cai?1-op.cai*limita(d/r,0,1):1))});if(q==='feriu'||q==='matou')n++}L.destrocos.golpe(x,z,r,2.2,visto,f);return n};
-  L.aoGolpear=(f,g,a)=>{L.fx.golpe(f,g,a);L.som(f.lado==='heroi'?a.arma?'corta':'sopro':'garra')};
+  L.aoGolpear=(f,g,a)=>{if((g.dano??1)>=2)grita(f,.35);L.fx.golpe(f,g,a);L.som(f.lado==='heroi'?a.arma?'corta':'sopro':'garra')};
   L.aoPisar=(f,g)=>{const s=Math.sin(f.h.yaw),c=Math.cos(f.h.yaw);L.fx.pancada(f,f.x+s*.75,f.z+c*.75,g.forca);L.tremer(.05*g.forca);L.som('pancada')};
   L.aoCair=(f,de)=>{
     if(f.lado==='heroi'){f.volta=7.5;L.avisar('caiu',f);if(L.eu===f)L.trocaEm=.75;return}
@@ -13000,15 +13311,15 @@ function luta(J){
     if(L.trocaEm>0){L.trocaEm-=dt0;if(L.trocaEm<=0)L.controlar(L.herois.find(f=>!f.caido))}
     // o jogador
     if(eu){
-      eu.entrada=L.parada||J.travado?{x:0,z:0,forca:0}:{x:en.x,z:en.z,forca:en.forca,correr:en.correr||en.forca>.9,pular:en.pular};
+      eu.entrada=eu.guiado??(L.parada||J.travado?{x:0,z:0,forca:0}:{x:en.x,z:en.z,forca:en.forca,correr:en.correr||en.forca>.9,pular:en.pular});
       const mexe=en.forca>.3;const novo=mexe?L.alvoDe(eu,11,Math.atan2(en.x,en.z),1.1):null;
       if(novo&&(!eu.acao||eu.quer<=0))eu.alvo=novo;else if(!vale(eu,eu.alvo)||eu.distancia(eu.alvo)>12)eu.alvo=L.alvoDe(eu);
-      if(eu.querTiro>0){eu.querTiro-=dt;if(eu.livre()&&atirar(L,eu))eu.querTiro=0}
+      if(eu.querTiro>0){eu.querTiro-=dt;if(eu.livre()&&atirar(L,eu)){eu.querTiro=0;L.avisar('tiro',eu)}}
     }
     for(const f of L.lutadores){
       if(f.fora)continue;
       if(f.caido>0){f.caido+=dt;if((f.volta-=dt)<0){f.levantar(.5);L.fx.levantou(f);L.avisar('levantou',f)}}
-      if(f!==eu&&!L.parada&&!L.quietos)pensar(L,f,dt);else if(f!==eu){const n=f.entrada;if(n)n.x=n.z=n.forca=0}
+      if(f!==eu&&!L.parada&&!L.quietos)pensar(L,f,dt);else if(f!==eu)f.entrada=f.guiado??PARADO;// guiado: a cena manda andar
       if(f.lado==='heroi'&&f.vida>0&&f.feridoHa>4)f.vida=Math.min(f.vidaMax,f.vida+f.vidaMax*.018*dt);
       f.passo(dt,L.colisor,L.cena.chaoEm);
       if(f.morto&&f.acao?.t>=f.acao?.fim-.02){f.fora=true;f.h.oculto=true}
@@ -13032,11 +13343,14 @@ function luta(J){
       let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);const m=a.raio+b.raio+(a.lado===b.lado?.22:.06);if(d>=m)continue;if(d<1e-3){dx=.01;dz=.01;d=.014}
       const k=(m-d)/d*.35,pa=a===L.eu||a.chefe&&!b.chefe?.15:b===L.eu||b.chefe&&!a.chefe?.85:.5;a.h.x-=dx*k*pa;a.h.z-=dz*k*pa;b.h.x+=dx*k*(1-pa);b.h.z+=dz*k*(1-pa)}
   }
+  // O rosto de quem luta: sobrancelha fechada, grito no golpe forte e olhos apertados quando apanha.
+  const grita=(f,s)=>{if(f.h.rosto){f.h.rosto.grito=1;f.h.falar(s)}};
+  function cara(f,dt){const r=f.h.rosto;if(!r)return;const b=f.calma?.10:f.caido>0?.2:f.foco>0?.85:.52,o=f.caido>0||f.clarao>.14?1:0;r.brava+=(b-r.brava)*(1-Math.exp(-dt*7));r.fecha+=(o-r.fecha)*(1-Math.exp(-dt*(o?40:9)));if(f.calma)r.grito=0}
   // Brilho do poder na beira do corpo, corpo transparente e as imagens que ficam para trás.
   function aparencia(dt){
     for(const f of L.lutadores){
       const alvo=f.absorve?.9+Math.min(.8,f.absorve.guardou/220):f.fantasma>0?1:f.foco>0?.75:f.carga??0;f.aura+=(alvo-f.aura)*(1-Math.exp(-dt*9));
-      const some=f.fantasma>.25?.58:0;f.some+=(some-f.some)*(1-Math.exp(-dt*12));if(f.some<.02&&!some)f.some=0;
+      cara(f,dt);const some=f.fantasma>.25?.58:0;f.some+=(some-f.some)*(1-Math.exp(-dt*12));if(f.some<.02&&!some)f.some=0;
       for(const g of f.grupos??(f.grupo&&f.chefe?[f.grupo]:[])){const c=f.auraCor;g.aura[0]=c[0];g.aura[1]=c[1];g.aura[2]=c[2];g.aura[3]=f.aura;g.some=f.some}
       if(f.ecos)for(let i=f.ecos.length-1;i>=0;i--){const e=f.ecos[i];e.t+=dt;if(e.t>=e.dura)f.ecos.splice(i,1)}
     }
@@ -13063,7 +13377,7 @@ function luta(J){
 return {NUMEROS,luta};
 })();
 // src/combate/icones.mjs
-const M108=(()=>{
+const M111=(()=>{
 // Os desenhos dos botões de combate. Cada um é uma máscara: a cor vem de quem usa.
 // Quadro de 48 por 48; traço grosso e formas cheias, para ler bem num botão de 1 cm.
 const svg=p=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='#000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'>${p}</svg>`)}")`;
@@ -13102,7 +13416,7 @@ const ICONES={
 return {ICONES};
 })();
 // src/combate/fotos.mjs
-const M109=(()=>{
+const M112=(()=>{
 // Fotografias dos heróis, dos chefes e das armas para os quadradinhos e para a base de poderes.
 // Usa a própria placa de vídeo: desenha num canto do tempo, copia para um canvas comum e devolve a tela.
 const {camera}=M43;
@@ -13110,8 +13424,8 @@ const {luzDaHora}=M45;
 const {novaCena}=M57;
 const {jogadora}=M26;
 const {CORROMPIDOS}=M37;
-const {lutador}=M101;
-const {LUTA}=M100;
+const {lutador}=M104;
+const {LUTA}=M103;
 function fotografo(J){
   const {R}=J,L=J.luta;let est=null;const corpos=new Map();
   function estudio(){
@@ -13152,12 +13466,12 @@ function fotografo(J){
 return {fotografo};
 })();
 // src/combate/base.mjs
-const M110=(()=>{
+const M113=(()=>{
 // A base de poderes: a janela do "+". Mostra só o herói que está sendo controlado: os poderes dele, qual
 // fica em cada um dos três botões e as armas que ele carrega. A luta espera parada enquanto está aberta.
 const {tocavel}=M63;
-const {ARMAS,PODERES}=M100;
-const {ICONES}=M108;
+const {ARMAS,PODERES}=M103;
+const {ICONES}=M111;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const ic=(n,c='ic')=>{const e=el('i',c);e.style.setProperty('--ic',ICONES[n]);return e};
 // Como cada arma pousa para a foto: para onde vão o eixo y e o eixo z dela na tela, o meio e o tamanho.
@@ -13236,14 +13550,14 @@ function base(J,T){
 return {base};
 })();
 // src/combate/tela.mjs
-const M111=(()=>{
+const M114=(()=>{
 // A tela do combate: os quadradinhos dos três heróis, o botão de bater, os três poderes, o "+" e a vida
 // dos corrompidos. Aqui só se mostra o que a luta diz e se avisa o que o dedo pediu; quem decide é luta.mjs.
 const {tocavel}=M63;
-const {ARMAS,PODERES,TIME}=M100;
-const {ICONES}=M108;
-const {fotografo}=M109;
-const {base}=M110;
+const {ARMAS,PODERES,TIME}=M103;
+const {ICONES}=M111;
+const {fotografo}=M112;
+const {base}=M113;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e},limita=(v,a,b)=>v<a?a:v>b?b:v;
 const desenho=(e,icone)=>{if(e.dataset.ic!==icone){e.dataset.ic=icone;e.style.setProperty('--ic',ICONES[icone])}};
 // Só escreve na página quando o número mudou de verdade.
@@ -13278,7 +13592,7 @@ function telaDeCombate(J){
   };
   poderes.forEach((b,i)=>tocavel(b,()=>T.usar(i)));
   tocavel(mais,()=>{if(livre())T.abrirBase()});
-  T.abrirBase=async()=>{batendo=false;await T.base.abrir(L.eu);T.trocou()};
+  T.abrirBase=async()=>{batendo=false;L.avisar('base',L.eu);await T.base.abrir(L.eu);T.trocou()};
   const TECLAS={KeyJ:()=>T.bater(),Digit1:()=>T.usar(0),Digit2:()=>T.usar(1),Digit3:()=>T.usar(2),KeyB:()=>{if(livre())T.abrirBase()},Tab:()=>{const V=L.herois,n=V.indexOf(L.eu);for(let k=1;k<V.length;k++){const f=V[(n+k)%V.length];if(!f.caido){escolher(f);break}}}};
   addEventListener('keydown',e=>{const f=TECLAS[e.code];if(!f||e.repeat||raiz.hidden||!livre())return;e.preventDefault();f()});
 
@@ -13324,7 +13638,7 @@ function telaDeCombate(J){
   // os desenhos já ficam prontos na página, para nenhum botão piscar vazio na primeira troca
   {const g=el('div','gaveta');for(const n in ICONES){const i=el('i');desenho(i,n);g.append(i)}raiz.append(g)}
   T.abrir=()=>{document.body.classList.add('lutando');raiz.hidden=false;arrumar();montarTime();T.trocou();L.ouvintes.add(ouvir);n=nT=0;combo.hidden=dica.hidden=true};
-  T.fechar=()=>{document.body.classList.remove('lutando');raiz.hidden=true;batendo=false;L.ouvintes.delete(ouvir);for(const k of ['right','bottom','width','height'])pulo.style[k]='';T.mostrar();time.textContent=inimigos.textContent='';casas.clear();pintas=[];barras=[]};
+  T.fechar=()=>{raiz.hidden=true;document.body.classList.remove('lutando');batendo=false;L.ouvintes.delete(ouvir);for(const k of ['right','bottom','width','height'])pulo.style[k]='';T.mostrar();time.textContent=inimigos.textContent='';casas.clear();pintas=[];barras=[]};
   T.soltar=()=>{T.fechar();F.soltar();T.cabecas=null;T.base.soltar()};
   T.passo=dt=>{
     if(raiz.hidden)return;const f=L.eu;if(!f)return;
@@ -13348,7 +13662,7 @@ function telaDeCombate(J){
 return {desenho,telaDeCombate};
 })();
 // src/jogo/main.mjs
-const M112=(()=>{
+const M115=(()=>{
 // Project Horizon: monta tudo, troca de mapa e roda cada quadro.
 const {render,camera,naTela,SEN,COS}=M43;
 const {equipe}=M44;
@@ -13360,28 +13674,29 @@ const {catalogo,opcoesDoCatalogo}=M55;
 const {obra,T}=M11;
 const {carga}=M58;
 const {novaCena}=M57;
-const {lugares,cidades}=M78;
-const {desenharMapa}=M79;
-const {povo}=M81;
-const {cidadeViva}=M83;
-const {familia}=M85;
+const {lugares,cidades}=M79;
+const {desenharMapa}=M80;
+const {povo}=M82;
+const {cidadeViva}=M84;
+const {familia}=M86;
 const {controles,tocavel}=M63;
 const {interface_,espera,quadroLivre}=M64;
-const {som : fazerSom}=M86;
-const {ler,gravar,novo}=M87;
-const {acordar,acoes,sentar,passarPerna,giraNoBanco}=M91;
-const {objetos}=M84;
+const {som : fazerSom}=M87;
+const {ler,gravar,novo}=M88;
+const {acordar,acoes,sentar,passarPerna,giraNoBanco}=M92;
+const {objetos}=M85;
 const {beber,poseXicara}=M65;
-const {roteiro}=M92;
-const {motoDaRachel}=M93;
-const {jogarCartas}=M89;
-const {elenco : montarElenco}=M94;
-const {voz}=M95;
-const {comecoDoMakoto}=M97;
-const {trem : relogioDoTrem}=M96;
-const {ligarCasa}=M90;
-const {luta : fazerLuta}=M107;
-const {telaDeCombate}=M111;
+const {roteiro}=M93;
+const {motoDaRachel}=M94;
+const {jogarCartas}=M90;
+const {elenco : montarElenco}=M95;
+const {voz}=M96;
+const {comecoDoMakoto}=M98;
+const {trem : relogioDoTrem}=M97;
+const {ligarCasa}=M91;
+const {tutorial : fazerTutorial}=M100;
+const {luta : fazerLuta}=M110;
+const {telaDeCombate}=M114;
 
 const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);
@@ -13404,7 +13719,7 @@ const O=J.objetos=objetos(J),gole=J.beber=beber(J),H=J.historia=roteiro(J);O.alv
 // Quem a gente controla fala com o próprio nome e o próprio jeito.
 const E=J.equipe=equipe(),pessoas=J.pessoas=montarElenco(R,estado,E),luta=J.luta=fazerLuta(J),combate=J.combate=telaDeCombate(J);
 Object.defineProperty(J,'quem',{get:()=>estado.quem});J.nome=()=>pessoas.atual().nome;J.diz=t=>ui.falar(J.nome(),t,{aoFalar:J.h.falar});
-{const falar=ui.falar;ui.falar=(quem,texto,op)=>falar(quem==='Rachel'?J.nome():quem,voz(texto,J.quem,estado.hora),op)}
+{const falar=ui.falar;ui.falar=(quem,texto,op)=>falar(quem==='Rachel'?J.nome():quem,op?.cru?texto:voz(texto,J.quem,estado.hora),op)}
 J.travar=v=>{J.travado=v;ctl.travar(v);$('hud').classList.toggle('quieto',v);if(J.h)J.h.livre=!v;if(v)ui.acao('')};
 J.salvar=()=>{const c=J.cena,h=J.h;if(!c||!h||!J.vivo||c.semSalvar)return;estado.cena=c.id;estado.x=h.x;estado.z=h.z;estado.g=h.giro;estado.montada=!!J.montada;gravar(estado)};
 
@@ -13453,9 +13768,10 @@ J.virarPara=g=>{const h=J.h,a=h.giro,d=curto(g-a);return J.animar(Math.min(.5,.1
 J.sentar=async t=>{
   // assento com mesa na frente (s.tras): chega por trás e passa as pernas por cima do banco
   const s=t.lugar??J.cena.sentar,h=J.h,d=s.tras?-.46:.60,y=(s.y??.38)-.585;J.travar(true);await J.andarAte(s.x+Math.sin(s.g)*d,s.z+Math.cos(s.g)*d,{perto:s.tras?.05:.10,max:s.tras?1.4:2.5});J.semColisao=true;h.livre=false;await J.virarPara(s.g);
-  await h.encenar(s.tras?(s.tras==='gira'?giraNoBanco:passarPerna)(-d,y):sentar(d+(s.fundo??-.02),y),{entra:.12,sai:.55,segura:true});J.sentada=true;J.travado=false;ctl.travar(false);h.livre=false;ui.acao('Levantar','senta');
+  await h.encenar(s.tras?(s.tras==='gira'?giraNoBanco:passarPerna)(-d,y):sentar(d+(s.fundo??-.02),y),{entra:.12,sai:.55,segura:true});J.ficarSentado();
   if(s.fala)await J.diz(s.fala);
 };
+J.ficarSentado=()=>{J.sentada=true;J.travado=false;ctl.travar(false);J.h.livre=false;ui.acao('Levantar','senta')};
 async function levantar(){if(!J.sentada)return;J.sentada=false;J.travado=true;await J.h.soltarPose();J.semColisao=false;J.travar(false)}
 // Rede de segurança: quem está livre e empurra o analógico tem de sair do lugar. Se uma pose ficou presa
 // no corpo, ela é solta; se a pessoa ficou dentro de um móvel, vai para o ponto livre mais perto.
@@ -13473,14 +13789,14 @@ const cenaPovo=povo(R,E),viva=cidadeViva(J,cenaPovo);J.povo=cenaPovo;J.viva=viva
 const montarCena=(id,op)=>{const c=lugares[id](op);c.id=id;return c};
 function abrirCena(id,op,c=montarCena(id,op)){
   if(guia){const ok=guia.ok;guia=null;ok()}
-  O.preparar(c);moto.preparar(c);lar.preparar(c);C.trocar(c);J.cena=c;c.gente=elenco();c.ab=0;
-  if(c.cidade)estado.cidade=c.cidade;viva.entrar(c);J.trem.preparar(c);J.trem.povoar(c);lar.entrar();som.clima(c.dentro?(c.clima??(c.loja?'loja':'casa')):estaNoite()?'noite':'cidade');J.toque=null;if(J.vivo)H.mostrar();return c;
+  O.preparar(c);moto.preparar(c);lar.preparar(c);tutorial.preparar(c);C.trocar(c);J.cena=c;c.gente=elenco();c.ab=0;
+  if(c.cidade)estado.cidade=c.cidade;viva.entrar(c);J.trem.preparar(c);J.trem.povoar(c);lar.entrar();som.clima(c.clima??(c.dentro?(c.loja?'loja':'casa'):estaNoite()?'noite':'cidade'));J.toque=null;if(J.vivo)H.mostrar();return c;
 }
 const estaNoite=()=>estado.hora<6||estado.hora>=18.4;
 function copiarTela(){const t=$('troca');t.width=tela.width;t.height=tela.height;desenhar();t.getContext('2d').drawImage(tela,0,0);t.style.transition='none';t.style.opacity=1}
 function dissolver(ms=420){const t=$('troca');requestAnimationFrame(()=>requestAnimationFrame(()=>{t.style.transition=`opacity ${ms}ms`;t.style.opacity=0}))}
 // modo: 'porta' escurece, 'zona' dissolve sem parar de andar, 'carregar' mostra a tela de espera
-J.irPara=async(id,chegada,{modo='porta',titulo,antes,arruma,depois,quieto}={})=>{
+J.irPara=async(id,chegada,{modo='porta',titulo,cima,dica,antes,arruma,depois,quieto}={})=>{
   if(viajando)return;viajando=true;let h=J.h;
   // a família tem corpo de protagonista: se ainda não veio da oficina, espera na tela de carregar
   const falta=lar.faltaEm(id);if(falta.length){const a=antes;modo='carregar';titulo??='Chegando em casa';antes=async L=>{await a?.(L);await E.trazer(falta,{urgente:true,aviso:k=>L.vai(.25+.18*k)})}}
@@ -13490,7 +13806,7 @@ J.irPara=async(id,chegada,{modo='porta',titulo,antes,arruma,depois,quieto}={})=>
     h.giro=g;h.yaw=yaw;h.vel=v;mirarJa();dissolver();
   }else{
     J.travar(true);let L=null;
-    if(modo==='porta'){if(!quieto)som.tocar('porta');await ui.escuro(1,quieto?300:170)}else{await ui.escuro(1,220);L=ui.carregar(titulo??'');ui.escuro(0,10);await L.vai(.25)}
+    if(modo==='porta'){if(!quieto)som.tocar('porta');await ui.escuro(1,quieto?300:170)}else{await ui.escuro(1,220);L=ui.carregar(titulo??'',false,dica,cima);ui.escuro(0,10);await L.vai(.25)}
     await antes?.(L);h=J.h;await L?.vai(.45);const c=abrirCena(id,{});await L?.vai(.8);
     const p=c.portas?.find(p=>p.id===chegada),q=p?p.chega:typeof chegada==='function'?chegada(c):Array.isArray(chegada)?chegada:c.nasce??[0,0,0];h.levar(q[0],q[1],q[2]??0);h.chao=c.chaoEm?.(q[0],q[1])??0;if(J.montada)moto.parar();arruma?.(c,h);for(let i=0;i<12;i++)h.posar(1/40);
     // escadas e portas do trem: termina de sair andando
@@ -13527,14 +13843,14 @@ function mirar(){
 function mirarJa(){[camX,camZ,camA]=mirar()}J.focoJa=mirarJa;
 
 // ---- o que dá para tocar agora
-const fazer=acoes(J);J.fazer=fazer;
+const fazer=acoes(J);J.fazer=fazer;const tutorial=J.tutorial=fazerTutorial(J);
 function escolherToque(){
   const h=J.h,c=J.cena;J.toque=null;if(J.sentada){ui.acao('Levantar','senta');return}
   if(J.montada){const p=moto.pertoDeParar()&&!J.travado&&!viajando&&!ui.ocupada;if(p){J.toque=descer;ui.acao('Descer da moto','moto')}else ui.acao('');return}
   if(J.travado||viajando||ui.ocupada){ui.acao('');return}
   let m=null,d0=9;for(const t of c.toques){if(!t.r||t.quando&&!t.quando())continue;const d=Math.hypot(h.x-t.x,h.z-t.z)/t.r;if(d<1&&d<d0){d0=d;m=t}}
   let n=null,d1=1.25;for(const L of [cenaPovo.lista,lar.lista])for(const p of L){if(p.oculto||p.mudo)continue;const a=curto(Math.atan2(p.x-h.x,p.z-h.z)-h.giro),d=p.dJog+(Math.abs(a)>1.2?.5:0)-(p.longe?p.longe-1.25:0);if(d<d1){d1=d;n=p}}
-  if(n&&(!m||d1<d0*m.r*.8)){J.toque={npc:n};ui.acao('Falar','fala')}else if(m){J.toque=m;ui.acao(m.nome,m.icone??(m.acao==='sentar'?'senta':'mao'))}else ui.acao('');
+  if(n&&(!m||!m.antes&&d1<d0*m.r*.8)){J.toque={npc:n};ui.acao('Falar','fala')}else if(m){J.toque=m;ui.acao(m.nome,m.icone??(m.acao==='sentar'?'senta':'mao'))}else ui.acao('');
 }
 async function agir(){
   if(ui.avancar())return;if(luta.ligada)return combate.bater();if(ui.janelaAberta||viajando||performance.now()-(ui.fechou??-999)<260)return;if(J.sentada)return levantar();
@@ -13555,9 +13871,9 @@ J.conversar=conversar;
 const descer={acao:()=>moto.desmontar(),semGiro:true};
 let avisou=0;function avisarMoto(s){if(s.para&&performance.now()-avisou>6000){avisou=performance.now();ui.aviso('De moto não dá para entrar. Estacione aqui fora primeiro.')}return false}
 // ---- cada quadro
-let antes=0,media=16,pesado=0,relogioPasso=0;const falhou=new Set(),vidaEmVolta=[['cidade',dt=>viva.passo(dt)],['família',dt=>lar.passo(dt)],['moto',()=>moto.barrar()],['mapa',(dt,c)=>{for(const f of c.atualizar)f(dt,J)}]];
+let antes=0,media=16,pesado=0,relogioPasso=0;const falhou=new Set(),vidaEmVolta=[['cidade',dt=>viva.passo(dt)],['família',dt=>lar.passo(dt)],['moto',()=>moto.barrar()],['mapa',(dt,c)=>{for(const f of c.atualizar)f(dt,J)}],['tutorial',dt=>tutorial.passo(dt)]];
 function desenhar(){
-  const c=J.cena,v=luta.ligada?luta.treme:0;cam=camera(camX+Math.sin(J.tempo*71)*v*.42,0,camZ+Math.cos(J.tempo*59)*v*.55,camA,innerWidth/innerHeight);const L=luzDaHora(estado.hora,J.tempo,c.dentro);c.luzPropria?.(L);viva.antesDeDesenhar?.(cam,L);
+  const c=J.cena,v=luta.ligada?luta.treme:0;cam=camera(camX+Math.sin(J.tempo*71)*v*.42,0,camZ+Math.cos(J.tempo*59)*v*.55,camA,innerWidth/innerHeight);const L=luzDaHora(estado.hora,J.tempo,c.dentro);c.luzPropria?.(L);L.canal=J.canal??0;viva.antesDeDesenhar?.(cam,L);
   if(luta.ligada)luta.mandar();else R.mandarOssos(pessoas.atual().ossos(),J.h.total,J.h.ossos);for(const n of lar.lista)R.mandarOssos(n.p.ossos(),n.h.total,n.h.ossos);R.quadro(c,cam,L);J.cam=cam;
 }
 function quadro(agora,manual){
@@ -13580,14 +13896,14 @@ function quadro(agora,manual){
   // um enfeite com defeito não pode parar o jogo: o erro é anotado uma vez e o resto segue
   for(const [n,f] of vidaEmVolta)try{f(dt,c)}catch(e){if(!falhou.has(n)){falhou.add(n);console.error(n,e)}}
   const [x,z,a]=mirar(),k=1-Math.exp(-dt*(J.foco?2.2:luta.ligada?5.5:7));camX+=(x-camX)*k;camZ+=(z-camZ)*k;camA+=(a-camA)*(1-Math.exp(-dt*(J.foco?2:5)));
-  if(J.vivo){if(!luta.ligada){verSaidas();escolherToque()}relogioPasso+=dt;if(relogioPasso>15){relogioPasso=0;if(!J.travado)J.salvar()}if(!c.dentro){const m=estaNoite()?'noite':'cidade';som.clima(m)}}
+  if(J.vivo){if(!luta.ligada){verSaidas();escolherToque()}relogioPasso+=dt;if(relogioPasso>15){relogioPasso=0;if(!J.travado)J.salvar()}if(!c.dentro||c.clima)som.clima(c.clima??(estaNoite()?'noite':'cidade'))}
   if(!viajando||manual)desenhar();
 }
 
 // ---- menus
 async function pausa(){
   if(!J.vivo||viajando)return;if(combate.base.fechar()||ui.fecharJanela())return;if(ui.falando||J.travado)return;
-  J.travar(true);J.pausado=luta.ligada;const v=await ui.abrir('Pausa',(c,fecha)=>{const g=ui.el('div','lista duas');for(const [id,n,f] of [['volta','Continuar',1],['mapa','Mapa da cidade'],['ajustes','Configurações'],['titulo','Salvar e ir para o menu']]){const b=ui.el('button','bt'+(f?' forte':''),n);b.onclick=()=>fecha(id);g.append(b)}c.append(g)},{larga:'560px'});
+  J.travar(true);J.pausado=luta.ligada;const v=await ui.abrir('Pausa',(c,fecha)=>{const g=ui.el('div','lista duas');for(const [id,n,f] of [['volta','Continuar',1],...(luta.ligada?[]:[['mapa','Mapa da cidade']]),['ajustes','Configurações'],['titulo',luta.ligada?'Ir para o menu':'Salvar e ir para o menu']]){const b=ui.el('button','bt'+(f?' forte':''),n);b.onclick=()=>fecha(id);g.append(b)}c.append(g)},{larga:'560px'});
   if(v==='mapa')await verMapa();if(v==='ajustes')await ajustes();if(v==='titulo'){J.salvar();location.reload();return}J.pausado=false;J.travar(false);
 }
 // onde a moto ficou: na rua ou dentro da garagem (aí o mapa marca a porta dela)
@@ -13605,7 +13921,7 @@ const creditos=()=>ui.abrir('Créditos',c=>{c.append(ui.el('p','','Project Horiz
 
 // O menu não usa nada em 3D: aparece na hora, e a cidade vai ficando pronta atrás dele.
 let letreiros=null;const pintar=()=>letreiros??=(async()=>{try{await Promise.race([document.fonts?.ready,espera(2500)])}catch{}await quadroLivre();await quadroLivre();R.usarLetras(pintarLetreiros())})();
-function adiantar(){pintar();E.trazer([...pessoas.atual().falta(estado.comecou?estado.roupa:'pijama'),...cenaPovo.falta(),...(estado.quem==='makoto'?lar.falta():[])]).catch(console.error)}
+function adiantar(){pintar();E.trazer([...pessoas.atual().falta(estado.comecou?estado.roupa:'pijama'),...cenaPovo.falta(),...(estado.quem==='makoto'?lar.falta():[])]).catch(console.error);tutorial.adiantar()}
 // O que não dá para faltar ao entrar num mapa. Sem Worker, espera tudo: melhor do que engasgar jogando.
 async function aprontar(roupa,c,vai=()=>{}){
   await pintar();const cena=c?.(),moldes=cena?viva.moldesDe(cena):[],L=[...pessoas.atual().falta(roupa),...(cena?lar.faltaEm(cena.id):[]),...(E.sozinha?cenaPovo.falta():moldes.length?cenaPovo.falta(moldes):[])];
@@ -13627,6 +13943,9 @@ async function abrir(){
       await ui.escuro(1,0);J.h=pessoas.atual().h();await Promise.all([ui.fecharMenu(),N.imagem()]);await ui.cartao('CAPÍTULO 1','Uma nova manhã');N.comeca();
       await pronto;N.vai(.82);await quadroLivre();abrirCena('quarto');vestir('pijama');J.semRelogio=true;N.vai(.92);for(let i=0;i<6;i++)await quadroLivre();N.vai(1);
       await N.passou;await N.fim();J.vivo=true;await acordar(J);J.semRelogio=false;
+    }else if(tutorial.noMeio()){
+      // parou no meio da luta: ela recomeça, sem passar pela casa
+      J.h=pessoas.atual().h();const fechou=ui.fecharMenu();await pintar();await R.pronto();J.vivo=true;await tutorial.lutar();await fechou;
     }else{
       // a tela de carregar já está pronta por baixo do menu; o trabalho anda enquanto ele some
       const L2=ui.carregar('Voltando para a cidade'),fechou=ui.fecharMenu();await L2.vai(.08);await quadroLivre();

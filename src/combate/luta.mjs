@@ -13,7 +13,7 @@ import {CORROMPIDOS,PALETA_CORROMPIDA} from '../gente/corrompidos.mjs';
 import {jogadora} from '../gente/personagem.mjs';
 import {pincel} from '../nucleo/efeitos.mjs';
 
-const ECOS=3,PERTO=2.35;// linhas a mais na textura de ossos de cada herói: as imagens que ficam para trás
+const ECOS=3,PERTO=2.35,PARADO={x:0,z:0,forca:0};// linhas a mais na textura de ossos de cada herói: as imagens que ficam para trás
 // Quanto cada tipo aguenta e bate. "firmeza" é quantos golpes ele leva antes de balançar.
 export const NUMEROS={
   heroi:{dano:17,arma:23,aliado:.60},
@@ -39,6 +39,7 @@ export function luta(J){
   function textura(h,linhas=1){const d=new Float32Array(h.total*12*linhas);for(let i=0;i<linhas;i++)d.set(h.ossos,i*h.total*12);const t=R.texturaOssos(h.total,linhas,d);texturas.push(t);return t}
   function heroi(id,x,z,g){
     const p=J.pessoas.de(id),h=p.h(),D=LUTA[id];h.levar(x,z,g);h.l0=0;h.livre=true;
+    h.rosto={fecha:0,sorri:0,brava:0,grito:0};
     const f=lutador(L,{id,nome:p.nome,lado:'heroi',h,vida:D.vida,raio:.25,forca:NUMEROS.heroi.dano,postura:D.postura,combo:D.combo,cor:D.cor,nucleo:D.nucleo,escuro:D.escuro,firmeza:3.2});
     f.ficha=D;f.poderes=[...D.comeca.poderes];f.ossos=textura(h,1+ECOS);f.ecos=[];
     const g1={malha:p.cabeca(),ossos:f.ossos,lista:[h],aura:new Float32Array(4)},g2={malha:p.roupa(),ossos:f.ossos,lista:[h],aura:g1.aura,ecos:f.ecos};
@@ -98,7 +99,7 @@ export function luta(J){
     const id=f.poderes[i],P=PODERES[id];if(!id||L.parada)return 'nada';if(f.recarga[id]>0)return 'recarga';const p=precisaDe(f,id);if(p)return p;
     if(f.caido||f.morto||f.h.noAr||f.tonto>0)return 'nada';if(id==='absorver'&&f.absorve){f.absorve.solta?.();return 'foi'}
     if(f.acao&&f.acao.tipo!=='golpe'&&f.acao.t<f.acao.livre)return 'nada';
-    if(USAR[id](L,f)===false)return 'longe';f.recarga[id]=P.recarga;L.avisar('poder',{f,id});return 'foi';
+    if(USAR[id](L,f)===false)return 'longe';f.recarga[id]=P.recarga;grita(f,.55);L.avisar('poder',{f,id});return 'foi';
   };
 
   // ---------------------------------------------------------------- acertar
@@ -115,7 +116,7 @@ export function luta(J){
   };
   // Tudo que está num círculo (ondas, explosões).
   L.emVolta=(f,x,z,r,op,visto)=>{let n=0;for(const o of L.lutadores){if(!vale(f,o)||visto?.has(o))continue;const d=Math.hypot(o.x-x,o.z-z);if(d>r+o.raio)continue;visto?.add(o);const q=o.ferir({...op,de:f,x,z,dano:L.dano(f,op.k*(op.cai?1-op.cai*limita(d/r,0,1):1))});if(q==='feriu'||q==='matou')n++}L.destrocos.golpe(x,z,r,2.2,visto,f);return n};
-  L.aoGolpear=(f,g,a)=>{L.fx.golpe(f,g,a);L.som(f.lado==='heroi'?a.arma?'corta':'sopro':'garra')};
+  L.aoGolpear=(f,g,a)=>{if((g.dano??1)>=2)grita(f,.35);L.fx.golpe(f,g,a);L.som(f.lado==='heroi'?a.arma?'corta':'sopro':'garra')};
   L.aoPisar=(f,g)=>{const s=Math.sin(f.h.yaw),c=Math.cos(f.h.yaw);L.fx.pancada(f,f.x+s*.75,f.z+c*.75,g.forca);L.tremer(.05*g.forca);L.som('pancada')};
   L.aoCair=(f,de)=>{
     if(f.lado==='heroi'){f.volta=7.5;L.avisar('caiu',f);if(L.eu===f)L.trocaEm=.75;return}
@@ -160,15 +161,15 @@ export function luta(J){
     if(L.trocaEm>0){L.trocaEm-=dt0;if(L.trocaEm<=0)L.controlar(L.herois.find(f=>!f.caido))}
     // o jogador
     if(eu){
-      eu.entrada=L.parada||J.travado?{x:0,z:0,forca:0}:{x:en.x,z:en.z,forca:en.forca,correr:en.correr||en.forca>.9,pular:en.pular};
+      eu.entrada=eu.guiado??(L.parada||J.travado?{x:0,z:0,forca:0}:{x:en.x,z:en.z,forca:en.forca,correr:en.correr||en.forca>.9,pular:en.pular});
       const mexe=en.forca>.3;const novo=mexe?L.alvoDe(eu,11,Math.atan2(en.x,en.z),1.1):null;
       if(novo&&(!eu.acao||eu.quer<=0))eu.alvo=novo;else if(!vale(eu,eu.alvo)||eu.distancia(eu.alvo)>12)eu.alvo=L.alvoDe(eu);
-      if(eu.querTiro>0){eu.querTiro-=dt;if(eu.livre()&&atirar(L,eu))eu.querTiro=0}
+      if(eu.querTiro>0){eu.querTiro-=dt;if(eu.livre()&&atirar(L,eu)){eu.querTiro=0;L.avisar('tiro',eu)}}
     }
     for(const f of L.lutadores){
       if(f.fora)continue;
       if(f.caido>0){f.caido+=dt;if((f.volta-=dt)<0){f.levantar(.5);L.fx.levantou(f);L.avisar('levantou',f)}}
-      if(f!==eu&&!L.parada&&!L.quietos)pensar(L,f,dt);else if(f!==eu){const n=f.entrada;if(n)n.x=n.z=n.forca=0}
+      if(f!==eu&&!L.parada&&!L.quietos)pensar(L,f,dt);else if(f!==eu)f.entrada=f.guiado??PARADO;// guiado: a cena manda andar
       if(f.lado==='heroi'&&f.vida>0&&f.feridoHa>4)f.vida=Math.min(f.vidaMax,f.vida+f.vidaMax*.018*dt);
       f.passo(dt,L.colisor,L.cena.chaoEm);
       if(f.morto&&f.acao?.t>=f.acao?.fim-.02){f.fora=true;f.h.oculto=true}
@@ -192,11 +193,14 @@ export function luta(J){
       let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);const m=a.raio+b.raio+(a.lado===b.lado?.22:.06);if(d>=m)continue;if(d<1e-3){dx=.01;dz=.01;d=.014}
       const k=(m-d)/d*.35,pa=a===L.eu||a.chefe&&!b.chefe?.15:b===L.eu||b.chefe&&!a.chefe?.85:.5;a.h.x-=dx*k*pa;a.h.z-=dz*k*pa;b.h.x+=dx*k*(1-pa);b.h.z+=dz*k*(1-pa)}
   }
+  // O rosto de quem luta: sobrancelha fechada, grito no golpe forte e olhos apertados quando apanha.
+  const grita=(f,s)=>{if(f.h.rosto){f.h.rosto.grito=1;f.h.falar(s)}};
+  function cara(f,dt){const r=f.h.rosto;if(!r)return;const b=f.calma?.10:f.caido>0?.2:f.foco>0?.85:.52,o=f.caido>0||f.clarao>.14?1:0;r.brava+=(b-r.brava)*(1-Math.exp(-dt*7));r.fecha+=(o-r.fecha)*(1-Math.exp(-dt*(o?40:9)));if(f.calma)r.grito=0}
   // Brilho do poder na beira do corpo, corpo transparente e as imagens que ficam para trás.
   function aparencia(dt){
     for(const f of L.lutadores){
       const alvo=f.absorve?.9+Math.min(.8,f.absorve.guardou/220):f.fantasma>0?1:f.foco>0?.75:f.carga??0;f.aura+=(alvo-f.aura)*(1-Math.exp(-dt*9));
-      const some=f.fantasma>.25?.58:0;f.some+=(some-f.some)*(1-Math.exp(-dt*12));if(f.some<.02&&!some)f.some=0;
+      cara(f,dt);const some=f.fantasma>.25?.58:0;f.some+=(some-f.some)*(1-Math.exp(-dt*12));if(f.some<.02&&!some)f.some=0;
       for(const g of f.grupos??(f.grupo&&f.chefe?[f.grupo]:[])){const c=f.auraCor;g.aura[0]=c[0];g.aura[1]=c[1];g.aura[2]=c[2];g.aura[3]=f.aura;g.some=f.some}
       if(f.ecos)for(let i=f.ecos.length-1;i>=0;i--){const e=f.ecos[i];e.t+=dt;if(e.t>=e.dura)f.ecos.splice(i,1)}
     }

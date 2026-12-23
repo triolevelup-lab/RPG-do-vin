@@ -198,6 +198,8 @@ const ROTINA={pai,mae,velha,nova},falas={};
 export function familia(J){
   const f={lista:[]},todos=new Map();let c=null,vapor=[];
   const de=id=>{if(!todos.has(id)){const n=ator(J,id);n.J=J;todos.set(id,n)}return todos.get(id)};
+  // gente de fora da família que usa o mesmo corpo numa cena só (o repórter no estúdio)
+  const FORA_DAQUI={};f.morador=(cena,id,{lugar,leva})=>{MORA[cena]=[id];LEVA[id]=leva;FORA_DAQUI[id]=lugar};f.esquecer=id=>todos.delete(id);
   f.de=de;f.fala=(id,fn)=>{falas[id]=fn};f.aoEntrar=null;f.onde=id=>MORA[id]??[];
   // o que ainda precisa vir da oficina: a família toda, ou só quem mora naquele cômodo
   f.falta=(L=['pai','velha','mae','nova'])=>L.flatMap(id=>J.pessoas.de(id).falta());f.faltaEm=id=>f.falta(f.onde(id));
@@ -208,9 +210,9 @@ export function familia(J){
     for(const id of f.onde(c.id)){
       const n=de(id),h=n.h;c.gente.push(...n.p.gente());f.lista.push(n);
       Object.assign(n,{falando:false,vez:null,aoFim:null,espera:0,caminho:null,camada:null,sinal_:null,sentada:false,mudo:false,oculto:false,viu:false,faz:{},atencao:0,olha:[0,0]});for(const b in n.extra)n.extra[b]=[0,0,0];n.D.w=n.E.w=0;h.encena=null;h.w=0;h.firmes=null;h.pega=[0,0];h.oculto=false;h.livre=true;
-      const L=LUGAR[id==='pai'?(J.estado.etapa==='casa'?'recebe':'poltrona'):id==='velha'?'sofa':id==='mae'?'fogao':'estudo'],m=COLO[id],chega=id==='pai'&&J.estado.etapa==='casa';n.firme=false;n.longe=id==='mae'?2.1:id==='nova'?1.8:id==='velha'?1.85:1.6;
+      const L=FORA_DAQUI[id]??LUGAR[id==='pai'?(J.estado.etapa==='casa'?'recebe':'poltrona'):id==='velha'?'sofa':id==='mae'?'fogao':'estudo'],m=COLO[id],chega=id==='pai'&&J.estado.etapa==='casa';n.firme=false;n.longe=id==='mae'?2.1:id==='nova'?1.8:id==='velha'?1.85:1.6;
       const d=m&&!chega?m.d:0;h.levar(L.x+Math.sin(L.g)*d,L.z+Math.cos(L.g)*d,L.g);if(m&&!chega)n.senta(true);
-      if(chega){n.ato(esperando)}else n.vez=ROTINA[id](n);
+      if(chega){n.ato(esperando)}else n.vez=ROTINA[id]?.(n)??null;
       for(let i=0;i<14;i++)n.passo(1/28);
     }
   };
