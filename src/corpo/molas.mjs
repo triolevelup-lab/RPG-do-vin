@@ -125,5 +125,10 @@ export function molas(rig,cadeias,total,saia=null,pontas=null){
       pele[o+12]=p[0]-(a*r[0]+d*r[1]+h*r[2]);pele[o+13]=p[1]-(b*r[0]+f*r[1]+k*r[2]);pele[o+14]=p[2]-(c*r[0]+g*r[1]+l*r[2]);pele[o+15]=1;
     }
   }
-  return {passo,pele,estado,soltar(){pronto=false}};
+  // A raiz do personagem mudou de lugar sem o corpo se mexer (sentou na moto): leva os pontos junto.
+  function mudarRaiz(x,z,g){
+    const s0=Math.sin(ag),c0=Math.cos(ag),s=Math.sin(g),c=Math.cos(g),vai=(p,mv)=>{const wx=c0*p[0]+s0*p[2]+(mv?ax-x:0),wz=c0*p[2]-s0*p[0]+(mv?az-z:0);p[0]=c*wx-s*wz;p[2]=s*wx+c*wz};
+    for(const e of estado){for(const p of e.x)vai(p,true);for(const v of e.v)vai(v,false)}ax=x;az=z;ag=g;
+  }
+  return {passo,pele,estado,soltar(){pronto=false},mudarRaiz};
 }

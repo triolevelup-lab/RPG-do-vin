@@ -5,7 +5,7 @@ import {escrever} from './letreiros.mjs';
 const TAU=Math.PI*2,PRETO=[.085,.080,.12],VIDRO=[.10,.13,.24],CROMO=[.70,.72,.82];
 // Desenha a carroceria por fatias ao longo do comprimento: cada fatia é um contorno
 // arredondado com largura, altura de baixo e de cima. Dá curva de verdade à lataria.
-function casco(o,fatias,op,n=22,q=.42){
+export function casco(o,fatias,op,n=22,q=.42){
   const L=fatias.map(([z,w,y0,y1,k=q])=>Array.from({length:n},(_,i)=>{const g=i*TAU/n+TAU/n/2,c=Math.cos(g),s=Math.sin(g),e=v=>Math.sign(v)*Math.pow(Math.abs(v),k);return [e(c)*w/2,(y0+y1)/2+e(s)*(y1-y0)/2,z]}));
   o.fatias(L,op);
 }

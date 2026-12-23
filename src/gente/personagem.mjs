@@ -6,6 +6,7 @@ import {slerp,mix,clamp,smooth,axis,qmul,trs,X,Y,Z} from '../laboratorio/core/ma
 import {corpo,curto,pose,onde} from '../corpo/corpo.mjs';
 import {andarComMassa,solto,musculo} from '../corpo/fisica.mjs';
 import {molas} from '../corpo/molas.mjs';
+import {alcancar} from '../corpo/alcance.mjs';
 import {cadeiasRachel} from './rachel.mjs';
 
 const JUNTO=[-.150,-.02];
@@ -65,9 +66,13 @@ export function jogadora(x,z,giro=0,quem={}){
   const cad=cadeias();let n=rig.bones.length;for(const c of cad){c.primeiro=n;n+=c.pontos.length-1}
   const total=n+1,tec=corpo(rig,jeito,maos,ficha,null),fios=molas(rig,cad,total);
   const v={x:0,z:0},vira=solto(),linhas=new Float32Array(total*12);
-  const h={rig,x,z,y:0,chao:0,giro,yaw:giro,total,tec,ossos:linhas,vel:0,altura:0,vy:0,noAr:false,encena:null,w:0,pisca:0,sorri:0,livre:true,pisou:false,olhar:null,prepara:0,agacha:0,pulou:false,homem,mao:null,maoW:0,gole:0,pega:[0,0],raiz:null};
+  const h={rig,x,z,y:0,chao:0,giro,yaw:giro,total,tec,ossos:linhas,vel:0,altura:0,vy:0,noAr:false,encena:null,w:0,pisca:0,sorri:0,livre:true,pisou:false,olhar:null,prepara:0,agacha:0,pulou:false,homem,mao:null,maoW:0,gole:0,pega:[0,0],raiz:null,firmes:null};
   let curvaS=0,aF=0,aL=0,vx=0,vz=0,relogio=0,piscar=2,k=1.45,impacto=0,fala=0;
   h.levar=(a,b,g)=>{h.x=a;h.z=b;if(g!==undefined){h.giro=h.yaw=g;vira.x=vira.v=0}v.x=v.z=vx=vz=0;h.vel=0;h.altura=h.vy=h.prepara=h.agacha=0;h.noAr=false;fios.soltar()};
+  // Guiado de fora (moto): muda de lugar e de direção sem perder o balanço do cabelo.
+  h.por=(a,b,g)=>{h.x=a;h.z=b;h.giro=h.yaw=g;vira.x=vira.v=0;v.x=v.z=vx=vz=0;h.vel=0};
+  // Troca a raiz sem mexer no corpo: quem chama corrige a pose no mesmo quadro.
+  h.mudarRaiz=(a,b,g)=>{fios.mudarRaiz(a,b,g);h.por(a,b,g)};
   // toca uma lista de poses; "fim" recebe o aviso quando acaba. segura = fica na última.
   // Se já havia uma encenação, a nova parte da pose em que o corpo está, sem passar por "em pé".
   let ultima=null;
@@ -117,7 +122,8 @@ export function jogadora(x,z,giro=0,quem={}){
     }else{h.w=0;ultima=null}
     if(h.maoW>0&&maoVelha){const g=smooth(0,1,h.gole),A=maoVelha.j,B=maoVelha.gole??A,id=[0,0,0,1];
       for(const b of rig.bones){const a=A[b.id],q=B[b.id];if(!a&&!q)continue;const alvo=a&&q?slerp(a,q,g):a?a:slerp(b.currentLocal.q,q,g);b.currentLocal={...b.currentLocal,q:slerp(b.currentLocal.q,alvo??id,h.maoW)}}}
-    if(e||h.maoW>0||h.raiz)fk(rig,h.raiz??trs([0,0,0]));
+    const F=h.firmes;if(F){fk(rig,trs([0,0,0]));for(const f of F)alcancar(rig,f)}
+    if(e||F||h.maoW>0||h.raiz)fk(rig,h.raiz??trs([0,0,0]));
     // a cama ou o sofá seguram o cabelo: "piso" sobe junto
     fios.passo(dt,{x:h.x,z:h.z,giro:h.giro,altura:-(h.piso??0),vento,tempo:relogio,arma:null});
     const m=fios.pele;for(let i=0;i<total;i++){const o=i*16,q=i*12;linhas[q]=m[o];linhas[q+1]=m[o+4];linhas[q+2]=m[o+8];linhas[q+3]=m[o+12];linhas[q+4]=m[o+1];linhas[q+5]=m[o+5];linhas[q+6]=m[o+9];linhas[q+7]=m[o+13];linhas[q+8]=m[o+2];linhas[q+9]=m[o+6];linhas[q+10]=m[o+10];linhas[q+11]=m[o+14]}

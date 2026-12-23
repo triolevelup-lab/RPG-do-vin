@@ -24,12 +24,23 @@ export function som(){
     sino(t){nota(988,t,.7,.09);nota(1319,t+.16,.9,.08)},
     elevador(t){nota(1047,t,.5,.09);nota(784,t+.22,.7,.09)},
     motor(t){const o=nota(70,t,1.5,.12,'sawtooth',efeitos,.2);o.frequency.linearRampToValueAtTime(120,t+1.2);chiado(t,1.4,.10,500,.5)},
+    partida(t){const o=nota(48,t,.9,.16,'sawtooth',efeitos,.05);o.frequency.linearRampToValueAtTime(150,t+.30);o.frequency.linearRampToValueAtTime(82,t+.8);chiado(t,.5,.10,700,.6);nota(988,t+.10,.18,.03,'triangle')},
+    desliga(t){const o=nota(96,t,.6,.12,'sawtooth',efeitos,.02);o.frequency.linearRampToValueAtTime(34,t+.5)},
+    batida(t){chiado(t,.16,.20,260,.8);nota(88,t,.14,.12,'triangle')},
     freio(t){const f=chiado(t,.8,.14,3000,2);f.frequency.linearRampToValueAtTime(700,t+.7)},
     buzina(t){nota(392,t,.22,.06,'square');nota(494,t,.22,.05,'square')},
     agua(t){chiado(t,1.6,.14,1800,.4);chiado(t+.1,1.4,.08,4200,.5)},tv(t){chiado(t,.10,.12,5000,.5);nota(180,t+.05,.2,.05,'sawtooth')},cafe(t){chiado(t,1.3,.09,3200,.8);nota(90,t,1.2,.05,'sawtooth')},
     lamina(t){[2093,2637,3520].forEach((f,i)=>nota(f,t+i*.02,.5-.1*i,.045));chiado(t,.25,.08,6000,1)},gato(t){const o=nota(620,t,.35,.07,'triangle');o.frequency.linearRampToValueAtTime(880,t+.12);o.frequency.linearRampToValueAtTime(520,t+.34)},
     despertar(t){[523,659,784,1047,784,1047].forEach((f,i)=>nota(f,t+i*.16,.5,.05,'sine',efeitos,.02))}
   };
+  // Motor contínuo da moto: dois osciladores e um filtro que abre com a velocidade.
+  let mt=null;
+  function motor(ligada,v=0,gas=0){
+    if(!c||c.state!=='running')return;const t=c.currentTime;
+    if(!ligada){if(mt){const m=mt;mt=null;m.g.gain.cancelScheduledValues(t);m.g.gain.setTargetAtTime(0,t,.12);setTimeout(()=>{for(const o of m.o)o.stop()},700)}return}
+    if(!mt){const g=c.createGain(),f=c.createBiquadFilter(),a=c.createOscillator(),b=c.createOscillator(),q=c.createGain();f.type='lowpass';f.frequency.value=260;f.Q.value=2.2;a.type='sawtooth';b.type='triangle';q.gain.value=.5;a.connect(f);b.connect(q);q.connect(f);f.connect(g);g.gain.value=0;g.connect(efeitos);a.start();b.start();mt={g,f,o:[a,b]}}
+    const r=46+92*v+10*gas;mt.o[0].frequency.setTargetAtTime(r,t,.09);mt.o[1].frequency.setTargetAtTime(r*2.01,t,.09);mt.f.frequency.setTargetAtTime(240+900*v+160*gas,t,.1);mt.g.gain.setTargetAtTime(.034+.034*v+.014*gas,t,.08);
+  }
   function tocar(n){if(c&&c.state==='running'&&volE>0)E[n]?.(c.currentTime+.001)}
   // Música: acordes longos e um arpejo leve, sorteado dentro da escala. Muda com o lugar e a hora.
   const temas={casa:{bpm:62,ac:[[220,277,330,415],[185,233,277,349],[147,220,294,370],[165,247,311,392]],arp:.45},cidade:{bpm:84,ac:[[196,247,294,370],[165,247,294,392],[131,196,262,330],[147,220,294,370]],arp:.75},noite:{bpm:74,ac:[[174,220,262,330],[146,220,262,349],[116,174,233,294],[131,196,262,311]],arp:.6},loja:{bpm:92,ac:[[220,277,330,440],[247,294,370,440],[196,247,294,370],[220,277,330,415]],arp:.9}};
@@ -46,5 +57,5 @@ export function som(){
       if(n!=='casa'&&b%4===2){const q=c.createBufferSource(),h=c.createBiquadFilter(),e=c.createGain();q.buffer=ruido;h.type='highpass';h.frequency.value=7000;e.gain.setValueAtTime(.020,prox);e.gain.exponentialRampToValueAtTime(.0003,prox+.06);q.connect(h);h.connect(e);e.connect(musica);q.start(prox,Math.random());q.stop(prox+.08)}
       prox+=passo;i++}},180);
   }
-  return {ligar,tocar,clima,volume(m,e){volM=m;volE=e;if(c){musica.gain.value=m;efeitos.gain.value=e}},pausar(v){if(c)v?c.suspend():c.resume()},get volM(){return volM},get volE(){return volE}};
+  return {ligar,tocar,clima,motor,volume(m,e){volM=m;volE=e;if(c){musica.gain.value=m;efeitos.gain.value=e}},pausar(v){if(c)v?c.suspend():c.resume()},get volM(){return volM},get volE(){return volE}};
 }

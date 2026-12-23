@@ -39,6 +39,10 @@ void main(){
   if(parte==1u){float a=iE.w,s=sin(a),k=cos(a);p.yz=vec2(k*p.y-s*p.z,s*p.y+k*p.z);n.yz=vec2(k*n.y-s*n.z,s*n.y+k*n.z);c.yz=vec2(k*c.y-s*c.z,s*c.y+k*c.z);}
   if(parte==3u)p.x-=iE.w;if(parte==4u)p.x+=iE.w;
   if(parte==5u){float a=tempo*.6+iP.x,s=sin(a),k=cos(a);p.xz=vec2(k*p.x+s*p.z,-s*p.x+k*p.z);n.xz=vec2(k*n.x+s*n.z,-s*n.x+k*n.z);}
+  // motos: 7 gira a roda no próprio eixo, 8 é o descanso (some rodando) e todas inclinam junto com o chão como dobradiça
+  if(parte==7u){float a=iE.w,s=sin(a),k=cos(a);p.y-=.30;p.yz=vec2(k*p.y-s*p.z,s*p.y+k*p.z);p.y+=.30;n.yz=vec2(k*n.y-s*n.z,s*n.y+k*n.z);c.yz=vec2(k*c.y-s*c.z,s*c.y+k*c.z);}
+  if(parte==8u&&iE.w>.5)p=vec3(.09,.30,.0);
+  if(parte>5u&&parte!=9u){float a=iT.w-1.,s=sin(a),k=cos(a);p.xy=vec2(k*p.x-s*p.y,s*p.x+k*p.y);n.xy=vec2(k*n.x-s*n.y,s*n.x+k*n.y);c.xy=vec2(k*c.x-s*c.y,s*c.x+k*c.y);}
   lp=p;p*=iE.xyz;
   float s=sin(iP.w),k=cos(iP.w);
   p=vec3(k*p.x+s*p.z,p.y,k*p.z-s*p.x);n=vec3(k*n.x+s*n.z,n.y,k*n.z-s*n.x);c=vec3(k*c.x+s*c.z,c.y,k*c.z-s*c.x);
@@ -126,7 +130,7 @@ vec3 telaViva(vec2 q,uint jeito,float s,vec3 base){
   return c;
 }
 void main(){
-  uint m=mat.x;float s=float(mat.y);vec3 base=cor.rgb;if(mat.z==9u||mat.z==1u&&m==0u)base*=tom.rgb;
+  uint m=mat.x;float s=float(mat.y);vec3 base=cor.rgb;if(mat.z==9u||mat.z==10u||mat.z==1u&&m==0u)base*=tom.rgb;
   if(linha>0.){
     vec3 L=mix(sombraCor,solCor,.6)*.75+.25;saida=vec4(mix(base*vec3(.22,.17,.27),vec3(.070,.045,.110),.42)*L,0.);
     if(some>0.)saida.a=1.-some;return;
