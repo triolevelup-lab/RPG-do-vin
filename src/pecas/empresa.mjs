@@ -1,10 +1,10 @@
 // Peças da Bytelab: a escultura de cubos da entrada e a cadeira de escritório que gira.
 import {T,clarear,sorte} from './obra.mjs';
-const TAU=Math.PI*2,PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL=[.62,.63,.75],BRANCO=[.92,.93,.99],AZUL=[.24,.34,.66],CIANO=[.36,.94,.92];
+const TAU=Math.PI*2,PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL=[.62,.63,.75],BRANCO=[.92,.93,.99],AZUL=[.24,.34,.66],CIANO=[.36,.94,.92],LUZ=[.10,.74,.80];// LUZ é o ciano que não vira branco à noite
 export const empresa={
   cuboByte(o){// um cubo feito de cubinhos, em pé na ponta, girando devagar
-    o.torno(0,0,0,[[0,1.02],[.10,1.06],[.24,.94],[.32,.66],[.36,.62]],{cor:BRANCO,tipo:T.brilho,lados:24});o.torno(0,.255,0,[[0,.93],[.03,.92]],{cor:CIANO,tipo:T.neon,b:.9,lados:24,fecha:false});o.torno(0,.365,0,[[0,.40],[.02,.40]],{cor:CIANO,tipo:T.neon,b:1,lados:20});
-    const r=sorte(23),P=.47,cubo=(x,y,z,k,c)=>o.caixa(x,y-k/2,z,k,k,k,{cor:c<.40?BRANCO:c<.70?AZUL:CIANO,tipo:c<.70?T.brilho:T.noturna,b:.55,ch:.035,sem:'',parte:5});
+    o.torno(0,0,0,[[0,1.02],[.10,1.06],[.24,.94],[.32,.66],[.36,.62]],{cor:BRANCO,tipo:T.brilho,lados:24});o.torno(0,.255,0,[[0,.93],[.03,.92]],{cor:LUZ,tipo:T.neon,b:.8,lados:24,fecha:false});o.torno(0,.365,0,[[0,.40],[.02,.40]],{cor:LUZ,tipo:T.neon,b:.4,lados:20});
+    const r=sorte(23),P=.47,cubo=(x,y,z,k,c)=>o.caixa(x,y-k/2,z,k,k,k,{cor:c<.40?BRANCO:c<.70?AZUL:CIANO,tipo:c<.70?T.brilho:T.noturna,x:1,b:.34,ch:.035,sem:'',parte:5});
     o.em([0,1.86,0],[0,.615,.785],()=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let k=-1;k<2;k++){if(i===1&&j===1&&k>-1||i===1&&k===1&&j===0)continue;if(!i&&!j&&!k)continue;cubo(i*P,j*P,k*P,.44,r())}
       cubo(1.55*P,1.6*P,.5*P,.26,.1);cubo(1.1*P,2.15*P,1.3*P,.20,.9);cubo(2.1*P,1.2*P,1.5*P,.15,.5)});
   },

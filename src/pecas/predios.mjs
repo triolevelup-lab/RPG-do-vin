@@ -73,13 +73,13 @@ function terreoEmpresa(o,w,D,p,neon){
   const a=dx-l/2-.16,b=dx+l/2+.16;
   for(const [i,j] of [[-w/2+.5,a],[b,w/2-.5]]){const k=j-i,m=(i+j)/2,n=Math.max(1,Math.round(k/2.1));
     // vidro com o saguão aceso atrás: balcão, plantas e gente em sombra
-    o.placa([i,.16,-F+.02],[j,.16,-F+.02],h-.16,{cor:[.27,.37,.60],tipo:T.noturna,b:.45});
+    o.placa([i,.16,-F+.02],[j,.16,-F+.02],h-.16,{cor:[.27,.37,.60],tipo:T.noturna,x:1,b:.42});
     for(let q=0;q<n;q++){const X=i+(q+.5)*k/n;if(q%2)o.torno(X,.16,-F+.16,[[0,.16],[.36,.21]],{cor:BR,tipo:T.brilho,lados:12}),moita(o,X,.50,-F+.17,.30,q+3);else o.caixa(X,.16,-F+.14,k/n*.62,.62,.16,{cor:[.34,.44,.72],tipo:T.brilho,ch:.02}),o.placa([X-.42,1.12,-F+.06],[X+.42,1.12,-F+.06],.56,{tipo:T.tela,x:q%4?5:2,s:q*3+1,cor:neon})}
     for(let q=0;q<=n;q++)o.caixa(i+q*k/n,.10,-.10,.07,h-.10,.12,{cor:GRAF,tipo:T.metal});o.caixa(m,1.98,-.10,k,.06,.10,{cor:GRAF,tipo:T.metal});o.caixa(m,.0,-F/2,k,.16,F,{cor:clarear(BR,.86),tipo:T.marmore,sem:'bn'});led(o,m,.13,.01,k,.03,.02,neon,.8)}
   // colunas brancas arredondadas na frente do vidro
   for(const X of [-w/2+.32,a-.02,b+.02,w/2-.32])o.caixa(X,0,-.16,.46,TERREO,.74,{cor:BR,tipo:T.brilho,ch:.06});
   for(const s of [-1,1])led(o,dx+s*(l/2+.02),.10,.02,.05,h-.2,.05,neon,.95);
-  o.caixa(dx,0,-F+.01,l,h,.012,{cor:[.30,.39,.62],tipo:T.noturna,b:.5});o.caixa(dx,0,-F/2,l,.015,F,{cor:clarear(BR,.9)});
+  o.caixa(dx,0,-F+.01,l,h,.012,{cor:[.30,.39,.62],tipo:T.noturna,x:1,b:.45});o.caixa(dx,0,-F/2,l,.155,F,{cor:clarear(BR,.86),tipo:T.marmore,sem:'bn'});
   o.caixa(0,h,-.20,w,TERREO-h,.90,{cor:BR,tipo:T.brilho,sem:'n',ch:.03});
   // marquise e o nome
   const M=l+4.6;o.caixa(dx,2.72,1.02,M,.16,2.1,{cor:BR,tipo:T.brilho,ch:.05,sem:''});for(let i=0;i<4;i++)o.caixa(dx-M/2+.25+(i+.5)*(M-.5)/4,2.875,.86,(M-.5)/4-.12,.02,1.42,{cor:[.42,.58,.92],tipo:T.vidro,sem:'n'});
@@ -116,7 +116,10 @@ export function erguer(o,c,p){
   const {x,z,w,d:D=11,andares=2,cor=[.50,.46,.66],neon=[.70,.46,1],jeito='reto',fac=0,terreo='loja',s=1,topo='ar',y:Y0=.12}=p,H=TERREO+andares*ANDAR,r=sorte(s);
   p.cor2??=misturar(clarear(cor,.62),[.16,.13,.28],.35);const x0=x-w/2,x1=x+w/2;
   o.em([x,Y0,z],0,()=>{
-    o.parte({},()=>{o.caixa(0,-.02,-D/2,w-.04,.16,D-.04,{cor:clarear(p.cor2,1.1),topo:{cor:misturar(p.cor2,[.36,.32,.48],.5),tipo:T.marmore}});led(o,0,.115,-.01,w-.1,.03,.02,neon,.35)});
+    o.parte({},()=>{const laje={cor:clarear(p.cor2,1.1),topo:{cor:misturar(p.cor2,[.36,.32,.48],.5),tipo:T.marmore}};
+      if(terreo==='entrada'){// a laje para nas paredes: no vão aparecem o asfalto, as setas e as fitas de luz da entrada
+        const v=(p.porta??5.4)/2,X=p.dx??0,F=3.5;for(const [i,j] of [[-w/2+.02,X-v],[X+v,w/2-.02]])o.caixa((i+j)/2,-.02,-D/2,j-i,.16,D-.04,laje),led(o,(i+j)/2,.115,-.01,j-i-.03,.03,.02,neon,.35);o.caixa(X,-.02,-(D+F)/2,v*2,.16,D-F-.04,laje);
+      }else{o.caixa(0,-.02,-D/2,w-.04,.16,D-.04,laje);led(o,0,.115,-.01,w-.1,.03,.02,neon,.35)}});
     const vol=[[x0,x1,z-D,z,H+Y0]];
     const corpo=(X,y,Z,l,h,f,k,op={})=>o.caixa(X,y,Z,l,h,f,{cor:k,tipo:T.fachada,x:(op.fac??fac)|((op.n??Math.floor(s*7)%3)<<4),s:s*17&255,b:.5,sem:'b',topo:{cor:misturar(k,[.40,.38,.52],.6),tipo:T.fosco}});
     const beiral=(X,y,Z,l,f,k=p.cor2,h=.24)=>o.caixa(X,y,Z,l+.16,h,f+.16,{cor:clarear(k,1.25),tipo:T.fosco,ch:.03,sem:''});
