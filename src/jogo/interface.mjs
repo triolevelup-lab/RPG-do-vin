@@ -11,7 +11,9 @@ export function interface_(som){
   ui.relogio=(h,dia)=>{const m=Math.floor(h*60/5)*5;if(m===ultimoMin)return;ultimoMin=m;const H=Math.floor(m/60)%24;$('relogio').querySelector('b').textContent=String(H).padStart(2,'0')+':'+String(m%60).padStart(2,'0');$('relogio').querySelector('span').textContent='Dia '+dia;$('relogio').classList.toggle('noite',H<6||H>=18)};
   ui.lugar=(a,b='')=>{const l=$('lugar');l.querySelector('b').textContent=a;l.querySelector('span').textContent=b;l.classList.add('vivo');clearTimeout(lugarT);lugarT=setTimeout(()=>l.classList.remove('vivo'),3200)};
   ui.objetivo=t=>{const o=$('objetivo');o.textContent=t;o.hidden=!t};
-  ui.aviso=(t,ms=2600)=>{const a=$('aviso');a.textContent=t;a.hidden=false;clearTimeout(avisoT);avisoT=setTimeout(()=>a.hidden=true,ms)};
+  // O aviso espera a conversa acabar: os dois nunca disputam a tela, e o tempo dele só corre quando dá para ler.
+  ui.aviso=(t,ms=2600)=>{const a=$('aviso');clearInterval(avisoT);a.hidden=true;if(!t)return;
+    const ver=()=>{if(falando||performance.now()-(ui.fechou??-999)<260){a.hidden=true;return}if(a.hidden){a.textContent=t;a.hidden=false}ms-=100;if(ms<=0){a.hidden=true;clearInterval(avisoT)}};avisoT=setInterval(ver,100);ver()};
   let ultimaAcao='';ui.acao=(nome,icone='mao')=>{const k=nome?nome+icone:'';if(k===ultimaAcao)return;ultimaAcao=k;const b=$('bAcao');if(!nome){b.hidden=true;return}b.querySelector('span').textContent=nome;b.querySelector('i').style.setProperty('--ic',icones[icone]??icones.mao);b.hidden=false;b.setAttribute('aria-label',nome)};
   // Fala: letra por letra; um toque completa, outro continua.
   ui.falar=(quem,texto,{opcoes,aoFalar,solta=false}={})=>new Promise(ok=>{

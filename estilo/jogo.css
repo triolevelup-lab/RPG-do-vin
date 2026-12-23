@@ -102,6 +102,8 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
   #menu img{width:min(360px,76vw)}#menu .itens{width:min(340px,80vw)}
   #fala p{font-size:17px}#bAcao{bottom:max(60px,env(safe-area-inset-bottom))}#bPulo,#bBeber{bottom:max(162px,calc(env(safe-area-inset-bottom) + 102px))}
 }
+/* celular deitado: o aviso desce para o meio de baixo e não tampa quem está jogando */
+@media (orientation:landscape) and (max-height:560px){#aviso{top:auto;bottom:max(20px,env(safe-area-inset-bottom));font-size:14px;padding:9px 16px;max-width:max(260px,calc(100vw - 590px))}}
 @media (max-height:430px){.roupa canvas{aspect-ratio:1/1}.caixa{padding:14px}.caixa header{margin-bottom:8px}#fala p{min-height:1.5em;font-size:16px}.cidade canvas{aspect-ratio:16/7}}
 @keyframes sobe{from{opacity:0;translate:0 12px}}
 @keyframes nasce{from{opacity:0;scale:.7}}
