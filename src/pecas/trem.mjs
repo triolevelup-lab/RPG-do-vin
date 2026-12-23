@@ -2,7 +2,7 @@
 // catraca, máquina de bilhetes e o totem com o M que gira na rua.
 import {T,clarear,misturar} from './obra.mjs';
 import {escrever} from './letreiros.mjs';
-const TAU=Math.PI*2,PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL=[.66,.67,.80],PEROLA=[.90,.91,.985],AZUL=[.42,.72,1],ROXO=[.74,.44,1],MENTA=[.40,1,.76];
+const TAU=Math.PI*2,PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL=[.66,.67,.80],PEROLA=[.70,.72,.86],CASCO=[.58,.60,.76],AZUL=[.42,.72,1],ROXO=[.74,.44,1],MENTA=[.40,1,.76];
 // Medidas do trem: três carros, portas a cada ±2,9 m do meio de cada carro. O piso fica na altura da plataforma.
 export const TREM={carro:11.1,porta:2.9,largura:1.5,lado:1.30,comprido:16.6};
 export const portasDoTrem=[-1,0,1].flatMap(c=>[-1,1].map(s=>c*TREM.carro+s*TREM.porta));
@@ -13,7 +13,7 @@ const janelas=[[-5.25,-3.92],[-1.86,-.07],[.07,1.86],[3.92,5.25]];
 const vidro=(o,x0,x1,y0,y1,z,cor=[.50,.72,1],b=.34)=>o.facetas([{p:[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],uv:[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]}],{tipo:T.halo,x:3,cor,b,linha:0});
 export const trem={
   trem(o){
-    const L=TREM.carro,cor={cor:PEROLA,tipo:T.brilho},faixa={cor:[1,1,1],tipo:T.brilho,parte:9},neon=(x0,x1,y,z,c,h=.028)=>o.caixa((x0+x1)/2,y,z,x1-x0,h,.022,{cor:c,tipo:T.neon,b:.9});
+    const L=TREM.carro,cor={cor:CASCO,tipo:T.brilho},faixa={cor:[1,1,1],tipo:T.brilho,parte:9},neon=(x0,x1,y,z,c,h=.028)=>o.caixa((x0+x1)/2,y,z,x1-x0,h,.022,{cor:c,tipo:T.neon,b:.9});
     for(const c of [-1,0,1])o.em([c*L,0,0],0,()=>{
       const A=-L/2+.07,B=L/2-.07;
       // casca: saia, teto, painel de baixo e de cima das janelas
@@ -26,11 +26,11 @@ export const trem={
       for(const [a,b] of vaos){for(const x of [a,b])o.caixa(x,0,1.24,.07,2.12,.16,{cor:PRETO,tipo:T.metal,sem:'b'});o.caixa((a+b)/2,2.09,1.27,b-a+.1,.09,.12,{cor:PRETO,tipo:T.metal,sem:''});neon(a+.1,b-.1,2.11,1.335,MENTA,.03);o.caixa((a+b)/2,-.03,1.27,b-a,.05,.12,{cor:METAL,tipo:T.metal});neon(a+.05,b-.05,-.012,1.335,AZUL,.022)}
       // letreiro de destino, faixa de luz da saia e relevos do teto
       o.caixa(0,2.00,1.312,3.0,.18,.03,{cor:PRETO,tipo:T.brilho});escrever(o,'linha7',0,2.09,1.332,.17,{max:2.8,b:1});neon(A,B,-.10,1.322,AZUL,.035);
-      for(const x of [-3.6,0,3.6])o.macia(x,2.70,0,2.2,.20,1.10,.08,{cor:clarear(PEROLA,.90),tipo:T.brilho,n:3});for(const s of [-1,1])corre(o,[[s*.98+.05,2.655],[s*.98+.0,2.672],[s*.98-.05,2.655]].map(([z,y])=>[z,y+(s>0?0:0)]),A+.2,B-.2,{cor:[.46,.76,1],tipo:T.neon,b:.55,linha:0});
+      for(const x of [-3.6,0,3.6])o.macia(x,2.70,0,2.2,.20,1.10,.08,{cor:clarear(CASCO,.90),tipo:T.brilho,n:3});for(const s of [-1,1])corre(o,[[s*.98+.05,2.655],[s*.98+.0,2.672],[s*.98-.05,2.655]].map(([z,y])=>[z,y+(s>0?0:0)]),A+.2,B-.2,{cor:[.46,.76,1],tipo:T.neon,b:.55,linha:0});
       // por dentro: piso, parede do fundo com janelas acesas, bancos e barras
-      o.chao(A,-1.22,B,1.30,.012,{cor:[.25,.23,.40],tipo:T.noturna,b:.8});o.placa([A,.012,-1.20],[B,.012,-1.20],2.3,{cor:[.23,.22,.38],tipo:T.noturna,b:.8});for(const s of [-1,1])o.chao(s*TREM.porta-.62,.55,s*TREM.porta+.62,1.22,.016,{cor:[.42,.36,.20],tipo:T.noturna,b:.8});
-      for(const [p,q] of janelas){const x=(p+q)/2,w=q-p;o.placa([p+.05,1.05,-1.19],[q-.05,1.05,-1.19],.82,{cor:[.10,.09,.26],tipo:T.noturna,b:.9});o.caixa(x,.0,-.96,w+.1,.40,.46,{cor:[.36,.30,.52],tipo:T.tecido,ch:.03});o.caixa(x,.40,-1.10,w+.1,.50,.14,{cor:[1,1,1],tipo:T.tecido,parte:9,ch:.03});o.caixa(x,.385,-.92,w+.1,.07,.50,{cor:[1,1,1],tipo:T.tecido,parte:9,ch:.025})}
-      for(const y of [2.02,2.14])o.caixa(0,y,-1.17,L-.4,.05,.05,{cor:[.86,.92,1],tipo:T.neon,b:1});
+      o.chao(A,-1.22,B,1.30,.012,{cor:[.17,.16,.26],tipo:T.noturna,b:.8});o.placa([A,.012,-1.20],[B,.012,-1.20],2.3,{cor:[.16,.155,.27],tipo:T.noturna,b:.8});for(const s of [-1,1])o.chao(s*TREM.porta-.62,.55,s*TREM.porta+.62,1.22,.016,{cor:[.80,.66,.32],tipo:T.fosco});
+      for(const [p,q] of janelas){const x=(p+q)/2,w=q-p;o.placa([p+.05,1.05,-1.19],[q-.05,1.05,-1.19],.82,{cor:[.08,.07,.20],tipo:T.brilho});o.caixa(x,.0,-.96,w+.1,.40,.46,{cor:[.36,.30,.52],tipo:T.tecido,ch:.03});o.caixa(x,.40,-1.10,w+.1,.50,.14,{cor:[1,1,1],tipo:T.tecido,parte:9,ch:.03});o.caixa(x,.385,-.92,w+.1,.07,.50,{cor:[1,1,1],tipo:T.tecido,parte:9,ch:.025})}
+      for(const y of [2.02,2.14])o.caixa(0,y,-1.17,L-.4,.05,.05,{cor:[.80,.86,1],tipo:T.neon,b:.7});
       for(const s of [-1,1])for(const e of [-1.05,1.05])o.tubo([[s*TREM.porta+e,.01,.10],[s*TREM.porta+e,2.4,.10]],.022,{cor:MENTA,tipo:T.metal,lados:6});
     });
     for(const s of [-1,1])o.caixa(s*L/2,-.30,0,.20,2.9,2.30,{cor:PRETO,tipo:T.fosco,sem:''});// sanfona entre os carros
@@ -45,19 +45,24 @@ export const trem={
   },
   tremVidro(o){for(const c of [-1,0,1])for(const [a,b] of janelas)vidro(o,c*TREM.carro+a,c*TREM.carro+b,.94,1.95,1.318)},
   tremPorta(o){// duas folhas que correm por fora da casca
-    for(const s of [-1,1]){const p=s<0?3:4,x=s*.375,B={cor:PEROLA,tipo:T.brilho,parte:p,sem:''};for(const e of [-1,1])o.caixa(x+e*.325,.03,0,.095,2.06,.045,B);for(const [y,h] of [[.03,.86],[1.94,.15]])o.caixa(x,y,0,.60,h,.045,B);
+    for(const s of [-1,1]){const p=s<0?3:4,x=s*.375,B={cor:CASCO,tipo:T.brilho,parte:p,sem:''};for(const e of [-1,1])o.caixa(x+e*.325,.03,0,.095,2.06,.045,B);for(const [y,h] of [[.03,.86],[1.94,.15]])o.caixa(x,y,0,.60,h,.045,B);
       o.caixa(x,.89,-.004,.56,1.05,.018,{cor:[.42,.58,.90],tipo:T.vidro,parte:p,sem:''});o.caixa(x,.56,.026,.745,.20,.008,{cor:[.34,.38,.70],tipo:T.brilho,parte:p,sem:'b'});o.caixa(s*.030,.55,.028,.022,.95,.014,{cor:MENTA,tipo:T.neon,b:.9,parte:p,sem:''});o.caixa(s*.012,.03,.0,.022,2.06,.05,{cor:PRETO,parte:p,sem:''})}
   },
   // vidro transparente de 1 x 1 m, em pé (olha para a frente) ou deitado
   vidroLuz(o){vidro(o,-.5,.5,0,1,0,[.55,.76,1],.42)},
+  vidroRedondo(o){const p=[],uv=[];for(let i=0;i<24;i++){const a=i/24*TAU;p.push([Math.cos(a)*.5,.5+Math.sin(a)*.5,0]);uv.push([.5+Math.cos(a)*.5,.5+Math.sin(a)*.5])}o.facetas([{p,uv}],{tipo:T.halo,x:3,cor:[.75,.80,1],b:.5,linha:0})},
   vidroChao(o){o.facetas([{p:[[-.5,0,.5],[.5,0,.5],[.5,0,-.5],[-.5,0,-.5]],uv:[[0,0],[1,0],[1,1],[0,1]]}],{tipo:T.halo,x:3,cor:[.55,.76,1],b:.5,linha:0})},
   portinhaTrem(o){// portão baixo da plataforma: abre junto com o trem
     for(const s of [-1,1]){const p=s<0?3:4,x=s*.375;for(const e of [-1,1])o.caixa(x+e*.345,.02,0,.05,1.08,.05,{cor:PEROLA,tipo:T.brilho,parte:p,sem:'',ch:.01});for(const y of [.02,1.05])o.caixa(x,y,0,.74,.055,.055,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''});o.caixa(x,1.105,0,.74,.022,.03,{cor:MENTA,tipo:T.neon,b:.9,parte:p,sem:''});for(const y of [.34,.62,.88])o.caixa(x,y,0,.66,.018,.02,{cor:AZUL,tipo:T.neon,b:.6,parte:p,sem:''})}
   },
   bancoVidro(o){// assento e encosto de vidro, fio de luz na borda, pés de metal
     for(const s of [-1,1]){o.tubo([[s*.86,.02,.20],[s*.86,.385,.19],[s*.86,.385,-.20],[s*.86,.02,-.24]],.022,{cor:METAL,tipo:T.metal,lados:7});o.tubo([[s*.86,.385,-.20],[s*.86,.62,-.27],[s*.86,.92,-.31]],.020,{cor:METAL,tipo:T.metal,lados:7})}
-    o.caixa(0,.390,-.005,1.96,.042,.50,{cor:[.62,.80,1],tipo:T.vidro,ch:.012,sem:''});for(const z of [-.258,.248])o.caixa(0,.402,z,1.94,.018,.014,{cor:AZUL,tipo:T.neon,b:1,sem:''});for(const x of [-.984,.984])o.caixa(x,.402,-.005,.014,.018,.49,{cor:AZUL,tipo:T.neon,b:1,sem:''});
-    o.em([0,.50,-.262],[0,-.13,0],()=>{o.caixa(0,0,0,1.96,.46,.026,{cor:[.56,.74,.98],tipo:T.vidro,ch:.010,sem:''});o.caixa(0,.455,0,1.95,.016,.020,{cor:ROXO,tipo:T.neon,b:1,sem:''})})
+    const B={cor:[.80,.90,1],tipo:T.brilho,sem:''},N={cor:AZUL,tipo:T.neon,b:.9,sem:''};
+    for(const z of [-.258,.248]){o.caixa(0,.392,z,1.98,.034,.022,B);o.caixa(0,.428,z,1.96,.008,.014,N)}for(const x of [-.984,.984]){o.caixa(x,.392,-.005,.022,.034,.50,B);o.caixa(x,.428,-.005,.014,.008,.49,N)}
+    o.em([0,.50,-.262],[0,-.13,0],()=>{for(const y of [0,.445])o.caixa(0,y,0,1.97,.024,.026,B);for(const x of [-.98,.98])o.caixa(x,0,0,.022,.46,.026,B);o.caixa(0,.468,0,1.95,.012,.016,{cor:ROXO,tipo:T.neon,b:1,sem:''})})
+  },
+  bancoVidroLuz(o){// o vidro do banco: dá para ver o chão através dele
+    const q=(p,uv)=>o.facetas([{p,uv}],{tipo:T.halo,x:3,cor:[.58,.80,1],b:.62,linha:0}),s=Math.sin(-.13),k=Math.cos(.13);q([[-.97,.41,.24],[.97,.41,.24],[.97,.41,-.25],[-.97,.41,-.25]],[[0,0],[1.94,0],[1.94,.5],[0,.5]]);q([[-.97,.51,-.262],[.97,.51,-.262],[.97,.51+.44*k,-.262+.44*s],[-.97,.51+.44*k,-.262+.44*s]],[[.2,.4],[2.14,.4],[2.14,.86],[.2,.86]])
   },
   bancoMetro(o){// três lugares moldados numa trave só
     o.caixa(0,.24,-.04,2.0,.07,.12,{cor:GRAF,tipo:T.metal,ch:.02});for(const s of [-1,1]){o.caixa(s*.70,0,-.04,.10,.25,.10,{cor:GRAF,tipo:T.metal});o.caixa(s*.70,0,-.02,.16,.03,.44,{cor:GRAF,tipo:T.metal,ch:.01})}
@@ -67,10 +72,13 @@ export const trem={
   relogioTrem(o){// painel pendurado: a hora do próximo trem é desenhada na própria tela
     o.caixa(0,0,0,1.50,.80,.10,{cor:PRETO,tipo:T.brilho,ch:.03,sem:''});o.placa([-.66,.08,.054],[.66,.08,.054],.54,{tipo:T.tela,x:7,cor:[1,.78,.36],linha:0});escrever(o,'proximo',0,.70,.055,.13,{max:1.2,b:1});o.caixa(0,-.012,.03,1.44,.018,.03,{cor:AZUL,tipo:T.neon,b:.9});for(const s of [-1,1])o.caixa(s*.55,.80,0,.035,.9,.035,{cor:GRAF,tipo:T.metal})
   },
-  abaCatraca(o){for(const s of [-1,1]){const p=s<0?3:4;o.caixa(s*.19,.34,0,.36,.50,.022,{cor:[1,1,1],tipo:T.neon,b:.35,parte:p,sem:''});o.caixa(s*.19,.33,0,.37,.022,.035,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''});o.caixa(s*.19,.83,0,.37,.022,.035,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''})}},
+  abaCatraca(o){for(const s of [-1,1]){const p=s<0?3:4;o.caixa(s*.19,.34,0,.36,.50,.022,{cor:[.16,.62,.48],tipo:T.noturna,b:.5,parte:p,sem:''});o.caixa(s*.045,.40,.014,.020,.38,.006,{cor:MENTA,tipo:T.neon,b:1,parte:p,sem:''});o.caixa(s*.19,.33,0,.37,.022,.035,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''});o.caixa(s*.19,.83,0,.37,.022,.035,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''})}},
   bilheteria(o){// máquina de bilhetes, com tela inclinada
     o.caixa(0,0,0,.92,1.05,.50,{cor:PEROLA,tipo:T.brilho,ch:.04});o.caixa(0,1.02,-.07,.92,.92,.36,{cor:[.30,.26,.52],tipo:T.brilho,ch:.04});o.em([0,1.10,.118],[0,-.10,0],()=>{o.caixa(0,0,0,.76,.60,.03,{cor:PRETO,ch:.01});o.placa([-.34,.03,.018],[.34,.03,.018],.53,{tipo:T.tela,x:2,s:3,cor:[.40,.80,1]})});
     escrever(o,'bilhetes',0,1.81,.115,.16,{max:.80,b:1});o.caixa(-.22,.72,.252,.26,.16,.012,{cor:PRETO});o.caixa(-.22,.78,.262,.16,.03,.012,{cor:MENTA,tipo:T.neon,b:1});o.caixa(.20,.74,.252,.20,.12,.012,{cor:[.40,.80,1],tipo:T.noturna,b:.7});o.caixa(0,.26,.252,.52,.20,.014,{cor:GRAF,tipo:T.metal});o.caixa(0,.03,.252,.80,.022,.012,{cor:ROXO,tipo:T.neon,b:.8})
+  },
+  alca(o){// alça de mão: balança com o trem
+    o.caixa(0,-.20,0,.030,.20,.010,{cor:GRAF,parte:1,sem:''});const an=[];for(let i=0;i<=14;i++){const a=i/14*TAU;an.push([Math.sin(a)*.065,-.265+Math.cos(a)*.065,0])}o.tubo(an,.014,{cor:[.94,.95,1],tipo:T.brilho,lados:5,parte:1,fecha:false})
   },
   totemMetro(o){// coluna de luz com o M girando no alto
     o.torno(0,0,0,[[0,.44],[.05,.46],[.10,.40],[.16,.22]],{cor:GRAF,tipo:T.metal,lados:20});o.caixa(0,.12,0,.40,2.52,.20,{cor:PRETO,tipo:T.brilho,ch:.05,sem:''});for(const s of [-1,1])o.caixa(s*.205,.24,.02,.022,2.26,.08,{cor:[1,1,1],tipo:T.neon,b:.9,parte:9});escrever(o,'metroV',0,1.40,.106,.30,{vertical:true,b:1});
@@ -80,4 +88,4 @@ export const trem={
     const an=[];for(let i=0;i<=28;i++){const a=i/28*TAU;an.push([Math.sin(a)*.47,y+Math.cos(a)*.47,0])}o.tubo(an,.040,{cor:ROXO,tipo:T.neon,b:1,lados:6,parte:5,fecha:false});o.cilindro(0,2.60,0,.05,.06,{cor:METAL,tipo:T.metal,lados:10})
   }
 };
-export const opcoesDoTrem={trem:{semSombra:false},tremVidro:{halo:true,semSombra:true,semLinha:true},vidroLuz:{halo:true,semSombra:true,semLinha:true},vidroChao:{halo:true,semSombra:true,semLinha:true}};
+export const opcoesDoTrem={trem:{semSombra:false},tremVidro:{halo:true,semSombra:true,semLinha:true},vidroLuz:{halo:true,semSombra:true,semLinha:true},bancoVidroLuz:{halo:true,semSombra:true,semLinha:true},vidroRedondo:{halo:true,semSombra:true,semLinha:true},vidroChao:{halo:true,semSombra:true,semLinha:true}};

@@ -4152,7 +4152,7 @@ const M34=(()=>{
 // catraca, máquina de bilhetes e o totem com o M que gira na rua.
 const {T,clarear,misturar}=M1;
 const {escrever}=M26;
-const TAU=Math.PI*2,PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL=[.66,.67,.80],PEROLA=[.90,.91,.985],AZUL=[.42,.72,1],ROXO=[.74,.44,1],MENTA=[.40,1,.76];
+const TAU=Math.PI*2,PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL=[.66,.67,.80],PEROLA=[.70,.72,.86],CASCO=[.58,.60,.76],AZUL=[.42,.72,1],ROXO=[.74,.44,1],MENTA=[.40,1,.76];
 // Medidas do trem: três carros, portas a cada ±2,9 m do meio de cada carro. O piso fica na altura da plataforma.
 const TREM={carro:11.1,porta:2.9,largura:1.5,lado:1.30,comprido:16.6};
 const portasDoTrem=[-1,0,1].flatMap(c=>[-1,1].map(s=>c*TREM.carro+s*TREM.porta));
@@ -4163,7 +4163,7 @@ const janelas=[[-5.25,-3.92],[-1.86,-.07],[.07,1.86],[3.92,5.25]];
 const vidro=(o,x0,x1,y0,y1,z,cor=[.50,.72,1],b=.34)=>o.facetas([{p:[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],uv:[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]}],{tipo:T.halo,x:3,cor,b,linha:0});
 const trem={
   trem(o){
-    const L=TREM.carro,cor={cor:PEROLA,tipo:T.brilho},faixa={cor:[1,1,1],tipo:T.brilho,parte:9},neon=(x0,x1,y,z,c,h=.028)=>o.caixa((x0+x1)/2,y,z,x1-x0,h,.022,{cor:c,tipo:T.neon,b:.9});
+    const L=TREM.carro,cor={cor:CASCO,tipo:T.brilho},faixa={cor:[1,1,1],tipo:T.brilho,parte:9},neon=(x0,x1,y,z,c,h=.028)=>o.caixa((x0+x1)/2,y,z,x1-x0,h,.022,{cor:c,tipo:T.neon,b:.9});
     for(const c of [-1,0,1])o.em([c*L,0,0],0,()=>{
       const A=-L/2+.07,B=L/2-.07;
       // casca: saia, teto, painel de baixo e de cima das janelas
@@ -4176,11 +4176,11 @@ const trem={
       for(const [a,b] of vaos){for(const x of [a,b])o.caixa(x,0,1.24,.07,2.12,.16,{cor:PRETO,tipo:T.metal,sem:'b'});o.caixa((a+b)/2,2.09,1.27,b-a+.1,.09,.12,{cor:PRETO,tipo:T.metal,sem:''});neon(a+.1,b-.1,2.11,1.335,MENTA,.03);o.caixa((a+b)/2,-.03,1.27,b-a,.05,.12,{cor:METAL,tipo:T.metal});neon(a+.05,b-.05,-.012,1.335,AZUL,.022)}
       // letreiro de destino, faixa de luz da saia e relevos do teto
       o.caixa(0,2.00,1.312,3.0,.18,.03,{cor:PRETO,tipo:T.brilho});escrever(o,'linha7',0,2.09,1.332,.17,{max:2.8,b:1});neon(A,B,-.10,1.322,AZUL,.035);
-      for(const x of [-3.6,0,3.6])o.macia(x,2.70,0,2.2,.20,1.10,.08,{cor:clarear(PEROLA,.90),tipo:T.brilho,n:3});for(const s of [-1,1])corre(o,[[s*.98+.05,2.655],[s*.98+.0,2.672],[s*.98-.05,2.655]].map(([z,y])=>[z,y+(s>0?0:0)]),A+.2,B-.2,{cor:[.46,.76,1],tipo:T.neon,b:.55,linha:0});
+      for(const x of [-3.6,0,3.6])o.macia(x,2.70,0,2.2,.20,1.10,.08,{cor:clarear(CASCO,.90),tipo:T.brilho,n:3});for(const s of [-1,1])corre(o,[[s*.98+.05,2.655],[s*.98+.0,2.672],[s*.98-.05,2.655]].map(([z,y])=>[z,y+(s>0?0:0)]),A+.2,B-.2,{cor:[.46,.76,1],tipo:T.neon,b:.55,linha:0});
       // por dentro: piso, parede do fundo com janelas acesas, bancos e barras
-      o.chao(A,-1.22,B,1.30,.012,{cor:[.25,.23,.40],tipo:T.noturna,b:.8});o.placa([A,.012,-1.20],[B,.012,-1.20],2.3,{cor:[.23,.22,.38],tipo:T.noturna,b:.8});for(const s of [-1,1])o.chao(s*TREM.porta-.62,.55,s*TREM.porta+.62,1.22,.016,{cor:[.42,.36,.20],tipo:T.noturna,b:.8});
-      for(const [p,q] of janelas){const x=(p+q)/2,w=q-p;o.placa([p+.05,1.05,-1.19],[q-.05,1.05,-1.19],.82,{cor:[.10,.09,.26],tipo:T.noturna,b:.9});o.caixa(x,.0,-.96,w+.1,.40,.46,{cor:[.36,.30,.52],tipo:T.tecido,ch:.03});o.caixa(x,.40,-1.10,w+.1,.50,.14,{cor:[1,1,1],tipo:T.tecido,parte:9,ch:.03});o.caixa(x,.385,-.92,w+.1,.07,.50,{cor:[1,1,1],tipo:T.tecido,parte:9,ch:.025})}
-      for(const y of [2.02,2.14])o.caixa(0,y,-1.17,L-.4,.05,.05,{cor:[.86,.92,1],tipo:T.neon,b:1});
+      o.chao(A,-1.22,B,1.30,.012,{cor:[.17,.16,.26],tipo:T.noturna,b:.8});o.placa([A,.012,-1.20],[B,.012,-1.20],2.3,{cor:[.16,.155,.27],tipo:T.noturna,b:.8});for(const s of [-1,1])o.chao(s*TREM.porta-.62,.55,s*TREM.porta+.62,1.22,.016,{cor:[.80,.66,.32],tipo:T.fosco});
+      for(const [p,q] of janelas){const x=(p+q)/2,w=q-p;o.placa([p+.05,1.05,-1.19],[q-.05,1.05,-1.19],.82,{cor:[.08,.07,.20],tipo:T.brilho});o.caixa(x,.0,-.96,w+.1,.40,.46,{cor:[.36,.30,.52],tipo:T.tecido,ch:.03});o.caixa(x,.40,-1.10,w+.1,.50,.14,{cor:[1,1,1],tipo:T.tecido,parte:9,ch:.03});o.caixa(x,.385,-.92,w+.1,.07,.50,{cor:[1,1,1],tipo:T.tecido,parte:9,ch:.025})}
+      for(const y of [2.02,2.14])o.caixa(0,y,-1.17,L-.4,.05,.05,{cor:[.80,.86,1],tipo:T.neon,b:.7});
       for(const s of [-1,1])for(const e of [-1.05,1.05])o.tubo([[s*TREM.porta+e,.01,.10],[s*TREM.porta+e,2.4,.10]],.022,{cor:MENTA,tipo:T.metal,lados:6});
     });
     for(const s of [-1,1])o.caixa(s*L/2,-.30,0,.20,2.9,2.30,{cor:PRETO,tipo:T.fosco,sem:''});// sanfona entre os carros
@@ -4195,19 +4195,24 @@ const trem={
   },
   tremVidro(o){for(const c of [-1,0,1])for(const [a,b] of janelas)vidro(o,c*TREM.carro+a,c*TREM.carro+b,.94,1.95,1.318)},
   tremPorta(o){// duas folhas que correm por fora da casca
-    for(const s of [-1,1]){const p=s<0?3:4,x=s*.375,B={cor:PEROLA,tipo:T.brilho,parte:p,sem:''};for(const e of [-1,1])o.caixa(x+e*.325,.03,0,.095,2.06,.045,B);for(const [y,h] of [[.03,.86],[1.94,.15]])o.caixa(x,y,0,.60,h,.045,B);
+    for(const s of [-1,1]){const p=s<0?3:4,x=s*.375,B={cor:CASCO,tipo:T.brilho,parte:p,sem:''};for(const e of [-1,1])o.caixa(x+e*.325,.03,0,.095,2.06,.045,B);for(const [y,h] of [[.03,.86],[1.94,.15]])o.caixa(x,y,0,.60,h,.045,B);
       o.caixa(x,.89,-.004,.56,1.05,.018,{cor:[.42,.58,.90],tipo:T.vidro,parte:p,sem:''});o.caixa(x,.56,.026,.745,.20,.008,{cor:[.34,.38,.70],tipo:T.brilho,parte:p,sem:'b'});o.caixa(s*.030,.55,.028,.022,.95,.014,{cor:MENTA,tipo:T.neon,b:.9,parte:p,sem:''});o.caixa(s*.012,.03,.0,.022,2.06,.05,{cor:PRETO,parte:p,sem:''})}
   },
   // vidro transparente de 1 x 1 m, em pé (olha para a frente) ou deitado
   vidroLuz(o){vidro(o,-.5,.5,0,1,0,[.55,.76,1],.42)},
+  vidroRedondo(o){const p=[],uv=[];for(let i=0;i<24;i++){const a=i/24*TAU;p.push([Math.cos(a)*.5,.5+Math.sin(a)*.5,0]);uv.push([.5+Math.cos(a)*.5,.5+Math.sin(a)*.5])}o.facetas([{p,uv}],{tipo:T.halo,x:3,cor:[.75,.80,1],b:.5,linha:0})},
   vidroChao(o){o.facetas([{p:[[-.5,0,.5],[.5,0,.5],[.5,0,-.5],[-.5,0,-.5]],uv:[[0,0],[1,0],[1,1],[0,1]]}],{tipo:T.halo,x:3,cor:[.55,.76,1],b:.5,linha:0})},
   portinhaTrem(o){// portão baixo da plataforma: abre junto com o trem
     for(const s of [-1,1]){const p=s<0?3:4,x=s*.375;for(const e of [-1,1])o.caixa(x+e*.345,.02,0,.05,1.08,.05,{cor:PEROLA,tipo:T.brilho,parte:p,sem:'',ch:.01});for(const y of [.02,1.05])o.caixa(x,y,0,.74,.055,.055,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''});o.caixa(x,1.105,0,.74,.022,.03,{cor:MENTA,tipo:T.neon,b:.9,parte:p,sem:''});for(const y of [.34,.62,.88])o.caixa(x,y,0,.66,.018,.02,{cor:AZUL,tipo:T.neon,b:.6,parte:p,sem:''})}
   },
   bancoVidro(o){// assento e encosto de vidro, fio de luz na borda, pés de metal
     for(const s of [-1,1]){o.tubo([[s*.86,.02,.20],[s*.86,.385,.19],[s*.86,.385,-.20],[s*.86,.02,-.24]],.022,{cor:METAL,tipo:T.metal,lados:7});o.tubo([[s*.86,.385,-.20],[s*.86,.62,-.27],[s*.86,.92,-.31]],.020,{cor:METAL,tipo:T.metal,lados:7})}
-    o.caixa(0,.390,-.005,1.96,.042,.50,{cor:[.62,.80,1],tipo:T.vidro,ch:.012,sem:''});for(const z of [-.258,.248])o.caixa(0,.402,z,1.94,.018,.014,{cor:AZUL,tipo:T.neon,b:1,sem:''});for(const x of [-.984,.984])o.caixa(x,.402,-.005,.014,.018,.49,{cor:AZUL,tipo:T.neon,b:1,sem:''});
-    o.em([0,.50,-.262],[0,-.13,0],()=>{o.caixa(0,0,0,1.96,.46,.026,{cor:[.56,.74,.98],tipo:T.vidro,ch:.010,sem:''});o.caixa(0,.455,0,1.95,.016,.020,{cor:ROXO,tipo:T.neon,b:1,sem:''})})
+    const B={cor:[.80,.90,1],tipo:T.brilho,sem:''},N={cor:AZUL,tipo:T.neon,b:.9,sem:''};
+    for(const z of [-.258,.248]){o.caixa(0,.392,z,1.98,.034,.022,B);o.caixa(0,.428,z,1.96,.008,.014,N)}for(const x of [-.984,.984]){o.caixa(x,.392,-.005,.022,.034,.50,B);o.caixa(x,.428,-.005,.014,.008,.49,N)}
+    o.em([0,.50,-.262],[0,-.13,0],()=>{for(const y of [0,.445])o.caixa(0,y,0,1.97,.024,.026,B);for(const x of [-.98,.98])o.caixa(x,0,0,.022,.46,.026,B);o.caixa(0,.468,0,1.95,.012,.016,{cor:ROXO,tipo:T.neon,b:1,sem:''})})
+  },
+  bancoVidroLuz(o){// o vidro do banco: dá para ver o chão através dele
+    const q=(p,uv)=>o.facetas([{p,uv}],{tipo:T.halo,x:3,cor:[.58,.80,1],b:.62,linha:0}),s=Math.sin(-.13),k=Math.cos(.13);q([[-.97,.41,.24],[.97,.41,.24],[.97,.41,-.25],[-.97,.41,-.25]],[[0,0],[1.94,0],[1.94,.5],[0,.5]]);q([[-.97,.51,-.262],[.97,.51,-.262],[.97,.51+.44*k,-.262+.44*s],[-.97,.51+.44*k,-.262+.44*s]],[[.2,.4],[2.14,.4],[2.14,.86],[.2,.86]])
   },
   bancoMetro(o){// três lugares moldados numa trave só
     o.caixa(0,.24,-.04,2.0,.07,.12,{cor:GRAF,tipo:T.metal,ch:.02});for(const s of [-1,1]){o.caixa(s*.70,0,-.04,.10,.25,.10,{cor:GRAF,tipo:T.metal});o.caixa(s*.70,0,-.02,.16,.03,.44,{cor:GRAF,tipo:T.metal,ch:.01})}
@@ -4217,10 +4222,13 @@ const trem={
   relogioTrem(o){// painel pendurado: a hora do próximo trem é desenhada na própria tela
     o.caixa(0,0,0,1.50,.80,.10,{cor:PRETO,tipo:T.brilho,ch:.03,sem:''});o.placa([-.66,.08,.054],[.66,.08,.054],.54,{tipo:T.tela,x:7,cor:[1,.78,.36],linha:0});escrever(o,'proximo',0,.70,.055,.13,{max:1.2,b:1});o.caixa(0,-.012,.03,1.44,.018,.03,{cor:AZUL,tipo:T.neon,b:.9});for(const s of [-1,1])o.caixa(s*.55,.80,0,.035,.9,.035,{cor:GRAF,tipo:T.metal})
   },
-  abaCatraca(o){for(const s of [-1,1]){const p=s<0?3:4;o.caixa(s*.19,.34,0,.36,.50,.022,{cor:[1,1,1],tipo:T.neon,b:.35,parte:p,sem:''});o.caixa(s*.19,.33,0,.37,.022,.035,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''});o.caixa(s*.19,.83,0,.37,.022,.035,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''})}},
+  abaCatraca(o){for(const s of [-1,1]){const p=s<0?3:4;o.caixa(s*.19,.34,0,.36,.50,.022,{cor:[.16,.62,.48],tipo:T.noturna,b:.5,parte:p,sem:''});o.caixa(s*.045,.40,.014,.020,.38,.006,{cor:MENTA,tipo:T.neon,b:1,parte:p,sem:''});o.caixa(s*.19,.33,0,.37,.022,.035,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''});o.caixa(s*.19,.83,0,.37,.022,.035,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''})}},
   bilheteria(o){// máquina de bilhetes, com tela inclinada
     o.caixa(0,0,0,.92,1.05,.50,{cor:PEROLA,tipo:T.brilho,ch:.04});o.caixa(0,1.02,-.07,.92,.92,.36,{cor:[.30,.26,.52],tipo:T.brilho,ch:.04});o.em([0,1.10,.118],[0,-.10,0],()=>{o.caixa(0,0,0,.76,.60,.03,{cor:PRETO,ch:.01});o.placa([-.34,.03,.018],[.34,.03,.018],.53,{tipo:T.tela,x:2,s:3,cor:[.40,.80,1]})});
     escrever(o,'bilhetes',0,1.81,.115,.16,{max:.80,b:1});o.caixa(-.22,.72,.252,.26,.16,.012,{cor:PRETO});o.caixa(-.22,.78,.262,.16,.03,.012,{cor:MENTA,tipo:T.neon,b:1});o.caixa(.20,.74,.252,.20,.12,.012,{cor:[.40,.80,1],tipo:T.noturna,b:.7});o.caixa(0,.26,.252,.52,.20,.014,{cor:GRAF,tipo:T.metal});o.caixa(0,.03,.252,.80,.022,.012,{cor:ROXO,tipo:T.neon,b:.8})
+  },
+  alca(o){// alça de mão: balança com o trem
+    o.caixa(0,-.20,0,.030,.20,.010,{cor:GRAF,parte:1,sem:''});const an=[];for(let i=0;i<=14;i++){const a=i/14*TAU;an.push([Math.sin(a)*.065,-.265+Math.cos(a)*.065,0])}o.tubo(an,.014,{cor:[.94,.95,1],tipo:T.brilho,lados:5,parte:1,fecha:false})
   },
   totemMetro(o){// coluna de luz com o M girando no alto
     o.torno(0,0,0,[[0,.44],[.05,.46],[.10,.40],[.16,.22]],{cor:GRAF,tipo:T.metal,lados:20});o.caixa(0,.12,0,.40,2.52,.20,{cor:PRETO,tipo:T.brilho,ch:.05,sem:''});for(const s of [-1,1])o.caixa(s*.205,.24,.02,.022,2.26,.08,{cor:[1,1,1],tipo:T.neon,b:.9,parte:9});escrever(o,'metroV',0,1.40,.106,.30,{vertical:true,b:1});
@@ -4230,7 +4238,7 @@ const trem={
     const an=[];for(let i=0;i<=28;i++){const a=i/28*TAU;an.push([Math.sin(a)*.47,y+Math.cos(a)*.47,0])}o.tubo(an,.040,{cor:ROXO,tipo:T.neon,b:1,lados:6,parte:5,fecha:false});o.cilindro(0,2.60,0,.05,.06,{cor:METAL,tipo:T.metal,lados:10})
   }
 };
-const opcoesDoTrem={trem:{semSombra:false},tremVidro:{halo:true,semSombra:true,semLinha:true},vidroLuz:{halo:true,semSombra:true,semLinha:true},vidroChao:{halo:true,semSombra:true,semLinha:true}};
+const opcoesDoTrem={trem:{semSombra:false},tremVidro:{halo:true,semSombra:true,semLinha:true},vidroLuz:{halo:true,semSombra:true,semLinha:true},bancoVidroLuz:{halo:true,semSombra:true,semLinha:true},vidroRedondo:{halo:true,semSombra:true,semLinha:true},vidroChao:{halo:true,semSombra:true,semLinha:true}};
 
 return {TREM,portasDoTrem,trem,opcoesDoTrem};
 })();
@@ -4349,14 +4357,15 @@ function comodo(id,nome,w,d,op={}){
   c.w=w;c.d=d;c.portas=op.portas??[];
   const X=w/2,Z=d/2,E=.16,cor=op.parede??C.parede,corE=op.topo??[.13,.115,.20];
   // piso
-  o.parte({semLinha:true,semSombra:true},()=>o.chao(-X,-Z,X,Z,0,{cor:op.pisoCor??[.60,.55,.70],tipo:op.piso??T.piso,x:op.pisoTam??4,b:op.pisoBrilho??.3,uv:[[-X,Z],[X,Z],[X,-Z],[-X,-Z]]}));
+  const z0=op.vala??-Z;// na plataforma do metrô o piso começa depois da vala dos trilhos
+  o.parte({semLinha:true,semSombra:true},()=>o.chao(-X,z0,X,Z,0,{cor:op.pisoCor??[.60,.55,.70],tipo:op.piso??T.piso,x:op.pisoTam??4,b:op.pisoBrilho??.3,uv:[[-X,Z],[X,Z],[X,z0],[-X,z0]]}));
   const vaos=l=>c.portas.filter(p=>p.lado===l).map(p=>[p.em-(p.larg??1.15)/2,p.em+(p.larg??1.15)/2,p]).sort((a,b)=>a[0]-b[0]);
   const trechos=(l,a,b)=>{const r=[];let k=a;for(const [i,j] of vaos(l)){if(i>k)r.push([k,i]);k=j}if(b>k)r.push([k,b]);return r};
   o.parte({parede:1},()=>{
     // fundo
     const pn={cor,tipo:op.tipoParede??T.parede,x:op.painel??12,sem:'bn',topo:{cor:corE,tipo:T.fosco}};
     for(const [a,b] of trechos('n',-X-E,X+E)){o.caixa((a+b)/2,0,-Z-E/2,b-a,ALTO,E,pn);c.bloco((a+b)/2,-Z-.5,b-a,1)}
-    for(const [,,p] of vaos('n')){const l=p.larg??1.15;o.caixa(p.em,2.12,-Z-E/2,l,ALTO-2.12,E,{...pn,sem:'n'})}
+    for(const [,,p] of vaos('n')){const l=p.larg??1.15,h=p.alto??2.12;o.caixa(p.em,h,-Z-E/2,l,ALTO-h,E,{...pn,sem:'n'})}
     if(op.rodape!==false)for(const [a,b] of trechos('n',-X,X)){o.caixa((a+b)/2,0,-Z+.012,b-a,.10,.024,{cor:corE,tipo:T.brilho});if(op.led)fita(o,(a+b)/2,.10,-Z+.012,b-a,.012,.014,op.led)}
     if(op.led)led(o,[-X,ALTO-.10,-Z+.03],[X,ALTO-.10,-Z+.03],op.led,.022);
     // lados: a gente vê o topo e a ponta da parede
@@ -4367,7 +4376,7 @@ function comodo(id,nome,w,d,op={}){
     // frente: um degrau baixo
     for(const [a,b] of trechos('s',-X-E,X+E)){o.caixa((a+b)/2,-.30,Z+E/2,b-a,.40,E,{cor:clarear(corE,1.25),tipo:T.fosco,topo:{cor:corE,tipo:T.fosco}});c.bloco((a+b)/2,Z+.5,b-a,1)}
   });
-  if(op.led){c.luz(0,-Z+.9,X*1.15,op.led,.62,{sx:1.15});}
+  if(op.led){c.luz(0,-Z+.9,X*1.15,op.led,op.ledF??.62,{sx:1.15});}
   c.luz(0,.2,Math.max(X,Z)*1.25,op.luzCor??[1,.88,.80],op.luzF??.42,{sx:X>Z?1:.8,sz:Z>X?1:.8});
   for(const p of c.portas)porta(c,o,p,X,Z,op);
   return c;
@@ -4377,7 +4386,8 @@ function porta(c,o,p,X,Z,op){
   const l=p.larg??1.15,cor=p.cor??C.neon,q={n:[p.em,-Z,0],s:[p.em,Z,Math.PI],o:[-X,p.em,Math.PI/2],l:[X,p.em,-Math.PI/2]}[p.lado],[x,z,g]=q;
   const folha=(px,pz,gi)=>{const f=c.por(p.velha?'portaVelha':p.folha??'portaCorrer',{x:px,z:pz,g:gi,sx:l,sy:1,sz:1,fase:0,porta:p});p.folhas??=[];p.folhas.push(f)};
   const escuro=[.070,.055,.12];
-  if(p.lado==='n'){
+  if(p.desenho){p.desenho(c,o,x,z,l);folha(x,z,0)
+  }else if(p.lado==='n'){
     o.parte({},()=>{
       o.caixa(x,0,z-.95,l+.3,.02,1.7,{cor:clarear(op.pisoCor??[.5,.45,.6],.7)});o.caixa(x,0,z-1.75,l+.4,2.2,.06,{cor:escuro});for(const s of [-1,1]){o.caixa(x+s*(l/2+.10),0,z-.95,.2,2.14,1.6,{cor:escuro});o.caixa(x+s*(l/2+.05),0,z+.03,.10,2.20,.12,{cor:C.grafite,tipo:T.metal,ch:.012})}
       o.caixa(x,2.12,z+.03,l+.2,.10,.12,{cor:C.grafite,tipo:T.metal,ch:.012});if(!p.velha)led(o,[x-l/2,2.10,z+.075],[x+l/2,2.10,z+.075],cor,.014);
@@ -4395,11 +4405,13 @@ function porta(c,o,p,X,Z,op){
   }
   if(p.para){
     const m=.34,f=.62;p.zona=p.lado==='n'?[x-l/2,z-1.3,x+l/2,z+.02]:p.lado==='s'?[x-l/2,z+.10,x+l/2,z+1.4]:p.lado==='o'?[x-1.4,z-l/2,x-.08,z+l/2]:[x+.08,z-l/2,x+1.4,z+l/2];
+    if(p.fundo)p.zona=[x-l/2,z-p.fundo-.9,x+l/2,z-p.fundo+.25];// escada: sai lá em cima
     c.saida(...p.zona,p.para,{porta:p,moto:p.moto});
     // depois do vão existe uma parede invisível, para ninguém cair fora do mapa
-    if(p.lado==='s')c.bloco(x,z+1.8,l+1,.5,{escuro:0});else if(p.lado==='n')c.bloco(x,z-1.75,l+1,.5,{escuro:0});else c.bloco(x+(p.lado==='o'?-1.8:1.8),z,.5,l+1,{escuro:0});
+    if(p.lado==='s')c.bloco(x,z+1.8,l+1,.5,{escuro:0});else if(p.lado==='n')c.bloco(x,z-(p.fundo?p.fundo+1.05:1.75),l+1,.5,{escuro:0});else c.bloco(x+(p.lado==='o'?-1.8:1.8),z,.5,l+1,{escuro:0});
   }else if(p.lado==='n')c.bloco(x,z-.25,l,.5,{escuro:0});
   const e=p.longe??.75;p.x=x;p.z=z;p.chega={n:[x,z+e,0],s:[x,z-e,Math.PI],o:[x+e,z,Math.PI/2],l:[x-e,z,-Math.PI/2]}[p.lado];
+  if(p.fundo){p.anda=[x,z+1.1];p.chega=[x,z-p.fundo+.45,0]}
 }
 function seta(o,x,z,g,cor){o.em([x,.008,z],g,()=>{for(const k of [0,.16])o.facetas([{p:[[-.16,0,-.02+k],[0,0,-.14+k],[0,0,-.08+k],[-.16,0,.04+k]]},{p:[[0,0,-.14+k],[.16,0,-.02+k],[.16,0,.04+k],[0,0,-.08+k]]}].map(q=>({p:q.p.slice().reverse()})),{tipo:T.neon,cor,b:.5,linha:0})})}
 
@@ -5102,8 +5114,224 @@ function bytelabAndar(){
 
 return {bytelab,bytelabRefeitorio,bytelabElevador,MESA,bytelabAndar};
 })();
-// src/pecas/predios.mjs
+// src/mundo/metro.mjs
 const M47=(()=>{
+// O metrô das duas cidades: saguão com catracas, plataforma do trem que flutua, banheiros e o vagão.
+// Uma planta só, com as cores e o nome de cada estação.
+const {T,clarear,misturar,sorte}=M1;
+const K=M27;
+const {escrever}=M26;
+const {TREM,portasDoTrem}=M34;
+const {comodo}=M38;
+const C=K.COR,MENTA=[.40,1,.76],AZUL=[.42,.72,1],ROSA=[1,.50,.80],PEROLA=[.68,.70,.84],PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL_DA_VIGA=[.27,.27,.40],AMARELO=[1,.80,.34];
+const TEMA={
+  1:{cidade:1,nome:'Estação Central',letra:'estNexus',para:'paraNova',neon:[.74,.44,1],outro:AZUL,parede:[.60,.57,.82],topo:[.13,.11,.26],piso:[.47,.44,.66],banco:[.62,.44,.96],rua:'c1z5',luz:[.90,.86,1],gente:['sora','ivo','nina','caio','tina','byteM','marina','gael','byteF','otto']},
+  2:{cidade:2,nome:'Estação do Mar',letra:'estNova',para:'paraNexus',neon:[.36,.94,.92],outro:[1,.60,.54],parede:[.62,.76,.90],topo:[.09,.17,.29],piso:[.44,.57,.70],banco:[.30,.76,.80],rua:'c2z1',luz:[.86,.96,1],gente:['mei','gael','lia','davi','vovo','bia','otto','chef','tina','nina']}
+};
+const temaDoMetro=TEMA;
+const base=t=>({led:t.neon,parede:t.parede,tipoParede:T.piso,painel:9,topo:t.topo,pisoCor:t.piso,pisoTam:3,pisoBrilho:.85,luzCor:t.luz,luzF:.15,ledF:.22});
+// banco de vidro são duas peças: a armação e o vidro transparente
+const bancoDe=(c,tipo,x,z,cor)=>{c.por(tipo,{x,z,y:0,g:0,cor,a:1});if(tipo==='bancoVidro')c.por('bancoVidroLuz',{x,z,y:0,g:0,cor:[1,1,1],a:1});c.bloco(x,z-.07,2.0,.62)};
+const fala=(...L)=>async J=>{for(const t of [].concat(L[Math.floor(Math.random()*L.length)]))await J.diz(t)};
+const lavar='lavarMaos';
+const sorteia=L=>L[Math.floor(Math.random()*L.length)],semente=()=>Math.floor(Math.random()*9973);
+const pronto=(c,t)=>{c.metro=true;c.cidade=t.cidade;c.clima='metro';c.passo='passo';return c};
+// ---- desenhos que se repetem
+const fio=(o,x0,x1,y,z,cor,h=.026)=>o.caixa((x0+x1)/2,y,z,Math.abs(x1-x0),h,.018,{cor,tipo:T.neon,b:.9});
+// boneco dos banheiros: cabeça redonda e corpo de placa acesa
+function boneco(o,x,y,z,saia,cor){
+  const f=(L)=>o.facetas([{p:L.map(([a,b])=>[x+a,y+b,z])}],{cor,tipo:T.neon,b:.9,linha:0});f(Array.from({length:14},(_,i)=>{const g=i*Math.PI/7;return [Math.cos(g)*.052,.40+Math.sin(g)*.052]}));
+  if(saia){f([[-.125,.10],[.125,.10],[.045,.33],[-.045,.33]]);for(const s of [-1,1])f([[s*.045-.018,0],[s*.045+.018,0],[s*.045+.018,.10],[s*.045-.018,.10]])}
+  else{f([[-.085,.15],[.085,.15],[.085,.33],[-.085,.33]]);for(const s of [-1,1])f([[s*.042-.026,0],[s*.042+.026,0],[s*.042+.026,.16],[s*.042-.026,.16]])}
+}
+function jardineira(o,c,x,z,w,cor,s=1){
+  o.macia(x,0,z,w,.44,.50,.09,{cor:PEROLA,tipo:T.brilho,n:3});fio(o,x-w/2+.12,x+w/2-.12,.07,z+.252,cor);const r=sorte(s*17+3),n=Math.max(2,Math.round(w/.38));
+  for(let i=0;i<n;i++){const X=x-w/2+(i+.5)*w/n,h=.24+.12*r();o.bola(X,.44+h*.7,z+(r()-.5)*.08,.23,h,.20,{cor:p=>clarear(misturar([.26,.56,.46],[.42,.68,.52],i%2),.76+.6*Math.max(0,p[1]-.45)),tipo:T.folha,s:i*7+s,lados:8,voltas:6,vento:.03})}
+  c.bloco(x,z,w,.5);
+}
+// Placa pendurada: fundo escuro, letra acesa e um fio de luz embaixo.
+function placa(o,id,x,y,z,w,cor,h=.40){o.caixa(x,y,z,w,h,.06,{cor:PRETO,tipo:T.brilho,ch:.02,sem:''});escrever(o,id,x,y+h/2,z+.035,h*.52,{max:w*.86,b:1});fio(o,x-w/2+.05,x+w/2-.05,y-.01,z+.02,cor,.022)}
+// Mapa da linha: as duas estações ligadas por um traço de luz com paradas no caminho.
+function mapaDaLinha(o,x,y,z,w,t){
+  o.caixa(x,y,z+.02,w,.92,.05,{cor:PRETO,tipo:T.brilho,ch:.02});const P=[];for(let i=0;i<=24;i++){const u=i/24;P.push([x-w*.36+w*.72*u,y+.30+.10*Math.sin(u*9)*Math.sin(u*Math.PI),z+.055])}
+  o.tubo(P,.016,{cor:t.neon,tipo:T.neon,b:.9,lados:5});for(let i=0;i<=6;i++){const [a,b]=P[i*4],f=i===0||i===6;o.bola(a,b,z+.06,f?.052:.026,f?.052:.026,.014,{cor:f?[1,.92,.70]:PEROLA,tipo:T.neon,b:f?1:.7,lados:10,voltas:5})}
+  escrever(o,'estNexus',x-w*.29,y+.66,z+.048,.24,{max:w*.38,b:1});escrever(o,'estNova',x+w*.29,y+.66,z+.048,.24,{max:w*.38,b:1});fio(o,x-w/2+.06,x+w/2-.06,y-.01,z+.03,t.outro,.02);
+}
+// Escada que sobe para a rua, dentro de um vão da parede do fundo.
+const DEG=7,PISA=.285,SOBE=.168;
+const degrau=k=>Math.max(0,Math.min(DEG,k/PISA))*SOBE;
+const escadaria=t=>(c,o,x,z,l)=>{
+  o.parte({},()=>{
+    for(let i=0;i<DEG;i++){const zf=z-i*PISA;o.caixa(x,0,zf-(DEG-i)*PISA/2,l,(i+1)*SOBE,(DEG-i)*PISA,{cor:clarear(t.piso,.40+.03*i),tipo:T.fosco,topo:{cor:clarear(t.piso,1.12+.05*i),tipo:T.fosco}});o.caixa(x,(i+1)*SOBE-.018,zf+.004,l-.16,.016,.010,{cor:t.neon,tipo:T.neon,b:.6})}
+    // no alto, a claridade da rua
+    const f=z-DEG*PISA,h=DEG*SOBE;o.caixa(x,h-.05,f-.5,l,.05,1.0,{cor:clarear(t.piso,1.5),tipo:T.fosco});o.caixa(x,h,f-.62,l+.3,1.1,.06,{cor:misturar(t.luz,t.outro,.35),tipo:T.noturna,b:.8});
+    for(const s of [-1,1]){o.caixa(x+s*(l/2+.10),0,z-1.3,.2,3.0,2.7,{cor:clarear(t.parede,.62),tipo:T.piso,x:9});o.caixa(x+s*(l/2+.06),0,z+.03,.14,2.58,.14,{cor:C.grafite,tipo:T.metal,ch:.015});
+      o.tubo([[x+s*(l/2-.10),.02,z+.42],[x+s*(l/2-.10),.92,z+.42],[x+s*(l/2-.10),.96,z+.10],[x+s*(l/2-.10),.96+h,f+.05]],.028,{cor:PEROLA,tipo:T.metal,lados:7});o.tubo([[x+s*(l/2-.02),.36,z+.05],[x+s*(l/2-.02),.36+h,f]],.016,{cor:t.neon,tipo:T.neon,b:.9,lados:5})}
+    o.caixa(x,2.55,z+.03,l+.26,.10,.14,{cor:C.grafite,tipo:T.metal,ch:.015});fio(o,x-l/2,x+l/2,2.54,z+.10,MENTA);
+  });
+  c.luz(x,z+.5,2.4,t.luz,.8);c.luz(x,z-1,1.8,t.neon,.7);
+};
+
+// ---- saguão
+const PORTOES=[.1,1.22,2.34,3.46],CERCA=.05;
+function saguao(n){
+  const t=TEMA[n],W=22,D=9.4,Z=-D/2,c=comodo(`m${n}hall`,'Metrô · '+t.nome,W,D,{...base(t),portas:[
+    {id:'rua',lado:'n',em:-8.9,larg:2.7,alto:2.55,folha:'nada',desenho:escadaria(t),fundo:DEG*PISA,para:[t.rua,'metro'],nome:'Rua',cor:MENTA},
+    {id:'masc',lado:'n',em:-2.7,larg:1.2,para:[`m${n}wcm`,'hall'],nome:'Banheiro masculino',cor:AZUL,so:'makoto'},
+    {id:'fem',lado:'n',em:-.2,larg:1.2,para:[`m${n}wcf`,'hall'],nome:'Banheiro feminino',cor:ROSA,so:'rachel'},
+    {id:'plataforma',lado:'n',em:6.3,larg:3.2,folha:'portaClara',para:[`m${n}plat`,'hall'],nome:'Plataforma',cor:MENTA}]}),o=c.obra;
+  c.chaoEm=(x,z)=>x<-7.4&&z<Z?degrau(Z-z):0;
+  // caminhos de luz: da escada às catracas e das catracas à plataforma
+  o.parte({semSombra:true,semLinha:true},()=>{const L=(x0,z0,x1,z1,cor)=>o.chao(Math.min(x0,x1),Math.min(z0,z1),Math.max(x0,x1),Math.max(z0,z1),.007,{cor,tipo:T.neon,b:.55});
+    L(-8.93,Z+.2,-8.87,2.0,t.neon);L(-8.87,1.94,1.78,2.0,t.neon);L(1.72,.6,1.78,1.94,t.neon);L(1.72,-1.9,1.78,-.5,MENTA);L(1.78,-1.9,6.33,-1.84,MENTA);L(6.27,Z+.2,6.33,-1.84,MENTA);
+    o.chao(-10.9,3.6,10.9,3.66,.007,{cor:t.outro,tipo:T.neon,b:.35});o.chao(4.6,Z+.05,8.0,Z+1.0,.006,{cor:clarear(t.piso,.62),tipo:T.tecido})});
+  // bilheterias e o mapa da linha
+  for(const x of [-6.55,-5.5]){c.por('bilheteria',{x,z:Z+.30,y:0,g:0});c.bloco(x,Z+.30,.94,.56);c.luz(x,Z+.9,1.3,AZUL,.6)}
+  placa(o,'metroV',-6.02,2.08,Z+.05,1.7,t.neon,.44);
+  // divisória entre quem já passou e quem ainda não
+  const XD=-4.55;o.caixa(XD,0,(Z+CERCA)/2,.16,1.0,CERCA-Z,{cor:clarear(t.topo,2.1),tipo:T.brilho,ch:.02});o.caixa(XD,1.0,(Z+CERCA)/2,.05,.022,CERCA-Z-.1,{cor:t.neon,tipo:T.neon,b:.9});c.bloco(XD,(Z+CERCA)/2,.2,CERCA-Z);
+  const vidros=[[XD,PORTOES[0]-.56],[PORTOES[3]+.56,11]];for(const [a,b] of vidros){const q=Math.round((b-a)/2.2),w=(b-a)/q;for(let i=0;i<q;i++){const x=a+(i+.5)*w;c.por('vidroLuz',{x,z:CERCA,y:.10,g:0,sx:w-.12,sy:.92,sz:1,cor:[1,1,1]});o.caixa(a+(i+1)*w,0,CERCA,.07,1.08,.09,{cor:PEROLA,tipo:T.brilho,ch:.012})}
+    o.caixa((a+b)/2,0,CERCA,b-a,.10,.12,{cor:GRAF,tipo:T.metal});o.caixa((a+b)/2,1.04,CERCA,b-a,.05,.09,{cor:PEROLA,tipo:T.brilho,ch:.012});fio(o,a+.05,b-.05,1.02,CERCA+.05,t.neon);c.bloco((a+b)/2,CERCA,b-a,.16)}
+  // catracas: colunas claras com leitor, e duas asas de luz que se abrem sozinhas
+  for(let i=0;i<=PORTOES.length;i++){const x=PORTOES[0]-.56+i*1.12;o.macia(x,0,CERCA,.20,1.0,.86,.06,{cor:PEROLA,tipo:T.brilho,n:3});o.caixa(x,1.0,CERCA+.22,.12,.014,.22,{cor:MENTA,tipo:T.neon,b:.9});o.caixa(x,.26,CERCA+.432,.05,.50,.012,{cor:MENTA,tipo:T.neon,b:.8});c.bloco(x,CERCA,.22,.88)}
+  const asas=PORTOES.map(x=>c.por('abaCatraca',{x,z:CERCA,y:0,g:0,fase:0,cor:MENTA,a:1})),aberta=PORTOES.map(()=>0);
+  for(const x of PORTOES)o.facetas([{p:[[x-.12,.008,.95],[x,.008,.78],[x+.12,.008,.95],[x+.12,.008,1.03],[x,.008,.86],[x-.12,.008,1.03]].reverse()}],{cor:MENTA,tipo:T.neon,b:.7,linha:0});
+  c.atualizar.push((dt,J)=>{PORTOES.forEach((x,i)=>{let q=Math.abs(J.h.x-x)<.52&&Math.abs(J.h.z-CERCA)<1.15?1:0;const eu=q;if(!q)for(const n of c.povo??[])if(!n.oculto&&Math.abs(n.x-x)<.5&&Math.abs(n.z-CERCA)<1.05){q=1;break}if(eu&&!aberta[i])J.som.tocar('catraca');aberta[i]=eu;const f=asas[i];f.fase+=(q*.36-f.fase)*(1-Math.exp(-dt*11))})});
+  // placas em cima das portas
+  for(const [x,id,s,cor] of [[-2.7,'masc',0,AZUL],[-.2,'fem',1,ROSA]]){placa(o,id,x,2.16,Z+.06,1.55,cor,.36);o.caixa(x+(s?1.05:-1.05),1.02,Z+.03,.50,.74,.05,{cor:PRETO,tipo:T.brilho,ch:.03});boneco(o,x+(s?1.05:-1.05),1.17,Z+.062,s,cor);c.luz(x,Z+.8,1.4,cor,.6)}
+  placa(o,'plataforma',6.3,2.16,Z+.06,2.7,MENTA,.42);c.por('relogioTrem',{x:3.35,z:Z+.12,y:1.50,g:0,cor:[1,1,1],a:0});mapaDaLinha(o,9.35,1.15,Z,2.3,t);
+  // máquinas de bebida e de lanche
+  c.por('maquina',{x:1.55,z:Z+.45,y:0,g:0});c.bloco(1.55,Z+.45,.95,.7);c.luz(1.55,Z+1.1,1.3,AZUL,.5);
+  // espera: bancos de vidro e plantas
+  const X0=-5.2;for(const [tipo,x] of [['bancoVidro',X0],['bancoMetro',X0+2.9],['bancoVidro',7.9]])bancoDe(c,tipo,x,2.62,t.banco);
+  jardineira(o,c,X0-1.75,2.55,1.1,t.neon,2);jardineira(o,c,X0+4.75,2.55,1.1,t.outro,5);jardineira(o,c,5.95,2.55,1.3,t.neon,7);jardineira(o,c,9.85,2.55,1.3,t.outro,9);
+  for(const x of [-10.5,10.5])K.vaso(o,c,x,4.1,1.25,1,x>0?4:7);
+  // o nome da estação no chão, para quem chega
+  o.torno(-8.9,.004,2.0,[[0,1.02],[.004,1.05]],{cor:t.neon,tipo:T.neon,b:.55,lados:40,fecha:false,linha:0});c.luz(-5.2,1.8,3,t.neon,.45);c.luz(1.8,.6,3,MENTA,.4);c.luz(7.9,1.8,3,t.outro,.4);c.luz(6.3,-3.6,2.8,MENTA,.6);
+  // toques
+  c.toque(-6.02,Z+1.05,1.0,'Comprar bilhete',async J=>{J.som.tocar('sino');await J.diz(sorteia(['A catraca lê a pulseira. Não preciso de bilhete.','Bilhete de papel virou lembrança de turista.']))});
+  c.toque(9.35,Z+.95,1.0,'Olhar o mapa da linha',fala('Uma linha só, de Nexus Prime a Nova Prime. Difícil se perder.','O trem passa de três em três minutos.'));
+  c.toque(1.55,Z+1.15,.8,'Usar a máquina',fala('Suco de lichia, chá gelado e uma lata que só diz "surpresa".'));
+  for(const [x,b] of [[X0-.45,0],[X0+.45,0],[X0+2.9-.66,1],[X0+2.9,1],[7.45,0],[8.35,0]])c.toque(x,3.25,.62,'Sentar','sentar',{lugar:{x,z:2.62,g:0,y:b?.42:.43,fundo:0},icone:'senta'});
+  // gente: quem chega, quem compra, quem espera
+  const G=t.gente,g=[...PORTOES];
+  c.gentes=[{molde:'guarda',s:4+n,nome:n===1?'Agente Tomé':'Agente Rute',x:4.75,z:.95,g:-.5,faz:'parado',falas:n===1?['Boa viagem. O trem passa de três em três minutos.','Banheiros à esquerda, plataforma à direita. O resto é com você.']:['Bem-vindo à Estação do Mar. Cuidado com o vão, ele brilha mas é fundo.','O trem flutua. Já o meu almoço, não: cai no chão toda vez.']},
+    {molde:G[0],s:semente(),x:-6.55,z:Z+1.05,g:Math.PI,faz:'parado',falas:['Um bilhete só de ida, um de volta, e um chocolate. Ah, isto não vende chocolate?']},
+    {molde:G[1],s:semente(),x:X0+2.9+.66,z:2.62,y0:.0,g:0,faz:'sentaFone',falas:['Só mais uma fase e eu pego o trem. Eu disse isso três trens atrás.']},
+    {molde:G[2],s:semente(),x:-8.9,z:-3,faz:'vai',passo:1.25,vaivem:[[-8.9,1.9],[g[1],1.7],[g[1],-1.7],[5.9,-2.6],[g[2],-1.6],[g[2],1.7],[-8.6,2.0],[-8.9,Z-1.3]],falas:['Se eu correr, pego o de agora. Se eu andar, pego o próximo. Vou andar.']},
+    {molde:G[3],s:semente(),x:7,z:-2.4,faz:'vai',passo:1.05,vaivem:[[6.6,-3.0],[g[3],-1.6],[g[3],1.6],[9.4,3.7],[-6,3.8],[g[0],1.7],[g[0],-1.6],[-1.4,-3.2]],falas:['A minha avó vinha para cá de barco. Levava o dia inteiro.']},
+    {molde:G[4],s:semente(),x:8.6,z:-2.9,g:2.6,faz:'conversa'},{molde:G[5],s:semente(),x:9.5,z:-3.0,g:-2.6,faz:'conversa'},
+    {molde:'robo',s:semente(),x:-3,z:4.0,faz:'vai',passo:.8,vaivem:[[-7,4.05],[8.6,4.05]],falas:['LIMPEZA EM ANDAMENTO. SEU SAPATO FOI REGISTRADO.']}];
+  {const a=c.gentes[5],b=c.gentes[6],par={x:9.05,z:-2.95,t:2,vez:0};Object.assign(a,{par,lado:0});Object.assign(b,{par,lado:1})}
+  c.nasce=[-6.5,1.6,Math.PI/2];c.guia=e=>{const p=c.portas.find(p=>p.id===(e==='trem'?'plataforma':'rua'));return {x:p.x,z:p.z}};return pronto(c,t);
+}
+
+// ---- banheiros
+function banheiro(n,fem){
+  const t=TEMA[n],cor=fem?ROSA:AZUL,W=7.4,D=5.2,Z=-D/2,c=comodo(`m${n}wc${fem?'f':'m'}`,fem?'Banheiro feminino':'Banheiro masculino',W,D,{...base(t),led:cor,parede:fem?[.86,.74,.86]:[.66,.76,.92],painel:7,topo:t.topo,pisoCor:fem?[.74,.66,.80]:[.52,.60,.76],pisoBrilho:.9,portas:[{id:'hall',lado:'s',em:-1.4,larg:1.7,para:[`m${n}hall`,fem?'fem':'masc'],nome:'Saguão',cor:MENTA}]}),o=c.obra;
+  // bancada com cubas e um espelho comprido aceso
+  const xp=-2.0,wp=3.0;K.pia(o,c,xp,Z+.34,wp,{cubas:3,corpo:fem?[.50,.36,.56]:[.24,.28,.44],tampo:C.marmore,torneira:C.metal,led:cor});for(let i=0;i<3;i++)K.espelhoPia(o,c,xp-1+i,1.12,Z,.84,1.05,cor,fem),c.por(fem?'vidroRedondo':'vidroLuz',{x:xp-1+i,z:Z+.045,y:1.15,g:0,sx:.82,sy:1.02,sz:1,cor:[1,1,1]});
+  for(let i=0;i<3;i++){o.cilindro(xp-.5+i-.5+.33,.87,Z+.22,.035,.13,{cor:[t.neon,MENTA,ROSA][i],tipo:T.brilho,lados:10});c.toque(xp-1+i,Z+1.0,.55,'Lavar as mãos',lavar)}
+  // secador: caixa branca com um jato de luz
+  o.caixa(-.10,1.05,Z+.11,.34,.40,.20,{cor:PEROLA,tipo:T.brilho,ch:.04});o.caixa(-.10,1.03,Z+.12,.22,.02,.12,{cor:AZUL,tipo:T.neon,b:1});c.toque(-.10,Z+.95,.42,'Secar as mãos',async J=>{J.som.tocar('elevador');J.ui.aviso('Vento morno, luz azul. Pronto, secas.')});
+  // cabines: porta fechada, luz de livre ou ocupado
+  const cab=(x,ocup)=>{const w=1.08,f=Z+1.42;for(const s of [-1,1])o.caixa(x+s*w/2,.12,Z+.72,.05,1.95,1.42,{cor:clarear(t.parede,1.05),tipo:T.brilho,ch:.01});o.caixa(x,1.98,f,w+.05,.09,.07,{cor:PEROLA,tipo:T.metal,ch:.01});o.caixa(x,.16,f,w-.12,1.80,.045,{cor:fem?[.78,.56,.80]:[.36,.46,.76],tipo:T.brilho,ch:.015});o.caixa(x,.24,f+.026,w-.30,1.62,.008,{cor:fem?[.86,.66,.88]:[.44,.55,.86],tipo:T.brilho});o.caixa(x+w*.33,1.0,f+.04,.04,.20,.03,{cor:C.metal,tipo:T.metal});
+    o.caixa(x,2.0,f+.04,.34,.05,.012,{cor:ocup?[1,.36,.44]:MENTA,tipo:T.neon,b:1});c.bloco(x,Z+.72,w+.05,1.46);if(!ocup)c.toque(x,f+.55,.6,'Abrir a cabine',fala('Limpinho. O robô da limpeza merece um aumento.','Agora não preciso.'));else c.toque(x,f+.55,.6,'Bater na porta',fala(['(Toc, toc.)','— Tem gente!']))};
+  const xs=fem?[.95,2.05,3.15]:[2.05,3.15];xs.forEach((x,i)=>cab(x,i===1));
+  if(!fem)for(const x of [.52,1.14]){o.macia(x,.42,Z+.20,.36,.72,.32,.10,{cor:PEROLA,tipo:T.brilho,n:3,fn:p=>[p[0],p[1],p[2]-.10*Math.max(0,p[1]-.70)]});o.caixa(x,.60,Z+.362,.20,.26,.012,{cor:[.62,.66,.80],tipo:T.brilho,ch:.005});o.caixa(x,1.26,Z+.05,.12,.12,.03,{cor:C.metal,tipo:T.metal});o.caixa(x,1.31,Z+.07,.05,.02,.01,{cor:AZUL,tipo:T.neon,b:1});o.caixa(x+.31,.40,Z+.20,.03,.90,.36,{cor:[.56,.70,.92],tipo:T.brilho,ch:.01});c.bloco(x,Z+.2,.5,.46)}
+  // penteadeira com banquinho no feminino, banco no masculino, e plantas
+  if(fem){o.caixa(3.30,.72,.55,.42,.05,1.5,{cor:C.marmore,tipo:T.marmore,ch:.012});o.caixa(3.42,.0,.55,.16,.72,1.3,{cor:[.50,.36,.56],tipo:T.brilho,ch:.02});c.bloco(3.36,.55,.5,1.5);o.torno(2.78,0,.55,[[0,.17],[.03,.17],[.05,.04],[.40,.04],[.42,.20],[.50,.19]],{cor:ROSA,tipo:T.tecido,lados:16});c.redondo(2.78,.55,.20);o.torno(3.28,.77,.10,[[0,.05],[.10,.07],[.16,.05]],{cor:AMARELO,tipo:T.brilho,lados:10});for(let i=0;i<7;i++)o.bola(3.28+Math.sin(i*2)*.07,.98+.04*(i%3),.10+Math.cos(i*2)*.07,.055,.05,.055,{cor:i%2?[1,.70,.84]:[.96,.90,1],lados:7,voltas:5})}
+  else bancoDe(c,'bancoMetro',2.4,1.75,t.banco);
+  K.vaso(o,c,-3.35,1.9,1.15,1,fem?3:6);o.caixa(-.62,0,Z+.24,.34,.62,.30,{cor:GRAF,tipo:T.brilho,ch:.04});o.caixa(-.62,.60,Z+.24,.24,.03,.18,{cor:PRETO});c.bloco(-.62,Z+.24,.36,.34);
+  placa(o,fem?'fem':'masc',1.6,2.30,Z+.05,1.6,cor,.32);o.chao(-3.6,-.03,3.6,.03,.006,{cor,tipo:T.neon,b:.4});
+  c.gentes=[{molde:fem?sorteia(['sora','tina','mei']):sorteia(['ivo','gael','caio']),s:semente(),x:xp-1,z:Z+.92,g:Math.PI,faz:'prepara',falas:fem?['Se o espelho é aceso, a culpa da olheira é da luz.']:['Água na temperatura certa. É o melhor banheiro das duas cidades.']},{molde:fem?'lia':'otto',s:semente(),x:1.8,z:.5,g:-.6,faz:'telefone',falas:['Estou esperando uma amiga. Ou ela está me esperando do lado de fora?']}];
+  c.nasce=[-1.4,1.2,Math.PI];return pronto(c,t);
+}
+
+// ---- plataforma
+const TRILHO=-3.20,BORDA=-1.70,PORTAS=[-8.2,-2.9,2.9,8.2],PORTAL=12.15;
+function plataforma(n){
+  const t=TEMA[n],W=27,D=9.6,X=W/2,Z=-D/2,c=comodo(`m${n}plat`,'Plataforma · '+t.nome,W,D,{...base(t),vala:BORDA,rodape:false,portas:[{id:'hall',lado:'s',em:-6.0,larg:3.2,para:[`m${n}hall`,'plataforma'],nome:'Saguão',cor:MENTA}]}),o=c.obra,FD=-.95;
+  // ---- vala: fundo escuro, viga magnética acesa e parede de baixo
+  o.chao(-X,Z,X,BORDA,FD,{cor:[.12,.11,.20],tipo:T.metal});o.caixa(0,FD,Z-.07,W,-FD,.14,{cor:clarear(t.parede,.42),tipo:T.fosco});o.caixa(0,-.16,BORDA+.05,W,.16,.14,{cor:PEROLA,tipo:T.brilho});fio(o,-PORTAL,PORTAL,-.02,BORDA-.03,t.neon,.04);
+  o.caixa(0,FD,TRILHO,W,.24,1.10,{cor:GRAF,tipo:T.metal,ch:.05});for(const s of [-1,1]){o.caixa(0,FD+.24,TRILHO+s*.40,W,.035,.09,{cor:t.outro,tipo:T.neon,b:.9});fio(o,-X,X,FD+.10,TRILHO+.56,t.neon,.03)}
+  for(let x=-X+.8;x<X;x+=1.6)o.caixa(x,FD+.24,TRILHO,.34,.05,.56,{cor:METAL_DA_VIGA,tipo:T.metal,ch:.01});for(let x=-X+1.2;x<X;x+=2.4)o.caixa(x,FD,Z+.10,.10,-FD,.16,{cor:clarear(t.topo,1.4),tipo:T.metal});
+  // ---- parede do fundo: nome da estação, telões e uma onda de luz
+  for(const x of [-5.55,5.55]){o.caixa(x,.95,Z+.04,4.4,1.05,.06,{cor:PRETO,tipo:T.brilho,ch:.03});escrever(o,t.letra,x,1.48,Z+.075,.80,{max:3.9,b:1});fio(o,x-2.2,x+2.2,.93,Z+.06,t.outro)}
+  for(const [x,j] of [[0,4],[-10.4,1],[10.4,5]])K.televisao(o,null,x,.62,Z+.02,x?2.6:4.6,1.45,{aura:t.neon,s:3+Math.abs(j),jeito:j});
+  {const P=[];for(let i=0;i<=54;i++){const u=i/54;P.push([-X+W*u,.42+.16*Math.sin(u*18),Z+.05])}o.tubo(P,.022,{cor:t.neon,tipo:T.neon,b:.85,lados:5});o.tubo(P.map(([x,y,z],i)=>[x,.42-.16*Math.sin(i/54*18),z+.01]),.016,{cor:t.outro,tipo:T.neon,b:.7,lados:5})}
+  // ---- bocas do túnel: escondem o trem quando ele chega e quando vai embora
+  for(const s of [-1,1]){const w=X+2.6-PORTAL,x=s*(PORTAL+w/2);o.caixa(x,FD,(Z+BORDA)/2-.03,w,3.12-FD,BORDA-Z+.02,{cor:clarear(t.topo,1.7),tipo:T.fosco,topo:{cor:t.topo,tipo:T.fosco},sem:''});o.caixa(s*(PORTAL+.09),FD,BORDA-.01,.18,3.12-FD,.10,{cor:PEROLA,tipo:T.brilho,ch:.02});o.caixa(s*(PORTAL+.09),3.10,(Z+BORDA)/2,.18,.05,BORDA-Z,{cor:PEROLA,tipo:T.brilho});o.caixa(s*(PORTAL+.09),0,BORDA+.05,.045,3.05,.02,{cor:t.neon,tipo:T.neon,b:1});o.caixa(s*(PORTAL+.09),3.155,(Z+BORDA)/2,.045,.02,BORDA-Z-.1,{cor:t.neon,tipo:T.neon,b:1});
+    o.caixa(s*(PORTAL+.80),.95,BORDA+.01,.98,1.35,.05,{cor:PRETO,tipo:T.brilho,ch:.02});o.placa([s*(PORTAL+.80)-.43,1.0,BORDA+.04],[s*(PORTAL+.80)+.43,1.0,BORDA+.04],1.24,{tipo:T.tela,x:s>0?4:5,s:5,cor:t.neon});c.bloco(x,BORDA-.2,w,.7)}
+  // ---- mureta de vidro na beirada, com portões que abrem junto com o trem
+  const M=BORDA+.12;let k=-PORTAL;for(const d of [...PORTAS,null]){const b=d===null?PORTAL:d-.80,w=b-k,x=(k+b)/2;c.por('vidroLuz',{x,z:M,y:.08,g:0,sx:w-.1,sy:.98,sz:1});o.caixa(x,0,M,w,.09,.14,{cor:GRAF,tipo:T.metal,ch:.015});o.caixa(x,1.06,M,w,.05,.10,{cor:PEROLA,tipo:T.brilho,ch:.015});fio(o,k+.06,b-.06,1.035,M+.055,t.neon);const q=Math.max(1,Math.round(w/1.9));for(let i=0;i<=q;i++)o.caixa(k+.05+(w-.1)*i/q,0,M,i%q?.05:.11,1.10,.12,{cor:PEROLA,tipo:T.brilho,ch:.012});c.bloco(x,M,w,.2);if(d!==null)k=d+.80}
+  c.portoes=PORTAS.map(x=>({x,folha:c.por('portinhaTrem',{x,z:M,y:0,g:0,fase:0}),barra:c.bloco(x,M,1.6,.2,{escuro:0}),sai:c.saida(x-.72,-90,x+.72,-80,[`m${n}trem`,x<0?'p1':'p2'],{trem:true})}));
+  for(const x of PORTAS)for(const s of [-1,1])c.bloco(x+s*.88,(TRILHO+M)/2,.14,M-TRILHO,{escuro:0});c.bloco(0,TRILHO-.1,2*PORTAL,.3,{escuro:0});
+  // ---- chão: faixa tátil amarela e onde esperar cada porta
+  o.parte({semSombra:true,semLinha:true},()=>{o.chao(-PORTAL,BORDA+.52,PORTAL,BORDA+.80,.006,{cor:[.93,.74,.34],tipo:T.faixa});for(let i=0;i<96;i++)o.chao(-PORTAL+.10+i*.2528,BORDA+.57,-PORTAL+.20+i*.2528,BORDA+.75,.0085,{cor:[1,.86,.48],tipo:T.faixa});
+    for(const x of PORTAS){for(const s of [-1,1]){o.chao(x+s*.80-.02,BORDA+.86,x+s*.80+.02,BORDA+1.9,.007,{cor:MENTA,tipo:T.neon,b:.7});for(let q=0;q<3;q++)o.facetas([{p:[[x+s*1.10-.13,.008,BORDA+1.30+q*.22],[x+s*1.10,.008,BORDA+1.14+q*.22],[x+s*1.10+.13,.008,BORDA+1.30+q*.22],[x+s*1.10+.13,.008,BORDA+1.38+q*.22],[x+s*1.10,.008,BORDA+1.22+q*.22],[x+s*1.10-.13,.008,BORDA+1.38+q*.22]].reverse()}],{cor:t.outro,tipo:T.neon,b:.6,linha:0})}
+      for(let q=0;q<3;q++)o.facetas([{p:[[x-.17,.008,BORDA+1.02+q*.26],[x,.008,BORDA+1.20+q*.26],[x+.17,.008,BORDA+1.02+q*.26],[x+.17,.008,BORDA+1.11+q*.26],[x,.008,BORDA+1.29+q*.26],[x-.17,.008,BORDA+1.11+q*.26]]}],{cor:MENTA,tipo:T.neon,b:.7,linha:0})}
+    o.chao(-X,2.95,X,3.0,.007,{cor:t.neon,tipo:T.neon,b:.4});o.chao(-7.6,3.9,-4.4,4.75,.006,{cor:clarear(t.piso,.62),tipo:T.tecido})});
+  // ---- colunas com anel de luz e o relógio do próximo trem
+  c.relogios=[];for(const x of [-5.55,5.55]){o.torno(x,0,.10,[[0,.40],[.06,.42],[.14,.30],[2.7,.27],[2.95,.44],[3.0,.46]],{cor:PEROLA,tipo:T.brilho,lados:22});for(const [y,cor] of [[.24,t.neon],[1.18,t.outro],[2.62,t.neon]])o.torno(x,y,.10,[[0,.315],[.045,.315]],{cor,tipo:T.neon,b:.9,lados:22,fecha:false});c.redondo(x,.10,.42);c.relogios.push(c.por('relogioTrem',{x,z:.52,y:1.52,g:0,cor:[1,1,1],a:60}));c.luz(x,.9,2.2,t.neon,.7)}
+  // ---- bancos, plantas, máquinas
+  c.bancos=[['bancoVidro',0],['bancoMetro',-10.6],['bancoVidro',10.9],['bancoMetro',5.55]].map(([tipo,x])=>{bancoDe(c,tipo,x,1.62,t.banco);return {x,vidro:tipo==='bancoVidro'}});
+  c.assentosDoTrem=c.bancos.flatMap(b=>b.vidro?[{x:b.x-.45,z:1.62},{x:b.x+.45,z:1.62}]:[{x:b.x-.66,z:1.62},{x:b.x,z:1.62},{x:b.x+.66,z:1.62}]);
+  for(const s of c.assentosDoTrem)s.toque=c.toque(s.x,2.25,.60,'Sentar','sentar',{lugar:{x:s.x,z:s.z,g:0,y:.43,fundo:0},icone:'senta',quando:()=>!s.dono});
+  jardineira(o,c,1.75,1.52,1.0,t.neon,3);jardineira(o,c,-1.75,1.52,1.0,t.outro,4);jardineira(o,c,9.38,1.52,.85,t.neon,6);jardineira(o,c,-9.12,1.52,.85,t.outro,8);for(const x of [-12.9,12.9])K.vaso(o,c,x,4.2,1.25,1,x>0?5:2);
+  c.por('maquina',{x:12.75,z:-1.15,y:0,g:0});c.bloco(12.75,-1.2,.95,.7);c.luz(12.75,-.5,1.3,AZUL,.5);c.toque(12.55,-.35,.8,'Usar a máquina',fala('Chá gelado. O barulho da latinha caindo ecoa no túnel inteiro.'));
+  c.por('lixeira',{x:-12.85,z:-1.15,y:0,g:0});c.bloco(-12.85,-1.15,.5,.45);
+  for(const x of [-9,-3,3,9])c.luz(x,.9,3.4,t.luz,.36);c.luz(0,TRILHO-.4,6,t.neon,.20,{sx:2.4,sz:.5});for(const x of PORTAS)c.luz(x,BORDA+.8,1.6,MENTA,.36);c.luz(-6,4.2,2.4,MENTA,.5);
+  // ---- o trem: nasce escondido; quem o traz é o relógio, em src/jogo/trem.mjs
+  c.trem={corpo:c.por('trem',{x:0,y:0,z:TRILHO,g:0,cor:t.neon,a:1,oculto:true}),vidro:c.por('tremVidro',{x:0,y:0,z:TRILHO,g:0,cor:[1,1,1],a:1,oculto:true}),portas:portasDoTrem.map(x=>({x,p:c.por('tremPorta',{x,y:0,z:TRILHO+1.352,g:0,cor:[1,1,1],a:1,fase:0,oculto:true})})),farol:c.por('facho',{x:0,y:FD+.42,z:TRILHO,g:Math.PI/2,sx:.8,sz:1.2,cor:[1,.96,.86],a:1,oculto:true}),brilho:Array.from({length:8},(_,i)=>c.por('poca',{x:(i-3.5)*4.6,y:FD+.30,z:TRILHO+.75,g:0,sx:3.1,sz:1.0,cor:t.outro,a:.8,oculto:true}))};
+  // enquanto ele não vem, pulsos de luz correm pela viga
+  c.pulsos=Array.from({length:3},(_,i)=>c.por('brilhoFaixa',{x:-20+i*5,y:FD+.29,z:TRILHO,g:Math.PI/2,sx:1.5,sz:4.5,cor:t.outro,a:1}));
+  c.gentes=[];const G=t.gente;for(let i=0;i<12;i++)c.gentes.push({molde:i===11?'robo':G[i%G.length],s:semente(),x:0,z:3,faz:'parado',oculto:true});
+  c.estacao=n;c.nasce=[-6,3.0,Math.PI];return pronto(c,t);
+}
+
+// ---- vagão: corredor estreito, janelas correndo e bancos de tecido
+function vagao(n){
+  const t=TEMA[n],W=15.6,D=3.0,X=W/2,Z=-D/2,c=comodo(`m${n}trem`,'Trem · Nexus Prime — Nova Prime',W,D,{...base(t),alto:5.2,parede:PEROLA,tipoParede:T.brilho,rodape:false,piso:T.piso,pisoTam:6,pisoCor:[.36,.34,.54],portas:[-1,1].map(s=>({id:s<0?'p1':'p2',lado:'s',em:s*4.2,larg:1.6,para:[`m${n}plat`,()=>[s*2.9,TRILHO+.55,0,s*2.9,-.35]],nome:'Plataforma',cor:MENTA}))}),o=c.obra,F=Z+.02;
+  // janelas: uma faixa contínua de paisagem, com molduras por cima
+  const J=[[-7.5,-5.15],[-3.25,-1.12],[-1.02,1.02],[1.12,3.25],[5.15,7.5]],Y0=1.00,HJ=1.02;
+  for(const [a,b] of [...J,[-4.62,-4.24],[-4.16,-3.78],[3.78,4.16],[4.24,4.62]])o.facetas([{p:[[a,Y0,F],[b,Y0,F],[b,Y0+HJ,F],[a,Y0+HJ,F]],uv:[[a,0],[b,0],[b,1],[a,1]]}],{tipo:T.viagem,linha:0});
+  for(const [a,b] of J){for(const y of [Y0-.05,Y0+HJ])o.caixa((a+b)/2,y,F+.02,b-a+.10,.05,.06,{cor:PRETO,tipo:T.metal,ch:.01});for(const x of [a-.025,b+.025])o.caixa(x,Y0-.05,F+.02,.05,HJ+.10,.06,{cor:PRETO,tipo:T.metal,ch:.01})}
+  for(const s of [-1,1]){const x=s*4.2;for(const e of [-1,1]){o.caixa(x+e*.47,0,F+.02,.10,2.16,.07,{cor:PEROLA,tipo:T.brilho,ch:.015});o.caixa(x+e*.23,0,F+.01,.40,Y0-.02,.05,{cor:PEROLA,tipo:T.brilho,ch:.015});o.caixa(x+e*.055,.30,F+.05,.022,1.6,.02,{cor:MENTA,tipo:T.neon,b:.9});o.caixa(x+e*.23,.60,F+.04,.38,.12,.012,{cor:t.banco,tipo:T.brilho})}o.caixa(x,Y0+HJ,F+.02,1.04,.14,.07,{cor:PEROLA,tipo:T.brilho,ch:.015});o.caixa(x,2.20,F+.02,1.2,.16,.09,{cor:PRETO,tipo:T.brilho,ch:.02});fio(o,x-.5,x+.5,2.19,F+.07,MENTA)}
+  // painel de cima: linha do trem com as duas estações, telas e a fita de luz do teto
+  o.caixa(0,2.16,F+.02,6.3,.38,.05,{cor:PRETO,tipo:T.brilho,ch:.02});{const P=[];for(let i=0;i<=24;i++){const u=i/24;P.push([-1.55+3.1*u,2.35+.05*Math.sin(u*9)*Math.sin(u*Math.PI),F+.055])}o.tubo(P,.012,{cor:t.neon,tipo:T.neon,b:.9,lados:5});for(let i=0;i<=8;i++){const [a,b]=P[i*3],f=i%8===0;o.bola(a,b,F+.06,f?.042:.02,f?.042:.02,.012,{cor:f?[1,.92,.70]:PEROLA,tipo:T.neon,b:f?1:.7,lados:10,voltas:5})}}
+  escrever(o,'estNexus',-2.38,2.35,F+.048,.22,{max:1.4,b:1});escrever(o,'estNova',2.38,2.35,F+.048,.22,{max:1.4,b:1});
+  for(const [x,j] of [[-6.32,3],[6.32,1]]){o.caixa(x,2.14,F+.02,2.3,.42,.05,{cor:PRETO,tipo:T.brilho,ch:.02});o.placa([x-1.09,2.17,F+.05],[x+1.09,2.17,F+.05],.36,{tipo:T.tela,x:j,s:6+j,cor:t.outro})}
+  o.caixa(0,2.62,F+.05,W-.3,.05,.09,{cor:[.95,.97,1],tipo:T.neon,b:1});fio(o,-X+.1,X-.1,2.08,F+.02,t.outro,.018);
+  // bancos corridos: assento e encosto de tecido com gomos, luz por baixo
+  c.lugares=[];const banco=(a,b)=>{const m=Math.round((b-a)/.66),w=(b-a)/m;o.caixa((a+b)/2,.0,Z+.24,b-a,.30,.36,{cor:GRAF,tipo:T.metal,ch:.02});fio(o,a+.05,b-.05,.04,Z+.43,t.neon,.03);
+    for(let i=0;i<m;i++){const x=a+(i+.5)*w,k=i%2?1:.90;o.macia(x,.29,Z+.30,w-.02,.14,.52,.05,{cor:clarear(t.banco,k*.78),tipo:T.tecido,n:2});o.macia(x,.42,Z+.09,w-.02,.50,.13,.05,{cor:clarear(t.banco,k*.88),tipo:T.tecido,n:2});c.lugares.push({x,z:Z+.36})}
+    for(const x of [a-.03,b+.03]){o.caixa(x,.0,Z+.28,.05,.98,.50,{cor:PEROLA,tipo:T.brilho,ch:.02});o.caixa(x,.98,Z+.28,.03,.016,.44,{cor:t.neon,tipo:T.neon,b:.8})}c.bloco((a+b)/2,Z+.28,b-a+.1,.58)};
+  banco(-7.55,-5.10);banco(-3.30,3.30);banco(5.10,7.55);
+  // barras de apoio e alças que balançam
+  for(const x of [-5.0,-3.35,-1.15,1.15,3.35,5.0]){o.tubo([[x,.0,Z+.86],[x,2.66,Z+.86]],.022,{cor:MENTA,tipo:T.metal,lados:8});o.cilindro(x,0,Z+.86,.06,.03,{cor:C.metal,tipo:T.metal,lados:12});c.redondo(x,Z+.86,.05)}
+  o.tubo([[-X+.05,2.34,Z+.86],[X-.05,2.34,Z+.86]],.018,{cor:C.metal,tipo:T.metal,lados:7});
+  c.alcas=[];for(let i=0;i<14;i++){const x=-7+i*1.077;if([-5,-3.35,-1.15,1.15,3.35,5].some(p=>Math.abs(p-x)<.22))continue;c.alcas.push(c.por('alca',{x,z:Z+.86,y:2.34,g:0,cor:t.outro,fase:0}))}
+  // chão: tapete de entrada nas portas, trilhas de luz e clarões que passam correndo
+  o.parte({semSombra:true,semLinha:true},()=>{for(const s of [-1,1]){o.chao(s*4.2-.72,-.05,s*4.2+.72,1.42,.006,{cor:[.30,.26,.44],tipo:T.tecido});for(let i=0;i<9;i++)o.chao(s*4.2-.70+i*.158,1.24,s*4.2-.62+i*.158,1.40,.009,{cor:AMARELO,tipo:T.faixa})}
+    for(const [a,b] of [[-X+.1,-5.0],[-3.4,3.4],[5.0,X-.1]])o.chao(a,1.02,b,1.06,.007,{cor:t.neon,tipo:T.neon,b:.6})});
+  c.clarao=[];for(let i=0;i<5;i++)c.clarao.push(c.por('poca',{x:i*4-8,z:.35,y:.012,g:0,sx:1.9,sz:.95,cor:i%2?t.outro:[1,.90,.72],a:i%2?.30:.22}));
+  for(const x of [-6,-2,2,6])c.luz(x,-.3,3.0,t.luz,.62);for(const s of [-1,1])c.luz(s*4.2,1.0,1.7,MENTA,.6);
+  // passageiros: alguns lugares ficam sempre livres
+  const G=t.gente,ocupa=[1,3,5,8,12,15,17],L=c.lugares;c.gentes=ocupa.filter(i=>L[i]).map((i,k)=>({molde:G[(k+2)%G.length],s:semente(),x:L[i].x,z:L[i].z,g:0,y0:.0,faz:k%3===1?'sentado':'sentaFone',falas:sorteia([['A cidade fica bonita quando passa depressa.'],['Eu sempre sento do lado da janela. Aqui, todo lado é da janela.'],['Desço na próxima. Só existe a próxima, na verdade.'],['Se eu dormir, me acorda na estação?'],['Dizem que ele flutua. Eu digo que ele desliza com estilo.']])}));
+  c.gentes.push({molde:G[1],s:semente(),x:5.35,z:.10,g:-.5,faz:'telefone',falas:['Pode sentar, eu prefiro ir em pé.']});
+  L.forEach((p,i)=>{if(!ocupa.includes(i))c.toque(p.x,Z+1.12,.52,'Sentar','sentarNoTrem',{lugar:{x:p.x,z:p.z,g:0,y:.44,fundo:0},icone:'senta'})});
+  c.atualizar.push((dt,J)=>{const q=J.tempo;for(const k of c.clarao){k.x-=dt*(10+(k.a>.25?0:3));if(k.x<-X-1.5){k.x=X+1+Math.random()*5}}c.alcas.forEach((a,i)=>{a.fase=.16*Math.sin(q*2.1+i*.6)+.05*Math.sin(q*5.3+i)})});
+  c.nasce=[0,.5,0];c.guia=e=>{const q=c.toques.filter(q=>q.nome==='Sentar'),s=q[Math.floor(q.length/2)];return e==='trem'?{x:s.x,z:Z+.8}:{x:4.2,z:1.5}};c.vagao=true;return pronto(c,t);
+}
+
+const metro={};
+for(const n of [1,2])Object.assign(metro,{[`m${n}hall`]:()=>saguao(n),[`m${n}plat`]:()=>plataforma(n),[`m${n}trem`]:()=>vagao(n),[`m${n}wcm`]:()=>banheiro(n,false),[`m${n}wcf`]:()=>banheiro(n,true)});
+
+return {temaDoMetro,TRILHO,BORDA,PORTAS,PORTAL,metro};
+})();
+// src/pecas/predios.mjs
+const M48=(()=>{
 // Prédios: térreo com vitrine ou portaria, andares, sacadas, letreiros e telhado.
 // Cada prédio é uma parte só, para sumir inteiro quando a Rachel passa por trás.
 // Fica no chão apenas o contorno baixo do terreno. Origem: meio da fachada, z cresce para a rua.
@@ -5264,7 +5492,7 @@ function erguer(o,c,p){
 return {TERREO,ANDAR,erguer};
 })();
 // src/vida/transito.mjs
-const M48=(()=>{
+const M49=(()=>{
 // Carros: cada um segue uma linha pela pista, guarda distância, respeita o sinal e
 // para na faixa quando alguém quer atravessar.
 const {medidasCarro : MC}=M29;
@@ -5384,13 +5612,13 @@ function transito(c,m){
 return {transito};
 })();
 // src/mundo/cidade.mjs
-const M49=(()=>{
+const M50=(()=>{
 // A cidade foi desenhada inteira num plano só e depois cortada em zonas de 64 x 44 m.
 // Por isso a rua, a calçada e o parque continuam no lugar certo quando a zona muda.
 const {T,clarear,misturar,sorte}=M1;
-const {erguer}=M47;
+const {erguer}=M48;
 const {novaCena}=M36;
-const {transito}=M48;
+const {transito}=M49;
 const LARGO=64,FUNDO=44;
 // Faixas de cada zona, do fundo para a frente: prédios, calçada, rua, calçada, praça.
 const LOTE=14,RUA0=17.6,RUA1=24.6,PRACA=28.2,MEIO=(RUA0+RUA1)/2,CALCADA=.12,MEIA=3.5,LADO=5.2;
@@ -5516,11 +5744,11 @@ function mapaDaCidade(cidade,nome,cores,zonas,extra={}){
 return {LARGO,FUNDO,LOTE,RUA0,RUA1,PRACA,MEIO,CALCADA,MEIA,LADO,ehArvore,zona,mapaDaCidade};
 })();
 // src/mundo/nexus.mjs
-const M50=(()=>{
+const M51=(()=>{
 // Cidade 1: Nexus Prime. Seis zonas roxas e azuis em volta do prédio da Rachel.
 const {T,misturar}=M1;
 const {escrever}=M26;
-const {mapaDaCidade}=M49;
+const {mapaDaCidade}=M50;
 const {parados,motoParada,bolsaoDeMotos}=M44;
 const ROXO=[.72,.44,1],AZUL=[.40,.74,1],ROSA=[1,.50,.80],OURO=[1,.76,.40],VERM=[1,.34,.36],MENTA=[.44,1,.78];
 const lilas=[.56,.50,.74],anil=[.40,.42,.66],pedra=[.66,.64,.76],vinho=[.54,.40,.56],noite=[.27,.25,.42],creme=[.80,.75,.80];
@@ -5693,10 +5921,10 @@ const nexus=mapaDaCidade(1,'Nexus Prime',{...cores,arvores:arv},[eclipse,horizon
 return {cores,nexus};
 })();
 // src/mundo/nova.mjs
-const M51=(()=>{
+const M52=(()=>{
 // Cidade 2: Nova Prime. Seis zonas claras, com palmeiras e o mar que brilha de noite.
 const {T,misturar,clarear}=M1;
-const {mapaDaCidade}=M49;
+const {mapaDaCidade}=M50;
 const {parados,motoParada,bolsaoDeMotos}=M44;
 const TURQ=[.36,.92,.90],CORAL=[1,.52,.44],OURO=[1,.78,.42],AZUL=[.42,.72,1],ROXO=[.70,.46,1],ROSA=[1,.54,.80];
 const branco=[.86,.86,.92],areia=[.88,.78,.70],mar=[.52,.74,.80],salmao=[.90,.66,.62],ceu=[.66,.76,.92],ardosia=[.36,.42,.56];
@@ -5816,24 +6044,25 @@ const nova=mapaDaCidade(2,'Nova Prime',{...cores,arvores:arv},[terminal,orbita,e
 return {cores,nova};
 })();
 // src/mundo/lugares.mjs
-const M52=(()=>{
+const M53=(()=>{
 // O índice de todos os mapas do jogo. Só um fica carregado por vez.
 const {quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho}=M39;
 const {predio,elevador}=M40;
 const {cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario}=M43;
 const {garagem}=M45;
 const {bytelab,bytelabRefeitorio,bytelabElevador,bytelabAndar}=M46;
-const {nexus}=M50;
-const {nova}=M51;
+const {metro}=M47;
+const {nexus}=M51;
+const {nova}=M52;
 const cidades=[nexus,nova];
-const lugares={quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho,predio,elevador,cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario,garagem,bytelab,bytelabRefeitorio,bytelabElevador,bytelabAndar,...nexus.fazer(),...nova.fazer()};
+const lugares={quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho,predio,elevador,cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario,garagem,bytelab,bytelabRefeitorio,bytelabElevador,bytelabAndar,...metro,...nexus.fazer(),...nova.fazer()};
 
 return {cidades,lugares};
 })();
 // src/jogo/mapa.mjs
-const M53=(()=>{
+const M54=(()=>{
 // O mapa desenhado: usa o mesmo plano que constrói a cidade, então está sempre certo.
-const {LARGO,FUNDO,LOTE,RUA0,RUA1,MEIA}=M49;
+const {LARGO,FUNDO,LOTE,RUA0,RUA1,MEIA}=M50;
 const css=(c,a=1)=>`rgba(${c.map(v=>Math.round(v*255)).join(',')},${a})`;
 const guardado=new Map();
 // Roda o desenho da zona com uma prancheta no lugar do construtor e anota as formas.
@@ -5874,7 +6103,7 @@ function desenharMapa(tela,mapa,{aqui,x,z,moto,nomes=true}={}){
 return {desenharMapa};
 })();
 // src/gente/fatias.mjs
-const M54=(()=>{
+const M55=(()=>{
 // Lugares da paleta. A cor da malha é um cinza-claro que a paleta pinta por cima.
 const P={pele:1,cabelo:2,cima:3,baixo:4,pe:5,extra:6,olho:7};
 const k=(f,l=1)=>[.8*l,.8*l,.8*l,f];
@@ -5882,7 +6111,7 @@ const k=(f,l=1)=>[.8*l,.8*l,.8*l,f];
 return {P,k};
 })();
 // src/gente/vizinhanca.mjs
-const M55=(()=>{
+const M56=(()=>{
 // Mais gente: moradores para as ruas e o metrô, e a equipe da Bytelab de uniforme.
 // Usa as mesmas ferramentas de npcs.mjs (o "T"); a paleta muda pele, cabelo e roupa.
 const {M}=M2;
@@ -5890,7 +6119,7 @@ const {curva}=M20;
 const {raioDe}=M21;
 const {headField}=M18;
 const {smooth,mix,clamp}=M4;
-const {P,k}=M54;
+const {P,k}=M55;
 const TAU=Math.PI*2,H=M.cabelo,fixa=(r,g,b)=>[r,g,b,0],CIANO=fixa(.36,.94,.92),BRANCO=fixa(.93,.94,1),MARINHO=fixa(.19,.24,.47),GRAFITE=fixa(.17,.17,.25);
 // ponto do rosto em (x,y), "f" para fora
 const naFace=(T,x,y,f=0)=>{const F=headField(y,T.base);let a=0,b=.30;for(let q=0;q<13;q++){const m=(a+b)/2;if(F(x,m)<0)a=m;else b=m}return [x,y,b+f]};
@@ -6002,7 +6231,7 @@ const maisGente={
 return {maisGente};
 })();
 // src/gente/npcs.mjs
-const M56=(()=>{
+const M57=(()=>{
 // O povo da cidade: oito moldes leves sobre as duas bases do Character Engine. Pele,
 // cabelo, roupa e detalhes saem de uma paleta, então cada molde vira dezenas de pessoas.
 const {bodyField,feminine,shape,headField,makeHead}=M18;
@@ -6014,8 +6243,8 @@ const {raioDe}=M21;
 const {silhueta}=M22;
 const {M}=M2;
 const {compactar}=M23;
-const {P,k}=M54;
-const {maisGente}=M55;
+const {P,k}=M55;
+const {maisGente}=M56;
 
 const TAU=Math.PI*2;
 const daRua=['marina','lia','nina','bia','caio','davi','otto'];
@@ -6160,7 +6389,7 @@ function folhaDePaletas(lista){const d=new Uint8Array(lista.length*32);lista.for
 return {daRua,moldes,ehHomem,moldar,paletaDe,folhaDePaletas};
 })();
 // src/gente/piloto.mjs
-const M57=(()=>{
+const M58=(()=>{
 // Como uma pessoa fica em cima da moto: sentada certinho, mãos nos punhos, pés nos apoios.
 // Serve para quem a gente controla e para quem passa pilotando na rua.
 const {medidasMoto : M}=M30;
@@ -6204,7 +6433,7 @@ const pesosDaSubida=t=>({maoL:suave(.18,.42,t),maoR:suave(1.30,1.62,t),peR:suave
 return {sentadaNaMoto,pontosDaMoto,LADO,ATRAS,PARADA,naPose,subida,descida,pesosDaSubida};
 })();
 // src/gente/movimentos.mjs
-const M58=(()=>{
+const M59=(()=>{
 // Os movimentos do povo, gravados uma vez e tocados pela placa de vídeo: cada linha da
 // textura é um quadro com todos os ossos. Assim uma multidão não pesa no processador.
 const {makeRig,fk,socket}=M7;
@@ -6212,7 +6441,7 @@ const {handState,grasp}=M9;
 const {trs,mix,axis,Z}=M4;
 const {corpo}=M12;
 const {jeitoRachel,poseDeJuntas,lerPoses,aplicarPose}=M25;
-const {sentadaNaMoto,pontosDaMoto}=M57;
+const {sentadaNaMoto,pontosDaMoto}=M58;
 const {alcancar}=M14;
 const jeitoHomem={...jeitoRachel,largura:.95,rebola:.35,torce:.80,joelho:1,semente:2.1,coluna:{...jeitoRachel.coluna,quadril:[.026,.020,.020],ombros:[.075,.090,.100]},bracos:{...jeitoRachel.bracos,andar:[[.300,.275],[.690,.712],[-.080,.130]]}};
 const FICHA={corpo:60,barriga:[.150,.125],tronco:640,braco:760,arma:{massa:.01,comprimento:.1,meio:.02,inercia:.29,corpo:60}};
@@ -6281,7 +6510,7 @@ function aplicarParcial(rig,p,tudo,soCitadas){
 return {SENTADOS,gravar};
 })();
 // src/vida/falas.mjs
-const M59=(()=>{
+const M60=(()=>{
 // O que as pessoas dizem. Cada morador sorteia um assunto e fica com ele.
 const nomes=[['Íris','Luna','Maya','Helena','Yumi','Clara','Dandara','Sofia','Nara','Aiko','Bruna','Zoe'],['Téo','Kaio','Ícaro','Bento','Ravi','Hugo','Noah','Caetano','Enzo','Akira','Davi','Otto'],['B-17','Pixo','Zeta','LUX-4','Orbi','Nix-9']];
 const rua=[
@@ -6297,12 +6526,12 @@ function falasDaRua(s,molde){const L=molde==='robo'?robos:rua;return L[(s*13+5)%
 return {nomes,falasDaRua};
 })();
 // src/vida/povo.mjs
-const M60=(()=>{
+const M61=(()=>{
 // A vida das pessoas: quem existe em cada mapa, o que está fazendo e por onde anda.
-const {moldes,daRua,moldar,paletaDe,folhaDePaletas,ehHomem}=M56;
-const {gravar,SENTADOS}=M58;
+const {moldes,daRua,moldar,paletaDe,folhaDePaletas,ehHomem}=M57;
+const {gravar,SENTADOS}=M59;
 const {makeRig}=M7;
-const {falasDaRua,nomes}=M59;
+const {falasDaRua,nomes}=M60;
 const curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function povo(R){
   const malhas=new Map(),rig=makeRig();let mov=null,tex=null,pal=null,lista=[],grupos=[];
@@ -6394,10 +6623,10 @@ function povo(R){
 return {povo};
 })();
 // src/jogo/viagem.mjs
-const M61=(()=>{
+const M62=(()=>{
 // Sair do prédio e viajar de ônibus: as duas chegadas do jogo.
-const {cidades}=M52;
-const {desenharMapa}=M53;
+const {cidades}=M53;
+const {desenharMapa}=M54;
 const {espera}=M41;
 const R='Rachel';
 const quando=async(fn,max=12000)=>{const t=performance.now();while(!fn()){if(performance.now()-t>max)return false;await espera(50)}return true};
@@ -6432,23 +6661,26 @@ async function chegar(J,destino){
   await espera(300);J.som.tocar('motor');if(!await quando(()=>k.r&&k.parou&&k.abre>.85,14000))t.estacionar(k);await quando(()=>k.abre>.85,3000);
   const za=k.corpo.z+1.3,xp=k.corpo.x+3.28,chao=c.chaoEm;c.chaoEm=(x,z)=>z<za+.45?Math.min(.5,.12+(za+.45-z)*1.4):.12;J.semColisao=true;h.levar(xp,za-.5,0);h.chao=.5;for(let i=0;i<8;i++)h.posar(1/40);h.oculto=false;await espera(200);
   await J.andarAte(xp,za+1.35,{max:4});c.chaoEm=chao;J.semColisao=false;v(J).ausente=false;k.segura=false;k.descanso=1.8;await J.virarPara(0);J.ui.mostrarHud(true);J.ui.lugar(destino.nome,c.nome);J.som.tocar('achado');
-  await espera(1500);J.som.tocar('motor');t.segura=false;const viu=J.estado.viu;
-  const chave=(J.quem==='makoto'?'makoto':'')+'cidade'+destino.cidade;
-  if(!viu[chave]){viu[chave]=true;await J.diz(J.quem==='makoto'?(destino.cidade===2?'Nova Prime de novo. O vento do mar é o mesmo.':'Nexus Prime. O ar daqui é diferente.'):destino.cidade===2?'Então isto é Nova Prime. Dá para sentir o cheiro do mar daqui.':'De volta a Nexus Prime. Casa é casa.')}
+  await espera(1500);J.som.tocar('motor');t.segura=false;await primeiraVez(J,destino);
   J.foco=null;J.travar(false);J.salvar();
 }
+// O que cada um diz ao chegar numa cidade pela primeira vez, de ônibus ou de trem.
+async function primeiraVez(J,destino){
+  const viu=J.estado.viu,chave=(J.quem==='makoto'?'makoto':'')+'cidade'+destino.cidade;if(viu[chave])return;viu[chave]=true;
+  await J.diz(J.quem==='makoto'?(destino.cidade===2?'Nova Prime de novo. O vento do mar é o mesmo.':'Nexus Prime. O ar daqui é diferente.'):destino.cidade===2?'Então isto é Nova Prime. Dá para sentir o cheiro do mar daqui.':'De volta a Nexus Prime. Casa é casa.');
+}
 
-return {sairDoPredio,escolherCidade,pegarOnibus};
+return {sairDoPredio,escolherCidade,pegarOnibus,primeiraVez};
 })();
 // src/vida/cidade.mjs
-const M62=(()=>{
+const M63=(()=>{
 // A cabeça das pessoas e o que some na frente da Rachel.
 // Cada morador escolhe um destino (loja, banco, passeio, outra zona), anda até lá pela
 // calçada, atravessa na faixa, faz o que tinha para fazer e escolhe de novo.
 const {SEN,COS}=M3;
-const {daRua}=M56;
-const {SENTADOS}=M58;
-const {sairDoPredio}=M61;
+const {daRua}=M57;
+const {SENTADOS}=M59;
+const {sairDoPredio}=M62;
 const sorteio=L=>L[Math.floor(Math.random()*L.length)],entre=(a,b)=>a+(b-a)*Math.random();
 const enxerga=(c,a,b)=>{const d=Math.hypot(a.x-b.x,a.z-b.z),n=Math.ceil(d/.45);for(let i=0;i<=n;i++){const u=i/Math.max(1,n);if(c.naRua(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u,-.15))return false}return true};
 function cidadeViva(J,povo){
@@ -6498,7 +6730,7 @@ function cidadeViva(J,povo){
     for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],d=Math.hypot(a.x-b.x,a.z-b.z);if(d>.7&&d<1.5&&Math.random()<.22&&a.faz==='rota'&&b.faz==='rota'){const par={x:(a.x+b.x)/2,z:(a.z+b.z)/2,t:2,vez:0};[a,b].forEach((n,k)=>{n.par=par;n.lado=k;n.faz='conversa';n.vel=0;n.fica=entre(7,14);n.papo=40;n.base='parado'})}}
   }
   v.entrar=nova=>{
-    c=nova;gente=(c.gentes??[]).map(g=>povo.nascer(g));ctx={jog:J.h,faixas:[],proximo:seguir,chao:c.zona?c.chaoEm:null};
+    c=nova;gente=(c.gentes??[]).map(g=>povo.nascer(g));ctx={jog:J.h,faixas:[],proximo:seguir,chao:c.chaoEm??null};
     if(c.zona){
       ligar(c);const n0=noite(),h=J.estado.hora;
       gente=gente.filter((g,i)=>g.fixo||g.rotina||!n0||i%2);
@@ -6555,7 +6787,7 @@ function cidadeViva(J,povo){
 return {cidadeViva};
 })();
 // src/jogo/controles.mjs
-const M63=(()=>{
+const M64=(()=>{
 // Entrada: analógico que nasce onde o dedo toca, botão grande de ação, teclado e pinça de zoom.
 function controles(area,{acao,pulo,menu,zoom}){
   const e={x:0,z:0,forca:0,correr:false,ligado:true,toque:false},teclas=new Set();
@@ -6600,7 +6832,7 @@ function controles(area,{acao,pulo,menu,zoom}){
 return {controles};
 })();
 // src/jogo/som.mjs
-const M64=(()=>{
+const M65=(()=>{
 // Todo o som é feito na hora, com osciladores e ruído: não existe arquivo de áudio.
 function som(){
   let c=null,geral,musica,efeitos,ruido,ambiente=null,pista=null,volM=.55,volE=.8,modo='';
@@ -6635,6 +6867,10 @@ function som(){
     motor(t){const o=nota(70,t,1.5,.12,'sawtooth',efeitos,.2);o.frequency.linearRampToValueAtTime(120,t+1.2);chiado(t,1.4,.10,500,.5)},
     partida(t){const o=nota(48,t,.9,.16,'sawtooth',efeitos,.05);o.frequency.linearRampToValueAtTime(150,t+.30);o.frequency.linearRampToValueAtTime(82,t+.8);chiado(t,.5,.10,700,.6);nota(988,t+.10,.18,.03,'triangle')},
     desliga(t){const o=nota(96,t,.6,.12,'sawtooth',efeitos,.02);o.frequency.linearRampToValueAtTime(34,t+.5)},
+    catraca(t){nota(1568,t,.10,.05,'triangle');nota(2093,t+.08,.20,.055,'triangle');chiado(t+.10,.22,.05,1500,1)},
+    portaTrem(t){[1047,1319,1568].forEach((f,i)=>nota(f,t+i*.16,.6,.055,'sine',efeitos,.02));const f=chiado(t+.35,1.0,.09,1800,.7);f.frequency.linearRampToValueAtTime(500,t+1.2)},
+    // o trem magnético: um sopro que cresce e baixa, com um zumbido por baixo
+    tremChega(t){sopro(t,8.6,.30,.62,240,980)},tremParte(t){sopro(t,7.5,.24,.30,300,1100)},
     batida(t){chiado(t,.16,.20,260,.8);nota(88,t,.14,.12,'triangle')},
     freio(t){const f=chiado(t,.8,.14,3000,2);f.frequency.linearRampToValueAtTime(700,t+.7)},
     buzina(t){nota(392,t,.22,.06,'square');nota(494,t,.22,.05,'square')},
@@ -6642,6 +6878,11 @@ function som(){
     lamina(t){[2093,2637,3520].forEach((f,i)=>nota(f,t+i*.02,.5-.1*i,.045));chiado(t,.25,.08,6000,1)},gato(t){const o=nota(620,t,.35,.07,'triangle');o.frequency.linearRampToValueAtTime(880,t+.12);o.frequency.linearRampToValueAtTime(520,t+.34)},
     despertar(t){[523,659,784,1047,784,1047].forEach((f,i)=>nota(f,t+i*.16,.5,.05,'sine',efeitos,.02))}
   };
+  function sopro(t,dura,vol,pico,f0,f1){
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),o=c.createOscillator(),q=c.createGain(),m=t+dura*pico;s.buffer=ruido;s.loop=true;f.type='bandpass';f.Q.value=.7;
+    f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,m);f.frequency.exponentialRampToValueAtTime(f0,t+dura);g.gain.setValueAtTime(.0004,t);g.gain.exponentialRampToValueAtTime(vol,m);g.gain.exponentialRampToValueAtTime(.0004,t+dura);
+    o.type='triangle';o.frequency.setValueAtTime(62,t);o.frequency.linearRampToValueAtTime(148,m);o.frequency.linearRampToValueAtTime(58,t+dura);q.gain.value=.30;s.connect(f);f.connect(g);o.connect(q);q.connect(g);g.connect(efeitos);s.start(t,Math.random());o.start(t);s.stop(t+dura+.1);o.stop(t+dura+.1);
+  }
   // Motor contínuo da moto: dois osciladores e um filtro que abre com a velocidade.
   let mt=null;
   function motor(ligada,v=0,gas=0){
@@ -6654,7 +6895,7 @@ function som(){
   // cada carta pega no jogo 2D soa um tom acima da anterior
   function carta(n){if(!c||c.state!=='running')return;const e=[0,2,4,7,9],f=392*2**((e[n%5]+12*Math.floor(n/5)*.5)/12),t=c.currentTime+.001;nota(f,t,.09,.07,'square');nota(f*1.5,t+.07,.22,.06,'square')}
   // Música: acordes longos e um arpejo leve, sorteado dentro da escala. Muda com o lugar e a hora.
-  const temas={jogo:{bpm:150,oito:true,ac:[[220,262,330,440],[175,220,262,349],[131,165,196,262],[196,247,294,392]],arp:1},casa:{bpm:62,ac:[[220,277,330,415],[185,233,277,349],[147,220,294,370],[165,247,311,392]],arp:.45},cidade:{bpm:84,ac:[[196,247,294,370],[165,247,294,392],[131,196,262,330],[147,220,294,370]],arp:.75},noite:{bpm:74,ac:[[174,220,262,330],[146,220,262,349],[116,174,233,294],[131,196,262,311]],arp:.6},loja:{bpm:92,ac:[[220,277,330,440],[247,294,370,440],[196,247,294,370],[220,277,330,415]],arp:.9}};
+  const temas={metro:{bpm:78,ac:[[233,277,349,415],[185,233,277,349],[207,262,311,392],[174,220,262,330]],arp:.62},jogo:{bpm:150,oito:true,ac:[[220,262,330,440],[175,220,262,349],[131,165,196,262],[196,247,294,392]],arp:1},casa:{bpm:62,ac:[[220,277,330,415],[185,233,277,349],[147,220,294,370],[165,247,311,392]],arp:.45},cidade:{bpm:84,ac:[[196,247,294,370],[165,247,294,392],[131,196,262,330],[147,220,294,370]],arp:.75},noite:{bpm:74,ac:[[174,220,262,330],[146,220,262,349],[116,174,233,294],[131,196,262,311]],arp:.6},loja:{bpm:92,ac:[[220,277,330,440],[247,294,370,440],[196,247,294,370],[220,277,330,415]],arp:.9}};
   function clima(n){
     if(n===modo)return;modo=n;if(!c)return;
     clearInterval(pista);if(ambiente){const a=ambiente;a.g.gain.linearRampToValueAtTime(0,c.currentTime+.8);setTimeout(()=>a.s.stop(),1000);ambiente=null}
@@ -6678,7 +6919,7 @@ function som(){
 return {som};
 })();
 // src/jogo/guarda.mjs
-const M65=(()=>{
+const M66=(()=>{
 // O que fica salvo no aparelho: lugar, roupa, hora, história e ajustes. Um lugar só.
 const CHAVE='project-horizon-1',ROUPAS=['horizonte','neon','moletom','pijama'];
 // etapa: em que parte da história o jogo está (a lista fica em roteiro.mjs)
@@ -6700,7 +6941,7 @@ function gravar(e){try{localStorage.setItem(CHAVE,JSON.stringify(e));return true
 return {novo,ler,gravar};
 })();
 // src/jogo/minijogo.mjs
-const M66=(()=>{
+const M67=(()=>{
 // Cartas no Ar: o jogo 2D que a Rachel joga no trabalho. Tudo em pixel art, com a boneca
 // tirada do próprio modelo 3D (então ela usa a roupa que estiver vestindo).
 // Pegue as 20 cartas que estão voando. Cair não faz perder: ela volta para o último chão.
@@ -6825,14 +7066,14 @@ function minijogo({ui,som,quadros}){
 return {pixelar,minijogo};
 })();
 // src/jogo/trabalho.mjs
-const M67=(()=>{
+const M68=(()=>{
 // O expediente na Bytelab: ela gira a cadeira, senta, vira para o computador e trabalha.
 // O trabalho é o jogo 2D das 20 cartas. Quando acaba, já é noite.
 const {poseDeJuntas}=M25;
 const {maoEm}=M14;
 const {espera}=M41;
 const {poseXicara}=M42;
-const {minijogo,pixelar}=M66;
+const {minijogo,pixelar}=M67;
 const P=poseDeJuntas,D=.56,Y=-.150,PI=Math.PI,suave=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 // Sentada na cadeira de rodinhas: a raiz fica D à frente do quadril.
 const nela=(em,{j={},...mais}={})=>P({em,raiz:[0,Y,-D],giro:[0,-3,0],mao:.4,...mais,j:{thighL:[-7,-64,0],thighR:[7,-64,0],shinL:[0,62,0],shinR:[0,62,0],footL:[0,2,0],footR:[0,2,0],armL:[0,-16,9],armR:[0,-16,-9],forearmL:[-24,-46,0],forearmR:[24,-46,0],spine:[0,3,0],...j}});
@@ -6896,14 +7137,14 @@ async function trabalhar(J){
 return {sentarNaMesa,sairDaMesa,jogarCartas,trabalhar};
 })();
 // src/jogo/historia.mjs
-const M68=(()=>{
+const M69=(()=>{
 // O começo do jogo e tudo que a Rachel comenta quando mexe nas coisas de casa.
 const {poseDeJuntas}=M25;
 const {trajes}=M24;
 const {CAMA}=M39;
 const {espera}=M41;
-const {pegarOnibus}=M61;
-const {trabalhar}=M67;
+const {pegarOnibus}=M62;
+const {trabalhar}=M68;
 const P=poseDeJuntas,R='Rachel';
 // Deitada de lado, de frente para a câmera; a raiz do corpo fica na beira da cama.
 const base=[CAMA.x+.10,CAMA.z+.98];
@@ -6960,6 +7201,9 @@ async function elevadorByte(J){
   if(J.quem!=='rachel'){await J.diz('O elevador só abre com crachá.');return}
   const sobe=J.cena.id==='bytelabElevador';await entrarNaCabine(J);await viajar(J,sobe?'bytelabAndar':'bytelabElevador',sobe?'Subindo para o 9º andar':'Descendo para o saguão');return 'segue';
 }
+// Lavar as mãos: braços à frente, esfregando debaixo da água.
+const esfrega=(em,k)=>P({em,giro:[0,9,0],mao:.7,j:{armL:[0,-36,8],armR:[0,-36,-8],forearmL:[-40,-34+k,0],forearmR:[40,-34-k,0],spine:[0,8,0],head:[0,15,0]}});
+async function lavarMaos(J){J.som.tocar('agua');await J.h.encenar([P({em:0}),esfrega(.4,9),esfrega(.62,-9),esfrega(.84,9),esfrega(1.06,-9),esfrega(1.28,9),esfrega(1.5,-9),esfrega(1.75,0),P({em:2.1})],{entra:.15,sai:.25});J.som.tocar('achado');J.ui.aviso('Mãos limpinhas.')}
 function acoes(J){
   const diz=(...L)=>dizer(J,L),som=n=>J.som.tocar(n);
   return {
@@ -6973,7 +7217,7 @@ function acoes(J){
     aquario:diz('Oi, Netuno. Oi, Saturno. Oi... você eu ainda não batizei.','Eles nadam o dia todo e nunca se atrasam para nada.'),estante:diz('Livros de papel. Pesam, ocupam espaço e eu adoro.'),
     telefone:()=>J.telefone(),camaVelha:diz('Minha cama antiga. Desmontei para consertar... há oito meses.'),caixas:diz('"Coisas importantes." A letra é minha, mas não faço ideia do que tem dentro.'),tvVelha:diz('Era da minha avó. Só pega um canal, e ninguém sabe qual é.'),
     trancada:diz('Trancada. Melhor não incomodar os vizinhos.','Dá para ouvir música do outro lado.','Ninguém atende.'),
-    descer:()=>descer(J),subir:()=>subir(J),elevadorByte:()=>elevadorByte(J),trabalhar:()=>trabalhar(J),onibus:()=>pegarOnibus(J),sentar:t=>J.sentar(t)
+    descer:()=>descer(J),subir:()=>subir(J),elevadorByte:()=>elevadorByte(J),trabalhar:()=>trabalhar(J),onibus:()=>pegarOnibus(J),sentar:t=>J.sentar(t),lavarMaos:()=>lavarMaos(J),sentarNoTrem:t=>J.trem.sentar(t)
   };
 }
 {trajes};
@@ -6981,7 +7225,7 @@ function acoes(J){
 return {sentar,acordar,descer,subir,elevadorByte,acoes};
 })();
 // src/jogo/objetos.mjs
-const M69=(()=>{
+const M70=(()=>{
 // O que acompanha quem a gente controla: poeira do pulo, xícara, celular e a setinha.
 // As cópias nascem escondidas em cada mapa, então aparecer e sumir não custa nada.
 const {socket}=M7;
@@ -7024,19 +7268,19 @@ function objetos(J){
 return {doCorpo,objetos};
 })();
 // src/jogo/roteiro.mjs
-const M70=(()=>{
+const M71=(()=>{
 // A história em etapas: o que fazer agora, para onde a setinha aponta e o que muda a cada passo.
 // Ordem: acordar > vestir > cafe > moto > empresa > mesa > trem > livre
-const {cidades}=M52;
+const {cidades}=M53;
 const texto={
   vestir:'Troque o pijama no guarda-roupa do quarto',cafe:'Vá ao Café Luar tomar um café',moto:'Pegue a sua moto na garagem do prédio',
   empresa:'Vá de moto até a Bytelab',mesa:'Suba de elevador e vá até a sua mesa',trem:'Pegue o trem para Nexus Prime'
 };
 // destino de cada etapa: mapa e porta (ou ponto). Só vale para quem está na história daquela etapa.
-const destino={cafe:['c1z1','cafe'],moto:['c1z1','garagem'],empresa:['c1z6','bytelab'],mesa:['bytelabAndar','mesa']};
+const destino={trem:['c2z1','metro'],cafe:['c1z1','cafe'],moto:['c1z1','garagem'],empresa:['c1z6','bytelab'],mesa:['bytelabAndar','mesa']};
 function roteiro(J){
   const r={},E=J.estado;
-  r.texto=()=>E.etapa==='moto'&&J.cena?.id==='garagem'&&E.moto?.cena==='garagem'?'Procure a sua moto: ela é roxa e preta':E.etapa==='trem'?(E.quem==='makoto'?texto.trem:''):E.quem==='makoto'?'':texto[E.etapa]??'';
+  r.texto=()=>E.etapa==='moto'&&J.cena?.id==='garagem'&&E.moto?.cena==='garagem'?'Procure a sua moto: ela é roxa e preta':E.etapa==='trem'?(E.quem!=='makoto'?'':J.cena?.vagao?'Sente-se para escolher a cidade':J.cena?.trem?(J.trem.aberto()?'O trem chegou: embarque para Nexus Prime':'Espere o trem para Nexus Prime'):texto.trem):E.quem==='makoto'?'':texto[E.etapa]??'';
   r.mostrar=()=>J.ui.objetivo(r.texto());
   r.ir=(etapa,avisa=true)=>{E.etapa=etapa;r.mostrar();if(avisa&&r.texto())J.som.tocar('achado');J.salvar()};
   // ---- setinha
@@ -7047,7 +7291,7 @@ function roteiro(J){
     let z=b[1];if(!veio.has(z))return null;while(veio.get(z)&&veio.get(z)[0]!==a[1])z=veio.get(z)[0];return veio.get(z)?.[1]??null;
   }
   r.alvo=()=>{
-    const c=J.cena,h=J.h;if(!c)return null;if(E.quem==='makoto')return E.etapa==='trem'&&c.metro?c.guia?.('trem')??null:null;const d=destino[E.etapa];if(!d)return null;
+    const c=J.cena,h=J.h;if(!c||(E.etapa==='trem')!==(E.quem==='makoto'))return null;const d=destino[E.etapa];if(!d)return null;
     if(c.guia)return c.guia(E.etapa);
     if(c.id===d[0]){const p=c.portas?.find(p=>p.id===d[1]);return p?{x:p.x,z:p.z}:c[d[1]]??null}
     if(c.loja){const p=c.portas.find(p=>p.id==='rua');return p?{x:p.x,z:p.z+.5}:null}
@@ -7059,6 +7303,8 @@ function roteiro(J){
   r.trocouRoupa=async()=>{if(E.etapa!=='vestir'||E.roupa==='pijama')return;await J.diz('Prontinha. Agora o que eu mais quero é um café... Vou até a cafeteria.');r.ir('cafe')};
   r.pegouCafe=async()=>{if(E.etapa!=='cafe'||E.quem!=='rachel')return;await J.diz('Agora é pegar a minha moto na garagem do prédio e ir para o trabalho.');r.ir('moto')};
   r.montou=async()=>{if(E.etapa==='moto'||E.etapa==='cafe'){await J.diz('Bom dia, minha linda. Vamos trabalhar?');r.ir('empresa')}};
+  // o Makoto desce em Nexus Prime: a partir daqui ele anda por onde quiser
+  r.chegouDeTrem=async d=>{if(E.etapa!=='trem'||E.quem!=='makoto'||d.cidade!==1)return;await J.diz('Cheguei. Primeiro eu observo. Depois eu ando.');r.ir('livre')};
   r.chegouNaEmpresa=()=>{if(['cafe','moto','empresa'].includes(E.etapa))r.ir('mesa')};
   return r;
 }
@@ -7066,10 +7312,10 @@ function roteiro(J){
 return {roteiro};
 })();
 // src/jogo/moto.mjs
-const M71=(()=>{
+const M72=(()=>{
 // A moto da Rachel: onde está parada, a animação de subir e descer e a pilotagem.
 const {medidasMoto : M}=M30;
-const {sentadaNaMoto,pontosDaMoto,naPose,subida,descida,pesosDaSubida : pesos,LADO,ATRAS,PARADA}=M57;
+const {sentadaNaMoto,pontosDaMoto,naPose,subida,descida,pesosDaSubida : pesos,LADO,ATRAS,PARADA}=M58;
 const {trs,axis,Z}=M4;
 const {espera}=M41;
 const curto=a=>Math.atan2(Math.sin(a),Math.cos(a)),lim=(v,a,b)=>Math.max(a,Math.min(b,v)),suave=(a,b,x)=>{const t=lim((x-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -7170,7 +7416,7 @@ function motoDaRachel(J){
 return {TOPO,motoDaRachel};
 })();
 // src/gente/makoto.mjs
-const M72=(()=>{
+const M73=(()=>{
 // Makoto sobre o Modelo 2 (base masculina) do Character Engine, sem mudar corpo nem rosto.
 // Cabelo preto curto e bagunçado com fios na frente dos olhos, óculos redondos finos, camiseta
 // larga com faixas verdes, calça cargo preta e tênis branco e verde. Calmo: quase não balança.
@@ -7360,14 +7606,14 @@ function trajeMakoto(rig,partes){
 return {jeitoMakoto,fichaMakoto,cadeiasMakoto,cabecaMakoto,trajeMakoto};
 })();
 // src/jogo/elenco.mjs
-const M73=(()=>{
+const M74=(()=>{
 // Quem dá para controlar. Cada pessoa tem corpo, cabeça, roupas e jeito de andar próprios,
 // e só é construída quando vai aparecer: quem não está em cena não pesa.
 const {makeRig}=M7;
 const {jogadora}=M25;
 const {partesDoCorpo}=M23;
 const {trajeRachel,cabecaRachel}=M24;
-const {trajeMakoto,cabecaMakoto,jeitoMakoto,fichaMakoto,cadeiasMakoto}=M72;
+const {trajeMakoto,cabecaMakoto,jeitoMakoto,fichaMakoto,cadeiasMakoto}=M73;
 const FICHAS={
   rachel:{nome:'Rachel',completo:'Rachel Sinclair',modelo:'base-01',fazCabeca:cabecaRachel,fazTraje:trajeRachel,corpo:{}},
   makoto:{nome:'Makoto',completo:'Makoto',modelo:'base-02',fazCabeca:cabecaMakoto,fazTraje:trajeMakoto,corpo:{jeito:jeitoMakoto,ficha:fichaMakoto,cadeias:cadeiasMakoto,homem:2}}
@@ -7399,7 +7645,7 @@ function elenco(R,estado){
 return {elenco};
 })();
 // src/jogo/vozes.mjs
-const M74=(()=>{
+const M75=(()=>{
 // Quem a gente controla muda o que se diz. As falas do jogo foram escritas para a Rachel;
 // aqui estão as mesmas situações na voz do Makoto (calmo, observador) e o que os outros
 // dizem para ele. O que não estiver na lista só passa para o masculino.
@@ -7466,7 +7712,7 @@ const voz=(texto,quem,hora)=>typeof texto==='string'?saudar(quem==='makoto'?DELE
 return {voz};
 })();
 // src/jogo/capitulo2.mjs
-const M75=(()=>{
+const M76=(()=>{
 // O corte para o Makoto: o dia da Rachel acaba e, na mesma noite, a outra cidade aparece.
 async function comecoDoMakoto(J){
   await J.trocarPessoa('makoto',{cena:'c2z1',titulo:'Enquanto isso, em Nova Prime...',etapa:'trem',hora:Math.max(J.estado.hora,20.3),fica:{etapa:'livre',cena:'bytelabAndar',x:8.25,z:-4.30,g:0}});
@@ -7474,8 +7720,120 @@ async function comecoDoMakoto(J){
 
 return {comecoDoMakoto};
 })();
+// src/jogo/trem.mjs
+const M77=(()=>{
+// O trem: relógio de três em três minutos, chegada flutuando, gente que desce e embarca,
+// o banco do vagão onde se escolhe a cidade e a saída do outro lado.
+const {TRILHO,BORDA,PORTAS}=M47;
+const {escolherCidade,primeiraVez}=M62;
+const {espera}=M41;
+const CICLO=180;
+// segundos do ciclo: chega até 9, fica parado até 138, some no túnel aos 149 e volta aos 180
+const CHEGA=9,FECHA=138,SAI=139.8,FOI=149,LONGE=47;
+const suave=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)},entre=(a,b)=>a+(b-a)*Math.random(),sorteia=L=>L[Math.floor(Math.random()*L.length)];
+function trem(J){
+  const r={base:-(CICLO-8)};let antes=0,c=null,fila=[],prox=2;
+  r.t=()=>(((J.tempo-r.base)%CICLO)+CICLO)%CICLO;
+  r.por=t=>{r.base=J.tempo-t;antes=t};
+  r.falta=()=>{const t=r.t();return t<CHEGA?CHEGA-t:t<SAI?0:CICLO-t+CHEGA};
+  r.aberto=()=>{const t=r.t();return t>CHEGA+1.1&&t<FECHA};
+  const onde=t=>t<CHEGA?-LONGE*(1-t/CHEGA)**2.6:t<SAI?0:t<FOI?LONGE*((t-SAI)/(FOI-SAI))**2.3:null;
+  const abre=t=>t<CHEGA?0:t<FECHA?suave((t-CHEGA-.5)/1.3):1-suave((t-FECHA)/1.3);
+  // conta o tempo pelo jogo, então pausar o jogo também pausa a espera
+  const depois=(s,fn)=>fila.push({s,fn});
+  r.preparar=cena=>{
+    c=null;fila=[];if(cena.vagao){if(r.t()<20||r.t()>100)r.por(40);cena.atualizar.push(dt=>{r.base+=dt});return}
+    if(!cena.trem)return;c=cena;antes=r.t();prox=entre(1,3);
+    // setinha: quem vai viajar é levado até a porta aberta mais perto; os outros, à saída
+    const sai=cena.portas[0];cena.guia=e=>{if(e!=='trem')return {x:sai.x,z:sai.z};const p=r.porta();return p===null?null:{x:p,z:BORDA}};
+    cena.atualizar.push(passo);
+  };
+  // quem já está esperando quando a gente chega na plataforma
+  r.povoar=cena=>{
+    if(!cena.trem)return;const L=cena.povo;for(const n of L)n.vida='fora';
+    const lugares=vagas(cena),q=r.aberto()?4:6;for(let i=0;i<q;i++){const n=L[i],s=tirar(lugares);if(s)instalar(n,s)}passo(0);
+  };
+  const vagas=q=>q.vagas??=[...q.assentosDoTrem.map(s=>Object.assign(s,{banco:true,porta:PORTAS.reduce((a,b)=>Math.abs(b-s.x)<Math.abs(a-s.x)?b:a)})),
+    ...PORTAS.flatMap((p,i)=>[{x:p-1.12,z:-.38,g:Math.PI+.25,porta:p},{x:p+1.15,z:-.30,g:Math.PI-.35,porta:p},...(i%3?[]:[{x:p+.05,z:.12,g:Math.PI,porta:p}])])];
+  const tirar=L=>{const f=L.filter(s=>!s.dono&&!s.guardado);return sorteia(f)};
+  function instalar(n,s){
+    s.dono=n;n.vaga=s;n.vida='espera';n.oculto=false;n.mudo=false;n.vel=0;n.x=s.x;n.z=s.z;n.y=0;
+    if(s.banco){n.faz=n.base=n.molde==='robo'?'parado':sorteia(['sentaFone','sentado','sentaFone']);if(n.faz==='parado'){n.z=2.35}else n.y=.01;n.g=n.g0=0}
+    else{n.faz=n.base=sorteia(['parado','telefone','parado','telefone']);n.g=n.g0=s.g+entre(-.2,.2)}
+  }
+  const livrar=n=>{if(n.vaga){n.vaga.dono=null;n.vaga=null}n.faz=n.base='parado';n.gesto=null;n.y=0;n.mudo=true};
+  const ir=(n,x,z,o={})=>J.povo.guiar(n,x,z,{passo:n.ritmo??=entre(1.1,1.5),...o});
+  const some=n=>{n.oculto=true;n.vel=0};
+  // vem do saguão: vai direto para o trem aberto ou procura um lugar para esperar
+  async function chegar(n){
+    n.vida='chegando';livrar(n);n.x=-6+entre(-1,1);n.z=5.2;n.g=Math.PI;n.oculto=false;await ir(n,n.x,3.35);
+    if(r.aberto()&&r.t()<FECHA-14&&Math.random()<.75){const p=sorteia(PORTAS);await ir(n,p+entre(-.25,.25),3.3);return entrar(n,p)}
+    const s=tirar(vagas(c));if(!s){await ir(n,n.x,5.3);n.vida='fora';return some(n)}s.dono=n;n.vaga=s;
+    if(s.banco){await ir(n,s.x,3.0);await ir(n,s.x,2.30,{g:0})}else{await ir(n,s.porta,3.2);await ir(n,s.porta,.85);await ir(n,s.x,s.z,{g:s.g})}
+    instalar(n,s);
+  }
+  async function embarcar(n){
+    if(n.vida!=='espera')return;if(n.falando){depois(2.5,()=>embarcar(n));return}
+    const s=n.vaga,p=s.porta;n.vida='indo';livrar(n);if(s.banco){n.z=2.30;await ir(n,s.x,2.85);await ir(n,p+entre(-.2,.2),2.85)}
+    await entrar(n,p);
+  }
+  // atravessa o portão, entra no trem e some lá dentro
+  async function entrar(n,p){
+    n.vida='indo';const q=p+entre(-.22,.22);await ir(n,q,-1.05,{g:Math.PI});
+    if(!r.aberto()||r.t()>FECHA-2.2){n.vida='chegando';const s=tirar(vagas(c).filter(s=>!s.banco));if(!s){await ir(n,p,3.2);await ir(n,-6,3.3);await ir(n,-6,5.3);n.vida='fora';return some(n)}s.dono=n;n.vaga=s;await ir(n,s.x,s.z,{g:s.g});return instalar(n,s)}
+    await ir(n,q,TRILHO+.62);await ir(n,q+(Math.random()<.5?-1:1)*.62,TRILHO+.42,{passo:.95});n.vida='dentro';some(n);
+  }
+  async function descer(n,p){
+    livrar(n);n.vida='saindo';n.x=p+(Math.random()<.5?-.5:.5);n.z=TRILHO+.42;n.g=0;n.oculto=false;
+    await ir(n,p,TRILHO+.72);await ir(n,p,.6);await ir(n,p+entre(-.4,.4),3.3);const x=-6+entre(-1,1);await ir(n,x,3.5);await ir(n,x,5.3);n.vida='fora';some(n);
+  }
+  function passo(dt){
+    if(!c)return;const h=J.h;let t=r.t();
+    // ninguém fica preso no portão: o trem espera quem está passando
+    if(t>FECHA-.05&&t<FECHA+1.2&&!h.oculto&&h.z<BORDA+.55&&PORTAS.some(p=>Math.abs(h.x-p)<.95)){r.base+=dt+.05;t=r.t()}
+    for(const f of [...fila])if((f.s-=dt)<=0){fila.splice(fila.indexOf(f),1);f.fn()}
+    const x=onde(t),k=abre(t),T=c.trem,some_=x===null,y=.028+.020*Math.sin(J.tempo*1.9)+(t>=CHEGA&&t<CHEGA+1?.03*Math.sin((t-CHEGA)*Math.PI*2)*(1-(t-CHEGA)):0);
+    for(const q of [T.corpo,T.vidro]){q.oculto=some_;q.x=x??0;q.y=y}
+    for(const q of T.portas){q.p.oculto=some_;q.p.x=(x??0)+q.x;q.p.y=y;q.p.fase=.735*k}
+    const anda=!some_&&(t<CHEGA||t>SAI);T.farol.oculto=!anda;T.farol.x=(x??0)+18.6;for(const [i,q] of T.brilho.entries()){q.oculto=some_;q.x=(x??0)+(i-3.5)*4.6;q.a=.62+.26*Math.sin(J.tempo*(anda?9:2.4)+i*1.3)}
+    for(const [i,q] of c.pulsos.entries()){q.oculto=!some_;q.x+=dt*(13+i*2);if(q.x>22)q.x=-22-i*9}
+    for(const p of c.portoes){p.folha.fase=.72*k;p.barra.livre=k>.55;p.sai.z0=k>.8?TRILHO-.6:-90;p.sai.z1=k>.8?BORDA-.20:-80}
+    const f=r.falta();for(const q of c.relogios)q.a=f>0?Math.max(1,Math.ceil(f)):0;
+    // ---- o que acontece em cada momento
+    const passou=q=>antes<q&&t>=q&&t-antes<5;
+    if(t<antes&&antes>FOI-5||passou(.05)){J.som.tocar('tremChega')}
+    if(passou(CHEGA+.5)){J.som.tocar('portaTrem');desembarque();J.historia?.mostrar()}
+    if(passou(FECHA-3))J.som.tocar('sino');if(passou(FECHA))J.som.tocar('portaTrem');if(passou(SAI)){J.som.tocar('tremParte');J.historia?.mostrar()}
+    if(passou(FOI)){for(const n of c.povo)if(n.vida==='dentro')n.vida='fora'}
+    antes=t;
+    prox-=dt;if(prox<=0){const vistos=c.povo.filter(n=>!n.oculto),vendo=vistos.length,n=sorteia(c.povo.filter(n=>n.vida==='fora'&&!vistos.some(v=>v.molde===n.molde)));prox=r.aberto()?entre(6,11):entre(3.5,6.5);if(n&&vendo<8&&!(t>FECHA-9&&t<SAI))chegar(n)}
+  }
+  function desembarque(){
+    const fora=c.povo.filter(n=>n.vida==='fora');PORTAS.slice().sort(()=>Math.random()-.5).slice(0,3).forEach((p,i)=>{const n=fora.splice(Math.floor(Math.random()*fora.length),1)[0];if(n)depois(1.0+i*.55,()=>descer(n,p))});
+    const L=c.povo.filter(n=>n.vida==='espera');L.sort(()=>Math.random()-.5);L.slice(0,Math.max(2,L.length-1)).forEach((n,i)=>depois(4.2+i*.8+Math.random()*.6,()=>embarcar(n)));
+  }
+  // para onde a setinha aponta na plataforma
+  r.porta=()=>{const h=J.h;return r.aberto()?PORTAS.reduce((a,b)=>Math.abs(b-h.x)<Math.abs(a-h.x)?b:a):null};
+  // ---- dentro do vagão: sentar abre o mapa
+  r.sentar=async t=>{
+    await J.sentar(t);if(!J.sentada)return 'segue';
+    const d=await escolherCidade(J);if(!d||!J.sentada)return 'segue';
+    J.travar(true);J.ui.mostrarHud(false);J.ui.acao('');J.foco={x:J.h.x,z:J.h.z-.1,y:1.0,alto:3.7};J.som.tocar('tremParte');J.ui.aviso('Próxima parada: '+d.nome,2200);await espera(2400);
+    const p=sorteia([-2.9,2.9]);
+    await J.irPara(`m${d.cidade}plat`,()=>[p,TRILHO+.55,0],{modo:'carregar',titulo:'Viajando para '+d.nome,antes:()=>{J.sentada=false;J.semColisao=false;J.foco=null;J.pessoas.soltar(J.h);r.por(CHEGA+2.2)},depois:()=>sairDoTrem(d,p)});
+    return 'segue';
+  };
+  async function sairDoTrem(d,p){
+    const h=J.h;J.semColisao=true;J.foco={x:p,z:-1.0,y:1.0,alto:5.6};J.focoJa();J.som.tocar('sino');await espera(650);await J.andarAte(p,-.25,{max:5});await J.virarPara(0);J.semColisao=false;
+    J.ui.mostrarHud(true);J.ui.lugar(d.nome,J.cena.nome);J.som.tocar('achado');await espera(700);await primeiraVez(J,d);J.foco=null;await J.historia.chegouDeTrem?.(d);J.travar(false);J.salvar();
+  }
+  return r;
+}
+
+return {CICLO,trem};
+})();
 // src/jogo/main.mjs
-const M76=(()=>{
+const M78=(()=>{
 // Project Horizon: monta tudo, troca de mapa e roda cada quadro.
 const {render,camera,naTela,SEN,COS}=M3;
 const {luzDaHora}=M5;
@@ -7486,23 +7844,24 @@ const {catalogo,opcoesDoCatalogo}=M35;
 const {obra,T}=M1;
 const {carga}=M37;
 const {novaCena}=M36;
-const {lugares,cidades}=M52;
-const {desenharMapa}=M53;
-const {povo}=M60;
-const {cidadeViva}=M62;
-const {controles}=M63;
+const {lugares,cidades}=M53;
+const {desenharMapa}=M54;
+const {povo}=M61;
+const {cidadeViva}=M63;
+const {controles}=M64;
 const {interface_,espera,quadroLivre}=M41;
-const {som : fazerSom}=M64;
-const {ler,gravar,novo}=M65;
-const {acordar,acoes,sentar}=M68;
-const {objetos}=M69;
+const {som : fazerSom}=M65;
+const {ler,gravar,novo}=M66;
+const {acordar,acoes,sentar}=M69;
+const {objetos}=M70;
 const {beber,poseXicara}=M42;
-const {roteiro}=M70;
-const {motoDaRachel}=M71;
-const {jogarCartas}=M67;
-const {elenco : montarElenco}=M73;
-const {voz}=M74;
-const {comecoDoMakoto}=M75;
+const {roteiro}=M71;
+const {motoDaRachel}=M72;
+const {jogarCartas}=M68;
+const {elenco : montarElenco}=M74;
+const {voz}=M75;
+const {comecoDoMakoto}=M76;
+const {trem : relogioDoTrem}=M77;
 
 const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);
@@ -7519,7 +7878,7 @@ $('bAcao').onclick=()=>agir();$('bMenu').onclick=()=>pausa();$('bPulo').onpointe
 // ---- pulo: vale andando, correndo ou parada
 let querPular=0;
 function pular(){if(J.travado||J.sentada||ui.ocupada||viajando||J.montada)return;querPular=.14}
-const O=J.objetos=objetos(J),gole=J.beber=beber(J),H=J.historia=roteiro(J);O.alvo=()=>H.alvo();const moto=J.moto=motoDaRachel(J);
+const O=J.objetos=objetos(J),gole=J.beber=beber(J),H=J.historia=roteiro(J);O.alvo=()=>H.alvo();J.trem=relogioDoTrem(J);const moto=J.moto=motoDaRachel(J);
 // Quem a gente controla fala com o próprio nome e o próprio jeito.
 const pessoas=J.pessoas=montarElenco(R,estado);
 Object.defineProperty(J,'quem',{get:()=>estado.quem});J.nome=()=>pessoas.atual().nome;J.diz=t=>ui.falar(J.nome(),t,{aoFalar:J.h.falar});
@@ -7581,13 +7940,13 @@ const cenaPovo=povo(R),viva=cidadeViva(J,cenaPovo);J.povo=cenaPovo;J.viva=viva;
 function abrirCena(id,op){
   if(guia){const ok=guia.ok;guia=null;ok()}
   const c=lugares[id](op);c.id=id;O.preparar(c);moto.preparar(c);C.trocar(c);J.cena=c;c.gente=elenco();c.ab=0;
-  if(c.cidade)estado.cidade=c.cidade;viva.entrar(c);som.clima(c.dentro?(c.clima??(c.loja?'loja':'casa')):estaNoite()?'noite':'cidade');J.toque=null;if(J.vivo)H.mostrar();return c;
+  if(c.cidade)estado.cidade=c.cidade;viva.entrar(c);J.trem.preparar(c);J.trem.povoar(c);som.clima(c.dentro?(c.clima??(c.loja?'loja':'casa')):estaNoite()?'noite':'cidade');J.toque=null;if(J.vivo)H.mostrar();return c;
 }
 const estaNoite=()=>estado.hora<6||estado.hora>=18.4;
 function copiarTela(){const t=$('troca');t.width=tela.width;t.height=tela.height;desenhar();t.getContext('2d').drawImage(tela,0,0);t.style.transition='none';t.style.opacity=1}
 function dissolver(ms=420){const t=$('troca');requestAnimationFrame(()=>requestAnimationFrame(()=>{t.style.transition=`opacity ${ms}ms`;t.style.opacity=0}))}
 // modo: 'porta' escurece, 'zona' dissolve sem parar de andar, 'carregar' mostra a tela de espera
-J.irPara=async(id,chegada,{modo='porta',titulo,antes,depois}={})=>{
+J.irPara=async(id,chegada,{modo='porta',titulo,antes,arruma,depois}={})=>{
   if(viajando)return;viajando=true;let h=J.h;
   if(modo==='zona'){
     copiarTela();const x=h.x,z=h.z,g=h.giro,yaw=h.yaw,v=h.vel;abrirCena(id,{});
@@ -7597,9 +7956,10 @@ J.irPara=async(id,chegada,{modo='porta',titulo,antes,depois}={})=>{
     J.travar(true);let L=null;
     if(modo==='porta'){som.tocar('porta');await ui.escuro(1,170)}else{await ui.escuro(1,220);L=ui.carregar(titulo??'');ui.escuro(0,10);await L.vai(.25)}
     await antes?.(L);h=J.h;await L?.vai(.45);const c=abrirCena(id,{});await L?.vai(.8);
-    const p=c.portas?.find(p=>p.id===chegada),q=p?p.chega:typeof chegada==='function'?chegada(c):Array.isArray(chegada)?chegada:c.nasce??[0,0,0];h.levar(q[0],q[1],q[2]??0);if(J.montada)moto.parar();for(let i=0;i<12;i++)h.posar(1/40);mirarJa();desenhar();await quadroLivre();
+    const p=c.portas?.find(p=>p.id===chegada),q=p?p.chega:typeof chegada==='function'?chegada(c):Array.isArray(chegada)?chegada:c.nasce??[0,0,0];h.levar(q[0],q[1],q[2]??0);h.chao=c.chaoEm?.(q[0],q[1])??0;if(J.montada)moto.parar();arruma?.(c,h);for(let i=0;i<12;i++)h.posar(1/40);
+    const anda=p?.anda??(q.length>3?[q[3],q[4]]:null);// escadas e portas do trem: termina de sair andandomirarJa();desenhar();await quadroLivre();
     if(L){for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await L.fim()}else ui.escuro(0,240);
-    viajando=false;if(depois)await depois();else J.travar(false);
+    viajando=false;if(depois)await depois();else{if(anda){J.semColisao=true;await J.andarAte(anda[0],anda[1],{max:5});J.semColisao=false}J.travar(false)}
   }
   const c=J.cena;if(c.nome&&(modo!=='zona'||!c.dentro)&&!h.oculto)ui.lugar(c.nome,c.parte??'');viajando=false;c.entrou?.(J);if(!J.travado)J.salvar();
 };
@@ -7608,6 +7968,7 @@ function verSaidas(){
   const c=J.cena,h=J.h;if(viajando||J.travado)return;
   for(const s of c.saidas)if(h.x>s.x0&&h.x<s.x1&&h.z>s.z0&&h.z<s.z1&&(!J.montada||s.moto||avisarMoto(s))){
     const p=s.porta;if(s.acao){J.travar(true);return s.acao(s)}
+    if(p?.so&&p.so!==J.quem){J.travar(true);J.diz(p.so==='makoto'?'Este é o masculino. O meu é o do lado.':'Este é o feminino. O meu é o do lado.').then(()=>J.andarAte(p.chega[0],p.chega[1]+.4,{max:2})).then(()=>J.travar(false));return}
     const [id,cheg]=s.para;if(id==='quarto'||J.quem!=='rachel'||estado.roupa!=='pijama'||!(id==='predio'||s.rua))return J.irPara(id,cheg,{modo:p?.segue||s.zona?'zona':'porta'});
     if(!s.avisou){s.avisou=true;J.travar(true);J.diz('Sair de pijama? Nem pensar. Primeiro o guarda-roupa.').then(()=>{J.andarAte(p.chega[0]-.0,p.chega[1]+.35).then(()=>{J.travar(false);s.avisou=false})})}
     return;

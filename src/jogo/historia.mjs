@@ -61,6 +61,9 @@ export async function elevadorByte(J){
   if(J.quem!=='rachel'){await J.diz('O elevador só abre com crachá.');return}
   const sobe=J.cena.id==='bytelabElevador';await entrarNaCabine(J);await viajar(J,sobe?'bytelabAndar':'bytelabElevador',sobe?'Subindo para o 9º andar':'Descendo para o saguão');return 'segue';
 }
+// Lavar as mãos: braços à frente, esfregando debaixo da água.
+const esfrega=(em,k)=>P({em,giro:[0,9,0],mao:.7,j:{armL:[0,-36,8],armR:[0,-36,-8],forearmL:[-40,-34+k,0],forearmR:[40,-34-k,0],spine:[0,8,0],head:[0,15,0]}});
+async function lavarMaos(J){J.som.tocar('agua');await J.h.encenar([P({em:0}),esfrega(.4,9),esfrega(.62,-9),esfrega(.84,9),esfrega(1.06,-9),esfrega(1.28,9),esfrega(1.5,-9),esfrega(1.75,0),P({em:2.1})],{entra:.15,sai:.25});J.som.tocar('achado');J.ui.aviso('Mãos limpinhas.')}
 export function acoes(J){
   const diz=(...L)=>dizer(J,L),som=n=>J.som.tocar(n);
   return {
@@ -74,7 +77,7 @@ export function acoes(J){
     aquario:diz('Oi, Netuno. Oi, Saturno. Oi... você eu ainda não batizei.','Eles nadam o dia todo e nunca se atrasam para nada.'),estante:diz('Livros de papel. Pesam, ocupam espaço e eu adoro.'),
     telefone:()=>J.telefone(),camaVelha:diz('Minha cama antiga. Desmontei para consertar... há oito meses.'),caixas:diz('"Coisas importantes." A letra é minha, mas não faço ideia do que tem dentro.'),tvVelha:diz('Era da minha avó. Só pega um canal, e ninguém sabe qual é.'),
     trancada:diz('Trancada. Melhor não incomodar os vizinhos.','Dá para ouvir música do outro lado.','Ninguém atende.'),
-    descer:()=>descer(J),subir:()=>subir(J),elevadorByte:()=>elevadorByte(J),trabalhar:()=>trabalhar(J),onibus:()=>pegarOnibus(J),sentar:t=>J.sentar(t)
+    descer:()=>descer(J),subir:()=>subir(J),elevadorByte:()=>elevadorByte(J),trabalhar:()=>trabalhar(J),onibus:()=>pegarOnibus(J),sentar:t=>J.sentar(t),lavarMaos:()=>lavarMaos(J),sentarNoTrem:t=>J.trem.sentar(t)
   };
 }
 export {trajes};

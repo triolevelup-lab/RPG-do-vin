@@ -32,6 +32,10 @@ export function som(){
     motor(t){const o=nota(70,t,1.5,.12,'sawtooth',efeitos,.2);o.frequency.linearRampToValueAtTime(120,t+1.2);chiado(t,1.4,.10,500,.5)},
     partida(t){const o=nota(48,t,.9,.16,'sawtooth',efeitos,.05);o.frequency.linearRampToValueAtTime(150,t+.30);o.frequency.linearRampToValueAtTime(82,t+.8);chiado(t,.5,.10,700,.6);nota(988,t+.10,.18,.03,'triangle')},
     desliga(t){const o=nota(96,t,.6,.12,'sawtooth',efeitos,.02);o.frequency.linearRampToValueAtTime(34,t+.5)},
+    catraca(t){nota(1568,t,.10,.05,'triangle');nota(2093,t+.08,.20,.055,'triangle');chiado(t+.10,.22,.05,1500,1)},
+    portaTrem(t){[1047,1319,1568].forEach((f,i)=>nota(f,t+i*.16,.6,.055,'sine',efeitos,.02));const f=chiado(t+.35,1.0,.09,1800,.7);f.frequency.linearRampToValueAtTime(500,t+1.2)},
+    // o trem magnético: um sopro que cresce e baixa, com um zumbido por baixo
+    tremChega(t){sopro(t,8.6,.30,.62,240,980)},tremParte(t){sopro(t,7.5,.24,.30,300,1100)},
     batida(t){chiado(t,.16,.20,260,.8);nota(88,t,.14,.12,'triangle')},
     freio(t){const f=chiado(t,.8,.14,3000,2);f.frequency.linearRampToValueAtTime(700,t+.7)},
     buzina(t){nota(392,t,.22,.06,'square');nota(494,t,.22,.05,'square')},
@@ -39,6 +43,11 @@ export function som(){
     lamina(t){[2093,2637,3520].forEach((f,i)=>nota(f,t+i*.02,.5-.1*i,.045));chiado(t,.25,.08,6000,1)},gato(t){const o=nota(620,t,.35,.07,'triangle');o.frequency.linearRampToValueAtTime(880,t+.12);o.frequency.linearRampToValueAtTime(520,t+.34)},
     despertar(t){[523,659,784,1047,784,1047].forEach((f,i)=>nota(f,t+i*.16,.5,.05,'sine',efeitos,.02))}
   };
+  function sopro(t,dura,vol,pico,f0,f1){
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),o=c.createOscillator(),q=c.createGain(),m=t+dura*pico;s.buffer=ruido;s.loop=true;f.type='bandpass';f.Q.value=.7;
+    f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,m);f.frequency.exponentialRampToValueAtTime(f0,t+dura);g.gain.setValueAtTime(.0004,t);g.gain.exponentialRampToValueAtTime(vol,m);g.gain.exponentialRampToValueAtTime(.0004,t+dura);
+    o.type='triangle';o.frequency.setValueAtTime(62,t);o.frequency.linearRampToValueAtTime(148,m);o.frequency.linearRampToValueAtTime(58,t+dura);q.gain.value=.30;s.connect(f);f.connect(g);o.connect(q);q.connect(g);g.connect(efeitos);s.start(t,Math.random());o.start(t);s.stop(t+dura+.1);o.stop(t+dura+.1);
+  }
   // Motor contínuo da moto: dois osciladores e um filtro que abre com a velocidade.
   let mt=null;
   function motor(ligada,v=0,gas=0){
@@ -51,7 +60,7 @@ export function som(){
   // cada carta pega no jogo 2D soa um tom acima da anterior
   function carta(n){if(!c||c.state!=='running')return;const e=[0,2,4,7,9],f=392*2**((e[n%5]+12*Math.floor(n/5)*.5)/12),t=c.currentTime+.001;nota(f,t,.09,.07,'square');nota(f*1.5,t+.07,.22,.06,'square')}
   // Música: acordes longos e um arpejo leve, sorteado dentro da escala. Muda com o lugar e a hora.
-  const temas={jogo:{bpm:150,oito:true,ac:[[220,262,330,440],[175,220,262,349],[131,165,196,262],[196,247,294,392]],arp:1},casa:{bpm:62,ac:[[220,277,330,415],[185,233,277,349],[147,220,294,370],[165,247,311,392]],arp:.45},cidade:{bpm:84,ac:[[196,247,294,370],[165,247,294,392],[131,196,262,330],[147,220,294,370]],arp:.75},noite:{bpm:74,ac:[[174,220,262,330],[146,220,262,349],[116,174,233,294],[131,196,262,311]],arp:.6},loja:{bpm:92,ac:[[220,277,330,440],[247,294,370,440],[196,247,294,370],[220,277,330,415]],arp:.9}};
+  const temas={metro:{bpm:78,ac:[[233,277,349,415],[185,233,277,349],[207,262,311,392],[174,220,262,330]],arp:.62},jogo:{bpm:150,oito:true,ac:[[220,262,330,440],[175,220,262,349],[131,165,196,262],[196,247,294,392]],arp:1},casa:{bpm:62,ac:[[220,277,330,415],[185,233,277,349],[147,220,294,370],[165,247,311,392]],arp:.45},cidade:{bpm:84,ac:[[196,247,294,370],[165,247,294,392],[131,196,262,330],[147,220,294,370]],arp:.75},noite:{bpm:74,ac:[[174,220,262,330],[146,220,262,349],[116,174,233,294],[131,196,262,311]],arp:.6},loja:{bpm:92,ac:[[220,277,330,440],[247,294,370,440],[196,247,294,370],[220,277,330,415]],arp:.9}};
   function clima(n){
     if(n===modo)return;modo=n;if(!c)return;
     clearInterval(pista);if(ambiente){const a=ambiente;a.g.gain.linearRampToValueAtTime(0,c.currentTime+.8);setTimeout(()=>a.s.stop(),1000);ambiente=null}
