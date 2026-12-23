@@ -48,7 +48,7 @@ const DELE=new Map(Object.entries({
   // ---- Bytelab
   'Vinte e seis cubinhos e um que fugiu. É o meu favorito.':'Vinte e seis cubos e um fora do lugar. De propósito, eu acho.','Dizem que cada cubo guarda uma linha de código de quem já trabalhou aqui.':'Ela gira sem motor nenhum à vista. Interessante.',
   'Suco de nébula. Ninguém sabe do que é feito, e todo mundo toma.':'Suco de nébula. O rótulo não diz do que é feito.','De graça e ruim. A combinação perfeita. O da Luna ganha fácil.':'De graça. Desconfio, mas aceito.','Cheira tão bem que eu esqueci o que vim fazer.':'Obrigado. O cheiro está ótimo.',
-  'Bom dia. Pode passar, eu conheço o seu capacete.':'Boa noite. Visitante espera na recepção, combinado?',
+  'Bom dia. Pode passar, eu conheço o seu capacete.':'Bom dia. Visitante espera na recepção, combinado?',
   // ---- metrô
   'A catraca lê a pulseira. Não preciso de bilhete.':'A catraca lê a pulseira. Dá para passar sem tocar em nada.','Bilhete de papel virou lembrança de turista.':'Um bilhete de papel. Vou guardar este.',
   'Uma linha só, de Nexus Prime a Nova Prime. Difícil se perder.':'Uma linha só, duas cidades. Simples. Gosto assim.','O trem passa de três em três minutos.':'De três em três minutos. Nem um segundo a mais.',

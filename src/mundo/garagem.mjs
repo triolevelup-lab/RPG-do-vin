@@ -52,7 +52,7 @@ export function garagem(){
   o.cilindro(-10.32,.42,Z0+.14,.085,.46,{cor:[.88,.26,.30],tipo:T.brilho,lados:12,ch:.02});o.caixa(-10.32,1.0,Z0+.05,.24,.30,.02,{cor:[.88,.26,.30],tipo:T.brilho});K.vaso(o,c,-12.5,-1.0,1.1,0,4);c.luz(-11.5,Z0+1.1,2.0,AZUL,.8);
   c.toque(-11.5,Z0+.95,.95,'Subir para casa',J=>J.fazer.subir(),{icone:'porta'});
   c.gentes=[{molde:'otto',s:64,nome:'Seu Tião',x:4.75,z:6.45,g:Math.PI,faz:'parado',fixo:true,longe:2.0,conversa:async(J,n)=>{const d=t=>J.ui.falar(n.nome,t,{aoFalar:s=>n.falaT=s+.4});
-    if(J.quem==='rachel'&&J.estado.moto.cena==='garagem'){await d('Bom dia, dona Rachel! Sua moto dormiu bem.');await d('Está no canto das motos, lá no fundo, à direita. Dei até uma polida no tanque.')}else if(J.quem==='rachel')await d('Moto na rua, garagem triste. Volte com cuidado, viu?');else await d('Boa noite. A garagem é só para moradores, mas pode olhar.')}},
+    if(J.quem==='rachel'&&J.estado.moto.cena==='garagem'){await d('Bom dia, dona Rachel! Sua moto dormiu bem.');await d('Está no canto das motos, lá no fundo, à direita. Dei até uma polida no tanque.')}else if(J.quem==='rachel')await d('Moto na rua, garagem triste. Volte com cuidado, viu?');else await d('Bom dia. A garagem é só para moradores, mas pode olhar.')}},
     {molde:'caio',s:29,x:-8.4,z:-.9,faz:'vai',passo:.95,vaivem:[[-8.4,-1.2],[5.2,-.9]],falas:['Eu juro que estacionei aqui. Ou foi no andar de baixo?','Espera. Este prédio só tem um andar de garagem.']}];
   c.guia=()=>null;// aqui não tem setinha: a graça é procurar
   c.nasce=[0,D/2-2,Math.PI];return c;

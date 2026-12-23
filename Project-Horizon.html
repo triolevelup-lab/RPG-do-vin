@@ -4980,7 +4980,7 @@ function garagem(){
   o.cilindro(-10.32,.42,Z0+.14,.085,.46,{cor:[.88,.26,.30],tipo:T.brilho,lados:12,ch:.02});o.caixa(-10.32,1.0,Z0+.05,.24,.30,.02,{cor:[.88,.26,.30],tipo:T.brilho});K.vaso(o,c,-12.5,-1.0,1.1,0,4);c.luz(-11.5,Z0+1.1,2.0,AZUL,.8);
   c.toque(-11.5,Z0+.95,.95,'Subir para casa',J=>J.fazer.subir(),{icone:'porta'});
   c.gentes=[{molde:'otto',s:64,nome:'Seu Tião',x:4.75,z:6.45,g:Math.PI,faz:'parado',fixo:true,longe:2.0,conversa:async(J,n)=>{const d=t=>J.ui.falar(n.nome,t,{aoFalar:s=>n.falaT=s+.4});
-    if(J.quem==='rachel'&&J.estado.moto.cena==='garagem'){await d('Bom dia, dona Rachel! Sua moto dormiu bem.');await d('Está no canto das motos, lá no fundo, à direita. Dei até uma polida no tanque.')}else if(J.quem==='rachel')await d('Moto na rua, garagem triste. Volte com cuidado, viu?');else await d('Boa noite. A garagem é só para moradores, mas pode olhar.')}},
+    if(J.quem==='rachel'&&J.estado.moto.cena==='garagem'){await d('Bom dia, dona Rachel! Sua moto dormiu bem.');await d('Está no canto das motos, lá no fundo, à direita. Dei até uma polida no tanque.')}else if(J.quem==='rachel')await d('Moto na rua, garagem triste. Volte com cuidado, viu?');else await d('Bom dia. A garagem é só para moradores, mas pode olhar.')}},
     {molde:'caio',s:29,x:-8.4,z:-.9,faz:'vai',passo:.95,vaivem:[[-8.4,-1.2],[5.2,-.9]],falas:['Eu juro que estacionei aqui. Ou foi no andar de baixo?','Espera. Este prédio só tem um andar de garagem.']}];
   c.guia=()=>null;// aqui não tem setinha: a graça é procurar
   c.nasce=[0,D/2-2,Math.PI];return c;
@@ -5035,7 +5035,7 @@ function bytelab(){
   c.toque(-5.6,1.7,.95,'Olhar a escultura',fala('Vinte e seis cubinhos e um que fugiu. É o meu favorito.','Dizem que cada cubo guarda uma linha de código de quem já trabalhou aqui.'));
   c.toque(5.0,2.95,.9,'Sentar','sentar',{lugar:{x:5.0,z:2.30,g:0,y:.40,fundo:.0},icone:'senta'});
   const recep=async(J,n)=>{const d=t=>J.ui.falar(n.nome,t,{aoFalar:s=>n.falaT=s+.4});
-    if(J.quem!=='rachel'){await d('Boa noite! Visitantes só com hora marcada.');await J.diz('Entendo. Só estava olhando.');return}
+    if(J.quem!=='rachel'){await d('Bom dia! Visitantes só com hora marcada.');await J.diz('Entendo. Só estava olhando.');return}
     if(J.estado.etapa==='mesa'){await d('Bom dia, Rachel! Crachá verde, café na mão... tudo certo.');await d('O elevador fica à esquerda. O refeitório, à direita. A sua mesa está no nono andar.');J.diz&&await J.diz('Obrigada, Lívia. Até mais tarde!');return}
     await d('Oi, Rachel! De volta à Bytelab?');for(;;){const i=await J.ui.falar(n.nome,'Precisa de alguma coisa?',{opcoes:['Onde fica o refeitório?','E o elevador?','Só passando']});if(i===0)await d('À direita. Siga a linha amarela do chão. Hoje tem lasanha.');else if(i===1)await d('À esquerda, na linha azul. O seu andar é o nono.');else break}await d('Bom trabalho!')};
   c.gentes=[{molde:'recepcao',s:4,nome:'Lívia',x:0,z:-3.75,g:0,faz:'parado',fixo:true,longe:2.1,conversa:recep},{molde:'guarda',s:11,nome:'Segurança Iago',x:-2.7,z:3.4,g:.5,faz:'parado',falas:['Bom dia. Pode passar, eu conheço o seu capacete.','Eu guardo a porta. O café de graça guarda a mim.']},
@@ -6006,7 +6006,7 @@ const distrito={id:'c1z6',col:2,lin:1,nome:'Distrito Bytelab',faixas:[26.8],topo
     for(const [x,z] of [[26.8,12.6],[20.6,14.2],[32.4,14.4],[10,34.6],[25.6,35.4],[17.6,29.6],[17.6,42.6],[39,35.6],[52,35.6],[61,35.6]])Z.no(x,z,{passeio:true});
     Z.gente(9,31,{molde:'sora',s:37,nome:'Pietra',falas:['A Bytelab está contratando. Eu desenho os ícones deles!','O coração da praça foi ideia minha. Quarenta e seis pixels de amor.'],rotina:[[6,[12.4,30.2],'parado'],[12,[22.6,40.4],'parado'],[18,[28,15.2],'telefone']]});
   }};
-const nexus=mapaDaCidade(1,'Nexus Prime',{...cores,arvores:arv},[eclipse,horizon,vektor,parque,estacao,distrito],{inicio:'c1z5',legenda:'A cidade das luzes roxas. Aqui fica a sua casa.'});
+const nexus=mapaDaCidade(1,'Nexus Prime',{...cores,arvores:arv},[eclipse,horizon,vektor,parque,estacao,distrito],{inicio:'c1z5',legenda:{rachel:'A cidade das luzes roxas. Aqui fica a sua casa.',makoto:'A cidade das luzes roxas. Dizem que elas nunca apagam.'}});
 
 return {cores,nexus};
 })();
@@ -6733,7 +6733,7 @@ async function sairDoPredio(J){
 // Tela de destino: mostra em que cidade ela está e para onde o ônibus vai.
 const escolherCidade=J=>J.ui.abrir('Para onde vamos?',(caixa,fecha)=>{
   const {ui,estado,cena}=J,g=ui.el('div','cidades'),aqui=cena.cidade;caixa.append(g);
-  for(const m of cidades){const eu=m.cidade===aqui,b=ui.el(eu?'div':'button','cidade '+(eu?'aqui':'vai')),t=ui.el('canvas'),d=ui.el('div');t.width=640;t.height=400;desenharMapa(t,m,eu?{aqui:cena.id,x:J.h.x,z:J.h.z,nomes:false}:{nomes:false});d.append(ui.el('b','',m.nome),ui.el('small','',m.legenda),ui.el('small','',`${m.zonas.length} zonas`));b.append(t,ui.el('em','',eu?'Você está aqui':'Viajar'),d);g.append(b);if(!eu)b.onclick=()=>{J.som.tocar('clique');fecha(m)}}
+  for(const m of cidades){const eu=m.cidade===aqui,b=ui.el(eu?'div':'button','cidade '+(eu?'aqui':'vai')),t=ui.el('canvas'),d=ui.el('div');t.width=640;t.height=400;desenharMapa(t,m,eu?{aqui:cena.id,x:J.h.x,z:J.h.z,nomes:false}:{nomes:false});d.append(ui.el('b','',m.nome),ui.el('small','',m.legenda[J.quem]??m.legenda),ui.el('small','',`${m.zonas.length} zonas`));b.append(t,ui.el('em','',eu?'Você está aqui':'Viajar'),d);g.append(b);if(!eu)b.onclick=()=>{J.som.tocar('clique');fecha(m)}}
 },{larga:'820px'});
 async function pegarOnibus(J){
   const c=J.cena,h=J.h,t=c.transito,k=t.onibus,x0=c.zona.col*64+c.zona.parada,zb=c.lim.z0+26.1;
@@ -7801,7 +7801,7 @@ const DELE=new Map(Object.entries({
   // ---- Bytelab
   'Vinte e seis cubinhos e um que fugiu. É o meu favorito.':'Vinte e seis cubos e um fora do lugar. De propósito, eu acho.','Dizem que cada cubo guarda uma linha de código de quem já trabalhou aqui.':'Ela gira sem motor nenhum à vista. Interessante.',
   'Suco de nébula. Ninguém sabe do que é feito, e todo mundo toma.':'Suco de nébula. O rótulo não diz do que é feito.','De graça e ruim. A combinação perfeita. O da Luna ganha fácil.':'De graça. Desconfio, mas aceito.','Cheira tão bem que eu esqueci o que vim fazer.':'Obrigado. O cheiro está ótimo.',
-  'Bom dia. Pode passar, eu conheço o seu capacete.':'Boa noite. Visitante espera na recepção, combinado?',
+  'Bom dia. Pode passar, eu conheço o seu capacete.':'Bom dia. Visitante espera na recepção, combinado?',
   // ---- metrô
   'A catraca lê a pulseira. Não preciso de bilhete.':'A catraca lê a pulseira. Dá para passar sem tocar em nada.','Bilhete de papel virou lembrança de turista.':'Um bilhete de papel. Vou guardar este.',
   'Uma linha só, de Nexus Prime a Nova Prime. Difícil se perder.':'Uma linha só, duas cidades. Simples. Gosto assim.','O trem passa de três em três minutos.':'De três em três minutos. Nem um segundo a mais.',

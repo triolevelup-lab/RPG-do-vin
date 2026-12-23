@@ -14,7 +14,7 @@ export async function sairDoPredio(J){
 // Tela de destino: mostra em que cidade ela está e para onde o ônibus vai.
 export const escolherCidade=J=>J.ui.abrir('Para onde vamos?',(caixa,fecha)=>{
   const {ui,estado,cena}=J,g=ui.el('div','cidades'),aqui=cena.cidade;caixa.append(g);
-  for(const m of cidades){const eu=m.cidade===aqui,b=ui.el(eu?'div':'button','cidade '+(eu?'aqui':'vai')),t=ui.el('canvas'),d=ui.el('div');t.width=640;t.height=400;desenharMapa(t,m,eu?{aqui:cena.id,x:J.h.x,z:J.h.z,nomes:false}:{nomes:false});d.append(ui.el('b','',m.nome),ui.el('small','',m.legenda),ui.el('small','',`${m.zonas.length} zonas`));b.append(t,ui.el('em','',eu?'Você está aqui':'Viajar'),d);g.append(b);if(!eu)b.onclick=()=>{J.som.tocar('clique');fecha(m)}}
+  for(const m of cidades){const eu=m.cidade===aqui,b=ui.el(eu?'div':'button','cidade '+(eu?'aqui':'vai')),t=ui.el('canvas'),d=ui.el('div');t.width=640;t.height=400;desenharMapa(t,m,eu?{aqui:cena.id,x:J.h.x,z:J.h.z,nomes:false}:{nomes:false});d.append(ui.el('b','',m.nome),ui.el('small','',m.legenda[J.quem]??m.legenda),ui.el('small','',`${m.zonas.length} zonas`));b.append(t,ui.el('em','',eu?'Você está aqui':'Viajar'),d);g.append(b);if(!eu)b.onclick=()=>{J.som.tocar('clique');fecha(m)}}
 },{larga:'820px'});
 export async function pegarOnibus(J){
   const c=J.cena,h=J.h,t=c.transito,k=t.onibus,x0=c.zona.col*64+c.zona.parada,zb=c.lim.z0+26.1;

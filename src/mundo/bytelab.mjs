@@ -43,7 +43,7 @@ export function bytelab(){
   c.toque(-5.6,1.7,.95,'Olhar a escultura',fala('Vinte e seis cubinhos e um que fugiu. É o meu favorito.','Dizem que cada cubo guarda uma linha de código de quem já trabalhou aqui.'));
   c.toque(5.0,2.95,.9,'Sentar','sentar',{lugar:{x:5.0,z:2.30,g:0,y:.40,fundo:.0},icone:'senta'});
   const recep=async(J,n)=>{const d=t=>J.ui.falar(n.nome,t,{aoFalar:s=>n.falaT=s+.4});
-    if(J.quem!=='rachel'){await d('Boa noite! Visitantes só com hora marcada.');await J.diz('Entendo. Só estava olhando.');return}
+    if(J.quem!=='rachel'){await d('Bom dia! Visitantes só com hora marcada.');await J.diz('Entendo. Só estava olhando.');return}
     if(J.estado.etapa==='mesa'){await d('Bom dia, Rachel! Crachá verde, café na mão... tudo certo.');await d('O elevador fica à esquerda. O refeitório, à direita. A sua mesa está no nono andar.');J.diz&&await J.diz('Obrigada, Lívia. Até mais tarde!');return}
     await d('Oi, Rachel! De volta à Bytelab?');for(;;){const i=await J.ui.falar(n.nome,'Precisa de alguma coisa?',{opcoes:['Onde fica o refeitório?','E o elevador?','Só passando']});if(i===0)await d('À direita. Siga a linha amarela do chão. Hoje tem lasanha.');else if(i===1)await d('À esquerda, na linha azul. O seu andar é o nono.');else break}await d('Bom trabalho!')};
   c.gentes=[{molde:'recepcao',s:4,nome:'Lívia',x:0,z:-3.75,g:0,faz:'parado',fixo:true,longe:2.1,conversa:recep},{molde:'guarda',s:11,nome:'Segurança Iago',x:-2.7,z:3.4,g:.5,faz:'parado',falas:['Bom dia. Pode passar, eu conheço o seu capacete.','Eu guardo a porta. O café de graça guarda a mim.']},
