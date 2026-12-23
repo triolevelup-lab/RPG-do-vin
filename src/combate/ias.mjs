@@ -1,10 +1,9 @@
 // A cabeça de quem não está sendo controlado: os dois aliados, os corrompidos comuns e os dois chefes.
 // Todos usam os mesmos golpes que o jogador vê; aqui só se decide para onde ir, quem acertar e quando.
-import {LUTA,PODERES,ARMAS} from './arsenal.mjs';
+import {ARMAS} from './arsenal.mjs';
 import {atirar,precisaDe,INVESTIR} from './poderes.mjs';
 import {limita,curto} from './lutador.mjs';
 const R=Math.random,PARADO={x:0,z:0,forca:0};
-const indo=(f,x,z,forca,correr=false)=>{const dx=x-f.x,dz=z-f.z,d=Math.hypot(dx,dz);if(d<.12){f.entrada=PARADO;return true}f.entrada={x:dx/d,z:dz/d,forca:d<.6?Math.min(forca,.4):forca,correr};return false};
 // Se o caminho reto está fechado, tenta desviar para um dos lados.
 function rumo(L,f,x,z,forca,correr){
   const c=f.cabeca,g=Math.atan2(x-f.x,z-f.z),d=Math.hypot(x-f.x,z-f.z);if(d<.12){f.entrada=PARADO;return true}
@@ -151,4 +150,3 @@ export function pensar(L,f,dt){
   if(f.tonto>0||f.morto){f.entrada=PARADO;return}
   return f.chefe?chefe(L,f,dt):comum(L,f,dt);
 }
-export {LUTA,PODERES,limita,curto,indo};

@@ -140,7 +140,11 @@ export const INVESTIR={
     f.fazer(A.trilha,{fim:A.fim,livre:A.livre,tipo:'golpe',golpes:[g],i:0,alcance:A.alcance,arma:!!A.arma,ritmo:f.ritmo,nome,avanca:A.salta?limita((f.distancia(a)-.55)/1.28,.55,2.1):1,atravessa:false,cada:(q,s,dt)=>{if(s.t<A.corte[0]-.12&&a.vivo&&!(a.fantasma>0)){const v=f.para(a)-f.h.yaw,w=Math.atan2(Math.sin(v),Math.cos(v));f.virar(f.h.yaw+limita(w,-dt*4.5,dt*4.5))}},eventos:[[Math.max(.02,A.corte[0]-.30),()=>L.fx.avisa(f,A.forca)]]});
     const s=f.acao;s.impulso=s.falta=A.salta?0:limita(f.distancia(a)-(A.alcance*.62+a.raio),0,.55);L.som(A.salta?'rugido':'resmungo');L.aoGolpear(f,g,s);
   },
-  machado(L,f,a){f.alvo=a;const C=COMBOS.lancador;f.fazer(C.trilha,{fim:C.golpes[0].ate,livre:C.golpes[0].solta,tipo:'golpe',golpes:C.golpes.map(g=>({...g,forca:g.forca*1.15,dano:g.dano&&1.4})),i:0,alcance:1.34,arma:true,firme:3,ritmo:.86*f.ritmo,nome:'machado'});f.virar(f.para(a));f.acao.impulso=f.acao.falta=limita(f.distancia(a)-.95,0,.6);L.fx.avisa(f,1.5);L.fx.golpe(f,C.golpes[0],f.acao);f.combo_=true},
+  // Sequência com a machadinha: ele emenda até quatro golpes enquanto o alvo estiver perto (ias.mjs decide).
+  machado(L,f,a){
+    f.alvo=a;const B=COMBOS.lancador,C=f.comboDele??={trilha:B.trilha,alcance:1.34,arma:true,ritmo:.86,golpes:B.golpes.map(g=>({...g,forca:g.forca*1.15,dano:g.dano&&1.4}))},g=C.golpes[0];
+    f.fazer(C.trilha,{fim:g.ate,livre:g.solta,tipo:'golpe',golpes:C.golpes,i:0,alcance:C.alcance,arma:true,firme:3,ritmo:C.ritmo*f.ritmo,nome:'machado'});f.virar(f.para(a));f.acao.impulso=f.acao.falta=limita(f.distancia(a)-.95,0,.6);L.fx.avisa(f,1.5);L.fx.golpe(f,g,f.acao);
+  },
   tiros(L,f,nome,a,{k=.62,abre=.05,cor=[1,.42,.22],comprida=1.5}={}){
     const A=ATAQUES[nome];let mira=f.para(a);f.virar(mira);const p={tipo:'linha',de:f,x:f.x,z:f.z,g:mira,larg:.55,comp:10,t:0,dura:A.tiros.at(-1),travou:false};L.perigos.push(p);
     f.fazer(A.trilha,{fim:A.fim,livre:A.livre,tipo:'poder',firme:3,ritmo:f.ritmo,nome,cada:(q,s,dt)=>{p.x=f.x;p.z=f.z;if(s.t<A.avisa[1]&&a.vivo&&!(a.fantasma>0)){const w=f.para(a)-mira,d=Math.atan2(Math.sin(w),Math.cos(w));mira+=limita(d,-dt*2.4,dt*2.4);f.virar(mira);p.g=mira}else p.travou=true},larga:()=>{p.t=9},

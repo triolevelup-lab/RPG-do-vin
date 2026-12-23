@@ -38,8 +38,9 @@ export function lutador(L,{id,nome,lado,h,vida,raio=.27,forca=1,chefe=false,post
   f.empunharInimigo=(vaga,troca=.12)=>{if(f.naMao===vaga||!f.armas[vaga])return;f.naMao=vaga;vestirPostura(f.armas[vaga].postura,troca)};
   f.tem=arma=>f.armas.longe===arma||f.armas.perto===arma;
   // De perto usa o que corta; sem nada que corte, as mãos (e as armas ficam guardadas no corpo).
-  const vagaDePerto=()=>f.armas.perto?'perto':ARMAS[f.armas.longe]?.combo&&!f.copias.longe?.fora?'longe':null;
-  f.comboAtual=()=>{const v=vagaDePerto();return COMBOS[v?ARMAS[f.armas[v]].combo:f.combo]};
+  // Corrompido não troca de arma no meio: a sequência dele vem pronta do ataque (comboDele).
+  const vagaDePerto=()=>lado==='corrompido'?f.naMao:f.armas.perto?'perto':ARMAS[f.armas.longe]?.combo&&!f.copias.longe?.fora?'longe':null;
+  f.comboAtual=()=>{if(f.comboDele)return f.comboDele;const v=vagaDePerto();return COMBOS[v?ARMAS[f.armas[v]].combo:f.combo]};
 
   // ---------------------------------------------------------------- lugares do corpo no mundo
   const S=[0,0,0];
@@ -73,7 +74,7 @@ export function lutador(L,{id,nome,lado,h,vida,raio=.27,forca=1,chefe=false,post
     const C=f.comboAtual(),g=C.golpes[i];f.quer=0;
     const v=vagaDePerto();if(f.naMao!==v)f.empunhar(v,.08);
     if(!f.acao||f.acao.trilha!==C.trilha||f.acao.t>g.de+.02)f.fazer(C.trilha,{de:g.de,troca:.10});
-    const a=f.acao;Object.assign(a,{golpes:C.golpes,i,fim:g.ate,livre:g.solta,tipo:'golpe',alcance:C.alcance,arma:!!C.arma,ritmo:f.ritmo*(f.foco>0?1.22:1)});a.feridos.clear();a.impulso=mirarNoAlvo(C.alcance);a.falta=a.impulso;f.bateuHa=0;L.aoGolpear?.(f,g,a);
+    const a=f.acao;Object.assign(a,{golpes:C.golpes,i,fim:g.ate,livre:g.solta,tipo:'golpe',alcance:C.alcance,arma:!!C.arma,ritmo:f.ritmo*(C.ritmo??1)*(f.foco>0?1.22:1)});a.feridos.clear();a.impulso=mirarNoAlvo(C.alcance);a.falta=a.impulso;f.bateuHa=0;L.aoGolpear?.(f,g,a);
   }
 
   // ---------------------------------------------------------------- apanhar
@@ -85,7 +86,7 @@ export function lutador(L,{id,nome,lado,h,vida,raio=.27,forca=1,chefe=false,post
     const dx=h.x-x,dz=h.z-z,n=Math.hypot(dx,dz)||1;
     if(f.absorve){f.absorve.guardou+=dano;f.absorve.golpes++;L.fx?.absorveu?.(f,x,z,dano);L.som?.('absorve');return 'absorveu'}
     if(f.imune>0)return 'nada';
-    f.vida=Math.max(0,f.vida-dano);f.clarao=1;f.feridoHa=0;f.pausa=Math.max(f.pausa,.03+.022*forca);if(de)f.quemBateu=de;
+    f.vida=Math.max(0,f.vida-dano);f.clarao=Math.max(f.clarao,(f.lado==='heroi'?.42:.9)*(tipo==='bala'?.6:1));f.feridoHa=0;f.pausa=Math.max(f.pausa,.03+.022*forca);if(de)f.quemBateu=de;
     L.fx?.ferida?.(f,dx/n,dz/n,{dano,forca,tipo,cor:cor??de?.cor,de});
     if(f.vida<=0){f.cair(de,dx/n,dz/n);return 'matou'}
     // Equilíbrio: cada golpe tira um pouco. Quando acaba, a pessoa sente de verdade.
@@ -140,9 +141,11 @@ export function lutador(L,{id,nome,lado,h,vida,raio=.27,forca=1,chefe=false,post
     if(en.forca>.12)h.rumo=null;else if(!f.acao&&inimigo(f.alvo)&&f.distancia(f.alvo)<9&&!f.caido&&!f.morto)h.rumo=f.para(f.alvo);
     h.guarda=!f.calma;h.passo(en,dt,f.semColisao?null:colisor,chaoEm);
   };
-  // Pose, cabelo e arma. Quem está longe ou parado pode ser atualizado um quadro sim, outro não.
-  f.posar=(dt,vento)=>{
-    h.posar(dt,vento);h.g=h.giro;f.fundo=(f.fundo??0)+((f.noChao>0?.27:0)-(f.fundo??0))*(1-Math.exp(-dt*(f.noChao>0?7:4)));if(f.fundo>.003)h.y-=f.fundo*h.k;h.l1=f.clarao*.9;h.lm=-(.001+f.po);
+  // Pose, cabelo e arma. Quem está longe ou parado pode ser posado um quadro sim, outro não; a arma,
+  // não: ela tem de andar junto com o corpo sempre.
+  f.posar=(dt,vento)=>{h.posar(dt,vento);f.fundo=(f.fundo??0)+((f.noChao>0?.27:0)-(f.fundo??0))*(1-Math.exp(-dt*(f.noChao>0?7:4)));if(f.fundo>.003)h.y-=f.fundo*h.k;f.levarArmas()};
+  f.levarArmas=()=>{
+    h.g=h.giro;h.l1=f.clarao*.9;h.lm=-(.001+f.po);
     for(const v of ['longe','perto']){const c=f.copias[v];if(!c)continue;const A=ARMAS[f.armas[v]]??f.armas[v];
       if(c.fora||h.oculto){c.item.oculto=true;continue}
       if(f.naMao===v||!A.guarda)L.armas.naMao(c,h,A.pega);else L.armas.presa(c,h,A.guarda);c.item.lm=h.lm}

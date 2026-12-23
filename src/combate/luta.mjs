@@ -5,7 +5,7 @@ import {armamento} from './armamento.mjs';
 import {lutador,limita,curto} from './lutador.mjs';
 import {ARMAS,PODERES,LUTA,TIME} from './arsenal.mjs';
 import {COMBOS,ATAQUES} from './poses.mjs';
-import {USAR,atirar,precisaDe} from './poderes.mjs';
+import {USAR,INVESTIR,atirar,precisaDe} from './poderes.mjs';
 import {pensar} from './ias.mjs';
 import {efeitos} from './efeitos.mjs';
 import {destrocos} from './destrocos.mjs';
@@ -45,11 +45,13 @@ export function luta(J){
     if(D.comeca.perto)f.equipar('perto',D.comeca.perto);if(D.comeca.longe)f.equipar('longe',D.comeca.longe);f.empunhar(f.armas.longe?'longe':null,0);
     return f;
   }
+  // A cor da corrupção: vermelha em todos e violeta nela, como na folha dos dois chefes.
+  const CORES_ESCURAS={todos:{cor:[.92,.10,.20],nucleo:[1,.86,.80],escuro:[.09,.02,.13]},chefeB:{cor:[.66,.20,1],nucleo:[1,.90,1],escuro:[.06,.01,.14]}};
   // Corrompidos do mesmo molde dividem a malha e a textura de ossos: uma linha para cada um.
   L.corrompido=(id,x,z,g,pal=0,k=0)=>{
     const D=CORROMPIDOS[id],N=NUMEROS[D.tipo],h=jogadora(x,z,g,{jeito:{...D.jeito},ficha:D.ficha,cadeias:D.cadeias,homem:D.homem,k:(D.k??1)*(1+k)});
     h.homem=D.homem?3:-1;h.pal=pal;h.levar(x,z,g);h.livre=true;
-    const f=lutador(L,{id,nome:D.nome,lado:'corrompido',h,vida:N.vida,raio:D.chefe?.30:.27,forca:N.dano,chefe:!!D.chefe,postura:D.postura,cor:[.92,.10,.20],nucleo:[1,.86,.80],escuro:[.09,.02,.13],firmeza:N.firmeza,alcance:1});
+    const f=lutador(L,{id,nome:D.nome,lado:'corrompido',h,vida:N.vida,raio:D.chefe?.30:.27,forca:N.dano,chefe:!!D.chefe,postura:D.postura,...(CORES_ESCURAS[id]??CORES_ESCURAS.todos),firmeza:N.firmeza,alcance:1});
     f.ficha=D;f.numeros=N;f.tipo=D.tipo;f.anda=N.anda;f.corre=N.corre;f.pal=pal;
     const t=L.grupos.find(q=>q.molde===id)??(()=>{const q={molde:id,malha:moldes.get(id),ossos:textura(h,D.chefe?1+ECOS:2),lista:[],aura:new Float32Array(4),paleta:D.chefe?null:L.paleta()};L.grupos.push(q);return q})();
     h.l0=t.lista.length;t.lista.push(h);f.linha=h.l0;f.ossos=t.ossos;f.grupo=t;
@@ -88,6 +90,8 @@ export function luta(J){
   let modo='perto';
   L.modo=()=>{const f=L.eu,a=f?.alvo,d=vale(f,a)?f.distancia(a):99,tem=!!f?.armas.longe;modo=!tem?'perto':d<PERTO-(modo==='longe'?.25:0)?'perto':'longe';return modo};
   L.atacar=()=>{const f=L.eu;if(!f||L.parada||f.caido||f.morto)return;if(L.modo()==='longe')f.querTiro=.35;else f.golpear()};
+  // Um ataque de corrompido por nome: serve para ver cada um sozinho, sem esperar a vez dele.
+  L.investir=(f,nome,...r)=>INVESTIR[nome](L,f,...r);
   // Um poder do botão i. Devolve por que não deu, para a tela explicar.
   L.poder=(f,i)=>{
     const id=f.poderes[i],P=PODERES[id];if(!id||L.parada)return 'nada';if(f.recarga[id]>0)return 'recarga';const p=precisaDe(f,id);if(p)return p;
@@ -163,7 +167,7 @@ export function luta(J){
     for(const f of L.lutadores){
       if(f.fora)continue;
       if(f.caido>0){f.caido+=dt;if((f.volta-=dt)<0){f.levantar(.5);L.fx.levantou(f);L.avisar('levantou',f)}}
-      if(f!==eu&&!L.parada&&!L.quietos)pensar(L,f,dt);else if(L.parada&&f!==eu)f.entrada={x:0,z:0,forca:0};
+      if(f!==eu&&!L.parada&&!L.quietos)pensar(L,f,dt);else if(f!==eu){const n=f.entrada;if(n)n.x=n.z=n.forca=0}
       if(f.lado==='heroi'&&f.vida>0&&f.feridoHa>4)f.vida=Math.min(f.vidaMax,f.vida+f.vidaMax*.018*dt);
       f.passo(dt,L.colisor,L.cena.chaoEm);
       if(f.morto&&f.acao?.t>=f.acao?.fim-.02){f.fora=true;f.h.oculto=true}
@@ -173,7 +177,7 @@ export function luta(J){
     const d2=L.vez=(L.vez??0)+1;
     for(const f of L.lutadores){if(f.fora)continue;
       // quem está só esperando longe é posado um quadro sim, outro não
-      const folga=f!==eu&&!f.acao&&f.lado==='corrompido'&&(d2+f.linha)%2===1&&f.clarao<=0;f.dtGuardado=(f.dtGuardado??0)+dt;if(folga&&f.dtGuardado<.05)continue;
+      const folga=f!==eu&&!f.acao&&f.lado==='corrompido'&&(d2+f.linha)%2===1&&f.clarao<=0;f.dtGuardado=(f.dtGuardado??0)+dt;if(folga&&f.dtGuardado<.05){f.levarArmas();continue}
       f.posar(f.dtGuardado,.25);f.dtGuardado=0;f.mudou=true}
     for(const p of L.projeteis)if(p.copia){p.giro+=dt*(p.gira??0);
       if(p.disco)L.armas.solta(p.copia,p.x,p.y,p.z,vezQ(giraQ([0,1,0],p.g),vezQ(giraQ([0,0,1],p.tomba??0),vezQ(giraQ([0,1,0],p.giro),giraQ([0,0,1],Math.PI/2)))),p.tamanho??1);

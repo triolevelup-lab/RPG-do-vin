@@ -54,7 +54,7 @@ const COMUNS={
   comum1:rig=>comum(rig,true,MAGRO,T=>{const {a,r}=T;
     T.touca(1.500,1.25,.020,.030);
     for(let i=0;i<15;i++)T.mecha(mix(.80,TAU-.80,i/14)+.10*(r()-.5),mix(1.20,1.33,r()),.046,{f:.028,solta:.030+.030*r(),curva:.10*(r()-.5),l:.75+.45*r()});
-    for(let i=0;i<10;i++){const g=mix(-1.5,1.5,i/9),h=.030+.045*r();a.tubo(curva([[Math.sin(g)*.06,1.630,.03*Math.cos(g)-.03,.036,.020],[Math.sin(g)*.12+.02*(r()-.5),1.668+h*.5,.08*Math.cos(g),.036,.018],[Math.sin(g)*.17,1.64+h*.3,.16*Math.cos(g),.024,.012],[Math.sin(g)*.205,1.575+h*.2,.20*Math.cos(g),.002,.002]],2),{lados:5,mat:M.cabelo,cor:T.C(i%2?1.2:.8),peso:'head'})}
+    for(let i=0;i<10;i++){const g=mix(-1.5,1.5,i/9),h=.030+.045*r();a.tubo(curva([[Math.sin(g)*.030,1.632,.02*Math.cos(g)-.05,.040,.018],[Math.sin(g)*.100,1.648+h*.25,.060*Math.cos(g)-.02,.042,.020],[Math.sin(g)*.152+.016*(r()-.5),1.606+h*.45,.118*Math.cos(g),.030,.015],[Math.sin(g)*.190+.022*(r()-.5),1.560+h*.75,.158*Math.cos(g),.002,.002]],2),{lados:5,mat:M.cabelo,cor:T.C(i%2?1.2:.8),peso:'head'})}
     T.franja([[-.15,-.205,1.285,.8],[-.09,-.135,1.345,1.1],[-.03,-.070,1.300,.8],[.03,.012,1.335,1.2],[.08,.078,1.352,.8],[.13,.150,1.318,1.1],[.17,.208,1.270,.8]],.040,.036);
     // manga esquerda inteira e rasgada no punho; a direita foi arrancada no meio do braço
     T.tronco({manga:.60,barra:.60,folga:.034,franze:.007,barraCor:k(P.cima,.92),limite:v=>{const x=Math.abs(v[0]),y=v[1],g=Math.atan2(v[0],v[2]);if(x>.228)return v[0]>0?y-.735-rasgo(Math.atan2(v[2],y*3),3,.2,.030):y-.905-rasgo(v[2]*30,2,.6,.045);return Math.min(y-.660-rasgo(g,9,.13,.075),furo(v,[-.070,.915,.040,.030]),furo(v,[.045,.800,.034,.024]),furo(v,[.060,.960,.050,.036,-1]))}});
@@ -63,8 +63,8 @@ const COMUNS={
     // faixa enrolada no antebraço direito, com a ponta solta
     for(let i=0;i<5;i++)a.tubo([[-.268-.016*i,.842-.034*i,.004,.052-.0022*i,.050-.0022*i],[-.274-.016*i,.826-.034*i,.004,.053-.0022*i,.051-.0022*i]],{lados:9,guia:[0,0,1],mat:M.pano,cor:k(P.extra,i%2?.92:.72),peso:'forearmR'});
     a.tubo([[-.352,.700,.030,.014,.003],[-.362,.630,.052,.012,.003],[-.356,.560,.050,.002,.002]],{lados:4,guia:[0,0,1],mat:M.pano,cor:k(P.extra,.8),peso:'forearmR'});
-    calcaGasta(T,{barra:[.16,.10],furos:[[-.105,.375,.040,.050],[.115,.400,.034,.026],[.100,.520,.022,.030]]});T.cinto(.735,.026,k(P.pe,.6),.032);T.sapato({alto:.118,sola:k(0,.62)});
-    return (x,y,z)=>y>1.06||Math.abs(x)>.20&&y<1.00||y<.24||z>0&&y>.33&&y<.55||Math.hypot(x+.07,y-.915)<.10&&z>0||Math.hypot(x-.045,y-.80)<.09&&z>0||Math.hypot(x-.06,y-.96)<.10&&z<0||y<.74&&y>.62}),
+    calcaGasta(T,{barra:[.16,.10],furos:[[-.105,.375,.040,.050],[.115,.400,.034,.026],[.100,.520,.022,.030]]});T.cinto(.735,.026,k(P.pe,.6),.032);T.sapato({alto:.118,sola:k(0,.62),mat:M.pano});
+    return (x,y,z)=>y>1.06||Math.abs(x)>.20&&y<1.00&&y>.30||y<.24&&y>.088||z>0&&y>.33&&y<.55||Math.hypot(x+.07,y-.915)<.10&&z>0||Math.hypot(x-.045,y-.80)<.09&&z>0||Math.hypot(x-.06,y-.96)<.10&&z<0||y<.74&&y>.62}),
   // o operário: capacete partido, colete refletivo em farrapos e as mangas dobradas
   comum2:rig=>comum(rig,true,FORTE,T=>{const {a,r}=T;
     T.touca(1.470,1.22,.012,.0);for(let i=0;i<9;i++)T.mecha(mix(1.15,TAU-1.15,i/8),mix(1.20,1.27,r()),.040,{f:.018,solta:.020,l:.8+.3*r()});for(const [x,f,y] of [[-.13,-.19,1.30],[-.05,-.085,1.355],[.12,.155,1.33]])T.franja([[x,f,y,.9]],.032,.026);
@@ -73,7 +73,7 @@ const COMUNS={
     a.folha(26,7,(u,v,c)=>{const g=u*TAU,ate=Math.PI*.51-(Math.abs(g-.55)<.42?.42*(1-Math.abs(g-.55)/.42):0)-.05*zigue(g*1.7)*Number(Math.abs(g-.55)<.5),t=mix(.02,ate,v),p=casco(g,t);return c?[p[0]*.94,p[1]-.010,p[2]*.94]:p},{mat:M.couro,cor:(v,q)=>k(P.extra,q[1]>.93?.75:1),peso:'head'});
     a.folha(18,2,(u,v,c)=>{const g=mix(-1.25,1.25,u),p=casco(g,Math.PI*.49),e=.070*v*Math.cos(g*.9)**.7*(1-.65*Number(Math.abs(g-.60)<.28));return [p[0]*(1+e*1.2),p[1]-.018*v-(c?.008:0),p[2]*(1+e*3.2)]},{mat:M.couro,cor:k(P.extra,.82),peso:'head'});
     for(const g of [-.42,0,.42])a.tubo(Array.from({length:7},(_,i)=>{const q=casco(Math.PI+g*.9,mix(-.75,1.35,i/6)*1);return [q[0],q[1]+.006,q[2],.013,.009]}),{lados:5,mat:M.couro,cor:k(P.extra,.88),peso:'head'});
-    a.tubo(curva([[.205,1.44,.06,.006],[.222,1.30,.075,.006],[.150,1.175,.125,.006],[.020,1.130,.150,.006]],3),{lados:4,mat:M.pano,cor:k(0,.35),peso:[['head',.8],['neck',.2]]});
+    a.tubo(curva([[.205,1.44,.06,.007],[.228,1.33,.080,.007],[.236,1.22,.110,.007],[.226,1.15,.126,.005]],3),{lados:4,mat:M.pano,cor:k(0,.35),peso:'head'});
     // camisa escura com a manga dobrada e o colete por cima
     T.tronco({manga:.775,barra:.62,folga:.026,franze:.006,cor:k(P.cima),limite:v=>{const x=Math.abs(v[0]),y=v[1];if(x>.228)return y-(v[0]>0?.800:.845)-rasgo(v[2]*26,2,.3,.030);return Math.min(y-.650-rasgo(Math.atan2(v[0],v[2]),8,.5,.050),furo(v,[.075,.790,.036,.030]))}});
     const luz=v=>{const y=v[1],x=Math.abs(v[0]);return Math.abs(y-.795)<.020||Math.abs(y-.890)<.018||x>.088&&x<.122&&y>.90};
@@ -81,8 +81,8 @@ const COMUNS={
       corta:v=>{const x=Math.abs(v[0]),y=v[1],g=Math.atan2(v[0],v[2]);return Math.min(y-.690-rasgo(g,7,.2,.080),1.135-y-.05*Math.max(0,1-x/.10),.205-x-.05*smooth(.86,.98,y),v[2]>0?x-.026-.030*smooth(.95,1.12,y):1,furo(v,[-.115,.840,.040,.052]),furo(v,[.050,.900,.050,.030,-1]))},desloca:v=>.004*Math.sin(v[1]*50+v[0]*22)});
     fiapos(T,[[.7,.735,.10,.014],[-1.5,.74,.13,.016],[2.6,.73,.12,.014],[-2.7,.74,.09,.013]],k(P.extra,.85));
     calcaGasta(T,{barra:[.075,.14],furos:[[.110,.385,.040,.046],[-.095,.470,.022,.034]],folga:.020,boca:.020});T.cinto(.742,.034,k(0,.26),.036);
-    a.bola([.205,.700,.06],[.030,.046,.040],{mat:M.couro,cor:k(0,.30),peso:'pelvis',lados:8,voltas:5});T.sapato({alto:.17,sola:k(0,.5)});
-    return (x,y,z)=>y>1.07||Math.abs(x)>.22&&y<.92||y<.24||z>0&&y>.33&&y<.52||y<.72&&y>.60||Math.hypot(x-.075,y-.79)<.09&&z>0}),
+    a.bola([.205,.700,.06],[.030,.046,.040],{mat:M.couro,cor:k(0,.30),peso:'pelvis',lados:8,voltas:5});T.sapato({alto:.17,sola:k(0,.5),mat:M.pano});
+    return (x,y,z)=>y>1.07||Math.abs(x)>.22&&y<.92&&y>.30||y<.24&&y>.135||z>0&&y>.33&&y<.52||y<.72&&y>.60||Math.hypot(x-.075,y-.79)<.09&&z>0}),
   // a que salta: cabelo claro comprido por cima do rosto, casaco de lã em farrapos
   comum3:rig=>comum(rig,false,MAGRA,T=>{const {a,r}=T;
     T.touca(1.480,1.22,.022,.032);
@@ -95,8 +95,8 @@ const COMUNS={
     T.gola(1.070,1.130,.122,.140,k(P.cima,.9),M.pano,.030);
     fiapos(T,[[.3,.65,.11,.013],[1.3,.66,.15,.015],[-.8,.65,.12,.013],[-1.9,.67,.16,.016],[2.6,.66,.12,.014],[-2.9,.65,.10,.012]],k(P.cima,.8));
     a.folha(6,3,(u,v,c)=>T.frente(mix(-.055,.055,u),mix(1.10,1.02,v),c?.004:.010),{mat:M.pano,cor:k(P.extra,.7),peso:v=>T.peso(v)});
-    calcaGasta(T,{barra:[.10,.19],furos:[[-.108,.395,.036,.040],[.104,.360,.040,.052],[-.110,.250,.026,.034]],folga:.009,boca:.006});T.sapato({alto:.20,sola:k(0,.4)});
-    return (x,y,z)=>y>1.05||Math.abs(x)>.25&&y<.80||y<.30||z>0&&y>.20&&y<.50||Math.hypot(x-.085,y-.805)<.08&&z>0||Math.hypot(x+.04,y-.88)<.10&&z<0})
+    calcaGasta(T,{barra:[.10,.19],furos:[[-.108,.395,.036,.040],[.104,.360,.040,.052],[-.110,.250,.026,.034]],folga:.009,boca:.006});T.sapato({alto:.20,sola:k(0,.4),mat:M.pano});
+    return (x,y,z)=>y>1.05||Math.abs(x)>.25&&y<.80&&y>.35||y<.30&&y>.165||z>0&&y>.20&&y<.50||Math.hypot(x-.085,y-.805)<.08&&z>0||Math.hypot(x+.04,y-.88)<.10&&z<0})
 };
 // paletas: [livre, pele, cabelo, cima, baixo, pé, detalhe, íris]
 const VERMELHO=[1,.16,.12],BRASA=[1,.42,.14],GELO=[.86,.92,1],VIOLETA=[.80,.42,1];
@@ -112,7 +112,7 @@ export const PALETA_CORROMPIDA=[
 // ================================================================ os chefes
 // Capuz levantado: um túnel de pano em volta da cabeça. u corre pela beirada (de um lado, por cima, ao
 // outro) e v vai da frente até a nuca. A frente fica recuada, para o rosto aparecer visto de cima.
-const CAPUZ={v:[0,.16,.42,.68,.87,1],z:[.176,.128,-.020,-.168,-.246,-.272],w:[.240,.264,.284,.250,.158,.012],h:[.268,.296,.308,.266,.176,.050],bx:[.112,.140,.176,.150,.090,.008],bz:[.158,.110,-.012,-.120,-.160,-.172]};
+const CAPUZ={v:[0,.16,.42,.68,.87,1],z:[.176,.128,-.020,-.168,-.246,-.272],w:[.240,.264,.284,.250,.158,0],h:[.268,.296,.308,.266,.176,.060],bx:[.112,.140,.176,.150,.090,0],bz:[.158,.110,-.012,-.120,-.160,-.172]};
 const deCurva=(L,v)=>{const X=CAPUZ.v;let i=1;while(i<X.length-1&&X[i]<v)i++;const t=clamp((v-X[i-1])/(X[i]-X[i-1]),0,1),a=L[Math.max(0,i-2)],b=L[i-1],c=L[i],d=L[Math.min(X.length-1,i+1)];return b+.5*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(3*(b-c)+d-a)))};
 function pontoCapuz(u,v,dentro,{sobe=0,baixo=1.085,bico=.020}){
   const s=2*u-1,q=Math.abs(s),l=s<0?-1:1,z=deCurva(CAPUZ.z,v),w=deCurva(CAPUZ.w,v),h=deCurva(CAPUZ.h,v),C=1.425+sobe*.3;let p;
@@ -161,8 +161,8 @@ function chefeA(rig,partes){
   C.regata({cor:CAMISA,mat:M.pano,barra:.690,folga:.016,gola:1.150,lado:.150});
   for(const s of [-1,1]){C.linha([[s*.030,1.060,.019],[s*.052,.980,.019],[s*.048,.80,.019]],.0030,vezes(PRETO,2.3));C.linha([[s*.090,1.030,.019],[s*.072,.960,.019],[s*.086,.86,.019]],.0026,vezes(PRETO,2.0))}C.linha([[0,1.075,.019],[0,.90,.019],[0,.74,.019]],.0030,vezes(PRETO,2.4));
   C.afinar();
-  a.aneis([[1.094,.112],[1.104,.122],[1.130,.120],[1.160,.121],[1.184,.116],[1.192,.106]],{lados:28,fecha:false,aberta:true,mat:M.pano,cor:[.176,.170,.190],peso:[['neck',.80],['chest',.20]],fn:(q,g)=>[q[0],q[1]-.012*Math.cos(g),q[2]+.006]});
-  a.aneis([[1.128,.1215],[1.133,.1250],[1.138,.1215]],{lados:28,fecha:false,aberta:true,mat:M.pano,cor:vezes(PRETO,1.0),peso:[['neck',.80],['chest',.20]],fn:(q,g)=>[q[0],q[1]-.012*Math.cos(g),q[2]+.006]});
+  a.aneis([[1.094,.112],[1.104,.122],[1.130,.120],[1.160,.121],[1.184,.116],[1.192,.106]],{lados:28,fecha:false,aberta:true,mat:M.pano,cor:[.176,.170,.190],peso:[['neck',.80],['chest',.20]],fn:(q,g)=>[q[0]*1.03,q[1]-.012*Math.cos(g),q[2]+.006+.020*Math.max(0,Math.cos(g))]});
+  a.aneis([[1.128,.1215],[1.133,.1250],[1.138,.1215]],{lados:28,fecha:false,aberta:true,mat:M.pano,cor:vezes(PRETO,1.0),peso:[['neck',.80],['chest',.20]],fn:(q,g)=>[q[0]*1.03,q[1]-.012*Math.cos(g),q[2]+.006+.020*Math.max(0,Math.cos(g))]});
   // casaco aberto, com a fita vermelha dos dois lados do zíper
   const abre=y=>.066+.050*smooth(.94,1.10,y)+.012*smooth(.86,.74,y),fita=v=>v[2]>0&&!C.naManga(v[0],v[1])?.0135-(Math.abs(v[0])-abre(v[1])):-1,punho=v=>C.naManga(v[0],v[1])?ao(v[0],v[1])-.296:-1;
   const ombro=v=>C.naManga(v[0],v[1])?-1:Math.min(v[1]-1.030-.04*Math.abs(v[2]),Math.abs(v[0])-.120);
@@ -190,7 +190,7 @@ function chefeA(rig,partes){
   C.tenis({alto:.236,f:.016,s:.015,cano:.028,cortes:[[v=>.026-v[1],RUBRO],[[v=>v[1]-.026,v=>.040-v[1]],[.085,.082,.094]],[[v=>v[1]-.040,v=>Math.min(v[2]-.124,.086-v[1])],[.180,.174,.194]],[[v=>v[1]-.040,v=>-Math.min(v[2]-.124,.086-v[1])],[.120,.116,.130]]]});C.cadarco([.24,.24,.27],{n:4,y0:.007,laco:false});
   for(const s of [-1,1]){C.cintaPerna(s,.214,.024,.037,COURO,{fivela:{g:.9,w:.17}});C.cintaPerna(s,.166,.022,.037,COURO,{fivela:{g:.9,w:.17}});C.costuraPerna(s,[[2.3,.222,.041],[2.3,.120,.040]],.0044,RUBRO,M.pano)}
   for(const s of [-1,1])C.anelBraco(s,.352,.024,.0090,COURO,{fivela:{t:.2,w:.24,al:.013}});
-  return unir(rosto,C.pronta(partes,PELE_A,(x,y,z)=>C.naManga(x,y)&&ao(x,y)>.305||y>1.14,{luva:{cor:[.112,.106,.120],ate:.572,sobe:.716}}));
+  return unir(rosto,C.pronta(partes,PELE_A,(x,y,z)=>C.naManga(x,y)&&ao(x,y)>.305||y>1.186,{luva:{cor:[.112,.106,.120],ate:.572,sobe:.716}}));
 }
 
 // ================================================================ Corrompida B

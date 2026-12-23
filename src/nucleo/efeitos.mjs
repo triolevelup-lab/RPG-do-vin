@@ -53,7 +53,7 @@ if(NOMES.length>CASAS*CASAS)throw Error('FORMAS DEMAIS');
 function pintar(){
   const d=new Uint8Array(LADO*LADO*4);
   NOMES.forEach((nome,i)=>{const cx=(i%CASAS)*CASA,cy=(i/CASAS|0)*CASA,f=FORMAS[nome],m=CASA/2-MARGEM;
-    for(let y=0;y<CASA;y++)for(let x=0;x<CASA;x++){const u=(x+.5-CASA/2)/m,v=(y+.5-CASA/2)/m;if(Math.abs(u)>1.04||Math.abs(v)>1.04)continue;const q=((cy+y)*LADO+cx+x)*4,[a,b,c]=f(u,v),cheio=nome==='quadro'?1:lim((1.03-Math.max(Math.abs(u),Math.abs(v)))*24);d[q]=lim(b)*255;d[q+1]=lim(c)*255;d[q+2]=0;d[q+3]=lim(a)*cheio*255}});
+    for(let y=0;y<CASA;y++)for(let x=0;x<CASA;x++){const u=(x+.5-CASA/2)/m,v=(y+.5-CASA/2)/m;if(Math.abs(u)>1.04||Math.abs(v)>1.04)continue;const q=((cy+y)*LADO+cx+x)*4,[a,b,c]=f(u,v),cheio=nome==='quadro'?1:lim((1.03-Math.max(nome==='faixa'?0:Math.abs(u),Math.abs(v)))*24);d[q]=lim(b)*255;d[q+1]=lim(c)*255;d[q+2]=0;d[q+3]=lim(a)*cheio*255}});
   return d;
 }
 
@@ -80,34 +80,45 @@ export function pincel(R){
   const t=textura(gl,LADO,LADO,{dados:pintar()});gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // o que cobre entra pela frente da lista; o que soma luz, por trás: cada um sai num desenho
   let cobre=0,soma=CABE,S=.5055,C=.8628;
-  const uv=(i,q,a,b)=>{const m=MARGEM-.5,cx=(i%CASAS)*CASA,cy=(i/CASAS|0)*CASA;u16[q>>1]=Math.round((cx+m+a*(CASA-2*m))/LADO*65535);u16[(q>>1)+1]=Math.round((cy+m+b*(CASA-2*m))/LADO*65535)};
+  // Nada é criado aqui dentro: estas contas rodam centenas de vezes por quadro.
+  const NADA={},b8=x=>x<=0?0:x>=1?255:x*255|0,BORDA=MARGEM-.5,MIOLO=CASA-2*BORDA,U=65535/LADO;let ox=0,oy=0,vai=0;
+  function abrir(forma,luz){if(cobre>=soma){B.falta++;return false}const c=CASA_DE[forma];if(c===undefined)throw Error('FORMA '+forma);ox=(c%CASAS)*CASA+BORDA;oy=(c/CASAS|0)*CASA+BORDA;vai=(luz?--soma:cobre++)*4*PASSO;return true}
+  function canto(x,y,z,u,v,cor,a,n,brilho,gasto,duro,clima,frente){
+    const q=vai,o=q>>2,w=(q+12)>>1;vai+=PASSO;f[o]=x;f[o+1]=y;f[o+2]=z;u16[w]=(ox+u*MIOLO)*U;u16[w+1]=(oy+v*MIOLO)*U;
+    u8[q+16]=b8(cor[0]);u8[q+17]=b8(cor[1]);u8[q+18]=b8(cor[2]);u8[q+19]=b8(a);u8[q+20]=b8(n[0]);u8[q+21]=b8(n[1]);u8[q+22]=b8(n[2]);u8[q+23]=b8(brilho);u8[q+24]=b8(gasto);u8[q+25]=b8(duro);u8[q+26]=b8(clima);u8[q+27]=b8(frente/2.55);
+  }
   const B={
     n:0,falta:0,
     limpar(){cobre=0;soma=CABE},
     // Quatro cantos quaisquer. Ordem: embaixo à esquerda, embaixo à direita, em cima à esquerda, em cima à direita.
-    quad(forma,luz,x0,y0,z0,x1,y1,z1,x2,y2,z2,x3,y3,z3,cor,a,nucleo,brilho=.5,{gasto=0,duro=0,clima=0,frente=.02,u0=0,u1=1,a1=a,gasto1=gasto}={}){
-      if(cobre>=soma){B.falta++;return}
-      const i=luz?--soma:cobre++,c=CASA_DE[forma];if(c===undefined)throw Error('FORMA '+forma);
-      const cx=[x0,x1,x2,x3],cy=[y0,y1,y2,y3],cz=[z0,z1,z2,z3],n=nucleo??cor;
-      for(let k=0;k<4;k++){const v=i*4+k,q=v*PASSO,o=q>>2;f[o]=cx[k];f[o+1]=cy[k];f[o+2]=cz[k];uv(c,q+12,k&1?u1:u0,k>>1);
-        const al=k&1?a1:a;u8[q+16]=lim(cor[0])*255;u8[q+17]=lim(cor[1])*255;u8[q+18]=lim(cor[2])*255;u8[q+19]=lim(al)*255;u8[q+20]=lim(n[0])*255;u8[q+21]=lim(n[1])*255;u8[q+22]=lim(n[2])*255;u8[q+23]=lim(brilho)*255;
-        u8[q+24]=lim(k&1?gasto1:gasto)*255;u8[q+25]=lim(duro)*255;u8[q+26]=lim(clima)*255;u8[q+27]=lim(frente/2.55)*255}
+    quad(forma,luz,x0,y0,z0,x1,y1,z1,x2,y2,z2,x3,y3,z3,cor,a,nucleo=cor,brilho=.5,op=NADA){
+      if(!abrir(forma,luz))return;const g=op.gasto??0,g1=op.gasto1??g,a1=op.a1??a,d=op.duro??0,c=op.clima??0,t=op.frente??.02,u0=op.u0??0,u1=op.u1??1;
+      canto(x0,y0,z0,u0,0,cor,a,nucleo,brilho,g,d,c,t);canto(x1,y1,z1,u1,0,cor,a1,nucleo,brilho,g1,d,c,t);canto(x2,y2,z2,u0,1,cor,a,nucleo,brilho,g,d,c,t);canto(x3,y3,z3,u1,1,cor,a1,nucleo,brilho,g1,d,c,t);
     },
     // Folha virada para a câmera: larg e alt são o tamanho inteiro; g gira no plano da tela.
     folha(forma,luz,x,y,z,larg,alt,g,cor,a,nucleo,brilho,op){
-      const c=Math.cos(g)*.5,s=Math.sin(g)*.5,ax=c*larg,ay=s*larg,bx=-s*alt,by=c*alt,P=(u,v)=>[x+u,y+v*C,z-v*S];
-      const [p0,p1,p2,p3]=[P(-ax-bx,-ay-by),P(ax-bx,ay-by),P(-ax+bx,-ay+by),P(ax+bx,ay+by)];
-      B.quad(forma,luz,p0[0],p0[1],p0[2],p1[0],p1[1],p1[2],p2[0],p2[1],p2[2],p3[0],p3[1],p3[2],cor,a,nucleo,brilho,op);
+      const c=Math.cos(g)*.5,s=Math.sin(g)*.5,ax=c*larg,ay=s*larg,bx=-s*alt,by=c*alt,e=-ay-by,h=ay-by;
+      B.quad(forma,luz,x-ax-bx,y+e*C,z-e*S,x+ax-bx,y+h*C,z-h*S,x-ax+bx,y-h*C,z+h*S,x+ax+bx,y-e*C,z+e*S,cor,a,nucleo,brilho,op);
     },
     // Folha deitada no chão; g gira em volta da vertical.
     chao(forma,luz,x,y,z,larg,fundo,g,cor,a,nucleo,brilho,op){
       const c=Math.cos(g)*.5,s=Math.sin(g)*.5,ax=c*larg,az=-s*larg,bx=-s*fundo,bz=-c*fundo;
       B.quad(forma,luz,x-ax-bx,y,z-az-bz,x+ax-bx,y,z+az-bz,x-ax+bx,y,z-az+bz,x+ax+bx,y,z+az+bz,cor,a,nucleo,brilho,op);
     },
+    // Roda em pé, virada para a direção g do mundo. Nunca fica fina demais, mesmo vista de lado.
+    roda(forma,luz,x,y,z,tam,g,cor,a,nucleo,brilho,op){
+      const sx=Math.sin(g),sy=-Math.cos(g)*S;B.folha(forma,luz,x,y,z,tam*Math.max(.36,C*Math.abs(Math.cos(g))),tam,Math.atan2(sy,sx),cor,a,nucleo,brilho,op);
+    },
     // Fita entre dois pontos, de largura l0 e l1, sempre de frente para a câmera.
     fio(forma,luz,x0,y0,z0,x1,y1,z1,l0,l1,cor,a,nucleo,brilho,op){
       const dx=x1-x0,dy=(y1-y0)*C-(z1-z0)*S,n=Math.hypot(dx,dy)||1,px=-dy/n,py=dx/n;
       const A=l0/2,D=l1/2;B.quad(forma,luz,x0-px*A,y0-py*A*C,z0+py*A*S,x1-px*D,y1-py*D*C,z1+py*D*S,x0+px*A,y0+py*A*C,z0-py*A*S,x1+px*D,y1+py*D*C,z1-py*D*S,cor,a,nucleo,brilho,op);
+    },
+    // Anel no chão feito de pedaços: fica nítido em qualquer tamanho e só pinta onde há anel. O desenho vai e volta
+    // ao longo da volta (4 vezes), para não aparecer emenda: por isso n é sempre múltiplo de 4.
+    aro(luz,x,y,z,r0,r1,cor,a,nucleo,brilho,op,n=r1<.8?16:r1<1.6?24:r1<2.8?32:44,forma='faixa'){
+      let s0=0,c0=1,u=.08;for(let i=1;i<=n;i++){const g=Math.PI*2*i/n,s1=Math.sin(g),c1=Math.cos(g),v=i/n*4%2,w=.08+.84*(v>1?2-v:v);op.u0=u;op.u1=w;u=w;
+        B.quad(forma,luz,x+s0*r0,y,z+c0*r0,x+s1*r0,y,z+c1*r0,x+s0*r1,y,z+c0*r1,x+s1*r1,y,z+c1*r1,cor,a,nucleo,brilho,op);s0=s1;c0=c1}op.u0=0;op.u1=1;
     },
     desenhar(cam,L){
       const nc=cobre,ns=CABE-soma;B.n=nc+ns;if(!B.n)return 0;S=cam.S;C=cam.C;
