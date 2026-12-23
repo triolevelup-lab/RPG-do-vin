@@ -12,9 +12,9 @@ export const ARMAS={
 // recarga em segundos; precisa = arma que tem de estar com a pessoa; perto = só começa com um alvo por perto
 export const PODERES={
   // Crane: tudo que se mexe tem energia. Ele guarda, multiplica e solta de uma vez.
-  carregado:{nome:'Lançador Carregado',curto:'Carregado',texto:'Enche o disco de energia cinética e arremessa com o corpo todo. Atravessa quem estiver na frente e explode no fim.',recarga:7,precisa:'lancador',icone:'carregado',alcance:'Longo alcance'},
-  pisao:{nome:'Onda de Choque',curto:'Onda',texto:'Pula, pisa e a força corre pelo chão. Derruba quem estiver em volta e quebra o que estiver solto.',recarga:9,icone:'onda',alcance:'Em volta dele'},
-  absorver:{nome:'Absorção',curto:'Absorção',texto:'Por três segundos os golpes não machucam: a força deles fica guardada. No fim ele devolve tudo numa explosão. Quanto mais apanhar, mais forte.',recarga:13,icone:'escudo',alcance:'Defesa e explosão'},
+  carregado:{nome:'Lançador Carregado',curto:'Carregado',texto:'Enche o disco de energia cinética. Ele atravessa quem estiver na frente e explode no fim.',recarga:7,precisa:'lancador',icone:'carregado',alcance:'Longe'},
+  pisao:{nome:'Onda de Choque',curto:'Onda',texto:'Pula, pisa e a força corre pelo chão. Derruba quem estiver em volta e quebra o que estiver solto.',recarga:9,icone:'onda',alcance:'Em volta'},
+  absorver:{nome:'Absorção',curto:'Absorção',texto:'Por três segundos ele guarda a força dos golpes e depois devolve tudo. Quanto mais apanhar, maior a explosão.',recarga:13,icone:'escudo',alcance:'Defesa'},
   arranque:{nome:'Arranque Cinético',curto:'Arranque',texto:'Transforma o próprio peso em velocidade e corta em linha reta, levando todo mundo que estiver no caminho.',recarga:8,icone:'arranque',alcance:'Linha reta'},
   meteoro:{nome:'Meteoro',texto:'Ainda trancado.',trancado:true,icone:'cadeado'},
   colapso:{nome:'Colapso',texto:'Ainda trancado.',trancado:true,icone:'cadeado'},
