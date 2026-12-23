@@ -23,8 +23,8 @@ function rosto(rig,base=feminine,n=16){
   const m=mesh('eyes',p,t,'eyes');m.shapeId=base.id;m.uvs.set(coords);return bind(m,rig,'head');
 }
 export function partesDoCorpo(rig,modelo,{hCorpo=.018,hCabeca=.016,olhos=16}={}){
-  const base=shape(modelo);
-  return {corpo:bind(makeBody(hCorpo,base),rig),cabeca:bind(makeHead(hCabeca,base),rig,'head'),olhos:rosto(rig,base,olhos)};
+  const base=shape(modelo);let corpo,cabeca,placas;// cada parte só é modelada quando alguém usa
+  return {get corpo(){return corpo??=bind(makeBody(hCorpo,base),rig)},get cabeca(){return cabeca??=bind(makeHead(hCabeca,base),rig,'head')},get olhos(){return placas??=rosto(rig,base,olhos)}};
 }
 // Junta peças de pele e o traje numa malha só. pele: [{malha,mat,cor,fatia}]
 export function compactar(traje,pele,passo=36){

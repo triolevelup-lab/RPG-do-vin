@@ -13,7 +13,7 @@ export const sorte=s=>{let a=(s*2654435761)|0;return ()=>{a|=0;a=a+0x6D2B79F5|0;
 export function obra(){
   let cabeV=2048,cabeI=6144,nv=0,ni=0,buf=new ArrayBuffer(cabeV*PASSO),f=new Float32Array(buf),b=new Int8Array(buf),u=new Uint8Array(buf),I=new Uint32Array(cabeI);
   let M=[1,0,0,0,1,0,0,0,1],D=[0,0,0];const faixas=[];
-  const caixa3={x0:Infinity,x1:-Infinity,y1:-Infinity,z0:Infinity,z1:-Infinity};let limites={...caixa3};
+  const caixa3={x0:Infinity,x1:-Infinity,y0:Infinity,y1:-Infinity,z0:Infinity,z1:-Infinity};let limites={...caixa3};
   const giraP=(x,y,z)=>[M[0]*x+M[3]*y+M[6]*z+D[0],M[1]*x+M[4]*y+M[7]*z+D[1],M[2]*x+M[5]*y+M[8]*z+D[2]];
   const giraN=(x,y,z)=>un(M[0]*x+M[3]*y+M[6]*z,M[1]*x+M[4]*y+M[7]*z,M[2]*x+M[5]*y+M[8]*z);
   function crescer(v,i){
@@ -28,7 +28,7 @@ export function obra(){
     for(let i=0;i<p.length;i++){
       const k=nv*9,q=nv*PASSO,P=giraP(...p[i]),N=giraN(...n[i]),C=giraN(...c[i]);
       f[k]=P[0];f[k+1]=P[1];f[k+2]=P[2];
-      if(P[0]<limites.x0)limites.x0=P[0];if(P[0]>limites.x1)limites.x1=P[0];if(P[1]>limites.y1)limites.y1=P[1];if(P[2]<limites.z0)limites.z0=P[2];if(P[2]>limites.z1)limites.z1=P[2];
+      if(P[0]<limites.x0)limites.x0=P[0];if(P[0]>limites.x1)limites.x1=P[0];if(P[1]<limites.y0)limites.y0=P[1];if(P[1]>limites.y1)limites.y1=P[1];if(P[2]<limites.z0)limites.z0=P[2];if(P[2]>limites.z1)limites.z1=P[2];
       const w=typeof vento==='function'?vento(p[i]):vento,cc=porPonto?porPonto(p[i],uv?.[i],n[i]):typeof cor==='function'?cor(p[i],uv?.[i]):cor;
       b[q+12]=s8(N[0]);b[q+13]=s8(N[1]);b[q+14]=s8(N[2]);b[q+15]=s8(w);
       b[q+16]=s8(C[0]);b[q+17]=s8(C[1]);b[q+18]=s8(C[2]);b[q+19]=s8(linha);
@@ -158,14 +158,18 @@ export function obra(){
     for(let i=0;i<3;i++)for(let j=0;j<3;j++)Q.push(m[j]*R[i*3]+m[j+3]*R[i*3+1]+m[j+6]*R[i*3+2]);
     M=Q;fn();M=m;D=d;
   }
-  function parte(info,fn){const i0=ni,l=limites;limites={...caixa3};fn();if(ni>i0)faixas.push({...info,i0,n:ni-i0,caixa:limites});limites={x0:Math.min(l.x0,limites.x0),x1:Math.max(l.x1,limites.x1),y1:Math.max(l.y1,limites.y1),z0:Math.min(l.z0,limites.z0),z1:Math.max(l.z1,limites.z1)}}
+  function parte(info,fn){const i0=ni,l=limites;limites={...caixa3};fn();if(ni>i0)faixas.push({...info,i0,n:ni-i0,caixa:limites});limites={x0:Math.min(l.x0,limites.x0),x1:Math.max(l.x1,limites.x1),y0:Math.min(l.y0,limites.y0),y1:Math.max(l.y1,limites.y1),z0:Math.min(l.z0,limites.z0),z1:Math.max(l.z1,limites.z1)}}
   return {por,facetas,lisa,caixa,macia,torno,cilindro,bola,tubo,prisma,placa,chao,fatias,em,parte,faixas,
     get pontos(){return nv},get caixa3(){return limites},
     pronta(){
       // o que foi desenhado fora de uma "parte" também entra, numa faixa própria
       const F=faixas.slice().sort((a,b)=>a.i0-b.i0),soltas=[];let k=0;
-      const sobra=(a,b)=>{const c={...caixa3};for(let i=a;i<b;i++){const q=I[i]*9;c.x0=Math.min(c.x0,f[q]);c.x1=Math.max(c.x1,f[q]);c.y1=Math.max(c.y1,f[q+1]);c.z0=Math.min(c.z0,f[q+2]);c.z1=Math.max(c.z1,f[q+2])}soltas.push({i0:a,n:b-a,caixa:c})};
+      const sobra=(a,b)=>{const c={...caixa3};for(let i=a;i<b;i++){const q=I[i]*9;c.x0=Math.min(c.x0,f[q]);c.x1=Math.max(c.x1,f[q]);c.y0=Math.min(c.y0,f[q+1]);c.y1=Math.max(c.y1,f[q+1]);c.z0=Math.min(c.z0,f[q+2]);c.z1=Math.max(c.z1,f[q+2])}soltas.push({i0:a,n:b-a,caixa:c})};
       for(const q of F){if(q.i0>k)sobra(k,q.i0);k=q.i0+q.n}if(k<ni)sobra(k,ni);
-      faixas.push(...soltas);faixas.sort((a,b)=>a.i0-b.i0);
-      return {dados:new Uint8Array(buf,0,nv*PASSO).slice(),indices:nv<65536?new Uint16Array(I.subarray(0,ni)):I.slice(0,ni),faixas,caixa:limites,pontos:nv}}};
+      faixas.push(...soltas);
+      // Primeiro o que pode sumir (prédios), depois o resto, sem sombra e por fim sem contorno: assim
+      // cada passe encontra tudo de que precisa em um trecho seguido da lista.
+      const grupo=q=>(q.semSombra?2:0)+(q.semLinha?4:0)+(q.some===undefined&&q.casa===undefined?1:0);faixas.sort((a,b)=>grupo(a)-grupo(b)||a.i0-b.i0);
+      const indices=nv<65536?new Uint16Array(ni):new Uint32Array(ni);k=0;for(const q of faixas){indices.set(I.subarray(q.i0,q.i0+q.n),k);q.i0=k;k+=q.n}
+      return {dados:new Uint8Array(buf,0,nv*PASSO).slice(),indices,faixas,caixa:limites,pontos:nv}}};
 }

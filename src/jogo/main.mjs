@@ -1,5 +1,6 @@
 // Project Horizon: monta tudo, troca de mapa e roda cada quadro.
 import {render,camera,naTela,SEN,COS} from '../nucleo/render.mjs';
+import {equipe} from '../nucleo/equipe.mjs';
 import {luzDaHora} from '../nucleo/luz.mjs';
 import {poseDeJuntas} from '../gente/personagem.mjs';
 import {trajes} from '../gente/rachel.mjs';
@@ -44,7 +45,7 @@ let querPular=0;
 function pular(){if(J.travado||J.sentada||ui.ocupada||viajando||J.montada)return;querPular=.14}
 const O=J.objetos=objetos(J),gole=J.beber=beber(J),H=J.historia=roteiro(J);O.alvo=()=>H.alvo();J.trem=relogioDoTrem(J);const moto=J.moto=motoDaRachel(J);
 // Quem a gente controla fala com o próprio nome e o próprio jeito.
-const pessoas=J.pessoas=montarElenco(R,estado);
+const E=equipe(),pessoas=J.pessoas=montarElenco(R,estado,E);
 Object.defineProperty(J,'quem',{get:()=>estado.quem});J.nome=()=>pessoas.atual().nome;J.diz=t=>ui.falar(J.nome(),t,{aoFalar:J.h.falar});
 {const falar=ui.falar;ui.falar=(quem,texto,op)=>falar(quem==='Rachel'?J.nome():quem,voz(texto,J.quem,estado.hora),op)}
 J.travar=v=>{J.travado=v;ctl.travar(v);$('hud').classList.toggle('quieto',v);if(J.h)J.h.livre=!v;if(v)ui.acao('')};
@@ -79,7 +80,7 @@ J.escolherRoupa=async()=>J.quem!=='rachel'?undefined:ui.abrir('Guarda-roupa',asy
   for(const t of trajes){
     const b=ui.el('button','roupa'+(t.id===estado.roupa?' usa':'')),d=ui.el('div');let v=ui.el('canvas');v.width=300;v.height=400;d.append(ui.el('b','',t.nome),ui.el('small','',t.texto));b.append(v,d);g.append(b);
     b.onclick=()=>{if(t.id===estado.roupa)return fecha();som.tocar('roupa');vestir(t.id);J.salvar();fecha(t.id)};
-    quadroLivre().then(async()=>{if(!retratos.has(t.id)){for(const x of trajes){if(x.id===t.id)break;while(!retratos.has(x.id))await espera(16)}retratos.set(t.id,retrato(t.id,300,400,2.15,.78))}v.replaceWith(retratos.get(t.id))});
+    quadroLivre().then(async()=>{if(!retratos.has(t.id)){await E.trazer(pessoas.de('rachel').falta(t.id),{urgente:true});for(const x of trajes){if(x.id===t.id)break;while(!retratos.has(x.id))await espera(16)}retratos.set(t.id,retrato(t.id,300,400,2.15,.78))}v.replaceWith(retratos.get(t.id))});
   }
 });
 J.retratoGrande=async()=>{const j=$('janela'),v=retrato(estado.roupa,560,640,1.35,1.12);v.style.cssText='width:min(300px,42vw);max-height:56vh;border-radius:150px 150px 18px 18px;border:3px solid #9cc0ff;box-shadow:0 0 34px rgba(122,162,255,.7);align-self:start;margin-top:4vh;object-fit:cover';j.textContent='';j.append(v);j.hidden=false;$('fala').style.zIndex=99};
@@ -101,10 +102,11 @@ J.sentar=async t=>{
 async function levantar(){J.sentada=false;J.travado=true;await J.h.soltarPose();J.semColisao=false;J.travar(false)}
 
 // ---- troca de mapa
-const cenaPovo=povo(R),viva=cidadeViva(J,cenaPovo);J.povo=cenaPovo;J.viva=viva;
-function abrirCena(id,op){
+const cenaPovo=povo(R,E),viva=cidadeViva(J,cenaPovo);J.povo=cenaPovo;J.viva=viva;
+const montarCena=(id,op)=>{const c=lugares[id](op);c.id=id;return c};
+function abrirCena(id,op,c=montarCena(id,op)){
   if(guia){const ok=guia.ok;guia=null;ok()}
-  const c=lugares[id](op);c.id=id;O.preparar(c);moto.preparar(c);C.trocar(c);J.cena=c;c.gente=elenco();c.ab=0;
+  O.preparar(c);moto.preparar(c);C.trocar(c);J.cena=c;c.gente=elenco();c.ab=0;
   if(c.cidade)estado.cidade=c.cidade;viva.entrar(c);J.trem.preparar(c);J.trem.povoar(c);som.clima(c.dentro?(c.clima??(c.loja?'loja':'casa')):estaNoite()?'noite':'cidade');J.toque=null;if(J.vivo)H.mostrar();return c;
 }
 const estaNoite=()=>estado.hora<6||estado.hora>=18.4;
@@ -232,23 +234,32 @@ const ajustes=()=>ui.abrir('Configurações',c=>{
 },{larga:'640px'});
 const creditos=()=>ui.abrir('Créditos',c=>{c.append(ui.el('p','','Project Horizon: Echoes of Tomorrow. Mundo, história e Rachel Sinclair criados pelo dono do jogo. Personagens feitas com o Character Engine; cidade, móveis, carros e sons desenhados em código.'))},{larga:'520px'});
 
+// O menu não usa nada em 3D: aparece na hora, e a cidade vai ficando pronta atrás dele.
+let letreiros=null;const pintar=()=>letreiros??=(async()=>{try{await document.fonts?.ready}catch{}await quadroLivre();await quadroLivre();R.usarLetras(pintarLetreiros())})();
+function adiantar(){pintar();E.trazer([...pessoas.atual().falta(estado.comecou?estado.roupa:'pijama'),...cenaPovo.falta()]).catch(console.error)}
+// O que não dá para faltar ao entrar num mapa. Sem Worker, espera tudo: melhor do que engasgar jogando.
+async function aprontar(roupa,c,vai=()=>{}){
+  await pintar();const moldes=c?viva.moldesDe(c()):[],L=[...pessoas.atual().falta(roupa),...(E.sozinha?cenaPovo.falta():moldes.length?cenaPovo.falta(moldes):[])];
+  await Promise.all([R.pronto(),E.trazer(L,{urgente:true,aviso:vai})]);
+}
 async function abrir(){
-  const L=ui.carregar('Preparando a cidade',true);await L.vai(.03);
-  try{await document.fonts?.ready}catch{}
-  const etapas=[()=>R.usarLetras(pintarLetreiros()),...pessoas.etapas(estado.quem,estado.comecou?estado.roupa:'pijama'),()=>{J.h=pessoas.atual().h()},...cenaPovo.etapas()];
-  for(const [i,e] of etapas.entries()){e();await L.vai(.04+.92*(i+1)/etapas.length)}
-  requestAnimationFrame(quadro);await L.fim();
+  requestAnimationFrame(quadro);
   for(;;){
-    const v=J.pular??await ui.menu([...(estado.comecou?[['continuar','Continuar',1],['novo','Novo jogo']]:[['novo','Novo jogo',1]]),['ajustes','Configurações'],['creditos','Créditos']]);
+    const menu=J.pular?null:ui.menu([...(estado.comecou?[['continuar','Continuar',1],['novo','Novo jogo']]:[['novo','Novo jogo',1]]),['ajustes','Configurações'],['creditos','Créditos']]);adiantar();const v=J.pular??await menu;
     if(v==='ajustes'){await ajustes();continue}if(v==='creditos'){await creditos();continue}
     if(v==='novo'&&estado.comecou){const s=await ui.abrir('Começar de novo?',(c,f)=>{c.append(ui.el('p','','A partida salva neste aparelho será substituída.'));const g=ui.el('div','grupo');for(const [r,n] of [[1,'Começar de novo'],[0,'Voltar']]){const b=ui.el('button','bt'+(r?' forte':''),n);b.onclick=()=>f(r);g.append(b)}c.append(g)},{larga:'420px'});if(!s)continue}
     som.ligar();
     if(v==='novo'){
-      const s=estado.som,q=estado.qualidade;Object.assign(estado,novo(),{som:s,qualidade:q});await ui.escuro(1,300);J.h=pessoas.atual().h();await ui.fecharMenu();await ui.cartao('CAPÍTULO 1','Uma nova manhã');
+      const s=estado.som,q=estado.qualidade;Object.assign(estado,novo(),{som:s,qualidade:q});
+      // a manhã é preparada enquanto o cartão está na tela; se faltar algo, aí sim aparece a espera
+      let k=0,L=null,ok=false;const pronto=aprontar('pijama',null,v=>{k=v;L?.vai(.1+.85*k)}).then(()=>{ok=true});pronto.catch(()=>{});
+      await ui.escuro(1,0);J.h=pessoas.atual().h();await ui.fecharMenu();await ui.cartao('CAPÍTULO 1','Uma nova manhã');
+      if(!ok){L=ui.carregar('Preparando a cidade',true);L.vai(.1+.85*k);await pronto;await L.fim()}
       abrirCena('quarto');vestir('pijama');J.semRelogio=true;J.vivo=true;await acordar(J);J.semRelogio=false;
     }else{
-      await ui.escuro(1,300);const L2=ui.carregar('Voltando para a cidade');await L2.vai(.2);await ui.fecharMenu();ui.escuro(0,10);
-      let id=estado.cena;if(!lugares[id]){id='quarto';estado.x=null}const c=abrirCena(id);const n=c.nasce??[0,0,0];J.h.levar(estado.x??n[0],estado.z??n[1],estado.g??n[2]);mirarJa();J.vivo=true;if(estado.montada&&estado.moto?.cena===id&&J.quem==='rachel')moto.jaMontada();else if(estado.cafe){O.cafe={...estado.cafe,em:null};J.h.segurar(poseXicara)}H.mostrar();await L2.vai(.8);for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await L2.fim();ui.mostrarHud(true);J.travar(false);ui.lugar(c.nome,c.parte??'');
+      // a tela de carregar já está pronta por baixo do menu; o trabalho anda enquanto ele some
+      const L2=ui.carregar('Voltando para a cidade'),fechou=ui.fecharMenu();await L2.vai(.08);await quadroLivre();
+      let id=estado.cena,c;if(!lugares[id]){id='quarto';estado.x=null}J.h=pessoas.atual().h();await aprontar(estado.roupa,()=>c=montarCena(id),k=>L2.vai(.15+.5*k));abrirCena(id,{},c);const n=c.nasce??[0,0,0];J.h.levar(estado.x??n[0],estado.z??n[1],estado.g??n[2]);mirarJa();J.vivo=true;if(estado.montada&&estado.moto?.cena===id&&J.quem==='rachel')moto.jaMontada();else if(estado.cafe){O.cafe={...estado.cafe,em:null};J.h.segurar(poseXicara)}H.mostrar();await L2.vai(.8);for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await fechou;await L2.fim();ui.mostrarHud(true);J.travar(false);ui.lugar(c.nome,c.parte??'');
     }
     break;
   }
@@ -257,7 +268,7 @@ async function abrir(){
 J.trocarPessoa=async(id,{cena,chegada,titulo,etapa,hora,fica,arruma,depois}={})=>{
   const h=J.h,volta=estado.outro?.quem===id?estado.outro:null,ela={quem:estado.quem,etapa:estado.etapa,cafe:estado.cafe,cena:J.cena.id,x:h.x,z:h.z,g:h.giro,...fica},p=pessoas.de(id);
   await J.irPara(cena??volta.cena,chegada??(volta&&[volta.x,volta.z,volta.g]),{modo:'carregar',titulo:titulo??'Agora com '+(id==='rachel'?'a Rachel':'o '+p.nome),antes:async L=>{
-    for(const [i,e] of pessoas.etapas(id).entries()){e();await L.vai(.25+.05*i)}
+    await E.trazer(p.falta(),{urgente:true,aviso:k=>L.vai(.25+.18*k)});
     pessoas.soltar(h);J.sentada=J.semColisao=false;J.foco=null;O.cafe=null;O.fone=null;O.seguir=null;
     estado.outro=ela;estado.quem=id;estado.etapa=etapa??volta?.etapa??'livre';estado.cafe=volta?.cafe??null;if(hora!==undefined)estado.hora=hora;
     J.h=p.h();pessoas.soltar(J.h);if(estado.cafe){O.cafe={...estado.cafe,em:null};J.h.segurar(poseXicara)}

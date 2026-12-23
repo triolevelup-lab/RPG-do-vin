@@ -78,4 +78,4 @@ export const rua={
   facho(o){o.facetas([{p:[[-1.5,.05,6.5],[1.5,.05,6.5],[1.5,.05,.0],[-1.5,.05,.0]],uv:[[0,1],[1,1],[1,0],[0,0]]}],{tipo:T.halo,cor:[.86,.90,1],b:1,x:1,linha:0})},
   brilhoFaixa(o){o.chao(-.5,-.5,.5,.5,.035,{tipo:T.halo,cor:[1,1,1],b:1,x:2,uv:[[.3,.0],[.7,.0],[.7,1],[.3,1]]})}
 };
-export const opcoesDaRua={poca:{halo:true,semSombra:true,semLinha:true},facho:{halo:true,semSombra:true,semLinha:true},brilhoFaixa:{halo:true,semSombra:true,semLinha:true},capim:{semSombra:true,semLinha:true},flores:{semSombra:true},bueiro:{semSombra:true}};
+export const opcoesDaRua={poca:{halo:true,soNoite:true,semSombra:true,semLinha:true},facho:{halo:true,soNoite:true,semSombra:true,semLinha:true},brilhoFaixa:{halo:true,semSombra:true,semLinha:true},capim:{semSombra:true,semLinha:true},flores:{semSombra:true},bueiro:{semSombra:true}};

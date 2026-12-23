@@ -8,13 +8,15 @@ export function carga(R,catalogo,opcoes={}){
     if(!guardadas.has(tipo)){
       const fazer=catalogo[tipo];if(!fazer)throw Error('PECA_SEM_DESENHO '+tipo);
       const o=obra();fazer(o);const m=R.malhaPeca(o.pronta()),c=m.caixa;
-      guardadas.set(tipo,{malha:m,raio:Math.max(Math.hypot(c.x0,c.z0),Math.hypot(c.x1,c.z1),Math.hypot(c.x0,c.z1),Math.hypot(c.x1,c.z0)),alto:c.y1,...opcoes[tipo]});
+      guardadas.set(tipo,{malha:m,raio:Math.max(Math.hypot(c.x0,c.z0),Math.hypot(c.x1,c.z1),Math.hypot(c.x0,c.z1),Math.hypot(c.x1,c.z0)),alto:c.y1,baixo:Math.min(0,c.y0),...opcoes[tipo]});
     }
     return guardadas.get(tipo);
   }
   function ligar(c){
     c.fixos=[R.malhaMundo(c.obra.pronta())];c.obra=null;c.solidos=c.fixos[0].faixas.filter(f=>f.some!==undefined||f.casa);
     c.pecas=[];for(const [tipo,lista] of c.pedidos??[])c.pecas.push({...peca(tipo),tipo,lista});
+    // o ponto mais baixo onde uma sombra pode cair (a escada do metrô desce abaixo da rua)
+    c.baixo=Math.min(0,c.fixos[0].caixa.y0);for(const p of c.pecas)for(const o of p.lista)if(o.y<c.baixo)c.baixo=o.y;
     c.luz=R.mapaDeLuz(c.lim,c.luzes,c.ocupado,c.porMetro??4);c.colisor=colisor(c);
     return c;
   }

@@ -53,6 +53,8 @@ export function cidadeViva(J,povo){
     const L=gente.filter(n=>n.faz==='rota'&&n.alvo&&!n.naFaixa&&!n.faixa&&!n.oculto&&!n.rotina&&!(n.papo>0)&&!c.naRua(n.x,n.z,.3)&&!n.assentoMarcado);
     for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],d=Math.hypot(a.x-b.x,a.z-b.z);if(d>.7&&d<1.5&&Math.random()<.22&&a.faz==='rota'&&b.faz==='rota'){const par={x:(a.x+b.x)/2,z:(a.z+b.z)/2,t:2,vez:0};[a,b].forEach((n,k)=>{n.par=par;n.lado=k;n.faz='conversa';n.vel=0;n.fica=entre(7,14);n.papo=40;n.base='parado'})}}
   }
+  // Moldes que podem aparecer num mapa, para eles chegarem antes de todo mundo.
+  v.moldesDe=c=>[...(c.gentes??[]).flatMap(g=>g.molde??daRua),...(c.zona?[...(c.zona.moldes??daRua),'robo','motoqueiro']:[])];
   v.entrar=nova=>{
     c=nova;gente=(c.gentes??[]).map(g=>povo.nascer(g));ctx={jog:J.h,faixas:[],proximo:seguir,chao:c.chaoEm??null};
     if(c.zona){

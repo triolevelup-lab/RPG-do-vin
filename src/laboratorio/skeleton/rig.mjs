@@ -1,5 +1,5 @@
 import {digitBones,local,gripCenter} from './digits.mjs';
-import {origin,identity,X,Y,Z,axis,trs,compose,inverse,sub,len,unit,dot} from '../core/math/math.mjs';
+import {origin,identity,X,Y,Z,axis,trs,trsEm,compose,comporEm,inverse,sub,len,unit,dot} from '../core/math/math.mjs';
 
 export const sides=[-1,1];
 export const side=s=>s<0?'R':'L';
@@ -39,7 +39,7 @@ export function makeRig(def=description()){
     const restLocal=Object.freeze({t:Object.freeze(t),q:Object.freeze([...identity]),s:Object.freeze([1,1,1])});
     ids.set(id,bones.length);
     bones.push({id,parentIndex,at:[...at],tags,jointType:type,hingeAxis,limits:limit,length:len(t),axis:unit(t),restLocal,
-      currentLocal:{...restLocal},inverseBind:Object.freeze(inverse(trs(at)))});
+      currentLocal:{...restLocal},inverseBind:new Float64Array(inverse(trs(at))),world:new Float64Array(16),skin:new Float64Array(16)});
   }
   const rig={schemaVersion:1,version:'humanoid-2',bones,ids,get:id=>bones[ids.get(id)],
     bindKey:JSON.stringify(bones.map(b=>[b.id,b.parentIndex,b.at])),
@@ -50,12 +50,14 @@ export function makeRig(def=description()){
 export function resetPose(rig){
   for(const b of rig.bones)b.currentLocal={...b.restLocal};
 }
-export function fk(rig,model=trs()){
-  for(const b of rig.bones){
-    const {t,q,s}=b.currentLocal;
-    const parent=rig.bones[b.parentIndex]?.world??model;
-    b.world=compose(parent,trs(t,q,s));
-    b.skin=compose(b.world,b.inverseBind);
+// "world" e "skin" de cada osso são reescritos no mesmo lugar: quem quiser guardar um quadro copia.
+const LOCAL=new Float64Array(16),PADRAO=new Float64Array(trs());
+export function fk(rig,model=PADRAO){
+  const L=rig.bones;
+  for(let i=0;i<L.length;i++){
+    const b=L[i],c=b.currentLocal;
+    comporEm(b.world,b.parentIndex<0?model:L[b.parentIndex].world,trsEm(LOCAL,c.t,c.q,c.s));
+    comporEm(b.skin,b.world,b.inverseBind);
   }
   return rig;
 }

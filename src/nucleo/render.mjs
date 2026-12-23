@@ -3,34 +3,29 @@
 import {programa,guardarMalha,ligarInstancias,textura} from './gl.mjs';
 import {mundoV,mundoF,sombraF,genteV,genteF,telaV,claraoF,borraF,fimF} from './tintas.mjs';
 import {FORMATO,PASSO} from '../pecas/obra.mjs';
+import {GENTE_PASSO} from '../gente/leve.mjs';
 
 export const INCLINA=.53;// a mesma inclinação de câmera do modelo
 export const SEN=Math.sin(INCLINA),COS=Math.cos(INCLINA);
 const LONGE=110;
-export const GENTE_PASSO=36;
 const mul4=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o};
 
 export function camera(x,y,z,alto,aspecto,inclina=INCLINA){// só as fotos de lado usam outra inclinação
   const S=Math.sin(inclina),C=Math.cos(inclina),vista=new Float32Array([1,0,0,0, 0,C,S,0, 0,-S,C,0, -x,-(y*C-z*S),-(y*S+z*C),1]);
   const projecao=new Float32Array([2/(alto*aspecto),0,0,0, 0,2/alto,0,0, 0,0,-1/LONGE,0, 0,0,0,1]);
-  return {x,y,z,alto,aspecto,larg:alto*aspecto,meioZ:alto/2/SEN,vista,projecao};
+  return {x,y,z,alto,aspecto,larg:alto*aspecto,meioZ:alto/2/SEN,S,C,vista,projecao};
 }
 // Onde um ponto do mundo aparece na tela, de 0 a 1.
 export const naTela=(c,x,y,z)=>[.5+(x-c.x)/c.larg,.5-((y-c.y)*COS-(z-c.z)*SEN)/c.alto];
 
-// Versões simples de uma pessoa para a sombra e para o contorno: junta pontos vizinhos numa
-// grade e reaproveita os mesmos vértices. Na tela sai igual, com uma fração dos triângulos.
-function simplificar(m,passo,grade){
-  const f=new Float32Array(m.dados.buffer,m.dados.byteOffset,m.dados.byteLength>>2),k=passo>>2,n=f.length/k,casa=new Map(),rep=new Uint32Array(n),I=m.indices,sai=[],ja=new Set();
-  for(let i=0;i<n;i++){const c=(Math.floor(f[i*k]/grade)+512)*1048576+(Math.floor(f[i*k+1]/grade)+512)*1024+Math.floor(f[i*k+2]/grade)+512,q=casa.get(c);if(q===undefined){casa.set(c,i);rep[i]=i}else rep[i]=q}
-  for(let i=0;i<I.length;i+=3){const a=rep[I[i]],b=rep[I[i+1]],c=rep[I[i+2]];if(a===b||b===c||a===c)continue;const s=[a,b,c].sort((x,y)=>x-y),h=s[0]+'.'+s[1]+'.'+s[2];if(ja.has(h))continue;ja.add(h);sai.push(a,b,c)}
-  return sai;
-}
 export function render(tela){
   const gl=tela.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
   if(!gl)throw Error('SEM_WEBGL2');
+  const emParalelo=gl.getExtension('KHR_parallel_shader_compile');
   const P={mundo:programa(gl,mundoV,mundoF,'mundo'),mundoS:programa(gl,mundoV,sombraF,'mundoS'),gente:programa(gl,genteV,genteF,'gente'),genteS:programa(gl,genteV,sombraF,'genteS'),
     clarao:programa(gl,telaV,claraoF,'clarao'),borra:programa(gl,telaV,borraF,'borra'),fim:programa(gl,telaV,fimF,'fim')};
+  // Espera os programas sem parar a página (quando o navegador sabe avisar) e confere cada um.
+  let conferidos=null;const pronto=()=>conferidos??=(async()=>{const L=Object.values(P);if(emParalelo)while(!gl.isContextLost()&&!L.every(p=>p.acabou(emParalelo)))await new Promise(r=>setTimeout(r,8));for(const p of L)p.conferir()})();
   const vazio=gl.createVertexArray();
   const branca=textura(gl,1,1,{dados:new Uint8Array([0,0,0,255])}),paletaVazia=textura(gl,1,1,{dados:new Uint8Array([255,255,255,255])});
   let letras=branca;
@@ -42,7 +37,7 @@ export function render(tela){
     const t=textura(gl,Q.sombra,Q.sombra,{interno:gl.DEPTH_COMPONENT24,formato:gl.DEPTH_COMPONENT,tipo:gl.UNSIGNED_INT});
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
     const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
-    sombra={t,f,lado:Q.sombra};
+    sombra={t,f,lado:Q.sombra,m:new Float32Array(16)};
   }
   function telas(){
     if(alvo){for(const t of alvo.tx)gl.deleteTexture(t);for(const f of alvo.fb)gl.deleteFramebuffer(f);for(const r of alvo.rb)gl.deleteRenderbuffer(r)}
@@ -63,10 +58,9 @@ export function render(tela){
   // ---- guardar malhas
   const malhaMundo=m=>{const g=guardarMalha(gl,{dados:m.dados,indices:m.indices,formato:FORMATO(gl),passo:PASSO});g.faixas=m.faixas;g.caixa=m.caixa;g.tris=m.indices.length/3;return g};
   const malhaPeca=m=>{const g=malhaMundo(m);g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*64);return g};
-  const malhaGente=m=>{
-    const I=m.indices,s=simplificar(m,GENTE_PASSO,.042),l=simplificar(m,GENTE_PASSO,.017),t=new I.constructor(I.length+s.length+l.length);t.set(I);t.set(s,I.length);t.set(l,I.length+s.length);
-    const g=guardarMalha(gl,{dados:m.dados,indices:t,passo:GENTE_PASSO,formato:[[0,3,gl.FLOAT,false,false,0],[1,4,gl.BYTE,true,false,12],[2,4,gl.UNSIGNED_BYTE,false,true,16],[3,4,gl.UNSIGNED_BYTE,true,false,20],[4,4,gl.UNSIGNED_BYTE,true,false,24],[5,2,gl.FLOAT,false,false,28]]});
-    g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*16);g.n=I.length;g.sombra=[I.length,s.length];g.linha=[I.length+s.length,l.length];g.tris=I.length/3;return g;
+  const malhaGente=m=>{// m vem de prepararGente: cor, sombra e contorno na mesma lista
+    const g=guardarMalha(gl,{dados:m.dados,indices:m.indices,passo:GENTE_PASSO,formato:[[0,3,gl.FLOAT,false,false,0],[1,4,gl.BYTE,true,false,12],[2,4,gl.UNSIGNED_BYTE,false,true,16],[3,4,gl.UNSIGNED_BYTE,true,false,20],[4,4,gl.UNSIGNED_BYTE,true,false,24],[5,2,gl.FLOAT,false,false,28]]});
+    g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*16);g.n=m.n;g.sombra=m.sombra;g.linha=m.linha;g.tris=m.n/3;return g;
   };
   const texturaOssos=(ossos,linhas,dados=null)=>textura(gl,ossos*3,linhas,{interno:gl.RGBA32F,formato:gl.RGBA,tipo:gl.FLOAT,filtro:gl.NEAREST,dados});
   function mandarOssos(t,ossos,dados){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,ossos*3,1,gl.RGBA,gl.FLOAT,dados)}
@@ -97,107 +91,150 @@ export function render(tela){
     return {t:textura(gl,w,h,{dados:d}),r:[lim.x0,lim.z0,porMetro/w,porMetro/h]};
   }
 
-  // ---- o quadro
-  const conta={desenhos:0,tris:0};
+  // ---- o quadro. As listas abaixo são reaproveitadas: nada é criado a cada quadro.
+  const conta={desenhos:0,tris:0},lotes=[],halos=[],povo=[],cai=[],sumindo=[],cauda=[],UMA=new Float32Array(12);
+  const ID=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),ALVOS_MS=[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT];
   const linhaDe=()=>Math.max(1.15*(W/Math.max(1,tela.clientWidth)),1);
   function luzes(p,L,cena){
     gl.uniform3fv(p.u('solDir'),L.solDir);gl.uniform3fv(p.u('solCor'),L.solCor);gl.uniform3fv(p.u('sombraCor'),L.sombraCor);gl.uniform3fv(p.u('ceuAlto'),L.ceuAlto);gl.uniform3fv(p.u('ceuBaixo'),L.ceuBaixo);
     gl.uniform1f(p.u('noite'),L.noite);gl.uniform1f(p.u('tempo'),L.tempo);gl.uniform1f(p.u('dentro'),cena.dentro?1:0);gl.uniform1f(p.u('temSombra'),1);gl.uniform1f(p.u('acesa'),L.acesa);
     gl.uniformMatrix4fv(p.u('sombraM'),false,sombra.m);gl.uniform1i(p.u('sombraT'),1);gl.uniform1i(p.u('luzT'),2);gl.uniform4fv(p.u('luzR'),cena.luz.r);
   }
-  function matrizSombra(cam,L){
+  // ---- o que o sol vê: eixos (r deitado, u em pé) e a caixa mínima, neles, do que aparece na tela
+  const sol={r0:1,r2:0,u0:0,u1:1,u2:0,x0:0,x1:0,y0:0,y1:0,puxaX:0,puxaZ:0,chao:0},lim=new Float64Array(6);
+  let cx0=0,cx1=0,cy0=0,cy1=0,S=SEN,C=COS;// a janela da câmera: x do mundo e altura na tela
+  function matrizSombra(cam,L,chao){
     // Caixa mínima, vista do sol, do que aparece na tela (chão e fachadas).
-    const d=L.solDir,f=[-d[0],-d[1],-d[2]],l0=Math.hypot(d[0],d[2]),r=[d[2]/l0,0,-d[0]/l0],u=[f[1]*r[2]-f[2]*r[1],f[2]*r[0]-f[0]*r[2],f[0]*r[1]-f[1]*r[0]],U=u[1]<0?u.map(v=>-v):u;
-    const w=cam.larg/2+.6,mz=cam.meioZ+.6,t=cam.alto/COS,pts=[[-w,0,-mz],[w,0,-mz],[-w,0,mz],[w,0,mz],[-w,t,mz],[w,t,mz]].map(p=>[cam.x+p[0],p[1],cam.z+p[2]]);
-    let a=[Infinity,Infinity,Infinity],b=[-Infinity,-Infinity,-Infinity];
-    for(const p of pts)[r,U,d].forEach((e,i)=>{const v=p[0]*e[0]+p[1]*e[1]+p[2]*e[2];a[i]=Math.min(a[i],v);b[i]=Math.max(b[i],v)});
-    const ex=(b[0]-a[0])/2,ey=(b[1]-a[1])/2,te=2*ex/Q.sombra,tf=2*ey/Q.sombra,cx=Math.round((a[0]+b[0])/2/te)*te,cy=Math.round((a[1]+b[1])/2/tf)*tf,z0=a[2]-2,z1=b[2]+60,ez=(z1-z0)/2,cz=(z0+z1)/2;
-    sombra.m=new Float32Array([r[0]/ex,U[0]/ey,-d[0]/ez,0,r[1]/ex,U[1]/ey,-d[1]/ez,0,r[2]/ex,U[2]/ey,-d[2]/ez,0,-cx/ex,-cy/ey,cz/ez,1]);
-    sombra.teste=c=>{// a caixa do objeto toca a caixa vista do sol?
-      let q=[Infinity,Infinity],s=[-Infinity,-Infinity];
-      for(let i=0;i<8;i++){const x=i&1?c.x1:c.x0,y=i&2?c.y1:0,z=i&4?c.z1:c.z0;[r,U].forEach((e,k)=>{const v=x*e[0]+y*e[1]+z*e[2];if(v<q[k])q[k]=v;if(v>s[k])s[k]=v})}
-      return s[0]>cx-ex&&q[0]<cx+ex&&s[1]>cy-ey&&q[1]<cy+ey;
-    };
+    const d=L.solDir,l0=Math.hypot(d[0],d[2]),r0=d[2]/l0,r2=-d[0]/l0;let u0=-d[1]*r2,u1=-d[2]*r0+d[0]*r2,u2=d[1]*r0;if(u1<0){u0=-u0;u1=-u1;u2=-u2}
+    const w=cam.larg/2+.6,mz=cam.meioZ+.6,t=cam.alto/COS;lim[0]=lim[1]=lim[2]=Infinity;lim[3]=lim[4]=lim[5]=-Infinity;
+    for(let i=0;i<6;i++){const x=cam.x+(i&1?w:-w),y=i>3?t:0,z=cam.z+(i<2?-mz:mz),a=x*r0+z*r2,b=x*u0+y*u1+z*u2,c=x*d[0]+y*d[1]+z*d[2];
+      if(a<lim[0])lim[0]=a;if(a>lim[3])lim[3]=a;if(b<lim[1])lim[1]=b;if(b>lim[4])lim[4]=b;if(c<lim[2])lim[2]=c;if(c>lim[5])lim[5]=c}
+    const ex=(lim[3]-lim[0])/2,ey=(lim[4]-lim[1])/2,te=2*ex/Q.sombra,tf=2*ey/Q.sombra,mx=Math.round((lim[0]+lim[3])/2/te)*te,my=Math.round((lim[1]+lim[4])/2/tf)*tf,z0=lim[2]-2,z1=lim[5]+60,ez=(z1-z0)/2,mc=(z0+z1)/2,m=sombra.m;
+    m[0]=r0/ex;m[1]=u0/ey;m[2]=-d[0]/ez;m[4]=0;m[5]=u1/ey;m[6]=-d[1]/ez;m[8]=r2/ex;m[9]=u2/ey;m[10]=-d[2]/ez;m[12]=-mx/ex;m[13]=-my/ey;m[14]=mc/ez;m[3]=m[7]=m[11]=0;m[15]=1;
+    sol.r0=r0;sol.r2=r2;sol.u0=u0;sol.u1=u1;sol.u2=u2;sol.x0=mx-ex;sol.x1=mx+ex;sol.y0=my-ey;sol.y1=my+ey;
+    // para onde a sombra anda a cada metro de altura, e até que altura ela desce
+    sol.puxaX=-d[0]/Math.max(.05,d[1]);sol.puxaZ=-d[2]/Math.max(.05,d[1]);sol.chao=chao;
+  }
+  // A sombra desta caixa pode aparecer? Ela precisa tocar o mapa de sombra e o rastro dela, até o
+  // chão mais baixo do mapa, precisa cruzar a tela. Quem não passa aqui não muda nada na imagem.
+  function fazSombra(x0,x1,z0,z1,y0,y1){
+    const {r0,r2,u0,u1,u2,chao}=sol;
+    if((r0>0?r0*x1:r0*x0)+(r2>0?r2*z1:r2*z0)<sol.x0||(r0>0?r0*x0:r0*x1)+(r2>0?r2*z0:r2*z1)>sol.x1)return false;
+    if((u0>0?u0*x1:u0*x0)+(u2>0?u2*z1:u2*z0)+u1*y1<sol.y0||(u0>0?u0*x0:u0*x1)+(u2>0?u2*z0:u2*z1)+u1*y0>sol.y1)return false;
+    const alto=Math.max(0,y1-chao),px=sol.puxaX*alto,a=sol.puxaZ*alto,b=sol.puxaZ*Math.max(0,y0-chao);
+    if(x1+(px>0?px:0)<cx0||x0+(px<0?px:0)>cx1)return false;
+    if(Math.max(C*y1-S*z0,C*chao-S*(z0+Math.min(a,b)))<cy0||Math.min(C*y0-S*z1,C*chao-S*(z1+Math.max(a,b)))>cy1)return false;
+    return true;
   }
   const aparece=(cam,c)=>c.x1>cam.x-cam.larg/2-.3&&c.x0<cam.x+cam.larg/2+.3&&c.y1*COS-(c.z0-cam.z)*SEN>-cam.alto/2-.3&&-(c.z1-cam.z)*SEN<cam.alto/2+.3;
+  // Escreve uma cópia na lista que vai para a placa e diz se algum número mudou desde o último quadro.
+  function escreve(D,n,a,b,c,d,e,f,g,h,i,j,k,l){
+    const q=D[n],r=D[n+1],s=D[n+2],t=D[n+3],u=D[n+4],v=D[n+5],w=D[n+6],x=D[n+7],y=D[n+8],z=D[n+9],o=D[n+10],p=D[n+11];
+    D[n]=a;D[n+1]=b;D[n+2]=c;D[n+3]=d;D[n+4]=e;D[n+5]=f;D[n+6]=g;D[n+7]=h;D[n+8]=i;D[n+9]=j;D[n+10]=k;D[n+11]=l;
+    return D[n]!==q||D[n+1]!==r||D[n+2]!==s||D[n+3]!==t||D[n+4]!==u||D[n+5]!==v||D[n+6]!==w||D[n+7]!==x||D[n+8]!==y||D[n+9]!==z||D[n+10]!==o||D[n+11]!==p;
+  }
+  const peca=(D,n,o)=>{const c=o.cor,x=o.sx??1;return escreve(D,n,o.x,o.y??0,o.z,o.g??0,x,o.sy??1,o.sz??x,o.fase??0,c?c[0]:1,c?c[1]:1,c?c[2]:1,o.a??1)};
+  const pessoa=(D,n,o)=>escreve(D,n,o.x,o.y??0,o.z,o.g,o.l0??0,o.l1??0,o.lm??0,o.k??1,o.pal??0,o.pisca??0,Number(o.homem??0),o.sorri??0);
+  // As cópias só voltam para a placa quando mudam: poste e árvore parados não custam envio.
+  function mandar(m,n,mudou){if(mudou||m.valem!==n){m.inst.encher(m.dados,n);m.valem=n}}
+  function espaco(m,quantos,folga){if(m.dados.length<quantos*12){m.dados=new Float32Array(quantos*12+folga*12);m.valem=-1}return m.dados}
+  function desenhar(m,i0,n,k){if(k===0)return;if(k)gl.drawElementsInstanced(gl.TRIANGLES,n,m.tipo,i0*m.bytes,k);else gl.drawElements(gl.TRIANGLES,n,m.tipo,i0*m.bytes);conta.desenhos++;conta.tris+=n/3*(k||1)}
+  const padrao=()=>{gl.vertexAttrib4f(6,0,0,0,0);gl.vertexAttrib4f(7,1,1,1,0);gl.vertexAttrib4f(8,1,1,1,1)};
+  // Malha fixa. Faixas seguidas viram um desenho só, e um trecho pequeno que está fora da tela vai
+  // junto: custa menos do que mais uma chamada. passe: 0 sombra, 1 cor, 2 contorno.
+  const PONTE=2400;
+  function passarFixos(fixos,passe){
+    padrao();
+    for(const m of fixos){
+      let i0=-1,fim=0;gl.bindVertexArray(m.vao);
+      for(const f of m.faixas){
+        const q=passe===0?(f.semSombra?-1:f.escurece):passe===2&&f.semLinha?-1:f.mostra;// 1 entra, 0 pode ir junto, -1 não pode
+        if(i0>=0&&(q<0||f.i0-fim>PONTE)){desenhar(m,i0,fim-i0);i0=-1}
+        if(q>0){if(i0<0)i0=f.i0;fim=f.i0+f.n}
+      }
+      if(i0>=0)desenhar(m,i0,fim-i0);
+    }
+  }
+  function ossosDe(g){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.ossos);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.paleta??paletaVazia);gl.bindVertexArray(g.malha.vao)}
+  // o que está sumindo: primeiro só a profundidade, depois a cor por cima
+  const soFundo=()=>gl.colorMask(false,false,false,false),comCor=()=>{gl.colorMask(true,true,true,true);gl.depthMask(false)};
+  function cheia(q,de,para,ex,ey){gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,para.f);gl.viewport(0,0,para.w,para.h);gl.bindTexture(gl.TEXTURE_2D,de.t);gl.uniform1i(q.u('cena'),0);gl.uniform2f(q.u('e'),ex,ey);gl.drawArrays(gl.TRIANGLES,0,3)}
   function quadro(cena,cam,L,op={}){
-    conta.desenhos=conta.tris=0;telaSombra();matrizSombra(cam,L);
-    // 1. quem aparece. Cada peça repetida vira uma lista curta de cópias.
-    const lotes=[],sumindo=[],folgaX=cam.larg/2+5,meia=cam.larg/2+.1,topo=cam.alto/2,halos=[];
+    conta.desenhos=conta.tris=0;telaSombra();
+    S=cam.S;C=cam.C;const meiaX=cam.larg/2+.15,meiaY=cam.alto/2+.15;cx0=cam.x-meiaX;cx1=cam.x+meiaX;cy0=cam.y*C-cam.z*S-meiaY;cy1=cam.y*C-cam.z*S+meiaY;
+    matrizSombra(cam,L,cena.baixo??0);
+    // 1. quem aparece. Cada peça repetida vira uma lista curta de cópias: primeiro as que estão na
+    // tela, depois as que só entram pela sombra.
+    lotes.length=halos.length=povo.length=cai.length=sumindo.length=0;
     for(const p of cena.pecas){
-      let n=0,cauda=null;const m=p.malha,lista=p.lista;
-      if(m.dados.length<lista.length*12)m.dados=new Float32Array(lista.length*12+48);
-      const D=m.dados,R=p.raio,A=p.alto;
-      for(const o of lista){
-        if(o.some>=.99||o.oculto)continue;
-        const r=R*(o.sx??1),dx=o.x-cam.x;if(dx>folgaX+r||dx<-folgaX-r)continue;
-        const y=-(o.z-cam.z)*SEN;if(y-r>topo+.4||y+A*(o.sy??1)*COS+r<-topo-3)continue;
-        // fora da tela mas perto dela: só a sombra pode aparecer
-        if(dx>meia+r||dx<-meia-r||y-r>topo+.2||y+A*(o.sy??1)*COS+r<-topo){if(!p.semSombra)(cauda??=[]).push(o);continue}
-        if(o.some>.01){sumindo.push([p,o]);(cauda??=[]).push(o);continue}
-        const c=o.cor;D[n]=o.x;D[n+1]=o.y??0;D[n+2]=o.z;D[n+3]=o.g??0;D[n+4]=o.sx??1;D[n+5]=o.sy??1;D[n+6]=o.sz??o.sx??1;D[n+7]=o.fase??0;D[n+8]=c?c[0]:1;D[n+9]=c?c[1]:1;D[n+10]=c?c[2]:1;D[n+11]=o.a??1;n+=12;
+      if(p.soNoite&&L.noite<.004)continue;// de dia essa luz é nada
+      const m=p.malha,lista=p.lista,D=espaco(m,lista.length,4),raio=p.raio+.05,A=p.alto,B=p.baixo;let n=0,mudou=false;cauda.length=0;
+      for(let i=0;i<lista.length;i++){
+        const o=lista[i];if(o.some>=.99||o.oculto)continue;
+        const sx=o.sx??1,sy=o.sy??1,r=raio*Math.max(Math.abs(sx),Math.abs(o.sz??sx)),y=o.y??0,y0=y+B*sy,y1=y+A*sy;
+        if(o.x+r<cx0||o.x-r>cx1||C*y1-S*(o.z-r)<cy0||C*y0-S*(o.z+r)>cy1){if(!p.semSombra&&fazSombra(o.x-r,o.x+r,o.z-r,o.z+r,y0,y1))cauda.push(o);continue}
+        if(o.some>.01){sumindo.push(p,o);cauda.push(o);continue}
+        if(peca(D,n,o))mudou=true;n+=12;
       }
-      // cópias que estão sumindo ficam no fim da lista: ainda fazem sombra
-      const n0=n;if(cauda)for(const o of cauda){D[n]=o.x;D[n+1]=o.y??0;D[n+2]=o.z;D[n+3]=o.g??0;D[n+4]=o.sx??1;D[n+5]=o.sy??1;D[n+6]=o.sz??o.sx??1;D[n+7]=o.fase??0;D[n+8]=D[n+9]=D[n+10]=D[n+11]=1;n+=12}
-      if(n){m.inst.encher(D,n/12);(p.halo?halos:lotes).push([p,n0/12,n/12])}
+      p.n0=n/12;for(let i=0;i<cauda.length;i++){if(peca(D,n,cauda[i]))mudou=true;n+=12}p.n=n/12;
+      if(n){mandar(m,p.n,mudou);(p.halo?halos:lotes).push(p)}
     }
-    const povo=[];
     for(const g of cena.gente){
-      let n=0;const m=g.malha;if(!m)continue;if(m.dados.length<g.lista.length*12)m.dados=new Float32Array(g.lista.length*12+24);const D=m.dados;
-      for(const o of g.lista){
-        if(o.oculto)continue;const dx=o.x-cam.x,y=-(o.z-cam.z)*SEN;if(dx>folgaX||dx<-folgaX||y-1>topo||y+2.2<-topo-2)continue;
-        D[n]=o.x;D[n+1]=o.y??0;D[n+2]=o.z;D[n+3]=o.g;D[n+4]=o.l0??0;D[n+5]=o.l1??0;D[n+6]=o.lm??0;D[n+7]=o.k??1;D[n+8]=o.pal??0;D[n+9]=o.pisca??0;D[n+10]=Number(o.homem??0);D[n+11]=o.sorri??0;n+=12;
+      const m=g.malha,lista=g.lista;if(!m)continue;const D=espaco(m,lista.length,2);let n=0,mudou=false;cauda.length=0;
+      for(let i=0;i<lista.length;i++){
+        const o=lista[i];if(o.oculto)continue;
+        // braços abertos, pernas esticadas no banco; quem a gente controla também deita
+        const r=o.rig?2.4:.95,y=o.y??0;
+        if(o.x+r<cx0||o.x-r>cx1||C*(y+2.2)-S*(o.z-r)<cy0||C*(y-.3)-S*(o.z+r)>cy1){if(fazSombra(o.x-r,o.x+r,o.z-r,o.z+r,y-.3,y+2.2))cauda.push(o);continue}
+        if(pessoa(D,n,o))mudou=true;n+=12;
       }
-      if(n){m.inst.encher(D,n/12);povo.push([g,n/12])}
+      g.n0=n/12;for(let i=0;i<cauda.length;i++){if(pessoa(D,n,cauda[i]))mudou=true;n+=12}g.n=n/12;
+      if(n){mandar(m,g.n,mudou);povo.push(g)}
     }
-    const desenhar=(m,i0,n,k)=>{if(k===0)return;if(k)gl.drawElementsInstanced(gl.TRIANGLES,n,m.tipo,i0*m.bytes,k);else gl.drawElements(gl.TRIANGLES,n,m.tipo,i0*m.bytes);conta.desenhos++;conta.tris+=n/3*(k||1)};
-    const padrao=()=>{gl.vertexAttrib4f(6,0,0,0,0);gl.vertexAttrib4f(7,1,1,1,0);gl.vertexAttrib4f(8,1,1,1,1)};
-    const fixos=cena.fixos,vis=[],som=[],cai=[];
+    const fixos=cena.fixos;
     for(const m of fixos)for(const f of m.faixas){
-      const v=aparece(cam,f.caixa);if(v){if(f.some>.99)0;else if(f.some>.01)cai.push([m,f]);else vis.push([m,f])}
-      if(!f.semSombra&&sombra.teste(f.caixa))som.push([m,f]);
+      const c=f.caixa,s=f.some;f.mostra=aparece(cam,c)?1:0;if(s>.01){if(f.mostra&&s<=.99)cai.push(m,f);f.mostra=-1}
+      f.escurece=!f.semSombra&&fazSombra(c.x0,c.x1,c.z0,c.z1,Math.min(0,c.y0),c.y1)?1:0;
     }
-    const passarFixos=lista=>{let u=null,i0=0,n=0;const vai=()=>{if(n)desenhar(u,i0,n)};padrao();for(const [m,f] of lista){if(m!==u){vai();u=m;gl.bindVertexArray(m.vao);i0=f.i0;n=f.n}else if(f.i0===i0+n)n+=f.n;else{vai();i0=f.i0;n=f.n}}vai()};
     // 2. sombra do sol
     gl.bindFramebuffer(gl.FRAMEBUFFER,sombra.f);gl.viewport(0,0,Q.sombra,Q.sombra);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2.5);
-    const id=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
-    let p=P.mundoS;gl.useProgram(p.p);gl.uniformMatrix4fv(p.u('vista'),false,id);gl.uniformMatrix4fv(p.u('projecao'),false,sombra.m);gl.uniform1f(p.u('linha'),0);gl.uniform1f(p.u('tempo'),L.tempo);gl.uniform1f(p.u('vento'),L.vento??1);gl.uniform1i(p.u('soSombra'),1);
-    passarFixos(som);
-    for(const [q,,n] of lotes)if(!q.semSombra){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,n)}
-    if(povo.length){p=P.genteS;gl.useProgram(p.p);gl.uniformMatrix4fv(p.u('vista'),false,id);gl.uniformMatrix4fv(p.u('projecao'),false,sombra.m);gl.uniform1f(p.u('linha'),0);gl.uniform1i(p.u('ossos'),0);gl.uniform1i(p.u('paleta'),3);gl.disable(gl.CULL_FACE);
-      for(const [g,n] of povo){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.ossos);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.paleta??paletaVazia);gl.bindVertexArray(g.malha.vao);desenhar(g.malha,...g.malha.sombra,n)}gl.enable(gl.CULL_FACE)}
+    let p=P.mundoS;gl.useProgram(p.p);gl.uniformMatrix4fv(p.u('vista'),false,ID);gl.uniformMatrix4fv(p.u('projecao'),false,sombra.m);gl.uniform1f(p.u('linha'),0);gl.uniform1f(p.u('tempo'),L.tempo);gl.uniform1f(p.u('vento'),L.vento??1);gl.uniform1i(p.u('soSombra'),1);
+    passarFixos(fixos,0);
+    for(const q of lotes)if(!q.semSombra){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,q.n)}
+    if(povo.length){p=P.genteS;gl.useProgram(p.p);gl.uniformMatrix4fv(p.u('vista'),false,ID);gl.uniformMatrix4fv(p.u('projecao'),false,sombra.m);gl.uniform1f(p.u('linha'),0);gl.uniform1i(p.u('ossos'),0);gl.uniform1i(p.u('paleta'),3);gl.disable(gl.CULL_FACE);
+      for(const g of povo){ossosDe(g);desenhar(g.malha,g.malha.sombra[0],g.malha.sombra[1],g.n)}gl.enable(gl.CULL_FACE)}
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 3. a cena
     gl.bindFramebuffer(gl.FRAMEBUFFER,alvo.ms);gl.viewport(0,0,W,H);const f=cena.fundo??L.fundo;gl.clearColor(f[0],f[1],f[2],0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,sombra.t);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,cena.luz.t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,letras);
     const pm=P.mundo;p=pm;gl.useProgram(p.p);luzes(p,L,cena);gl.uniformMatrix4fv(p.u('vista'),false,cam.vista);gl.uniformMatrix4fv(p.u('projecao'),false,cam.projecao);gl.uniform1i(p.u('letras'),0);gl.uniform3f(p.u('olho'),0,SEN,COS);gl.uniform1f(p.u('vento'),L.vento??1);gl.uniform1i(p.u('soSombra'),0);gl.uniform1f(p.u('some'),0);gl.uniform1f(p.u('linha'),0);
-    passarFixos(vis);for(const [q,n] of lotes){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,n)}
+    passarFixos(fixos,1);for(const q of lotes){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,q.n0)}
     const px=cam.alto/H,tr=linhaDe()*px;
-    if(Q.contorno){gl.cullFace(gl.FRONT);gl.uniform1f(p.u('linha'),tr);passarFixos(vis.filter(v=>!v[1].semLinha));for(const [q,n] of lotes)if(!q.semLinha){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,n)}gl.cullFace(gl.BACK)}
+    if(Q.contorno){gl.cullFace(gl.FRONT);gl.uniform1f(p.u('linha'),tr);passarFixos(fixos,2);for(const q of lotes)if(!q.semLinha){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,q.n0)}gl.cullFace(gl.BACK)}
     if(povo.length){
       p=P.gente;gl.useProgram(p.p);luzes(p,L,cena);gl.uniformMatrix4fv(p.u('vista'),false,cam.vista);gl.uniformMatrix4fv(p.u('projecao'),false,cam.projecao);gl.uniform1i(p.u('ossos'),0);gl.uniform1i(p.u('paleta'),3);gl.uniform1f(p.u('some'),0);
-      for(const [g,n] of povo){
-        gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.ossos);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.paleta??paletaVazia);gl.bindVertexArray(g.malha.vao);
-        if(Q.contorno){gl.cullFace(gl.FRONT);gl.uniform1f(p.u('linha'),tr);desenhar(g.malha,...g.malha.linha,n);gl.cullFace(gl.BACK)}
-        gl.disable(gl.CULL_FACE);gl.uniform1f(p.u('linha'),0);desenhar(g.malha,0,g.malha.n,n);gl.enable(gl.CULL_FACE);
+      for(const g of povo){
+        if(!g.n0)continue;ossosDe(g);
+        if(Q.contorno){gl.cullFace(gl.FRONT);gl.uniform1f(p.u('linha'),tr);desenhar(g.malha,g.malha.linha[0],g.malha.linha[1],g.n0);gl.cullFace(gl.BACK)}
+        gl.disable(gl.CULL_FACE);gl.uniform1f(p.u('linha'),0);desenhar(g.malha,0,g.malha.n,g.n0);gl.enable(gl.CULL_FACE);
       }
     }
     // 4. o que está sumindo na frente da jogadora: primeiro a profundidade, depois a cor
     p=pm;gl.useProgram(p.p);gl.uniform1f(p.u('linha'),0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,letras);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
-    const cada=(fn,some)=>{gl.uniform1f(p.u('some'),some);gl.colorMask(false,false,false,false);fn();gl.colorMask(true,true,true,true);gl.depthMask(false);fn();gl.depthMask(true)};
-    for(const [m,q] of cai)cada(()=>passarFixos([[m,q]]),q.some);
-    for(const [q,o] of sumindo){const c=o.cor??[1,1,1];q.malha.inst.encher(new Float32Array([o.x,o.y??0,o.z,o.g??0,o.sx??1,o.sy??1,o.sz??o.sx??1,o.fase??0,...c,1]),1);gl.bindVertexArray(q.malha.vao);cada(()=>desenhar(q.malha,0,q.malha.n,1),o.some)}
+    if(cai.length)padrao();
+    for(let i=0;i<cai.length;i+=2){const m=cai[i],q=cai[i+1];gl.uniform1f(p.u('some'),q.some);gl.bindVertexArray(m.vao);soFundo();desenhar(m,q.i0,q.n);comCor();desenhar(m,q.i0,q.n);gl.depthMask(true)}
+    for(let i=0;i<sumindo.length;i+=2){const m=sumindo[i].malha,o=sumindo[i+1];peca(UMA,0,o);UMA[11]=1;m.inst.encher(UMA,1);m.valem=-1;gl.uniform1f(p.u('some'),o.some);gl.bindVertexArray(m.vao);soFundo();desenhar(m,0,m.n,1);comCor();desenhar(m,0,m.n,1);gl.depthMask(true)}
     // 5. luz que só soma: poças, faróis e hologramas
-    if(halos.length){gl.uniform1f(p.u('some'),0);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);for(const [q,n] of halos){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,n)}gl.enable(gl.CULL_FACE);gl.depthMask(true)}
+    if(halos.length){gl.uniform1f(p.u('some'),0);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);for(const q of halos){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,q.n0)}gl.enable(gl.CULL_FACE);gl.depthMask(true)}
     gl.disable(gl.BLEND);gl.bindVertexArray(vazio);
-    // 6. brilho e tela
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,alvo.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,alvo.cena.f);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+    // 6. brilho e tela. Copiada a imagem, o que ficou na tela de quatro amostras pode ser jogado fora:
+    // sem este aviso a placa do celular grava tudo na memória a cada quadro, à toa.
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,alvo.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,alvo.cena.f);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,ALVOS_MS);
     gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.activeTexture(gl.TEXTURE0);
-    const cheia=(q,de,para,ex,ey)=>{gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,para?.f??null);gl.viewport(0,0,para?.w??W,para?.h??H);gl.bindTexture(gl.TEXTURE_2D,de.t);gl.uniform1i(q.u('cena'),0);gl.uniform2f(q.u('e'),ex,ey);gl.drawArrays(gl.TRIANGLES,0,3)};
     const forca=Q.brilho?(op.brilho??(.62+.45*L.noite)):0;
     if(forca){const {a,b,c,d,cena:s}=alvo;cheia(P.clarao,s,a,1/s.w,1/s.h);cheia(P.borra,a,b,1/a.w,0);cheia(P.borra,b,a,0,1/a.h);cheia(P.borra,a,c,1/c.w,0);cheia(P.borra,c,d,0,1/c.h);cheia(P.borra,d,c,1.7/c.w,0);cheia(P.borra,c,d,0,1.7/c.h)}
     const q=P.fim;gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.uniform1i(q.u('cena'),0);gl.uniform1i(q.u('b1'),1);gl.uniform1i(q.u('b2'),2);gl.uniform1f(q.u('forca'),forca);gl.uniform1f(q.u('vinheta'),op.vinheta??.30);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,alvo.a.t);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,alvo.d.t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,alvo.cena.t);gl.drawArrays(gl.TRIANGLES,0,3);
   }
-  return {gl,Q,medir,quadro,malhaMundo,malhaPeca,malhaGente,texturaOssos,mandarOssos,texturaPaleta,usarLetras,mapaDeLuz,conta,soltarTextura:t=>gl.deleteTexture(t),get largura(){return W},get altura(){return H}};
+  return {gl,Q,pronto,medir,quadro,malhaMundo,malhaPeca,malhaGente,texturaOssos,mandarOssos,texturaPaleta,usarLetras,mapaDeLuz,conta,soltarTextura:t=>gl.deleteTexture(t),get largura(){return W},get altura(){return H}};
 }
