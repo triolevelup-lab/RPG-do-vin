@@ -203,7 +203,7 @@ let avisou=0;function avisarMoto(s){if(s.para&&performance.now()-avisou>6000){av
 // ---- cada quadro
 let antes=0,media=16,pesado=0,relogioPasso=0;const falhou=new Set(),vidaEmVolta=[['cidade',dt=>viva.passo(dt)],['família',dt=>lar.passo(dt)],['moto',()=>moto.barrar()],['mapa',(dt,c)=>{for(const f of c.atualizar)f(dt,J)}]];
 function desenhar(){
-  const c=J.cena,v=luta.ligada?luta.treme:0;cam=camera(camX+Math.sin(J.tempo*71)*v*.42,0,camZ+Math.cos(J.tempo*59)*v*.55,camA,innerWidth/innerHeight);const L=luzDaHora(estado.hora,J.tempo,c.dentro);viva.antesDeDesenhar?.(cam,L);
+  const c=J.cena,v=luta.ligada?luta.treme:0;cam=camera(camX+Math.sin(J.tempo*71)*v*.42,0,camZ+Math.cos(J.tempo*59)*v*.55,camA,innerWidth/innerHeight);const L=luzDaHora(estado.hora,J.tempo,c.dentro);c.luzPropria?.(L);viva.antesDeDesenhar?.(cam,L);
   if(luta.ligada)luta.mandar();else R.mandarOssos(pessoas.atual().ossos(),J.h.total,J.h.ossos);for(const n of lar.lista)R.mandarOssos(n.p.ossos(),n.h.total,n.h.ossos);R.quadro(c,cam,L);J.cam=cam;
 }
 function quadro(agora,manual){

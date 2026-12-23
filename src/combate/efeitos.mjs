@@ -10,7 +10,7 @@ const SOBE=.5055;// quanto o fundo da rua vira "para cima" na tela
 const naTela=(dx,dz)=>atan2(-dz*SOBE,dx);// a direção do mundo vista na tela
 
 // ---- cores que não são de ninguém
-const BRANCO=[1,1,1],PO=[.50,.46,.50],PO2=[.34,.31,.37],PEDRA=[.42,.40,.46],PEDRA2=[.62,.60,.66],BREU=[.055,.02,.085],BREU2=[.22,.07,.30],RUBRO=[1,.12,.16],ROSA=[1,.80,.78],SOMBRA=[.03,.02,.06],GELO=[.80,.93,1];
+const BRANCO=[1,1,1],PO=[.68,.62,.64],PO2=[.45,.41,.47],PEDRA=[.42,.40,.46],PEDRA2=[.62,.60,.66],BREU=[.055,.02,.085],BREU2=[.22,.07,.30],RUBRO=[1,.12,.16],ROSA=[1,.80,.78],SOMBRA=[.03,.02,.06],GELO=[.80,.93,1];
 
 // ---- receitas das gotas. modo: 0 de frente para a câmera, 1 risco na direção do voo, 2 deitada no chão
 const G=(forma,luz,o)=>({forma,luz,modo:0,dura:[.3,.5],de:[.1,.1],ate:1,alt:1,ar:0,peso:0,a:1,brilho:.45,duro:0,clima:0,frente:.35,gasta:0,vira:0,estica:0,quica:false,cresce:.12,solto:0,...o});
@@ -64,7 +64,7 @@ export function efeitos(L){
   // ================================================================ cenas
   const CENAS=[];
   // fn(B,q,t) desenha; cada(dt,q,t) acontece no passo; vale() falso encerra antes da hora
-  const cena=(dura,fn,op=null)=>{const c={t:0,dura,fn,cada:op?.cada??null,vale:op?.vale??null,chao:op?.chao??false};if(CENAS.length>46)CENAS.shift();CENAS.push(c);return c};
+  const cena=(dura,fn,op=null)=>{const c={t:0,dura,fn,cada:op?.cada??null,vale:op?.vale??null,chao:op?.chao??false};if(CENAS.length>60){const i=CENAS.findIndex(q=>q.dura<2);CENAS.splice(max(0,i),1)}CENAS.push(c);return c};
   // marcas que ficam no chão por um tempo
   const MARCAS=[];
   const marca=(forma,x,z,tam,cor,a,dura,luz=null,quente=0)=>{if(MARCAS.length>13)MARCAS.shift();MARCAS.push({forma,x,z,tam,cor,a,dura,t:0,g:R()*TAU,luz,quente})};
@@ -436,9 +436,16 @@ export function efeitos(L){
     }
   }
   fx.desenhar=B=>{
+    L.destrocos.desenhar(B);
     for(const m of MARCAS){const q=m.t/m.dura,a=1-suave(.6,1,q);B.chao(m.forma,false,m.x,.012,m.z,m.tam,m.tam,m.g,m.cor,m.a*a,m.cor,0,op(q*.4,.25,0,.012));if(m.quente&&m.t<m.quente){const w=1-m.t/m.quente;B.chao(m.forma,true,m.x,.016,m.z,m.tam*.98,m.tam*.98,m.g,m.luz,w,BRANCO,.45*w,op((1-w)*.5,0,0,.016))}}
     avisos(B);for(const c of CENAS)c.fn(B,c.t/c.dura,c.t);fitas(B);voos(B);gotas(B);placas(B);
   };
+  // ================================================================ o cenário
+  // tom de cada coisa quando lasca: [claro, escuro, faísca?]
+  const MATERIA={caixote:[[.50,.54,.50],[.26,.28,.28],false],barril:[[.52,.60,.72],[.20,.25,.34],true],barrilX:[[.92,.30,.24],[.42,.08,.08],true],barreira:[[.74,.71,.75],PEDRA,false],cavalete:[[.96,.95,.98],[1,.42,.18],false],pedacao:[[.70,.67,.71],PEDRA,false]},LARANJA=[1,.58,.18],CLARA=[1,.95,.74];
+  fx.lascou=(tipo,x,y,z,dx,dz,k)=>{const [a,b,metal]=MATERIA[tipo],g=atan2(-dx,-dz);leque(LASCA,3+round(k),x,y,z,g,1.1,1.2,3.2,1.6,3.6,a,b,.8);gota(POEIRINHA,x,y,z,-dx*.6,.5,-dz*.6,PO,PO2,1.1);if(metal)leque(FAISCA,6,x,y,z,g,1,2.5,6,0,3,LARANJA,CLARA)};
+  fx.quebrou=(tipo,x,y,z,dx,dz,k)=>{const [a,b,metal]=MATERIA[tipo],g=atan2(dx,dz);gota(ESTRELA,x,y,z,0,0,0,CLARA,BRANCO,.7*k);leque(LASCA,round(9*k),x,y,z,g,1.5,1.2,4.6,2,5,a,b,1.1);roda(POEIRA,round(6*k),x,.18,z,.2,1.2,2.8,.2,1.2,PO,PO2,1.05);roda(POEIRINHA,round(5*k),x,y,z,.2,.8,2.2,.3,1.4,PO,PO2,1.3);if(metal)leque(FAISCA_LENTA,8,x,y,z,g,1.6,2,5,1.5,4.5,LARANJA,CLARA)};
+  fx.faiscar=(x,y,z)=>{gota(ESTRELA,x,y,z,0,0,0,[.62,.80,1],BRANCO,.34);gota(CLARAO,x,y,z,0,0,0,[.45,.65,1],BRANCO,.6,0,.6);leque(FAISCA_LENTA,7,x,y,z,acaso(-.6,.6),1.3,.6,2.6,.2,2.4,LARANJA,CLARA,.8);leque(FAISCA,4,x,y,z,0,2,1.5,3.5,.5,2.5,[.70,.85,1],BRANCO,.8)};
   fx.conta=()=>({gotas:GOTAS.filter(p=>p.viva).length,fitas:FITAS.filter(t=>t.viva).length,cenas:CENAS.length});
   return fx;
 }

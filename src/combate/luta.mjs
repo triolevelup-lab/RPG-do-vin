@@ -110,10 +110,10 @@ export function luta(J){
       if(r==='feriu'||r==='matou'){bateu=true;f.h.tec.bater(g.forca*.5);f.pausa=Math.max(f.pausa,.045+.026*g.forca);L.tremer((f===L.eu||o===L.eu?.05:.018)*g.forca);L.som(forte?'pesado':a.arma?'corteEntra':'soco')}
       else if(r==='absorveu')f.pausa=.10;
     }
-    if(L.destrocos.golpe(f.x+Math.sin(f.h.yaw)*alc*.7,f.z+Math.cos(f.h.yaw)*alc*.7,alc*.55,g.forca,a.feridos)&&!bateu)f.pausa=Math.max(f.pausa,.05);
+    if(L.destrocos.golpe(f.x+Math.sin(f.h.yaw)*alc*.7,f.z+Math.cos(f.h.yaw)*alc*.7,alc*.55,g.forca,a.feridos,f)&&!bateu)f.pausa=Math.max(f.pausa,.05);
   };
   // Tudo que está num círculo (ondas, explosões).
-  L.emVolta=(f,x,z,r,op,visto)=>{let n=0;for(const o of L.lutadores){if(!vale(f,o)||visto?.has(o))continue;const d=Math.hypot(o.x-x,o.z-z);if(d>r+o.raio)continue;visto?.add(o);const q=o.ferir({...op,de:f,x,z,dano:L.dano(f,op.k*(op.cai?1-op.cai*limita(d/r,0,1):1))});if(q==='feriu'||q==='matou')n++}L.destrocos.golpe(x,z,r,2.2,visto);return n};
+  L.emVolta=(f,x,z,r,op,visto)=>{let n=0;for(const o of L.lutadores){if(!vale(f,o)||visto?.has(o))continue;const d=Math.hypot(o.x-x,o.z-z);if(d>r+o.raio)continue;visto?.add(o);const q=o.ferir({...op,de:f,x,z,dano:L.dano(f,op.k*(op.cai?1-op.cai*limita(d/r,0,1):1))});if(q==='feriu'||q==='matou')n++}L.destrocos.golpe(x,z,r,2.2,visto,f);return n};
   L.aoGolpear=(f,g,a)=>{L.fx.golpe(f,g,a);L.som(f.lado==='heroi'?a.arma?'corta':'sopro':'garra')};
   L.aoPisar=(f,g)=>{const s=Math.sin(f.h.yaw),c=Math.cos(f.h.yaw);L.fx.pancada(f,f.x+s*.75,f.z+c*.75,g.forca);L.tremer(.05*g.forca);L.som('pancada')};
   L.aoCair=(f,de)=>{
@@ -142,7 +142,7 @@ export function luta(J){
       p.aoAcertar?.(p,o,r);if(r==='passou')continue;if(!p.fura&&p.fase!=='volta'){termina(p,'alvo',o);if(!p.vivo||p.fase==='volta')return}
     }
     if(p.fase==='vai'){
-      if(L.destrocos.golpe(p.x,p.z,p.raio+.12,p.forca,p.feridos)&&!p.fura&&!p.volta)return termina(p,'coisa');
+      if(L.destrocos.golpe(p.x,p.z,p.raio+.12,p.forca,p.feridos,p.de)&&!p.fura&&!p.volta)return termina(p,'coisa');
       if(!p.atravessa&&!L.colisor.livre(p.x,p.z,.05)&&p.andou>.4){p.x=x0;p.z=z0;return termina(p,'parede')}
       const c=L.cena.lim;if(p.andou>p.alcance||p.x<c.x0-1||p.x>c.x1+1||p.z<c.z0-1||p.z>c.z1+1)return termina(p,'fim');
     }

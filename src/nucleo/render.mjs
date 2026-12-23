@@ -77,7 +77,7 @@ export function render(tela){
   function mapaDeLuz(lim,luzes,ocupado,porMetro=4){
     const w=Math.ceil((lim.x1-lim.x0)*porMetro),h=Math.ceil((lim.z1-lim.z0)*porMetro),f=new Float32Array(w*h*3),o=new Float32Array(w*h),d=new Uint8Array(w*h*4);
     for(const l of luzes){
-      const r=l.r,x0=Math.max(0,Math.floor((l.x-r-lim.x0)*porMetro)),x1=Math.min(w-1,Math.ceil((l.x+r-lim.x0)*porMetro)),z0=Math.max(0,Math.floor((l.z-r-lim.z0)*porMetro)),z1=Math.min(h-1,Math.ceil((l.z+r-lim.z0)*porMetro)),k=l.f??1;
+      const r=l.r,a=r*(l.sx??1),b=r*(l.sz??1),x0=Math.max(0,Math.floor((l.x-a-lim.x0)*porMetro)),x1=Math.min(w-1,Math.ceil((l.x+a-lim.x0)*porMetro)),z0=Math.max(0,Math.floor((l.z-b-lim.z0)*porMetro)),z1=Math.min(h-1,Math.ceil((l.z+b-lim.z0)*porMetro)),k=l.f??1;
       for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){
         const dx=((i+.5)/porMetro+lim.x0-l.x)/r/(l.sx??1),dz=((j+.5)/porMetro+lim.z0-l.z)/r/(l.sz??1),q=dx*dx+dz*dz;if(q>=1)continue;
         const v=(1-q)*(1-q)*k,p=(j*w+i)*3;f[p]+=l.cor[0]*v;f[p+1]+=l.cor[1]*v;f[p+2]+=l.cor[2]*v;

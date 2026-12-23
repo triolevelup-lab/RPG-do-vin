@@ -202,6 +202,9 @@ void main(){
     base=mix(v,ac,luz*mix(.30,.88,noite));brilho=luz*noite*.34;extra=ac*luz*noite*.38;br=.4;
   }else if(m==${T.vidro}u){base=mix(base*.6,vidroCeu(n,.45+uv.y*.08),.62);br=.8;
   }else if(m==${T.asfalto}u){float k=nuvem(wp.xz*.55),g=grao(floor(wp.xz*26.));base*=.90+.16*k+.07*(g-.5);base*=1.-.10*smoothstep(.62,.70,nuvem(wp.xz*.17+9.));br=.10+.35*noite*smoothstep(.5,.75,k);
+  }else if(m==${T.ruina}u){// concreto velho: manchas largas, poros, trincas finas e fuligem
+    vec3 q=lp+s;float a=nevoa3(q*.9)*.6+nevoa3(q*2.7)*.4,f=abs(nevoa3(q*1.9+a*1.5)-.5);base*=.82+.32*a+.06*(grao(floor((lp.xy+lp.zz*vec2(.7,1.3))*28.))-.5);
+    base*=1.-.40*smoothstep(.020,.004,f)*step(.48,a);base=mix(base,base*vec3(.56,.52,.60),smoothstep(.60,.78,nevoa3(q*1.1+9.))*.80);
   }else if(m==${T.calcada}u){vec2 t=vec2(1.2,.6),q=wp.xz/t;q.x+=.5*mod(floor(q.y),2.);vec2 i=floor(q),f=fract(q)*t;float e=fwidth(wp.x)*.8+.004,b=min(min(f.x,t.x-f.x),min(f.y,t.y-f.y));
     base*=.955+.09*grao(i)+.03*(grao(floor(wp.xz*24.))-.5);base*=mix(.80,1.,smoothstep(.0,.012+e,b));br=.05;
   }else if(m==${T.grama}u){float k=nuvem(wp.xz*.6),f=nevoa(wp.xz*vec2(9.,5.)),g=grao(floor(wp.xz*vec2(15.,8.)));base*=.80+.34*k;base=mix(base,base*vec3(1.20,1.22,.92),smoothstep(.58,.80,f)*.7);base*=.95+.10*g;base=mix(base,base*vec3(.70,.80,.82),smoothstep(.40,.26,f)*.6);
