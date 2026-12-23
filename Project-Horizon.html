@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a0820">
 <title>Project Horizon</title>
-<meta name="claude:search" content="Project Horizon, jogo 3D de cidade futurista no navegador. A Rachel acorda no apartamento, troca de roupa, desce o prédio e explora duas cidades vivas com trânsito, moradores, lojas, ônibus e ciclo de dia e noite. Visual anime em roxo e azul neon, câmera de cima, no estilo RPG de mundo aberto. Joga com toque ou teclado.">
+<meta name="claude:search" content="Project Horizon, jogo 3D de cidade futurista no navegador. A Rachel acorda no apartamento, toma café, pilota a moto até a empresa Bytelab e joga um mini jogo de cartas; o Makoto viaja de metrô entre Nexus Prime e Nova Prime. Duas cidades vivas com trânsito, moradores, lojas, ônibus, trem e ciclo de dia e noite. Visual anime em roxo e azul neon, câmera de cima, no estilo RPG de mundo aberto. Joga com toque ou teclado.">
 <style>
 :root{--neon:#7aa2ff;--neon2:#b886ff;--rosa:#ff8ad8;--ink:#0a0820;--painel:rgba(16,12,40,.90);--claro:#efe9ff;--fraco:#a99fd0;--borda:rgba(184,134,255,.42);--fonte:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -104,6 +104,8 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
 #menu .itens{display:grid;gap:min(12px,2vh);width:min(320px,40vw);min-width:230px}
 #menu .itens .bt{min-height:min(52px,11vh);text-align:left;font-size:18px;background:rgba(40,28,96,.66)}
 @media (orientation:portrait){
+  /* em pé, o nome do lugar quebra em duas linhas em vez de passar por baixo do relógio */
+  #lugar{max-width:calc(100vw - 226px)}#lugar b{font-size:17px;line-height:1.15}
   .roupas{grid-template-columns:1fr 1fr}.cidades{grid-template-columns:1fr}.cidade canvas{aspect-ratio:16/8}
   #menu{justify-content:flex-end;padding-bottom:9vh;align-items:center;background-position:72% center}#menu::before{background:linear-gradient(0deg,rgba(7,4,26,.92),rgba(7,4,26,.30) 60%,rgba(7,4,26,.1))}
   #menu img{width:min(360px,76vw)}#menu .itens{width:min(340px,80vw)}
@@ -5311,7 +5313,7 @@ function plataforma(n){
 
 // ---- vagão: corredor estreito, janelas correndo e bancos de tecido
 function vagao(n){
-  const t=TEMA[n],W=15.6,D=3.0,X=W/2,Z=-D/2,c=comodo(`m${n}trem`,'Trem · Nexus Prime — Nova Prime',W,D,{...base(t),alto:5.2,parede:PEROLA,tipoParede:T.brilho,rodape:false,piso:T.piso,pisoTam:6,pisoCor:[.36,.34,.54],portas:[-1,1].map(s=>({id:s<0?'p1':'p2',lado:'s',em:s*4.2,larg:1.6,para:[`m${n}plat`,()=>[s*2.9,TRILHO+.55,0,s*2.9,-.35]],nome:'Plataforma',cor:MENTA}))}),o=c.obra,F=Z+.02;
+  const t=TEMA[n],W=15.6,D=3.0,X=W/2,Z=-D/2,c=comodo(`m${n}trem`,'Dentro do trem',W,D,{...base(t),alto:5.2,parede:PEROLA,tipoParede:T.brilho,rodape:false,piso:T.piso,pisoTam:6,pisoCor:[.36,.34,.54],portas:[-1,1].map(s=>({id:s<0?'p1':'p2',lado:'s',em:s*4.2,larg:1.6,para:[`m${n}plat`,()=>[s*2.9,TRILHO+.55,0,s*2.9,-.35]],nome:'Plataforma',cor:MENTA}))}),o=c.obra,F=Z+.02;
   // janelas: uma faixa contínua de paisagem, com molduras por cima
   const J=[[-7.5,-5.15],[-3.25,-1.12],[-1.02,1.02],[1.12,3.25],[5.15,7.5]],Y0=1.00,HJ=1.02;
   for(const [a,b] of [...J,[-4.62,-4.24],[-4.16,-3.78],[3.78,4.16],[4.24,4.62]])o.facetas([{p:[[a,Y0,F],[b,Y0,F],[b,Y0+HJ,F],[a,Y0+HJ,F]],uv:[[a,0],[b,0],[b,1],[a,1]]}],{tipo:T.viagem,linha:0});

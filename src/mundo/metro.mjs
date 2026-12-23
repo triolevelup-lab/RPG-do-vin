@@ -174,7 +174,7 @@ function plataforma(n){
 
 // ---- vagão: corredor estreito, janelas correndo e bancos de tecido
 function vagao(n){
-  const t=TEMA[n],W=15.6,D=3.0,X=W/2,Z=-D/2,c=comodo(`m${n}trem`,'Trem · Nexus Prime — Nova Prime',W,D,{...base(t),alto:5.2,parede:PEROLA,tipoParede:T.brilho,rodape:false,piso:T.piso,pisoTam:6,pisoCor:[.36,.34,.54],portas:[-1,1].map(s=>({id:s<0?'p1':'p2',lado:'s',em:s*4.2,larg:1.6,para:[`m${n}plat`,()=>[s*2.9,TRILHO+.55,0,s*2.9,-.35]],nome:'Plataforma',cor:MENTA}))}),o=c.obra,F=Z+.02;
+  const t=TEMA[n],W=15.6,D=3.0,X=W/2,Z=-D/2,c=comodo(`m${n}trem`,'Dentro do trem',W,D,{...base(t),alto:5.2,parede:PEROLA,tipoParede:T.brilho,rodape:false,piso:T.piso,pisoTam:6,pisoCor:[.36,.34,.54],portas:[-1,1].map(s=>({id:s<0?'p1':'p2',lado:'s',em:s*4.2,larg:1.6,para:[`m${n}plat`,()=>[s*2.9,TRILHO+.55,0,s*2.9,-.35]],nome:'Plataforma',cor:MENTA}))}),o=c.obra,F=Z+.02;
   // janelas: uma faixa contínua de paisagem, com molduras por cima
   const J=[[-7.5,-5.15],[-3.25,-1.12],[-1.02,1.02],[1.12,3.25],[5.15,7.5]],Y0=1.00,HJ=1.02;
   for(const [a,b] of [...J,[-4.62,-4.24],[-4.16,-3.78],[3.78,4.16],[4.24,4.62]])o.facetas([{p:[[a,Y0,F],[b,Y0,F],[b,Y0+HJ,F],[a,Y0+HJ,F]],uv:[[a,0],[b,0],[b,1],[a,1]]}],{tipo:T.viagem,linha:0});

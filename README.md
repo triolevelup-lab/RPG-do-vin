@@ -2,17 +2,32 @@
 
 Jogo 3D de cidade futurista, inteiro em um arquivo HTML: **`Project-Horizon.html`**. Abra no navegador do celular ou do computador. Não precisa instalar nada nem de internet.
 
-A Rachel acorda de pijama no apartamento dela, desce o prédio e sai para uma cidade viva.
+A Rachel acorda, toma café, pega a moto e vai trabalhar na Bytelab. À noite, na outra cidade, o Makoto espera o trem.
+
+## A história até aqui
+
+1. **Rachel, Nexus Prime, de manhã**: acorda, troca de roupa no guarda-roupa e decide tomar café.
+2. **Café Luar**: escolhe o café, a Luna entrega e a xícara fica na mão. Um toque dá um gole; segurar toma tudo.
+3. **Garagem do prédio**: acha a moto roxa e preta, sobe nela e pilota até o Distrito Bytelab.
+4. **Bytelab**: estaciona, passa pela recepção, sobe de elevador e segue a setinha até a mesa dela.
+5. **Trabalho**: a cadeira gira, a tela mostra que ela está trabalhando e começa o jogo 2D das 20 cartas.
+6. **Makoto, Nova Prime, à noite**: sentado no banco da plataforma com o celular na mão, ele espera o trem para Nexus Prime. O controle passa para ele.
+
+Depois disso as duas cidades ficam livres. O menu de pausa troca entre a Rachel e o Makoto.
 
 ## O que existe
 
 - **Apartamento da Rachel**: quarto, banheiro, corredor 1, banheiro de visita, sala de cinema, cozinha, corredor 2, quarto velho e sala de estar. Depois vêm o corredor do prédio e o elevador. Cada cômodo é um mapa, e só o mapa atual fica carregado.
-- **Nexus Prime** (cidade 1): 5 zonas. **Nova Prime** (cidade 2): 6 zonas. As ruas e calçadas continuam de uma zona para a outra.
+- **Nexus Prime** (cidade 1): 6 zonas. **Nova Prime** (cidade 2): 6 zonas. As ruas e calçadas continuam de uma zona para a outra.
+- **Bytelab**: a empresa da Rachel, com recepção, refeitório, elevador e o nono andar cheio de mesas. Tem estacionamento e vaga de moto.
+- **Metrô nas duas cidades**: a escada desce da calçada para o saguão, com banheiro masculino e feminino, e para a plataforma. O trem flutua, chega de 3 em 3 minutos e as pessoas embarcam. Dentro do vagão, sentar abre o mapa para escolher a cidade.
+- **Motos**: no trânsito, estacionadas e a da Rachel, que dá para pilotar. A garagem do prédio é um mapa próprio.
 - **10 lojas para entrar**, com atendente. Duas são de armas: Vektor Armas (Nexus Prime) e Arsenal Égide (Nova Prime).
-- **Trânsito e moradores**: semáforos, carros que param na faixa, gente que passeia, conversa, senta e entra nas lojas.
+- **Trânsito e moradores**: semáforos, carros que param na faixa, gente que passeia, conversa, senta, entra nas lojas e desce para o metrô. São 22 tipos de pessoa, sorteados para não repetir na mesma rua.
 - **Ônibus entre as cidades**: ponto, escolha do destino, carregamento e a descida do ônibus.
 - **Dia e noite**: 1 segundo real vale 1 minuto no jogo. À noite acendem janelas, postes, letreiros e faróis.
-- **4 roupas**: a principal, duas novas e o pijama. A troca é no guarda-roupa.
+- **4 roupas da Rachel**: a principal, duas novas e o pijama. A troca é no guarda-roupa.
+- **Dois personagens**: Rachel e Makoto, cada um com o seu jeito de falar.
 
 ## Controles
 
@@ -20,7 +35,10 @@ A Rachel acorda de pijama no apartamento dela, desce o prédio e sai para uma ci
 | --- | --- | --- |
 | Andar | arrastar o dedo no lado esquerdo | WASD ou setas |
 | Correr | arrastar até o fim | Shift |
-| Interagir | botão da direita | E, Enter ou Espaço |
+| Interagir | botão da direita | E ou Enter |
+| Pular | botão da seta para cima | Espaço |
+| Beber o café | tocar ou segurar o botão da xícara | C |
+| Pilotar a moto | o mesmo direcional; parada, o botão desce | WASD ou setas; E desce |
 | Pausa e mapa | botão de menu | Esc ou M |
 
 ## Como mudar o jogo
@@ -35,11 +53,11 @@ node ferramentas/montar.mjs
 | --- | --- |
 | `src/nucleo` | desenho 3D, luz do dia e materiais |
 | `src/corpo`, `src/laboratorio` | corpo, esqueleto e animação dos personagens |
-| `src/gente` | Rachel, roupas e aparência dos moradores |
-| `src/pecas` | prédios, carros, móveis, portas e letreiros |
-| `src/mundo` | apartamento, prédio, lojas e as duas cidades |
+| `src/gente` | Rachel, Makoto, roupas e aparência dos moradores |
+| `src/pecas` | prédios, carros, motos, trem, móveis, portas e letreiros |
+| `src/mundo` | apartamento, prédio, garagem, lojas, Bytelab, metrô e as duas cidades |
 | `src/vida` | trânsito, rotina e falas dos moradores |
-| `src/jogo` | menu, controles, história, viagem, mapa e som |
+| `src/jogo` | menu, controles, história, moto, café, trem, jogo 2D, viagem, mapa e som |
 
 O montador tem três regras: `import` em uma linha só, sem importação circular, e `export` direto em `const` ou `function`.
 
