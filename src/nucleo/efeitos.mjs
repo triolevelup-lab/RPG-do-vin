@@ -13,8 +13,11 @@ export function nevoa(x,y){const i=Math.floor(x),j=Math.floor(y),u=suave(x-i),v=
 const fbm=(x,y)=>nevoa(x,y)*.5+nevoa(x*2.1+7,y*2.1+3)*.28+nevoa(x*4.3+1,y*4.3+9)*.15+nevoa(x*8.7,y*8.7)*.07;
 const hip=Math.hypot,TAU=Math.PI*2;
 const seg=(x,y,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,t=lim(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy));return hip(x-ax-dx*t,y-ay-dy*t)};
+const cone=(x,y,ax,ay,bx,by,ra,rb)=>{const dx=bx-ax,dy=by-ay,t=lim(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy));return hip(x-ax-dx*t,y-ay-dy*t)-ra-(rb-ra)*t};
+const junta=(a,b,k)=>{const h=lim(.5+.5*(b-a)/k);return b+(a-b)*h-k*h*(1-h)};// une duas formas sem quina
 const beira=(d,l=.5)=>lim(.5-d*l*4);// distância assinada (negativa dentro) vira máscara
-const nuvem=s=>(x,y)=>{let d=9;for(let i=0;i<9;i++){const g=i*2.4+s,r=i?.34+.16*no(i,s):.0,q=i?.26+.17*no(i+3,s):.46;d=Math.min(d,hip(x-Math.cos(g)*r,y-Math.sin(g)*r*.86)-q)}d+=(fbm(x*2.6+s*3,y*2.6+9)-.5)*.34;return [beira(d,.85),lim(.55+.55*y+.30*x-(fbm(x*3+s,y*3)-.5)*1.1),lim(.10+.62*fbm(x*3.2+s*5,y*3.2)+.30*(1-hip(x,y)))]};
+// Nuvem de desenho: cada gomo pega a sua luz, que vem do alto, e a beirada fica no tom escuro.
+const nuvem=s=>(x,y)=>{let d=9,luz=0,peso=1e-6;for(let i=0;i<9;i++){const g=i*2.4+s,r=i?.34+.16*no(i,s):.0,q=i?.26+.17*no(i+3,s):.46,a=x-Math.cos(g)*r,b=y-Math.sin(g)*r*.86,e=hip(a,b)-q,w=Math.exp(-e*15);d=Math.min(d,e);luz+=w*(a*.40+b*.85)/q;peso+=w}luz/=peso;const n=fbm(x*2.6+s*3,y*2.6+9)-.5;d+=n*.34;return [beira(d,.85),lim(.50+.46*luz+.28*y-n*.45-.55*lim((d+.10)*10)),lim(.10+.62*fbm(x*3.2+s*5,y*3.2)+.30*(1-hip(x,y)))]};
 const estrela=(n,fino,s=0)=>(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x);let m=0;for(let i=0;i<n;i++){const a=i*TAU/n+s*(no(i,7)-.5)*.5,l=.62+.36*no(i,s+2),d=Math.abs(Math.sin((g-a)/2))*2*r,p=Math.cos(g-a)*r;if(p>0&&p<l)m=Math.max(m,1-d/(fino*(1-p/l)+.002)*.5)}const c=1-r/.30;const v=Math.max(m,c);return [lim(v),lim(v*1.5-.35),lim(1-r)]};
 const digito=n=>{const S={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg'}[n],L={a:[-.30,.62,.30,.62],b:[.34,.56,.34,.05],c:[.34,-.05,.34,-.56],d:[-.30,-.62,.30,-.62],e:[-.34,-.56,-.34,-.05],f:[-.34,.05,-.34,.56],g:[-.28,0,.28,0]};return (x,y)=>{x-=y*.16;let d=9;for(const s of S)d=Math.min(d,seg(x,y,...L[s]));return [lim(.5+(.215-d)*3.4),lim((.150-d)*14),1]}};
 // Rachadura no chão, em pedaços retos (o asfalto parte em quinas): [x0,y0,x1,y1,largura no começo, no fim].
@@ -27,7 +30,7 @@ export const FORMAS={
   anel:(x,y)=>{const r=hip(x,y),d=Math.abs(r-.86)-.045;return [lim(.5-d*9),lim(1-Math.abs(r-.86)*26),.5+.5*fbm(x*4,y*4)]},
   anelLargo:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x),n=fbm(Math.cos(g)*3+5,Math.sin(g)*3+r*2),e=r<.80?(.80-r)/.42:(r-.80)/.13;return [lim((1-e)*(.55+.9*n)),lim(1-Math.abs(r-.82)*11),lim(n*1.15)]},
   risco:(x,y)=>{const w=.50*(1-Math.abs(x)**1.7)*(x<0?1:1);const d=Math.abs(y)/Math.max(.004,w);return [lim((1-d)*1.1)*(1-Math.abs(x)**6),lim(1.15-d*2.1-Math.abs(x)*.4),lim(.5+.5*fbm(x*2,y*9))]},
-  crescente:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x),a=1-Math.abs(g)/2.35,w=.36*Math.max(0,a)**.8,R=.90,d=(R-r)/Math.max(.004,w),fio=fbm(g*2.2+3,r*13);const m=r>R?lim(.5-(r-R)*14):d<1?lim(.5+(1-d)*.9*(.55+.9*fio)):0;return [a>0?m:0,lim(1.12-d*2.3),lim(.15+.85*fio*a)]},
+  crescente:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x),a=1-Math.abs(g)/2.35,w=.36*Math.max(0,a)**.8,R=.90,d=(R-r)/Math.max(.004,w),fio=fbm(g*2.2+3,r*13);const m=d<1?Math.min(lim(.5+(R+.012-r)*14),lim(.5+(1-d)*.9*(.55+.9*fio))):0;return [a>0?m:0,lim(1.12-d*2.3),lim(.15+.85*fio*a)]},
   fumaca1:nuvem(1),fumaca2:nuvem(4),fumaca3:nuvem(8),
   chama:(x,y)=>{const t=(y+1)/2,b=.62*Math.sin(Math.PI*Math.min(1,t**.62))*(1-t*.55),n=(fbm(x*2.2+2,y*2.2-3)-.5)*.62*t,d=Math.abs(x+n)-b;return [t<.02?0:lim(.5-d*3.2),lim(1.05-Math.abs(x+n)/Math.max(.02,b)*1.1-t*.9),lim(.25+.75*fbm(x*3,y*3)*(1.25-t))]},
   faisca:(x,y)=>{const d=Math.abs(x)*.96+Math.abs(y)*3.6-.92;return [lim(.5-d*1.7),lim(.6-d*1.5),1]},
@@ -35,13 +38,15 @@ export const FORMAS={
   pedra:(x,y)=>{const g=Math.atan2(y,x),r=hip(x,y),R=.72+.17*Math.sin(g*3+1)+.09*Math.sin(g*5+2);const d=Math.max(r-R,Math.abs(x*.9+y*.42)-.78);return [lim(.5-d*8),lim((x*-.5+y*.85+.1)*3),1]},
   caco:(x,y)=>{const d=Math.max(-y-.62,y*.5+Math.abs(x+y*.18)*1.25-.42);return [lim(.5-d*7),lim((.12-Math.abs(x+y*.1+.12))*9),1]},
   losango:(x,y)=>{const d=Math.abs(x)+Math.abs(y)*.62-.62;return [lim(.5-d*7),lim((x-.02)*30),1]},
-  poeira:(x,y)=>{let m=0;for(let i=0;i<26;i++){const g=no(i,11)*TAU,r=.15+.8*no(i,12),q=.028+.055*no(i,13);m=Math.max(m,lim(1-hip(x-Math.cos(g)*r,y-Math.sin(g)*r)/q*.7))}return [m,m,no((x*40+99)|0,(y*40+99)|0)]},
-  onda:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x),n=fbm(g*3+9,r*5),d=(.94-r)/.34;return [r>.94?lim(.5-(r-.94)*13):d<1?lim((1-d)*(.4+1.1*n)*1.3):0,lim(1-Math.abs(r-.90)*13),lim(n)]},
+  poeira:(x,y)=>{let m=0,v=1;for(let i=0;i<22;i++){const g=no(i,11)*TAU,r=.10+.80*Math.sqrt(no(i,12)),q=.045+.075*no(i,13)**2,d=1-(Math.abs(x-Math.cos(g)*r)+Math.abs(y-Math.sin(g)*r)*.8)/q*.62;if(d>m){m=d;v=no(i,17)}}return [lim(m*1.15),lim(m*1.5-.55),v]},
+  onda:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x),n=fbm(Math.cos(g)*4.4+9,Math.sin(g)*4.4+r*1.6+5),d=(.94-r)/.40;return [d<1?Math.min(lim(.5+(.955-r)*12),lim((1-d)*(.35+1.35*n)*1.25)):0,lim(1.25-Math.abs(r-.902)*25),lim(.80*(1-d)+.40*(n-.5)+.12)]},
+  agua:(x,y)=>{const g=Math.atan2(y,x),r=hip(x,y)+.010*Math.sin(g*5+1)+.007*Math.sin(g*8+4);let m=0;for(const [q,l] of [[.92,.030],[.755,.019],[.625,.011]])m=Math.max(m,.5+(l-Math.abs(r-q))*11);return [lim(m),lim(m*1.6-.75),.30+.70*fbm(x*3+2,y*3)]},
+  fiapo:(x,y)=>{const e=.24*Math.sin(x*3.6+.6)*(1-.25*x),w=.17*(1-Math.abs(x)**1.8)*(.62+.38*Math.sin(x*5+2)),d=Math.abs(y-e)-w;return [lim(.5-d*5),lim((-d-.03)*12*(y>e?1:.25)),lim(.15+.55*fbm(x*3+6,y*4)+.30*(1-Math.abs(x)))]},
   tecnico:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x),f=(g/TAU*24+48)%1,t=(g/TAU*3+3)%1;let m=0;m=Math.max(m,lim(1-Math.abs(r-.93)*30));if(t>.10)m=Math.max(m,lim(1.3-Math.abs(r-.78)*14));if(f<.32)m=Math.max(m,lim(1.2-Math.abs(r-.62)*20));m=Math.max(m,lim(1-Math.abs(r-.50)*34));if(t>.42&&t<.58)m=Math.max(m,lim(1.2-Math.abs(r-.38)*12));return [m,lim(m*1.5-.6),.6+.4*no(r*20|0,g*9|0)]},
-  escudo:(x,y)=>{const q=Math.sqrt(3),h=(px,py)=>{const a=Math.abs(px),b=Math.abs(py);return Math.max(a*.5+b*q/2,a)};const s=.27;let m=0,v=1;for(const [ox,oy] of [[0,0],[s,s*q/1]]){const cx=Math.round((x-ox)/(2*s))*2*s+ox,cy=Math.round((y-oy)/(2*s*q))*2*s*q+oy,d=h(x-cx,y-cy);if(d<s){m=lim((d-s+.055)*20);v=no((cx*9+40)|0,(cy*9+40)|0)}}const r=hip(x,y);return [lim((.96-r)*9)*Math.max(m,.16+.30*v,lim(1-Math.abs(r-.93)*16)),lim(m*1.2+lim(1-Math.abs(r-.93)*18)-.2),lim(1-r*.7)]},
+  escudo:(x,y)=>{const q=Math.sqrt(3),h=(px,py)=>{const a=Math.abs(px),b=Math.abs(py);return Math.max(a*.5+b*q/2,a)};const s=.27;let m=0,v=1;for(const [ox,oy] of [[0,0],[s,s*q/1]]){const cx=Math.round((x-ox)/(2*s))*2*s+ox,cy=Math.round((y-oy)/(2*s*q))*2*s*q+oy,d=h(x-cx,y-cy);if(d<s){m=lim((d-s+.055)*20);v=no((cx*9+40)|0,(cy*9+40)|0)}}const r=hip(x,y);return [lim((.96-r)*9)*Math.max(m,.16+.30*v,lim(1-Math.abs(r-.93)*16)),lim(m*1.2+lim(1-Math.abs(r-.93)*18)-.2),lim(.16+.80*r)]},// gasta do meio para a beirada
   aegis:(x,y)=>{const d=Math.min(seg(x,y,-.86,-.62,0,.86),seg(x,y,0,.86,.86,-.62),seg(x,y,-.44,-.60,0,.22),seg(x,y,0,.22,.32,-.34),seg(x,y,-.10,-.34,.32,-.34),seg(x,y,-.98,-.62,-.40,-.62),seg(x,y,.40,-.62,.98,-.62));return [lim(.5+(.058-d)*11),lim((.03-d)*30),1]},
   raio:(x,y)=>{let d=9,px=-.96,py=0;for(let i=1;i<=9;i++){const qx=-.96+i*1.92/9,qy=i===9?0:(no(i,31)-.5)*.95;d=Math.min(d,seg(x,y,px,py,qx,qy));if(i===3||i===6)d=Math.min(d,seg(x,y,qx,qy,qx+.26,qy+(no(i,33)-.5)*1.3)+.02);px=qx;py=qy}return [lim(.5+(.040-d)*13),lim((.034-d)*40),.5+.5*no((x*9+20)|0,3)]},
-  mao:(x,y)=>{let d=Math.max(hip(x*1.05,(y+.36)*.92)-.38,-9);for(const [ax,ay,bx,by,r] of [[-.28,-.16,-.40,.42,.082],[-.10,-.05,-.13,.72,.088],[.09,-.05,.12,.76,.088],[.27,-.12,.36,.56,.080],[.30,-.42,.66,-.02,.092],[0,-.6,0,-.95,.21]])d=Math.min(d,seg(x,y,ax,ay,bx,by)-r);return [lim(.5-d*7),lim(.30-(-d)*3.4)*.7+lim((.06+d)*8)*.3,lim(.25+.75*fbm(x*3+4,y*3))]},
+  mao:(x,y)=>{let d=junta(hip((x-.01)*1.04,(y+.17)*.94)-.275,cone(x,y,.01,-.42,.0,-1.10,.165,.215),.16);for(const [ax,ay,bx,by,cx,cy,r] of [[-.18,-.02,-.33,.32,-.27,.62,.098],[-.05,.04,-.09,.48,.0,.84,.104],[.09,.03,.16,.42,.23,.73,.100],[.21,-.06,.36,.21,.43,.45,.086],[-.17,-.26,-.50,-.10,-.56,.17,.100]])d=junta(d,Math.min(cone(x,y,ax,ay,bx,by,r*1.08,r),cone(x,y,bx,by,cx,cy,r,r*.55)),.07);return [lim(.5-d*7),lim((-d-.032)*17),lim(.25+.75*fbm(x*3+4,y*3))]},
   espiral:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x),f=((g/TAU*3+r*1.5)%1+1)%1,m=lim((.5-Math.abs(f-.5))*3.2*(1-r)*1.6)*lim(r*6);return [m,lim(m*1.6-.7),lim(1-r)]},
   flecha:(x,y)=>{const w=x>.62?.30*(1-(x-.62)/.36):.10*lim((x+1)*1.2),d=Math.abs(y)-w;return [x>.98?0:lim(.5-d*9),lim(.8-Math.abs(y)*12),lim((x+1)/2)]},
   faixa:(x,y)=>{const d=Math.abs(y),f=.62+.55*fbm(x*1.4+3,y*7);return [lim((1-d)*1.5)*f,lim(1.15-d*2.2),lim(.12+.88*fbm(x*2.4,y*6+3))]},
@@ -121,7 +126,7 @@ export function pincel(R,so){
     },
     // Anel no chão feito de pedaços: fica nítido em qualquer tamanho e só pinta onde há anel. O desenho vai e volta
     // ao longo da volta (4 vezes), para não aparecer emenda: por isso n é sempre múltiplo de 4.
-    aro(luz,x,y,z,r0,r1,cor,a,nucleo,brilho,op,n=r1<.8?12:r1<1.6?20:r1<2.8?28:36,forma='faixa'){
+    aro(luz,x,y,z,r0,r1,cor,a,nucleo,brilho,op,n=r1<.5?12:r1<1?20:r1<1.9?28:r1<3.2?36:44,forma='faixa'){
       let s0=0,c0=1,u=.08;for(let i=1;i<=n;i++){const g=Math.PI*2*i/n,s1=Math.sin(g),c1=Math.cos(g),v=i/n*4%2,w=.08+.84*(v>1?2-v:v);op.u0=u;op.u1=w;u=w;
         B.quad(forma,luz,x+s0*r0,y,z+c0*r0,x+s1*r0,y,z+c1*r0,x+s0*r1,y,z+c0*r1,x+s1*r1,y,z+c1*r1,cor,a,nucleo,brilho,op);s0=s1;c0=c1}op.u0=0;op.u1=1;
     },

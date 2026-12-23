@@ -203,7 +203,7 @@ export function luta(J){
   // Brilho do poder na beira do corpo, corpo transparente e as imagens que ficam para trás.
   function aparencia(dt){
     for(const f of L.lutadores){
-      const alvo=f.absorve?.50+Math.min(.45,f.absorve.guardou/400):f.fantasma>0?1:f.foco>0?.75:Math.min(f.id==='crane'?.55:1,f.carga??0);f.aura+=(alvo-f.aura)*(1-Math.exp(-dt*9));
+      const alvo=f.absorve?.30+Math.min(.35,f.absorve.guardou/400):f.fantasma>0?1:f.foco>0?.75:Math.min(f.id==='crane'?.55:1,f.carga??0);f.aura+=(alvo-f.aura)*(1-Math.exp(-dt*9));
       cara(f,dt);const some=f.fantasma>.25?.58:0;f.some+=(some-f.some)*(1-Math.exp(-dt*12));if(f.some<.02&&!some)f.some=0;
       for(const g of f.grupos??(f.grupo&&f.chefe?[f.grupo]:[])){const c=f.auraCor;g.aura[0]=c[0];g.aura[1]=c[1];g.aura[2]=c[2];g.aura[3]=f.aura;g.some=f.some}
       if(f.ecos)for(let i=f.ecos.length-1;i>=0;i--){const e=f.ecos[i];e.t+=dt;if(e.t>=e.dura)f.ecos.splice(i,1)}

@@ -10,7 +10,7 @@ const SOBE=.5055;// quanto o fundo da rua vira "para cima" na tela
 const naTela=(dx,dz)=>atan2(-dz*SOBE,dx);// a direção do mundo vista na tela
 
 // ---- cores que não são de ninguém
-const BRANCO=[1,1,1],PO=[.68,.62,.64],PO2=[.45,.41,.47],PEDRA=[.42,.40,.46],PEDRA2=[.62,.60,.66],BREU=[.055,.02,.085],BREU2=[.22,.07,.30],RUBRO=[1,.12,.16],ROSA=[1,.80,.78],SOMBRA=[.03,.02,.06],RACHA=[.085,.062,.105],GELO=[.80,.93,1];
+const BRANCO=[1,1,1],PO=[.56,.47,.58],PO2=[.93,.85,.86],PEDRA=[.42,.40,.46],PEDRA2=[.62,.60,.66],PEDRA3=[.45,.41,.47],BREU=[.055,.02,.085],BREU2=[.22,.07,.30],RUBRO=[1,.12,.16],ROSA=[1,.80,.78],VIOLETA=[.30,.11,.50],VIOLETA2=[.72,.44,1],LILAS=[.97,.88,1],LATAO=[.80,.56,.24],LATAO2=[1,.92,.60],SOMBRA=[.03,.02,.06],RACHA=[.085,.062,.105],GELO=[.80,.93,1];
 
 // ---- receitas das gotas. modo: 0 de frente para a câmera, 1 risco na direção do voo, 2 deitada no chão
 const G=(forma,luz,o)=>({forma,luz,modo:0,dura:[.3,.5],de:[.1,.1],ate:1,alt:1,ar:0,peso:0,a:1,brilho:.45,duro:0,clima:0,frente:.35,gasta:0,vira:0,estica:0,quica:false,cresce:.12,solto:0,...o});
@@ -30,6 +30,11 @@ const BOLHA_C=G('fumaca1',false,{dura:[.16,.28],de:[.40,.62],ate:1.35,ar:5,gasta
 const LASCA=G('pedra',false,{dura:[.55,1.05],de:[.05,.12],ate:.9,peso:15,duro:1,clima:1,vira:14,quica:true,frente:.05,cresce:.02});
 const CACO=G('caco',false,{dura:[.35,.70],de:[.06,.13],ate:.4,ar:1.6,peso:8,duro:1,vira:16,frente:.3,cresce:.02});
 const PEDACO=G('losango',true,{dura:[.30,.65],de:[.07,.15],ate:.2,ar:2.4,duro:.9,vira:12,brilho:.5,frente:.5});
+// o corrompido que se desfaz: poeira violeta, grãos, fiapos de tinta e uma ou outra brasa
+const PO_V=G('fumaca3',false,{dura:[.55,1.05],de:[.15,.27],ate:1.9,ar:1.5,peso:-1.2,duro:.9,gasta:1,a:.96,frente:.25,vira:1.4,solto:.5});
+const GRAO=G('poeira',true,{dura:[.65,1.2],de:[.26,.44],ate:1.9,ar:1.2,peso:-1.3,duro:.4,gasta:1,brilho:.5,frente:.35,vira:.9,solto:.5});
+const FIAPO=G('fiapo',false,{dura:[.50,.95],de:[.26,.46],ate:1.35,ar:1.4,peso:-1.5,duro:.9,gasta:1,frente:.30,vira:1.3,solto:.6});
+const CINZA=G('bola',true,{dura:[.50,1.0],de:[.035,.062],ate:.25,ar:1.2,peso:-1.5,duro:.7,brilho:.6,solto:.9});
 // as grandes, do instante do impacto
 const ESTRELA=G('clarao',true,{dura:[.11,.14],de:[.7,.7],ate:1.25,brilho:.75,frente:.9,cresce:.02});
 const ESTRELA_B=G('clarao',false,{dura:[.12,.15],de:[.95,.95],ate:1.25,duro:.7,a:.82,frente:.7,cresce:.02});
@@ -46,6 +51,7 @@ const RISCO_B=G('risco',false,{dura:[.17,.22],de:[1.35,1.35],ate:1.12,alt:.24,du
 // ---- por onde passa o fio de cada arma, no espaço dela
 const FIO={lancador:[0,-.10,-.06,0,-.02,.27],lamina:[0,0,.12,0,0,.66],machadinhaA:[0,-.02,.12,0,-.10,.42],machadinhaB:[0,-.02,.12,0,-.10,.42],cano:[0,0,.22,0,-.02,.70]};
 const MEMBRO={E:['forearmL','handL'],G:['forearmR','handR'],pe:['shinL','footL'],pd:['shinR','footR']};
+const OLHO_E=[-.058,.074,.125],OLHO_D=[.058,.074,.125],NUCA=[0,.074,0];// no osso da cabeça
 const DIGITO=[0,1,2,3,4,5,6,7,8,9].map(n=>'d'+n);
 
 export function efeitos(L){
@@ -81,13 +87,33 @@ export function efeitos(L){
   function roda(r,n,x,y,z,raio,v0,v1,sobe0,sobe1,cor,nuc,k=1){const g0=R()*TAU;for(let i=0;i<n;i++){const a=g0+i*TAU/n+(R()-.5)*.5,v=acaso(v0,v1);gota(r,x+sin(a)*raio,y,z+cos(a)*raio,sin(a)*v,acaso(sobe0,sobe1),cos(a)*v,cor,nuc,k)}}
   // o impacto: fundo escuro, estrela, cruz clara e um anel
   function impacto(x,y,z,k,cor,nuc,esc,gira=R()*TAU){gota(ESTRELA_B,x,y,z,0,0,0,esc,esc,k,gira);gota(ESTRELA,x,y,z,0,0,0,cor,nuc,k,gira);gota(CLARAO,x,y,z,0,0,0,cor,cor,k*.8,0,.7);if(k>.75)gota(CRUZ,x,y,z,0,0,0,cor,nuc,k*1.15,gira+.4)}
-  function pedras(x,z,raio,n,forca){for(let i=0;i<n;i++){const a=R()*TAU,q=raio*(.25+.75*R());gota(LASCA,x+sin(a)*q,.04,z+cos(a)*q,sin(a)*acaso(.4,1.6)*forca,acaso(2.2,5.0)*forca,cos(a)*acaso(.4,1.6)*forca,R()<.6?PEDRA:PO2,PEDRA2,.8+forca*.35)}}
+  // O estouro grande: estrelas que cobrem em vez de somar luz, para não virar uma bola branca. 'chao' deita a
+  // estrela; 'atras' põe ela por trás do corpo, que fica recortado na frente do clarão.
+  const lume=c=>lim(1.55-1.75*(c[0]+c[1]+c[2])/3,.15,1);
+  function estouro(x,y,z,k,c,n,e,onde='frente',dura=.26){
+    const g=R()*TAU,b=lume(c),h=e===BREU?.14:min(.36,.75*b),j=b<.4?.70:1,m=[mix(c[0],n[0],h),mix(c[1],n[1],h),mix(c[2],n[2],h)],chao=onde==='chao',fr=chao?.03:onde==='atras'?0:.55;if(onde==='atras'){z-=.7;y-=.41}
+    const p=(B,forma,luz,w,gira,cor,a,nuc,br,o)=>chao?B.chao(forma,luz,x,y,z,w,w,gira,cor,a,nuc,br,o):B.folha(forma,luz,x,y,z,w,w,gira,cor,a,nuc,br,o);
+    cena(dura,(B,q)=>{
+      const s=k*(q<.10?.60+4*q:1+.24*sai((q-.10)/.90))*(1-.66*suave(.42,1,q)),w=.20*suave(.28,.8,q),a=1-suave(.74,1,q);
+      p(B,'clarao',false,s*1.20,g,e,.92*a,e,0,op(w*.90,.9,0,fr));p(B,'clarao',false,s,g,c,a,m,0,op(w,.9,0,fr+.02));
+      if(q<.66)p(B,'clarao',false,s*(.12+(chao?.32:.42)*(1-q/.66))*j,g+.39,m,1,n,0,op(0,.9,0,fr+.04));if(q<.5)p(B,'ponto',true,s*1.1,0,c,(chao?.36:.50)*b*(1-q*2),c,.45,op(0,0,0,fr+.03))});
+  }
+  // Brilho no olho: estrela pequena no canto e um risco fino, só quando o rosto está virado para a câmera. Nunca
+  // cobre o rosto. Com dois=false acende só o olho que estiver mais perto da câmera.
+  function olhar(f,c,n,dura,tam,dois=false){cena(dura,(B,q)=>{
+    const a=suave(0,.10,q)*(1-suave(.45,1,q)),w=tam*(.4+.6*sai(min(1,q*3.5))),k=tam*.46*(1-.45*q);f.osso('head',P2,NUCA);f.osso('head',P,OLHO_E);f.osso('head',Q,OLHO_D);
+    for(let l=0;l<2;l++){const O=l?Q:P,o=l?P:Q,v=l?1:-1;if(O[2]-P2[2]<.03||!dois&&(o[2]>O[2]||o[2]===O[2]&&l))continue;const x=O[0]+v*.022;B.folha('risco',true,x+v*w*.22,O[1]+.008,O[2],w,.026,0,c,a,n,.8,op(0,0,0,.24));B.folha('estrela4',false,x,O[1]+.008,O[2],k*1.5,k*1.5,q*1.2,c,a,n,0,op(0,.85,0,.25));B.folha('estrela4',true,x,O[1]+.008,O[2],k,k,q*1.2,c,a*.8,n,.9,op(0,.3,0,.26))}},{vale:()=>f.vivo&&!f.h.oculto})}
+  function pedras(x,z,raio,n,forca){for(let i=0;i<n;i++){const a=R()*TAU,q=raio*(.25+.75*R());gota(LASCA,x+sin(a)*q,.04,z+cos(a)*q,sin(a)*acaso(.4,1.6)*forca,acaso(2.2,5.0)*forca,cos(a)*acaso(.4,1.6)*forca,R()<.6?PEDRA:PEDRA3,PEDRA2,.8+forca*.35)}}
   function corte(x,y,z,g,comp,cor,nuc,esc,larg=1){const a=gota(RISCO_B,x,y,z,0,0,0,esc,esc,comp,g),b=gota(RISCO,x,y,z,0,0,0,cor,nuc,comp,g);a.larg=b.larg=larg}
   function luzNoChao(x,z,k,cor,a=1){gota(BRILHO_CHAO,x,.02,z,0,0,0,cor,cor,k,0,a)}
 
   // ---- desenhos de uma vez só, usados dentro das cenas
-  // onda que corre pelo chão: frente clara, cor atrás e um fio escuro por fora
-  function onda(B,x,z,r,larg,cor,nuc,esc,a,gasto=0){if(a<.01)return;B.aro(false,x,.030,z,r-larg*.35,r+larg*.55,esc,a*.5,esc,0,op(gasto,.2,0,.03));B.aro(true,x,.035,z,r-larg*.8,r+larg*.30,cor,a,nuc,.30,op(gasto,0,0,.04));if(larg>.16)B.aro(true,x,.036,z,r-larg*.05,r+larg*.16+.02,cor,a,nuc,.5,op(gasto*.6,0,0,.05))}
+  // Onda que corre pelo chão numa folha só: borda escura, corpo rasgado por dentro e um fio claro na frente.
+  // larg é a largura da cauda. Quando a força acaba o fio esfria até a cor do poder e a frente se parte em pedaços.
+  const TOM=[0,0,0];
+  function onda(B,x,z,r,larg,cor,nuc,esc,a,gasto=0){
+    if(a<.01)return;const r1=r+larg*.3,d=r1*2.128,g=max(lim((1-2.07*larg/r1)/1.16,0,.79),gasto*.92,(1-a)*.93),w=min(1,a*2.4),v=x*3.1+z*1.7,k=lim(a*1.6-.15);for(let i=0;i<3;i++)TOM[i]=mix(cor[i],nuc[i],k);
+    B.chao('onda',false,x,.030,z,d*1.03+.05,d*1.03+.05,v,esc,w*.80,esc,0,op(g*.94,.85,0,.030));B.chao('onda',false,x,.033,z,d,d,v,cor,w,TOM,0,op(g,.9,0,.036));B.chao('onda',true,x,.036,z,d,d,v,cor,a*.46*lume(cor),cor,.5,op(g,0,0,.040))}
   function raios(B,x,y,z,n,r0,r1,larg,cor,nuc,a,semente,frente=.6){for(let i=0;i<n;i++){const g=i*TAU/n+sin(semente+i*7.3)*.35,k=.7+.3*sin(semente*3+i*5.1),u=cos(g),v=sin(g),p=r0*k,q=r1*k;B.fio('risco',true,x+u*p,y+v*p*.8628,z-v*p*SOBE,x+u*q,y+v*q*.8628,z-v*q*SOBE,larg,larg*.5,cor,a,nuc,.7,op(0,0,0,frente))}}
 
   const fx={
@@ -103,11 +129,12 @@ export function efeitos(L){
     },
     ferida(f,dx,dz,{dano,forca=1,tipo='impacto',cor,de}){
       const k=f.h.k,heroi=f.lado==='heroi',c=de?.cor??cor??RUBRO,n=de?.nucleo??ROSA,e=de?.escuro??SOMBRA,x=f.x-dx*.16,z=f.z-dz*.16,g=naTela(dx,dz),q=.42+.26*min(3,forca),y=f.h.y+(f.noChao>0?.72:.98+.14*(R()-.5))*k,gm=atan2(dx,dz);
-      if(tipo==='bala'||tipo==='flecha'){gota(ESTRELA_B,x,y,z,0,0,0,e,e,q*.62);gota(ESTRELA,x,y,z,0,0,0,c,n,q*.62);gota(RISCO,x+dx*.2,y,z+dz*.2,0,0,0,c,n,.9,g);leque(FAISCA,4,x,y,z,gm,.7,2.5,6,-.5,2,c,n)}
+      if(tipo==='bala'||tipo==='ponta'){}// a faísca nasce onde a bala ou a flecha chegou: veja toque
+      else if(tipo==='flecha'){gota(ESTRELA_B,x,y,z,0,0,0,e,e,q*.62);gota(ESTRELA,x,y,z,0,0,0,c,n,q*.62);gota(RISCO,x+dx*.2,y,z+dz*.2,0,0,0,c,n,.9,g);leque(FAISCA,4,x,y,z,gm,.7,2.5,6,-.5,2,c,n)}
       else if(tipo==='dentro'){for(let i=0;i<3;i++)cena(.34+.08*i,(B,t)=>{const s=sai(t);B.roda('anel',true,f.x,y,f.z,.3+(.7+.25*i)*s,gm,c,(1-t)*.9,n,.35,op(0,0,0,.55))});leque(PEDACO,6,x,y,z,gm,1.5,1,3.4,.2,2.4,c,n)}
       else{
         impacto(x,y,z,q,c,n,e);gota(ANEL,x,y,z,0,0,0,c,n,.7+.35*forca,0,.9);
-        if(tipo==='corte'){const v=g+PI/2+(R()-.5)*1.1;corte(f.x,y,f.z,v,1.15+.35*forca,c,n,e)}else gota(HALO,x,y,z,0,0,0,c,n,.65+.35*forca,0,.8);
+        if(tipo==='corte'){const v=g+PI/2+(R()-.5)*1.1;corte(f.x,y,f.z,v,1.15+.35*forca,c,n,e)}else gota(HALO,x,y,z,0,0,0,c,forca>=1.6?c:n,.65+.35*forca,0,forca>=1.6?.55:.8);
         leque(FAISCA,3+round(forca*4),x,y,z,gm,.95,2.5,6.5+forca,-.6,2.8,c,n,1+.12*forca);
         if(forca>=1.6){luzNoChao(f.x,f.z,.7+.2*forca,c);leque(FAISCA_LENTA,5,x,y,z,gm,1.2,2,5,1,4,c,n)}
       }
@@ -119,12 +146,18 @@ export function efeitos(L){
       cena(.34,(B,q)=>onda(B,x,z,.25+(1.0+.3*forca)*sai(q),.30*(1-q)+.05,f.cor,n,f.escuro,(1-q)*.9));gota(ESTRELA,x,.12,z,0,0,0,f.cor,n,.7+.15*forca);luzNoChao(x,z,.8,f.cor);
       roda(POEIRA,7,x,.10,z,.25,1.6,3.0,.1,.8,PO,PO2,.8+.2*forca);pedras(x,z,.5,5+round(forca*2),.7+.12*forca);leque(FAISCA,5,x,.1,z,f.h.yaw,1.2,2,5,1,3.5,c,n);
     },
-    // o corrompido se desfaz de cima para baixo: fumaça escura, cacos e brasas vermelhas sobem
+    // O corrompido se desfaz de baixo para cima, junto com o corpo (f.po): a tinta escorre para uma poça e a linha que
+    // apaga o corpo solta poeira violeta, grãos, fiapos e uma ou outra brasa. A última nuvem sobe de onde estava a cabeça.
     fim(f){
-      const k=f.h.k,boss=f.chefe?1.6:1;let falta=0;
-      cena(1.7,()=>{},{cada:(dt,q,t)=>{falta+=dt*(boss>1?46:28)*(t>.30&&t<1.45?1:.25);while(falta>1){falta--;const y=f.h.y+mix(.9,.05,lim((t-.3)/1.2))*k*acaso(.3,1.35),a=R()*TAU,d=R()*.26*k,x=f.x+sin(a)*d,z=f.z+cos(a)*d,w=R();
-        if(w<.42)gota(FUMINHO,x,y,z,sin(a)*.4,acaso(.5,1.5),cos(a)*.4,BREU,BREU2,1.1);else if(w<.72)gota(BRASA,x,y,z,sin(a)*.5,acaso(.6,1.9),cos(a)*.5,f.cor,f.nucleo,.8);else gota(CACO,x,y,z,sin(a)*acaso(.3,1.2),acaso(.8,2.6),cos(a)*acaso(.3,1.2),BREU2,RUBRO,.8)}}});
-      if(boss>1){cena(.6,(B,q)=>{onda(B,f.x,f.z,.3+3.2*sai(q),.5*(1-q)+.05,f.cor,f.nucleo,f.escuro,(1-q)*.9)});roda(FUMO,12,f.x,.5,f.z,.3,1.2,3,.4,2,BREU,BREU2,1.3)}
+      const k=f.h.k,chefe=f.chefe?1.6:1,c=f.cor,n=f.nucleo,s=R()*9;let falta=0,foi=false;
+      cena(2.4,(B,q,t)=>{const w=(.75+.45*sai(min(1,t/1.1)))*k*(f.chefe?1.5:1.02);const a=suave(0,.35,t),g=suave(1.35,2.4,t);B.chao('fumaca2',false,f.x,.013,f.z,w*1.12,w*1.14,s,VIOLETA,.80*a,VIOLETA,0,op(g,.9,0,.011));B.chao('fumaca2',false,f.x,.014,f.z,w,w,s,BREU,.95*a,BREU,0,op(g,.9,0,.012));
+        if(t<.5){const v=t*2,r=mix(1.25,.30,sai(v))*k;B.aro(true,f.x,.03,f.z,r-.04,r+.04,VIOLETA2,v*(1-suave(.8,1,v)),LILAS,.35,op(0,0,0,.03))}},
+        {cada:(dt,q,t)=>{const po=f.po;
+          if(!foi&&(f.fora||t>1.74)){foi=true;const y=f.h.y+.92*k;roda(PO_V,round(5*chefe),f.x,y,f.z,.08,.3,.9,.5,1.4,VIOLETA,VIOLETA2,chefe);roda(GRAO,2,f.x,y,f.z,.05,.2,.7,.6,1.5,VIOLETA2,LILAS,chefe);gota(CRUZ,f.x,y,f.z,0,.5,0,VIOLETA2,LILAS,.40*chefe)}
+          if(po<.08||po>.94||f.fora)return;falta+=dt*34*chefe;
+          while(falta>1){falta--;const b=.70+(mix(-.35,1.25,po)-.5)/.42+acaso(-.28,.28),y=f.h.y+(b<.8?max(.04,b*.45):.36+b-.8)*k,a=R()*TAU,d=acaso(.05,.26)*k,x=f.x+sin(a)*d,z=f.z+cos(a)*d,vx=acaso(-.25,.65),vz=acaso(-.3,.3),w=R();
+            if(w<.54)gota(PO_V,x,y,z,vx,acaso(.3,1.1),vz,VIOLETA,VIOLETA2,chefe);else if(w<.70)gota(GRAO,x,y,z,vx,acaso(.4,1.2),vz,VIOLETA2,LILAS);else if(w<.86)gota(FIAPO,x,y,z,vx*.7,acaso(.5,1.4),vz,BREU,VIOLETA,chefe,PI/2+acaso(-.6,.6));else gota(CINZA,x,y,z,vx,acaso(.6,1.6),vz,c,n)}}});
+      if(f.chefe){cena(.6,(B,q)=>{onda(B,f.x,f.z,.3+3.2*sai(q),.5*(1-q)+.05,c,n,f.escuro,(1-q)*.9)});roda(FUMO,12,f.x,.5,f.z,.3,1.2,3,.4,2,BREU,VIOLETA,1.3)}
     },
     troca(f){
       const c=f.cor,n=f.nucleo;
@@ -132,27 +165,45 @@ export function efeitos(L){
       cena(1.0,(B,q,t)=>{const y=f.h.y+(1.92+.06*sin(t*9))*f.h.k,a=suave(0,.12,q)*(1-suave(.75,1,q));B.folha('losango',false,f.x,y,f.z,.24,.24,0,f.escuro,a,f.escuro,0,op(0,1,0,.7));B.folha('losango',true,f.x,y,f.z,.17,.17,0,c,a,n,.6,op(0,.8,0,.8))});
       roda(TRACO,8,f.x,.1,f.z,.34,.1,.3,1.6,3.0,c,n);
     },
-    levantou(f){const c=f.cor,n=f.nucleo;cena(.6,(B,q)=>onda(B,f.x,f.z,.2+1.4*sai(q),.3*(1-q)+.03,c,n,f.escuro,1-q));roda(FAGULHA,14,f.x,.15,f.z,.4,.1,.5,.8,2.4,c,n,1.2);roda(TRACO,8,f.x,.1,f.z,.3,.1,.3,2,3.6,c,n)},
+    // A força volta do chão: um anel se fecha nos pés, estoura, e riscos sobem em volta do corpo com uma coluna por trás.
+    levantou(f){
+      const c=f.cor,n=f.nucleo,e=f.escuro,x=f.x,z=f.z,s=R()*9;
+      cena(.82,(B,q,t)=>{
+        if(t<.13){const w=t/.13,r=mix(1.5,.35,sai(w));B.aro(true,x,.03,z,r-.05,r+.05,c,w,n,.4,op(0,0,0,.03));return}
+        const v=(t-.13)/.69,a=1-v;onda(B,x,z,.35+1.35*sai(v),.28*a+.05,c,n,e,a);B.fio('faixa',true,x,.02,z-.40,x,2.5*sai(min(1,v*2.4)),z-.40,1.15*a*a+.05,.40*a*a+.02,c,a*.70,n,.35,op(v*.5,0,0,0,0));
+        for(let i=0;i<9;i++){const g=s+i*TAU/9,X=x+sin(g)*.44,Z=z+cos(g)*.44,y=(1.3+.8*abs(sin(i*5+s)))*v**.7;B.fio('risco',true,X,y,Z,X,y+.95*a+.04,Z,.085*a+.01,.02,c,min(1,a*1.4),n,.6,op(0,0,0,.02))}});
+      L.depois(.13,()=>{estouro(x,.03,z,2.0,c,n,e,'chao',.24);luzNoChao(x,z,1,c);roda(FAGULHA,12,x,.15,z,.42,.1,.5,.8,2.4,c,n,1.2);if(f.id==='reika')roda(PEDACO,8,x,.2,z,.4,.6,1.8,.4,1.8,c,n,.9);else roda(POEIRA,8,x,.08,z,.35,1.4,2.8,.1,.6,PO,PO2,.85)});
+    },
 
     // ================================================================ o que voa
     seguir(p,tipo){
-      const f=p.de,c=p.cor??f.cor,n=f.nucleo,e=f.escuro,V={p,tipo,fitas:[],g0:p.g,rodas:.2};
+      const f=p.de,c=p.cor??f.cor,n=f.nucleo,e=f.escuro,V={p,tipo,fitas:[],g0:p.g,rodas:.2,meio:[mix(c[0],n[0],.42),mix(c[1],n[1],.42),mix(c[2],n[2],.42)]};
       if(tipo==='disco')V.fitas.push([fita(c,n,e,.24,.30,{fundo:.6,brilho:.4,frente:.1}),0]);
       else if(tipo==='discoCarregado')V.fitas.push([fita(c,n,e,.34,.62,{fundo:.7,brilho:.45,frente:.1}),0],[fita(c,n,e,.42,.12,{fundo:.3,frente:.1}),-.48],[fita(c,n,e,.42,.12,{fundo:.3,frente:.1}),.48]);
       else if(tipo==='flecha')V.fitas.push([fita(c,n,e,.15,.085,{fundo:.5,brilho:.6,frente:.1}),0]);
       else if(tipo==='perfurante')V.fitas.push([fita(c,n,e,.40,.40,{fundo:.6,brilho:.55,frente:.1}),0],[fita(GELO,n,e,.46,.075,{fundo:.3,frente:.15}),'a'],[fita(GELO,n,e,.46,.075,{fundo:.3,frente:.15}),'b']);
       VOOS.push(V);
     },
-    toque(p,o){const g=atan2(p.dx,p.dz),c=p.de.cor,n=p.de.nucleo;leque(FAISCA,p.tipo==='bala'?2:7,p.x,p.y,p.z,g,.8,2,6.5,-.5,2.5,c,n);if(p.tipo==='disco')gota(HALO,p.x,p.y,p.z,0,0,0,c,n,.8)},
+    toque(p,o){
+      if(o.fantasma>0)return;const g=atan2(p.dx,p.dz),c=p.cor??p.de.cor,n=p.de.nucleo,e=p.de.escuro,s=sin(g),k=cos(g);
+      if(p.tipo==='bala'){const d=o.absorve?.74:.20,x=o.x-s*d,y=min(p.y,o.h.y+.98*o.h.k),z=o.z-k*d,v=R()*TAU;gota(ESTRELA_B,x,y,z,0,0,0,e,e,.62,v);gota(ESTRELA,x,y,z,0,0,0,c,n,.62,v);gota(ANEL,x,y,z,0,0,0,c,n,.42);leque(FAISCA,5,x,y,z,g+PI,.9,2.4,6,.4,3.6,c,n);leque(TRACO,2,x,y,z,g,.25,5,9,-.5,.9,c,n,.9);return}
+      if(p.tipo==='flecha'){const x=o.x-s*.18,y=min(p.y,o.h.y+.98*o.h.k),z=o.z-k*.18,v=R()*TAU;gota(ESTRELA_B,x,y,z,0,0,0,e,e,.66,v);gota(ESTRELA,x,y,z,0,0,0,c,n,.66,v);leque(TRACO,2,x,y,z,g,.25,5,9,-.5,.9,c,n,.9)}
+      leque(FAISCA,7,p.x,p.y,p.z,g,.8,2,6.5,-.5,2.5,c,n);if(p.tipo==='disco')gota(HALO,p.x,p.y,p.z,0,0,0,c,n,.8)},
     toqueForte(p,o){const g=atan2(p.dx,p.dz),c=p.de.cor,n=p.de.nucleo,x=o.x,y=p.y,z=o.z;impacto(x,y,z,1.5,c,n,p.de.escuro);for(let i=0;i<2;i++)cena(.32+.1*i,(B,q)=>B.roda('anel',true,x,y,z,.5+(1.5+.7*i)*sai(q),g,c,1-q,n,.5,op(0,0,0,.7)));leque(TRACO,9,x,y,z,g,.35,5,11,-.6,1.6,c,n,1.4);luzNoChao(x,z,1.1,c)},
     discoVolta(p,como){const c=p.de.cor,n=p.de.nucleo;gota(ANEL,p.x,p.y,p.z,0,0,0,c,n,.9);if(como!=='fim'){impacto(p.x,p.y,p.z,.6,c,n,p.de.escuro);roda(FAISCA,6,p.x,p.y,p.z,.1,2,4,0,2.5,c,n)}},
     pegou(f){f.osso('handR',P);gota(CRUZ,P[0],P[1],P[2],0,0,0,f.cor,f.nucleo,.55);gota(ANEL,P[0],P[1],P[2],0,0,0,f.cor,f.nucleo,.6)},
-    flechaParou(p,como){if(como==='fim')return;const c=p.de.cor,n=p.de.nucleo;gota(ESTRELA,p.x,p.y,p.z,0,0,0,c,n,.4);if(como!=='alvo'){roda(FAISCA,4,p.x,p.y,p.z,.05,1.5,3.5,.5,2,c,n);gota(POEIRINHA,p.x,p.y,p.z,0,.3,0,PO,PO2)}},
-    balaParou(p,como){if(como==='fim')return;gota(ESTRELA,p.x,p.y,p.z,0,0,0,p.cor,p.de.nucleo,.34);if(como!=='alvo'){roda(FAISCA,3,p.x,p.y,p.z,.03,1.5,3.5,.5,2,p.cor,p.de.nucleo);gota(POEIRINHA,p.x,p.y,p.z,0,.3,0,PO,PO2,.8)}},
+    flechaParou(p,como){if(como==='fim'||como==='alvo')return;const c=p.de.cor,n=p.de.nucleo;gota(ESTRELA,p.x,p.y,p.z,0,0,0,c,n,.4);roda(FAISCA,4,p.x,p.y,p.z,.05,1.5,3.5,.5,2,c,n);gota(POEIRINHA,p.x,p.y,p.z,0,.3,0,PO,PO2)},
+    balaParou(p,como){if(como==='fim'||como==='alvo')return;const c=p.cor,n=p.de.nucleo;gota(ESTRELA_B,p.x,p.y,p.z,0,0,0,SOMBRA,SOMBRA,.42,0);gota(ESTRELA,p.x,p.y,p.z,0,0,0,c,n,.42,0);leque(FAISCA,5,p.x,p.y,p.z,atan2(-p.dx,-p.dz),1,1.5,4,.5,2.6,c,n);gota(POEIRINHA,p.x,p.y,p.z,-p.dx*.6,.4,-p.dz*.6,PO,PO2)},
     solta(f,b,g){const x=b[0],y=b[1],z=b[2],c=f.cor,n=f.nucleo;cena(.22,(B,q)=>B.roda('anel',true,x+sin(g)*.25*q,y,z+cos(g)*.25*q,.16+.62*sai(q),g,c,1-q,n,.5,op(0,0,0,.4)));leque(TRACO,3,x,y,z,g,.25,4,8,-.4,.8,c,n);gota(CRUZ,x,y,z,0,0,0,c,n,.34)},
+    // Clarão da boca do cano: língua na direção do tiro, duas asas curtas e a estrela; borda, corpo e miolo.
     boca(x,y,z,g,cor,k){
-      const a=sin(g),b=cos(g),q=.34+.22*k,gt=naTela(a,b);gota(ESTRELA,x+a*.06,y,z+b*.06,0,0,0,cor,ROSA,q*1.3);gota(ESTRELA_B,x+a*.06,y,z+b*.06,0,0,0,SOMBRA,SOMBRA,q);
-      cena(.07,(B,t)=>B.fio('chama',true,x-a*.02,y,z-b*.02,x+a*(.35+.35*k),y,z+b*(.35+.35*k),.26*k+.06,.20*k,cor,1-t*.5,BRANCO,.8,op(0,.4,0,.35)));gota(POEIRINHA,x+a*.2,y+.03,z+b*.2,a*.8,.5,b*.8,PO,PO2,.55,gt);luzNoChao(x+a*.6,z+b*.6,.45,cor,.8);
+      const a=sin(g),b=cos(g),t0=naTela(a,b),e=[cor[0]*.20,cor[1]*.16,cor[2]*.34],n=[mix(cor[0],1,.88),mix(cor[1],1,.88),mix(cor[2],1,.88)],l0=.62+.32*k,j=acaso(-.15,.15);
+      cena(.13,(B,q)=>{const s=q<.30?1:1-suave(.30,1,q),l=l0*(q<.30?.78+.75*q:1+.35*q),ga=q>.3?(q-.3)*.9:0;
+        for(let i=0;i<3;i++){const w=i===0?1.34:i===1?1:.50,c=i===0?e:i===1?cor:n,luz=i===2;
+          B.folha('chama',luz,x+a*l*.44,y,z+b*l*.44,(.25+.07*k)*w*(.25+.75*s),l*(i===0?1.13:i===1?1:.74),t0-PI/2,c,1,c,.8,op(ga,.85,0,.30+.03*i));
+          for(let v=-1;v<2;v+=2){const h=t0+v*1.08+j,d=l*.19;B.folha('chama',luz,x+cos(h)*d,y+sin(h)*d*.8628,z-sin(h)*d*SOBE,.17*w*s,l*.46*(i===2?.7:1),h-PI/2,c,s,c,.7,op(ga,.85,0,.30+.03*i))}
+          B.folha('estrela4',luz,x+a*.04,y,z+b*.04,.44*w*s+.02,.44*w*s+.02,t0+.78,c,s,c,.8,op(0,.7,0,.42+.03*i))}});
+      gota(POEIRINHA,x+a*.24,y+.03,z+b*.24,a*.9,.6,b*.9,PO,PO2,.62);gota(LASCA,x-a*.16,y+.02,z-b*.16,b*.9-a*.5,2.4,-a*.9-b*.5,LATAO,LATAO2,.42);luzNoChao(x+a*.6,z+b*.6,.45,cor,.8);
     },
     cruzou(f,o,nome){peito(o);const c=f.cor,n=f.nucleo,g=naTela(sin(f.h.yaw),cos(f.h.yaw));corte(P[0],P[1],P[2],g+(R()-.5)*.35,1.9,c,n,f.escuro,.8);if(nome!=='travessia')gota(CRUZ,P[0],P[1],P[2],0,0,0,c,n,.7)},
 
@@ -160,36 +211,37 @@ export function efeitos(L){
     // Tudo em volta se move para a peça: arcos que se fecham, faíscas puxadas, pedrinhas que levitam.
     carrega(f,dura,curto=false){
       const c=f.cor,n=f.nucleo,e=f.escuro,s=R()*9;let falta=0;const lugar=()=>f.copias.longe&&!f.copias.longe.fora&&f.naMao==='longe'?f.naArma(0,0,0,P):f.osso('handR',P);
-      cena(dura,(B,q,t)=>{lugar();const [x,y,z]=P,a=suave(0,.25,q),r=mix(1.05,.34,sai(q))*(curto?.85:1);
+      cena(dura,(B,q,t)=>{lugar();f.osso('head',P2,NUCA);const u=P[0]-P2[0],v=(P[1]-P2[1])*.8628-(P[2]-P2[2])*SOBE,d=hypot(u,v)||1,m=max(0,.50-d)*.75/d,x=P[0]+u*m,y=P[1]+v*m*.8628,z=P[2]-v*m*SOBE,a=suave(0,.25,q),r=mix(1.05,.34,sai(q))*(curto?.85:1);
         B.folha('bola',false,x,y,z,r*1.5,r*1.5,0,e,.34*a,e,0,op(.35,0,0,.25));
         for(let i=0;i<4;i++){const g=s+i*TAU/4+t*(9+14*q),k=r*(i%2?1.9:1.5);B.folha('crescente',true,x,y,z,k,k*(i%2?.62:1),g*(i%2?-1:1),c,a*(i%2?.65:.95),n,.45,op(.12+.3*(1-q),0,0,.5))}
-        B.folha('ponto',true,x,y,z,.5+.9*q,.5+.9*q,0,c,.85*a,n,.6,op(0,0,0,.45));if(q>.72)B.folha('estrela4',true,x,y,z,1.5*suave(.72,1,q),1.5*suave(.72,1,q),t*2,c,1,n,.8,op(0,0,0,.6));
+        B.folha('bola',false,x,y,z,.12+.30*q,.12+.30*q,0,c,a,n,0,op(0,.8,0,.42));B.folha('ponto',true,x,y,z,.42+.52*q,.42+.52*q,0,c,.62*a,c,.55,op(0,0,0,.45));if(q>.72){const w=suave(.72,1,q);B.folha('estrela4',false,x,y,z,.98*w,.98*w,t*2,c,1,n,0,op(0,.85,0,.50));B.folha('estrela4',true,x,y,z,.50*w,.50*w,t*2+.78,c,.8,n,.8,op(0,0,0,.52))}
         const w=(t*2.6)%1;B.aro(true,f.x,.03,f.z,mix(1.5,.25,w)-.06,mix(1.5,.25,w)+.05,c,.55*a*w,n,.25,op(0,0,0,.03),20);B.chao('ponto',true,f.x,.02,f.z,3.2,3.2,0,c,.34*a*(.6+.4*q),c,.1,op())},
         {vale:()=>f.acao&&f.vivo&&!f.caido,cada:(dt,q)=>{lugar();falta+=dt*(curto?70:44);while(falta>1){falta--;const a=R()*TAU,w=acaso(-.8,.9),d=acaso(.7,1.25),u=cos(w),k=d/.20;gota(TRACO,P[0]+sin(a)*u*d,P[1]+sin(w)*d,P[2]+cos(a)*u*d,-sin(a)*u*k,-sin(w)*k,-cos(a)*u*k,c,n,1.1);
           if(R()<.30){const b=R()*TAU,j=acaso(.35,1.1);const l=gota(LASCA,f.x+sin(b)*j,.05,f.z+cos(b)*j,0,acaso(.7,1.5),0,PEDRA,PEDRA2,.65);l.leve=true}}}});
     },
     arremessoForte(f,g){
-      f.osso('handR',P);const [x,y,z]=P,c=f.cor,n=f.nucleo,a=sin(g),b=cos(g);impacto(x+a*.3,y,z+b*.3,1.35,c,n,f.escuro);
+      f.osso('handR',P);const [x,y,z]=P,c=f.cor,n=f.nucleo,a=sin(g),b=cos(g);impacto(x+a*.62,y-.06,z+b*.62,1.15,c,n,f.escuro);
       for(let i=0;i<3;i++)cena(.24+.07*i,(B,q)=>B.roda('anel',true,x+a*(.4+.7*i)+a*q*.5,y,z+b*(.4+.7*i)+b*q*.5,.3+(1.7-.35*i)*sai(q),g,c,(1-q)*.95,n,.5,op(0,0,0,.4)));
       leque(FAISCA,12,x,y,z,g,.5,4,10,-.5,2.5,c,n,1.3);leque(POEIRA,6,f.x,.1,f.z,g+PI,.9,1.5,3,.1,.7,PO,PO2);luzNoChao(f.x+a,f.z+b,1.3,c);
     },
+    // quando nasce em volta de quem soltou, a estrela fica por trás e o fogo corre só pelos lados e pelo fundo
     explosao(f,x,y,z,r,k=1){
-      const c=f.cor,n=f.nucleo,e=f.escuro,s=R()*9;impacto(x,y,z,r*.95,c,n,e);luzNoChao(x,z,r*.9,c);marca('rachadura',x,z,r*1.7,SOMBRA,.78,4.5,c,1.1);
-      cena(.14,(B,q)=>{const w=r*(.6+1.0*sai(q));B.folha('bola',true,x,y,z,w,w,0,c,(1-q)*.55,n,.35,op(q*.9,.3,0,.85))});
-      cena(.62,(B,q)=>{const w=sai(q);onda(B,x,z,.3+r*1.25*w,.62*(1-q)+.05,c,n,e,(1-q)*.95,q*.55);if(q>.15){const v=sai((q-.15)/.85);onda(B,x,z,.2+r*.85*v,.34*(1-q)+.04,c,n,e,(1-q)*.6,q*.6)}if(q<.45)raios(B,x,y,z,14,r*(.25+1.3*q),r*(.55+1.9*q),.13*(1-q*2.2)+.02,c,n,1-q*1.8,s)});
+      const c=f.cor,n=f.nucleo,e=f.escuro,s=R()*9,dele=!!f.h&&hypot(f.x-x,f.z-z)<.7,gira=(i,m,g0)=>dele?PI+(i/(m-1)-.5)*PI*1.12+(R()-.5)*.2:s+g0+i*TAU/m,d0=dele?1.25:0;
+      estouro(x,.04,z,r*1.45,c,n,e,'chao',.24);estouro(x,y,z,r*1.30,c,n,e,dele?'atras':'frente');luzNoChao(x,z,r*.9,c,.8);marca('rachadura',x,z,r*1.7,SOMBRA,.78,4.5,c,1.1);
+      cena(.62,(B,q)=>{const w=sai(q);onda(B,x,z,.35+r*1.25*w,.62*(1-q)+.05,c,n,e,(1-q)*.95,q*.55);if(q>.15){const v=sai((q-.15)/.85);onda(B,x,z,.25+r*.80*v,.34*(1-q)+.04,c,n,e,(1-q)*.6,q*.6)}if(q<.45)raios(B,x,y,z,14,r*(.25+1.3*q),r*(.55+1.9*q),.11*(1-q*2.2)+.02,c,n,.8-q*1.6,s)});
       // nuvens de desenho: nascem claras, correm para fora e se rasgam
       const T=[c[0]*.42+.06,c[1]*.34+.05,c[2]*.34+.08],F=[.13+c[0]*.05,.11+c[1]*.04,.15+c[2]*.04];
-      for(let i=0;i<8;i++){const g=s+i*TAU/8,v=acaso(2.4,4.4)*r*.42;gota(BOLHA_E,x+sin(g)*.2,y+acaso(-.3,.3),z+cos(g)*.2,sin(g)*v,acaso(.2,2.6),cos(g)*v,F,T,r*.42)}
-      for(let i=0;i<8;i++){const g=s+.4+i*TAU/8,v=acaso(1.8,3.6)*r*.42;gota(BOLHA,x+sin(g)*.12,y+acaso(-.25,.35),z+cos(g)*.12,sin(g)*v,acaso(-.2,2.2),cos(g)*v,c,[mix(c[0],n[0],.45),mix(c[1],n[1],.45),mix(c[2],n[2],.45)],r*.42)}
-      for(let i=0;i<5;i++){const g=s+.2+i*TAU/5,v=acaso(.8,2.0)*r*.42;gota(BOLHA_C,x+sin(g)*.1,y+acaso(-.2,.3),z+cos(g)*.1,sin(g)*v,acaso(-.2,1.4),cos(g)*v,[mix(c[0],n[0],.5),mix(c[1],n[1],.5),mix(c[2],n[2],.5)],n,r*.42)}
-      roda(POEIRA,10,x,.12,z,.4,2.2,4.6,.1,.9,PO,PO2,1.15);roda(FAISCA_LENTA,16,x,y,z,.1,2.5,7,1,6,c,n,1.2);pedras(x,z,r*.6,round(9*k),1);roda(FAGULHA,10,x,y,z,.5,.4,1.6,.4,1.8,c,n,1.2);
+      for(let i=0;i<8;i++){const g=gira(i,8,0),v=acaso(2.4,4.4)*r*.42;gota(BOLHA_E,x+sin(g)*(.2+d0),y+acaso(-.3,.3),z+cos(g)*(.2+d0),sin(g)*v,acaso(.2,2.6),cos(g)*v,F,T,r*.42)}
+      for(let i=0;i<8;i++){const g=gira(i,8,.4),v=acaso(1.8,3.6)*r*.42;gota(BOLHA,x+sin(g)*(.12+d0),y+acaso(-.25,.35),z+cos(g)*(.12+d0),sin(g)*v,acaso(-.2,2.2),cos(g)*v,c,[mix(c[0],n[0],.45),mix(c[1],n[1],.45),mix(c[2],n[2],.45)],r*.42)}
+      for(let i=0;i<5;i++){const g=gira(i,5,.2),v=acaso(.8,2.0)*r*.42;gota(BOLHA_C,x+sin(g)*(.1+d0),y+acaso(-.2,.3),z+cos(g)*(.1+d0),sin(g)*v,acaso(-.2,1.4),cos(g)*v,[mix(c[0],n[0],.30),mix(c[1],n[1],.30),mix(c[2],n[2],.30)],[mix(c[0],n[0],.80),mix(c[1],n[1],.80),mix(c[2],n[2],.80)],r*.40)}
+      L.depois(.16,()=>{for(let i=0;i<6;i++){const g=gira(i,6,.1),v=acaso(.3,.9);gota(FUMO,x+sin(g)*(.35+d0),y+.25,z+cos(g)*(.35+d0),sin(g)*v,acaso(1.1,2.2),cos(g)*v,F,T,1.9)}});roda(POEIRA,10,x,.12,z,.4,2.2,4.6,.1,.9,PO,PO2,1.15);roda(FAISCA_LENTA,16,x,y,z,.1,2.5,7,1,6,c,n,1.2);pedras(x,z,r*.6,round(9*k),1);roda(FAGULHA,10,x,y,z,.5,.4,1.6,.4,1.8,c,n,1.2);
     },
     salta(f){roda(POEIRA,7,f.x,.08,f.z,.18,1.4,2.6,.1,.5,PO,PO2,.8);cena(.26,(B,q)=>{onda(B,f.x,f.z,.2+.7*sai(q),.14*(1-q)+.02,f.cor,f.nucleo,f.escuro,(1-q)*.8);for(let i=0;i<5;i++){const g=i*TAU/5+.4;B.fio('risco',true,f.x+sin(g)*.24,.1,f.z+cos(g)*.24,f.x+sin(g)*.24,.1+1.5*(1-q),f.z+cos(g)*.24,.05*(1-q),.02,f.cor,1-q,f.nucleo,.5,op(0,0,0,.05))}})},
     // a pisada: o chão racha em luz e três ondas correm, levando poeira e pedra junto
     onda(f,x,z,r){
-      const c=f.cor,n=f.nucleo,e=f.escuro,s=R()*9;impacto(x,.25,z,2.0,c,n,e);luzNoChao(x,z,r*.95,c);marca('rachadura',x,z,r*1.75,SOMBRA,.85,6,c,1.5);let feito=0;
+      const c=f.cor,n=f.nucleo,e=f.escuro,s=R()*9;estouro(x,.045,z,3.3,c,n,e,'chao',.30);luzNoChao(x,z,r*.95,c,.5);marca('rachadura',x,z,r*1.75,SOMBRA,.85,6,c,1.5);let feito=0;
       cena(.85,(B,q)=>{
-        for(let i=0;i<3;i++){const w=lim((q-i*.13)/(1-i*.13));if(w<=0)continue;const v=sai(w);onda(B,x,z,.3+(r-.35*i)*v,(.62-.16*i)*(1-w)**1.4+.035,c,n,e,(1-w)**1.6*(1-.25*i),w*.85)}
+        for(let i=0;i<3;i++){const w=lim((q-i*.13)/(1-i*.13));if(w<=0)continue;const v=sai(w);onda(B,x,z,.45+(r-.20-.40*i)*v,(.70-.16*i)*(1-w)**1.3+.05,c,n,e,(1-w)**1.3*(1-.22*i),w*.85)}
         if(q<.5)for(let i=0;i<14;i++){const g=s+i*TAU/14,d=r*(.25+.72*sai(q*2))*(.8+.2*sin(i*5+s)),h=(.35+.75*abs(sin(i*3.7+s)))*(1-q*2);B.fio('risco',true,x+sin(g)*d,.02,z+cos(g)*d,x+sin(g)*d*1.05,h,z+cos(g)*d*1.05,.12,.02,c,1-q*1.6,n,.5,op(0,0,0,.1))}},
         {cada:(dt,q)=>{const d=.4+r*sai(min(1,q*1.05));while(feito<30&&feito<q*75){feito++;const g=R()*TAU;gota(POEIRA,x+sin(g)*d,.10,z+cos(g)*d,sin(g)*acaso(1.4,3),acaso(.3,1.5),cos(g)*acaso(1.4,3),PO,PO2,1.1)}}});
       pedras(x,z,r*.7,20,1.15);roda(FAISCA_LENTA,18,x,.1,z,.3,3,8,1.5,6,c,n,1.2);roda(FAGULHA,12,x,.2,z,1.4,.2,1,.5,2.2,c,n,1.3);
@@ -198,7 +250,8 @@ export function efeitos(L){
     escudo(f){
       const c=f.cor,n=f.nucleo,e=f.escuro;f.brilhoEscudo=1;
       cena(3.6,(B,q,t)=>{const A=f.absorve,a=suave(0,.12,t)*(t>3.2?1-suave(3.2,3.5,t):1),y=f.h.y+.92*f.h.k,b=f.brilhoEscudo,r=2.05*f.h.k*(1+.05*b)*(.7+.3*sai(min(1,t/.18)));f.brilhoEscudo=b*.90;
-        B.folha('bola',false,f.x,y,f.z,r*1.03,r*1.03,0,e,.20*a,e,0,op(0,.1,0,.05));B.folha('escudo',true,f.x,y,f.z,r,r,.12*sin(t*1.3),c,a*(.34+.10*sin(t*7)+.6*b),n,.30+.4*b,op(0,0,0,.62));B.folha('anel',true,f.x,y,f.z,r*1.04,r*1.04,0,c,a*(.55+.4*b),n,.4,op(0,0,0,.6));
+        // o desenho cheio fica atrás dele; na frente só passa a beirada, para o corpo continuar limpo
+        const h=.62*f.h.k,yb=y-h*.586,zb=f.z-h,g=.12*sin(t*1.3);B.folha('bola',false,f.x,yb,zb,r*1.03,r*1.03,0,e,.34*a,e,0,op(0,.2,0,0));B.folha('escudo',true,f.x,yb,zb,r,r,g,c,a*(.46+.10*sin(t*7)+.5*b),n,.30+.4*b,op(0,0,0,0));B.folha('escudo',true,f.x,y,f.z,r,r,g,c,a*(.26+.40*b),n,.30+.4*b,op(.66-.20*b,0,0,.62));B.folha('anel',true,f.x,y,f.z,r*1.04,r*1.04,0,c,a*(.55+.4*b),n,.4,op(0,0,0,.6));
         B.aro(true,f.x,.03,f.z,.80,.96,c,.65*a,n,.3,op(0,0,0,.03),24);B.chao('ponto',true,f.x,.02,f.z,3,3,0,c,.30*a,c,.1,op());
         const m=min(9,A?.golpes??0);for(let i=0;i<m;i++){const g=t*4.5+i*TAU/m,h=y+.35*sin(t*3+i*2);B.folha('estrela4',true,f.x+sin(g)*.92,h,f.z+cos(g)*.92,.26,.26,t*5+i,c,a,n,.8,op(0,0,0,.3))}},
         {vale:()=>!!f.absorve});
@@ -209,7 +262,7 @@ export function efeitos(L){
       for(let i=0;i<6;i++){const a=R()*TAU,s=.8;gota(TRACO,px+acaso(-.3,.3),y+acaso(-.3,.3),pz+acaso(-.3,.3),-dx/d*3.6+cos(a)*s,sin(a)*s,-dz/d*3.6,c,n,1.1)}
       numero(f,dano,.6,c,true);
     },
-    devolve(f,x,z,r,forca){const y=f.h.y+.9;fx.explosao(f,x,y,z,r*.72,1+forca*.12);const c=f.cor,n=f.nucleo;cena(.42,(B,q)=>{const w=2+r*.9*sai(q);if(q<.6)B.folha('escudo',true,x,y,z,w,w,0,c,(1-q/.6)*.8,n,.4,op(q*1.5,0,0,.6));if(forca>3.5)onda(B,x,z,.4+r*1.35*sai(q),.7*(1-q)+.05,c,n,f.escuro,1-q)});roda(PEDACO,14,x,y,z,.7,3,7,-.5,3.5,c,n,1.5)},
+    devolve(f,x,z,r,forca){const y=f.h.y+.9;fx.explosao(f,x,y,z,r*.72,1+forca*.12);const c=f.cor,n=f.nucleo;cena(.42,(B,q)=>{const w=2+r*.9*sai(q);if(q<.6)B.folha('escudo',true,x,y,z,w,w,0,c,(1-q/.6)*.7,n,.4,op(.50+q*.8,0,0,.6));if(forca>3.5)onda(B,x,z,.4+r*1.35*sai(q),.7*(1-q)+.05,c,n,f.escuro,1-q)});roda(PEDACO,14,x,y,z,.7,3,7,-.5,3.5,c,n,1.5)},
     rastroDeArranque(f){correr(f,'arranque',.34,()=>{const {cor:c,nucleo:n,escuro:e}=f,r=(d,l)=>fita(c,n,e,d,l,{fundo:.3,frente:.03,brilho:.7});return [[fita(c,n,e,.26,0,{fundo:.6,a:.62,frente:.02,afina:.95,miolo:.72}),.18,1.34],[r(.44,.075),1.22],[r(.34,.05),.98],[r(.50,.09),.66],[r(.30,.04),.40],[r(.40,.07),.14]]});const g=f.h.yaw+PI;leque(FAISCA,3,f.x,.08,f.z,g,.5,2,6,.6,3,f.cor,f.nucleo,1.1);gota(POEIRINHA,f.x,.08,f.z,sin(g),.4,cos(g),PO,PO2,1.2);if(R()<.35)L.eco(f,.30,.55)},
     parte(f){
       const c=f.cor,n=f.nucleo,g=f.h.yaw,y=f.h.y+.8*f.h.k,x=f.x,z=f.z,reika=f.id==='reika';for(let i=0;i<2;i++)cena(.26+.10*i,(B,q)=>B.roda('anel',true,x+sin(g)*.5*i,y,z+cos(g)*.5*i,.4+(1.5-.3*i)*sai(q),g,c,1-q,n,.45,op(0,0,0,.2)));
@@ -248,22 +301,25 @@ export function efeitos(L){
       cena(.42,(B,q,t)=>{const w=mix(1.7,.55,sai(min(1,q*2.2)));B.folha('tecnico',true,x,y,z,w,w,g+t*5,c,(1-q)*.95,n,.45,op(0,0,0,.6))});
       corte(x,y,z,g*.1+.75,2.3,c,n,e,1.1);corte(x,y,z,g*.1-.75,2.3,c,n,e,1.1);impacto(x,y,z,1.35,c,n,e);roda(PEDACO,12,x,y,z,.1,2,5,-.8,3,c,n,1.2);luzNoChao(x,z,.9,c);
     },
-    // o asfalto deixa de segurar: um poço de anéis com mãos que puxam para baixo
+    // O asfalto deixa de segurar e vira água funda: anéis que se fecham e mãos que saem do chão. As três de dentro
+    // seguram as pernas de quem está preso. O próprio chão esconde o pedaço da mão que ainda não saiu.
     afunda(f,x,z,r,dura){
-      const c=f.cor,n=f.nucleo,e=f.escuro,s=R()*9;let falta=0;luzNoChao(x,z,r*.8,c);impacto(x,.15,z,1.6,c,n,e);
+      const c=f.cor,n=f.nucleo,e=f.escuro,s=R()*9,m=[mix(c[0],n[0],.40),mix(c[1],n[1],.40),mix(c[2],n[2],.40)];let falta=0;luzNoChao(x,z,r*.8,c);estouro(x,.05,z,2.8,c,n,e,'chao',.28);
       cena(dura,(B,q,t)=>{const a=suave(0,.10,q)*(1-suave(.88,1,q)),w=sai(min(1,t/.45));
-        B.chao('bola',false,x,.014,z,2.3*r*w,2.3*r*w,0,e,.86*a,BREU,0,op(0,.35,0,.015));B.chao('espiral',true,x,.022,z,2.1*r*w,2.1*r*w,-t*.7,c,.30*a,c,.1,op(0,0,0,.02));
-        for(let i=0;i<5;i++){const v=1-(t*.42+i*.2)%1;B.aro(true,x,.026,z,r*v*w*.96,r*v*w*.96+.075,c,a*(1-.7*v)*suave(1,.86,v),n,.25,op(0,0,0,.03))}
-        B.chao('tecnico',true,x,.03,z,1.5*r*w,1.5*r*w,t*.35,c,.42*a,c,.25,op(0,0,0,.03));B.aro(true,x,.032,z,r*w-.05,r*w+.06,c,.9*a,n,.35,op(0,0,0,.03),32);
-        for(let i=0;i<8;i++){const g=s+i*2.4,d=r*(.34+.52*abs(sin(i*4.1+s))),v=(t*.62+i*.31)%1,h=sin(v*PI),X=x+sin(g)*d,Z=z+cos(g)*d,j=.24*sin(t*3+i);B.folha('mao',false,X,.08+.24*h,Z,.56,.64*h+.05,j,e,.95*a*h,[.30,.12,.62],0,op(0,.7,0,.05));B.folha('mao',true,X,.08+.24*h,Z,.50,.58*h+.05,j,c,.80*a*h,n,.40,op(0,0,0,.08))}},
+        B.chao('bola',false,x,.014,z,2.3*r*w,2.3*r*w,0,e,.90*a,BREU,0,op(0,.35,0,.015));B.chao('espiral',true,x,.020,z,2.1*r*w,2.1*r*w,-t*.7,c,.34*a,c,.1,op(0,0,0,.02));B.chao('tecnico',true,x,.022,z,1.25*r*w,1.25*r*w,t*.35,c,.26*a,c,.2,op(0,0,0,.022));
+        for(let i=0;i<4;i++){const v=1-(t*.34+i*.25)%1,d=2.14*r*v*w;if(d>.3)B.chao('agua',true,x,.026,z,d,d,i*1.9+t*.25,c,a*(1-.45*v)*suave(1,.84,v),n,.3,op(0,.55,0,.03))}
+        B.aro(true,x,.032,z,r*w-.05,r*w+.06,c,.9*a,n,.35,op(0,0,0,.03));
+        for(let i=0;i<9;i++){const perto=i<3,g=s+(perto?i*TAU/3:i*2.4),d=perto?.46:r*(.42+.42*abs(sin(i*4.1+s))),v=(t*(perto?.46:.55)+i*.31)%1,h=suave(0,.26,v)*(1-suave(.72,1,v))*a;if(h<.03)continue;
+          const k=perto?.80:.74+.16*sin(i*3+s),X=x+sin(g)*d,Z=z+cos(g)*d+(perto?.10:0),Y=mix(-.62,.34,h)*k,j=.20*sin(t*3.1+i)+(perto?-.35*sin(g):0);
+          B.folha('mao',false,X,Y,Z,k*(.92-.10*sin(t*4+i)),k*1.18,j,e,1,m,0,op(0,.9,0,0));B.folha('mao',true,X,Y,Z,k*(.92-.10*sin(t*4+i)),k*1.18,j,BREU,.10,n,.35,op(0,.6,0,.01));B.chao('agua',true,X,.030,Z,.62*k,.62*k,i,c,.8*h,n,.3,op(0,.4,0,.03))}},
         {cada:(dt,q)=>{falta+=dt*9;while(falta>1){falta--;const g=R()*TAU,d=r*Math.sqrt(R());gota(BRASA,x+sin(g)*d,.05,z+cos(g)*d,0,acaso(.4,1.1),0,c,n,.8)}}});
     },
 
     // ================================================================ Kasumi: traço reto e fino, prata e azul-gelo
     foco(f){
-      const c=f.cor,n=f.nucleo;let falta=0;gota(CRUZ,f.x,f.h.y+1.45*f.h.k,f.z,0,0,0,c,n,.5);luzNoChao(f.x,f.z,1.2,c);
-      cena(.7,(B,q,t)=>{const s=sai(q);B.chao('tecnico',true,f.x,.03,f.z,2.8*s,2.8*s,t*3.5,c,1-q,n,.4,op(0,0,0,.03));onda(B,f.x,f.z,.3+1.3*s,.2*(1-q)+.03,c,n,f.escuro,1-q)});roda(TRACO,18,f.x,.1,f.z,.42,.1,.4,3,7,c,n,1.4);
-      cena(7,(B,q,t)=>{const a=1-suave(.92,1,q);B.chao('tecnico',true,f.x,.03,f.z,1.15,1.15,t*1.6,c,.55*a,n,.2,op(0,0,0,.03))},{vale:()=>f.foco>0,cada:(dt)=>{falta+=dt*(f.h.vel>1?26:13);while(falta>1){falta--;const g=R()*TAU,d=acaso(.22,.42);gota(TRACO,f.x+sin(g)*d,f.h.y+acaso(.1,.9),f.z+cos(g)*d,0,acaso(1.8,3.6),0,c,n,.8)}}});
+      const c=f.cor,n=f.nucleo,e=f.escuro;let falta=0,prox=2.2;olhar(f,c,n,.60,.34);luzNoChao(f.x,f.z,1.2,c,.8);
+      cena(.7,(B,q,t)=>{const s=sai(q);B.chao('bola',false,f.x,.016,f.z,2.9*s,2.9*s,0,e,.60*(1-q),e,0,op(0,.4,0,.015));B.chao('tecnico',true,f.x,.03,f.z,2.8*s,2.8*s,t*3.5,c,1-q,n,.4,op(0,0,0,.03));onda(B,f.x,f.z,.3+1.3*s,.2*(1-q)+.03,c,n,f.escuro,1-q)});roda(TRACO,18,f.x,.1,f.z,.42,.1,.4,3,7,c,n,1.4);
+      cena(7,(B,q,t)=>{const a=1-suave(.92,1,q);B.chao('tecnico',true,f.x,.03,f.z,1.15,1.15,t*1.6,c,.55*a,n,.2,op(0,0,0,.03))},{vale:()=>f.foco>0,cada:(dt,q,t)=>{if(t>prox){prox+=2.2;olhar(f,c,n,.42,.26)}falta+=dt*(f.h.vel>1?26:13);while(falta>1){falta--;const g=R()*TAU,d=acaso(.22,.42);gota(TRACO,f.x+sin(g)*d,f.h.y+acaso(.1,.9),f.z+cos(g)*d,0,acaso(1.8,3.6),0,c,n,.8)}}});
     },
     carregaArco(f,dura,forte=false){
       const c=f.cor,n=f.nucleo;let falta=0;
@@ -286,14 +342,17 @@ export function efeitos(L){
         for(let i=0;i<4;i++){const g=t*1.6+i*TAU/4,d=r*s*1.02;B.chao('losango',true,x+sin(g)*d,.035,z+cos(g)*d,.34,.34,g,c,a,n,.4,op(0,.6,0,.04))}
         // a chuva de verdade: riscos de luz caindo o tempo todo, cada um com o seu anel no chão
         if(t>t0-.16)for(let i=0;i<20;i++){const v=(t-t0+.16)*3.4+i*.0823*7,k=Math.floor(v),u=v-k;if(k<0||(t0-.16+(k-i*.0823*7)/3.4)>fim-.12&&u<.5)continue;const j=i*37+k*101,g=ac(j)*TAU,d=r*.94*Math.sqrt(ac(j+5)),X=x+sin(g)*d,Z=z+cos(g)*d;
-          if(u<.42){const h=mix(7.5,0,u/.42);B.fio('risco',true,X-.30-.05*h,h+1.7,Z,X-.05*h,h,Z,.05,.15,c,1,n,.75,op(0,0,0,.4))}else if(u<.80){const w=(u-.42)/.38;B.aro(true,X,.03,Z,.50*sai(w),.50*sai(w)+.05,c,(1-w)*.9,n,.3,op(0,0,0,.03),12);if(w<.5)B.fio('risco',true,X,.02,Z,X,.9*(1-w),Z,.13,.04,c,1-w*2,n,.7,op(0,0,0,.2))}}});
+          if(u<.42){const h=mix(7.5,0,u/.42);B.fio('risco',true,X-.34-.05*h,h+2.3,Z,X-.05*h,h+.3,Z,.03,.13,c,.9,n,.6,op(0,0,0,.4));B.fio('flecha',true,X-.19-.05*h,h+1.05,Z,X-.05*h,h,Z,.36,.36,c,1,n,.7,op(0,.7,0,.42))}else if(u<.80){const w=(u-.42)/.38;B.aro(true,X,.03,Z,.50*sai(w),.50*sai(w)+.05,c,(1-w)*.9,n,.3,op(0,0,0,.03),12);if(w<.5)B.fio('risco',true,X,.02,Z,X,.9*(1-w),Z,.13,.04,c,1-w*2,n,.7,op(0,0,0,.2))}}});
     },
+    // cai com uma cauda de luz, crava no chão acesa e se desfaz da cauda para a ponta
     flechaCai(f,x,z){
-      const c=f.cor,n=f.nucleo,dx=acaso(-.35,-.15);
-      cena(.46,(B,q,t)=>{const w=min(1,t/.09),y=mix(5.5,0,w);if(w<1)B.fio('risco',true,x+dx*y*.3,y+1.9,z,x+dx*y*.06,y,z,.03,.13,c,1,n,.7,op(0,0,0,.4));else{const a=1-(t-.09)/.37;B.fio('flecha',true,x+dx*.30,.95,z,x,.02,z,.16,.20,c,a,n,.6,op((1-a)*.7,0,0,.2));B.aro(true,x,.03,z,.62*sai(1-a)-.03,.62*sai(1-a)+.05,c,a,n,.35,op(0,0,0,.03),16)}});
+      const c=f.cor,n=f.nucleo,e=f.escuro,dx=acaso(-.40,-.18);
+      cena(1.0,(B,q,t)=>{const w=min(1,t/.09);if(w<1){const y=mix(5.5,0,w);B.fio('risco',false,x+dx*(y+2.8)*.4,y+2.8,z,x+dx*y*.4,y,z,.06,.34,e,.7,e,0,op(0,.4,0,.35));B.fio('risco',true,x+dx*(y+2.8)*.4,y+2.8,z,x+dx*y*.4,y,z,.04,.22,c,1,n,.6,op(0,0,0,.38));B.fio('flecha',true,x+dx*(y+1.1)*.4,y+1.1,z,x+dx*y*.4,y,z,.46,.46,c,1,n,.7,op(0,.7,0,.42));return}
+        const v=(t-.09)/.91,a=1-suave(.75,1,v),j=.05*sin(v*46)*(1-v)**6,X=x+dx*1.05+j;B.fio('flecha',false,X,.98,z,x,.0,z,.52,.52,e,.85*a,e,0,op(v*.96,.9,0,.10));B.fio('flecha',true,X,.96,z,x,.01,z,.40,.40,c,a,n,.55*(1-v),op(v*.96,.7,0,.12));
+        if(v<.45){const u=v/.45,d=.30+1.0*sai(u);B.chao('anel',true,x,.03,z,d,d,0,c,1-u,n,.35,op(0,.3,0,.03))}});
       const p=gota(ESTRELA,x,.12,z,0,0,0,c,n,.55);p.t=-.09;gota(POEIRINHA,x,.08,z,0,.5,0,PO,PO2,1.1).t=-.09;for(let i=0;i<2;i++)gota(TRACO,x,.1,z,acaso(-1.5,1.5),acaso(2,4.5),acaso(-1.5,1.5),c,n,.8).t=-.09;
     },
-    chuvaFim(f,x,z,r){const c=f.cor,n=f.nucleo,s=R()*9;impacto(x,.3,z,2.1,c,n,f.escuro);marca('rachadura',x,z,r*1.5,SOMBRA,.6,4,c,.9);luzNoChao(x,z,r,c);cena(.6,(B,q)=>{onda(B,x,z,.3+r*1.25*sai(q),.6*(1-q)+.05,c,n,f.escuro,1-q,q*.5);for(let i=0;i<12;i++){const g=s+i*TAU/12,d=r*(.35+.6*abs(sin(i*2.3+s)))*(.7+.3*q);B.fio('risco',true,x+sin(g)*d,0,z+cos(g)*d,x+sin(g)*d,2.6*(1-q)+.1,z+cos(g)*d,.10*(1-q),.02,c,1-q,n,.5,op(0,0,0,.1))}});roda(POEIRA,10,x,.1,z,.8,1.6,3.4,.2,.9,PO,PO2);pedras(x,z,r*.6,8,.9);roda(PEDACO,12,x,.3,z,.5,1.5,4,1,4,c,n,1.1)},
+    chuvaFim(f,x,z,r){const c=f.cor,n=f.nucleo,s=R()*9;estouro(x,.045,z,r*1.35,c,n,f.escuro,'chao',.30);marca('rachadura',x,z,r*1.5,SOMBRA,.6,4,c,.9);luzNoChao(x,z,r,c,.3);cena(.6,(B,q)=>{onda(B,x,z,.45+r*1.2*sai(q),.62*(1-q)+.05,c,n,f.escuro,1-q,q*.5);for(let i=0;i<12;i++){const g=s+i*TAU/12,d=r*(.35+.6*abs(sin(i*2.3+s)))*(.7+.3*q);B.fio('risco',true,x+sin(g)*d,0,z+cos(g)*d,x+sin(g)*d,2.6*(1-q)+.1,z+cos(g)*d,.10*(1-q),.02,c,1-q,n,.5,op(0,0,0,.1))}});roda(POEIRA,10,x,.1,z,.8,1.6,3.4,.2,.9,PO,PO2);pedras(x,z,r*.6,8,.9);roda(PEDACO,12,x,.3,z,.5,1.5,4,1,4,c,n,1.1)},
     rastroDeRelampago(f){const T=correr(f,'relampago',.3,()=>{const {cor:c,nucleo:n,escuro:e}=f,r=(d,l)=>fita(GELO,n,e,d,l,{fundo:.3,frente:.05,brilho:.7});return [[fita(c,n,e,.24,0,{fundo:.4,a:.5,frente:.02,afina:.95}),.40,1.20],[r(.46,.07),.92],[r(.34,.04),1.14],[r(.38,.045),.60]]});const c=f.cor,n=f.nucleo,x=f.x,z=f.z,a=T.rx??x,b=T.rz??z;if(hypot(x-a,z-b)>.25){const y0=acaso(.5,1.2),y1=acaso(.5,1.2);cena(.17,(B,q)=>B.fio('raio',true,a,y0,b,x,y1,z,.8,.8,c,1-q,n,.7,op(0,0,0,.2)));T.rx=x;T.rz=z}else if(T.rx===undefined){T.rx=x;T.rz=z}if(R()<.4)L.eco(f,.28,.7);leque(TRACO,2,x,.7,z,f.h.yaw+PI,.4,2,6,-.6,1.4,c,n)},
     cortesNoAr(f,o){
       const c=f.cor,n=f.nucleo,e=f.escuro,s=R()*TAU;for(let i=0;i<7;i++){const d=i*.028,g=s+i*2.05,u=(R()-.5)*.35,v=(R()-.5)*.4;cena(.30+d,(B,q,t)=>{const w=(t-d)/.30;if(w<0)return;peito(o,P,.98);const k=sai(min(1,w*4)),a=1-suave(.3,1,w);B.folha('risco',false,P[0]+u,P[1]+v,P[2],2.5*k,.17*(1-w*.7),g,e,a*.8,e,0,op(0,.5,0,.8));B.folha('risco',true,P[0]+u,P[1]+v,P[2],2.4*k,.10*(1-w*.7),g,c,a,n,.8,op(0,0,0,.95))})}
@@ -306,15 +365,20 @@ export function efeitos(L){
     },
     rastroEscuro(f){correr(f,'escuro',.4,()=>{const {cor:c,nucleo:n,escuro:e}=f,r=(d,l)=>fita(c,n,e,d,l,{fundo:.9,frente:.04});return [[fita(c,n,e,.36,0,{fundo:.95,a:.5,frente:.02,afina:.9}),.14,1.38],[r(.44,.07),1.24],[r(.34,.05),.92],[r(.50,.08),.52]]});for(let i=0;i<2;i++)gota(FUMO,f.x+acaso(-.2,.2),acaso(.1,1.1),f.z+acaso(-.2,.2),0,.4,0,BREU,BREU2,.9)},
     sombra(f){const x=f.x,z=f.z,y=.85*f.h.k,c=f.cor,n=f.nucleo;cena(.34,(B,q)=>{B.folha('espiral',false,x,y,z,2.2*(1-q*.6),2.4*(1-q*.6),q*6,BREU,.9*(1-q),BREU2,0,op(0,.2,0,.3));B.aro(true,x,.03,z,.2+1.2*sai(q),.28+1.3*sai(q),c,1-q,n,.4,op(0,0,0,.03),24)});roda(FUMO,12,x,y,z,.15,.8,2.4,-.6,1.6,BREU,BREU2,1.2);roda(PEDACO,9,x,y,z,.2,1.5,4,-1,3,[.66,.20,1],n,1)},
-    raiva(f){const c=f.cor,n=f.nucleo;peito(f,P,1.3);impacto(P[0],P[1],P[2],.8,c,n,BREU);cena(.5,(B,q)=>onda(B,f.x,f.z,.25+1.1*sai(q),.25*(1-q)+.04,c,n,BREU,1-q));roda(FUMO,8,f.x,.6,f.z,.25,.4,1.2,.8,2.4,BREU,BREU2,1);let falta=0;cena(2.6,()=>{},{vale:()=>f.vivo,cada:dt=>{falta+=dt*15;while(falta>1){falta--;const g=R()*TAU;gota(R()<.5?FUMINHO:BRASA,f.x+sin(g)*.26,acaso(.3,1.5)*f.h.k,f.z+cos(g)*.26,0,acaso(.6,1.6),0,R()<.5?BREU:c,n,.9)}}})},
+    // Perdeu a paciência: o clarão vermelho abre por trás das costas, os olhos acendem e a tinta sobe dele por um tempo.
+    raiva(f){
+      const c=f.cor,n=f.nucleo,x=f.x,z=f.z,k=f.h.k;estouro(x,1.05*k,z,2.1,c,n,BREU,'atras',.32);olhar(f,c,n,.85,.30,true);cena(.5,(B,q)=>onda(B,x,z,.32+1.15*sai(q),.28*(1-q)+.05,c,n,BREU,1-q));
+      roda(FUMO,7,x,.30,z,.32,.7,1.6,.5,1.8,BREU,VIOLETA,.9);roda(CACO,6,x,.5*k,z,.2,1.5,3.5,1,3.2,BREU,c,1);ferve(f,c,n,2.6,16);
+    },
     furia(f){
-      const c=f.auraCor,n=f.nucleo,s=R()*9,x=f.x,z=f.z,y=1.0*f.h.k;impacto(x,y,z,2.4,c,n,BREU);luzNoChao(x,z,2.2,c);marca('rachadura',x,z,3.6,SOMBRA,.8,6,c,1.6);
-      cena(.9,(B,q,t)=>{for(let i=0;i<2;i++){const w=lim((q-i*.16)/(1-i*.16));if(w>0)onda(B,x,z,.3+(3.6-1.1*i)*sai(w),(.6-.2*i)*(1-w)**1.4+.03,c,n,BREU,(1-w)**1.6,w*.85)}if(q<.7)for(let i=0;i<7;i++){const g=s+i*TAU/7+((t*14)|0)*1.7,d=1.1+.6*sin(i*3+s);B.fio('raio',true,x,y*.9,z,x+sin(g)*d*1.5,y+cos(g*2+i)*.9,z+cos(g)*d,.75,.45,c,(1-q)*.95,n,.6,op(0,0,0,.5))}});
-      roda(FUMO,18,x,.5,z,.3,1.5,4,.3,2.6,BREU,BREU2,1.4);roda(CACO,14,x,.6,z,.3,2,5.5,1,5,BREU,c,1.3);pedras(x,z,1.2,10,1);let falta=0;
-      // depois disso a raiva não apaga mais: um fio de fumaça e brasa sobe dele até o fim
-      cena(999,()=>{},{vale:()=>f.vivo,cada:dt=>{falta+=dt*11;while(falta>1){falta--;const g=R()*TAU,w=R()<.45;gota(w?FUMINHO:BRASA,f.x+sin(g)*.30,acaso(.2,1.6)*f.h.k,f.z+cos(g)*.30,0,acaso(.6,1.7),0,w?BREU:c,w?BREU2:n,1)}}});
+      const c=f.auraCor,n=f.nucleo,s=R()*9,x=f.x,z=f.z,k=f.h.k,y=1.0*k;estouro(x,y,z,3.6,c,n,BREU,'atras',.36);estouro(x,.04,z,2.9,c,n,BREU,'chao',.28);olhar(f,c,n,1.1,.36,true);luzNoChao(x,z,2.2,c,.8);marca('rachadura',x,z,3.6,SOMBRA,.8,6,c,1.6);
+      cena(.9,(B,q,t)=>{for(let i=0;i<2;i++){const w=lim((q-i*.16)/(1-i*.16));if(w>0)onda(B,x,z,.4+(3.5-1.1*i)*sai(w),(.66-.2*i)*(1-w)**1.3+.05,c,n,BREU,(1-w)**1.4,w*.85)}if(q<.7)for(let i=0;i<7;i++){const g=s+i*TAU/7+((t*14)|0)*1.7,d=1.1+.6*sin(i*3+s),u=sin(g),v=cos(g);B.fio('raio',true,x+u*.24,y*.8,z+v*.24,x+u*d*1.5,y+cos(g*2+i)*.8,z+v*d,.75,.45,c,(1-q)*.95,n,.6,op(0,0,0,.2))}});
+      roda(FUMO,18,x,.5,z,.3,1.5,4,.3,2.6,BREU,VIOLETA,1.4);roda(CACO,14,x,.6,z,.3,2,5.5,1,5,BREU,c,1.3);pedras(x,z,1.2,10,1);
+      ferve(f,c,n,999,12);// depois disso a raiva não apaga mais: um fio de tinta e brasa sobe dele até o fim
     }
   };
+  // tinta e brasa que sobem do corpo enquanto a raiva durar
+  function ferve(f,c,n,dura,quanto){let falta=0;cena(dura,()=>{},{vale:()=>f.vivo,cada:dt=>{if(f.h.oculto)return;falta+=dt*quanto;while(falta>1){falta--;const g=R()*TAU,w=R()<.55;gota(w?FIAPO:CINZA,f.x+sin(g)*.28,acaso(.35,1.5)*f.h.k,f.z+cos(g)*.28,acaso(-.1,.3),acaso(.6,1.5),0,w?BREU:c,w?VIOLETA:n,1,w?PI/2+acaso(-.5,.5):null)}}})}
   function round(v){return Math.round(v)}
   // Rastro que acompanha o corpo inteiro numa corrida: cria as fitas na primeira chamada e larga quando para.
   const CORRIDAS=new Map();
@@ -353,6 +417,7 @@ export function efeitos(L){
   function voo(V,dt){
     const p=V.p,f=p.de,c=f.cor,n=f.nucleo,dx=p.x-(V.x??p.x),dz=p.z-(V.z??p.z),d=hypot(dx,dz);V.x=p.x;V.z=p.z;const lx=d>1e-4?dz/d:0,lz=d>1e-4?-dx/d:0;
     for(const [t,q] of V.fitas){if(q==='a'||q==='b'){const g=p.andou*3.4+(q==='b'?PI:0),s=sin(g)*.24,h=cos(g)*.24;ponto(t,p.x+lx*s,p.y+h,p.z+lz*s,p.x+lx*s,p.y+h,p.z+lz*s)}else ponto(t,p.x+lx*q,p.y,p.z+lz*q,p.x+lx*q,p.y,p.z+lz*q)}
+    if(V.tipo==='discoCarregado'&&p.fase==='volta'){for(const [t] of V.fitas)largar(t);V.tipo='disco';V.fitas=[[fita(c,n,f.escuro,.24,.30,{fundo:.6,brilho:.4,frente:.1}),0]]}// explodiu: volta como um disco comum
     if(V.tipo==='discoCarregado'){leque(FAISCA,1,p.x,p.y,p.z,p.g+PI,.8,1,4,-.5,2,c,n,1.2);if(R()<.5)gota(BRASA,p.x+acaso(-.3,.3),p.y,p.z+acaso(-.3,.3),0,.5,0,c,n);if(R()<.45)gota(POEIRINHA,p.x,.07,p.z,acaso(-1,1),.4,acaso(-1,1),PO,PO2,1.2)}
     if(V.tipo==='perfurante'&&p.andou>V.rodas){V.rodas+=1.5;const x=p.x,y=p.y,z=p.z,g=p.g;cena(.42,(B,q)=>B.roda('anel',true,x,y,z,.35+1.1*sai(q),g,c,(1-q)*.9,n,.4,op(0,0,0,.2)));gota(POEIRINHA,x,.07,z,acaso(-.6,.6),.5,acaso(-.6,.6),PO,PO2,1.3)}
   }
@@ -400,15 +465,19 @@ export function efeitos(L){
   function voos(B){
     for(const V of VOOS){
       const p=V.p,f=p.de,c=p.tipo==='bala'?p.cor:f.cor,n=f.nucleo,e=f.escuro,x=p.x,y=p.y,z=p.z,s=sin(p.g),k=cos(p.g);
-      if(p.disco){
-        const g=p.giro,cheio=V.tipo==='discoCarregado',r=(cheio?1.12:.95)*(p.tamanho??1),m=cheio?3:2;
-        B.folha('bola',false,x,y,z,r*1.12,r*.68,0,e,cheio?.55:.25,e,0,op(.2,0,0,.02));if(cheio)B.folha('bola',false,x,y,z,r*.98,r*.60,0,c,.55,c,0,op(.25,0,0,.05));
-        for(let i=0;i<m;i++)B.chao('crescente',true,x,y+.02*i,z,r*(1+.13*i),r*(1+.13*i),g+i*TAU/m,c,cheio?.75:.95,n,.45,op(.15,0,0,.25));
-        B.chao('anel',true,x,y,z,r*.72,r*.72,g,c,.7,n,.4,op(0,0,0,.25));B.folha('ponto',true,x,y,z,r*(cheio?.8:.9),r*(cheio?.5:.6),0,c,cheio?.9:.35,n,.6,op(0,0,0,.3));B.chao('ponto',true,x,.02,z,cheio?3.6:2,cheio?3.6:2,0,c,cheio?.45:.25,c,.1,op());
-        if(cheio){const h=agora*15;B.folha('crescente',true,x,y,z,r*1.32,r*(.86+.12*sin(h)),-h,c,.7,n,.4,op(.22,0,0,.4));B.folha('crescente',true,x,y,z,r*1.16,r*(.98+.12*cos(h)),-h*1.3+PI,c,.55,n,.4,op(.3,0,0,.4))}}
+      if(V.tipo==='discoCarregado'){// roda de lâminas em brasa, com o ar se dobrando na frente dela
+        const g=p.giro,r=1.12*(p.tamanho??1),m=V.meio,v=naTela(s,k),h=agora*15;
+        B.folha('bola',false,x,y,z,r*1.30,r*.86,0,e,.90,e,0,op(0,.8,0,.02));B.folha('bola',false,x,y,z,r*1.14,r*.72,0,c,1,m,0,op(0,.85,0,.05));for(let i=0;i<3;i++)B.chao('crescente',false,x,y+.02,z,r*1.04,r*1.04,g+i*TAU/3,m,1,n,0,op(.12,.7,0,.18));
+        B.folha('crescente',false,x+s*.14,y,z+k*.14,r*1.62,r*1.34,v,e,.70,e,0,op(.30,.6,0,.20));B.folha('crescente',false,x+s*.14,y,z+k*.14,r*1.54,r*1.26,v,c,1,n,0,op(.34,.7,0,.24));B.folha('crescente',true,x,y,z,r*1.30,r*(.80+.16*sin(h)),-h,c,.70,m,.4,op(.25,0,0,.30));
+        B.folha('ponto',true,x,y,z,r*.60,r*.42,0,c,.9,n,.6,op(0,0,0,.32));B.folha('ponto',true,x,y,z,r*2.3,r*1.8,0,c,.38,c,.3,op(0,0,0,.02));B.chao('ponto',true,x,.02,z,3.6,3.6,0,c,.50,c,.1,op())}
+      else if(p.disco){
+        const g=p.giro,r=.95*(p.tamanho??1);
+        B.folha('bola',false,x,y,z,r*1.12,r*.68,0,e,.25,e,0,op(.2,0,0,.02));for(let i=0;i<2;i++)B.chao('crescente',true,x,y+.02*i,z,r*(1+.13*i),r*(1+.13*i),g+i*PI,c,.95,n,.45,op(.15,0,0,.25));
+        B.chao('anel',true,x,y,z,r*.72,r*.72,g,c,.7,n,.4,op(0,0,0,.25));B.folha('ponto',true,x,y,z,r*.9,r*.6,0,c,.35,n,.6,op(0,0,0,.3));B.chao('ponto',true,x,.02,z,2,2,0,c,.25,c,.1,op())}
       else if(V.tipo==='perfurante'){B.fio('flecha',false,x-s*1.5,y,z-k*1.5,x+s*.55,y,z+k*.55,.95,.95,e,.7,e,0,op(0,.2,0,.1));B.fio('flecha',true,x-s*1.4,y,z-k*1.4,x+s*.5,y,z+k*.5,.72,.72,c,1,n,.65,op(0,0,0,.3));B.folha('ponto',true,x,y,z,1.5,1.5,0,c,.8,n,.5,op(0,0,0,.3));B.chao('ponto',true,x,.02,z,3.8,3.8,0,c,.5,c,.1,op())}
       else if(V.tipo==='flecha')B.folha('ponto',true,x+s*.3,y,z+k*.3,.34,.34,0,c,.8,n,.6,op(0,0,0,.2));
-      else{const l=.85*(p.comprida??1),m=min(l,p.andou);B.fio('risco',false,x-s*m*1.1,y,z-k*m*1.1,x+s*.16,y,z+k*.16,.20,.20,SOMBRA,.75,SOMBRA,0,op(0,.3,0,.1));B.fio('risco',true,x-s*m,y,z-k*m,x+s*.12,y,z+k*.12,.13,.13,c,1,n,.8,op(0,0,0,.2));B.folha('ponto',true,x,y,z,.42,.42,0,c,.6,n,.4,op(0,0,0,.2))}
+      else{const l=1.15*(p.comprida??1),m=min(l,p.andou);B.fio('risco',false,x-s*m*1.06,y,z-k*m*1.06,x+s*.26,y,z+k*.26,.05,.40,SOMBRA,.85,SOMBRA,0,op(0,.7,0,.10));B.fio('risco',false,x-s*m,y,z-k*m,x+s*.19,y,z+k*.19,.03,.27,c,1,c,0,op(0,.8,0,.15));
+        B.fio('risco',true,x-s*m*.6,y,z-k*m*.6,x+s*.16,y,z+k*.16,.02,.18,c,1,n,.8,op(0,0,0,.20));B.fio('faisca',true,x-s*.15,y,z-k*.15,x+s*.20,y,z+k*.20,.17,.17,c,1,n,.8,op(0,.5,0,.25))}
     }
   }
   // avisos de ataque no chão: o jogador vê onde vai doer e quanto falta

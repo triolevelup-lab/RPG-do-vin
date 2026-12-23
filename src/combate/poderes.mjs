@@ -31,7 +31,7 @@ const TIRO={
 const recolhe=L=>f=>{const c=f.copias.longe;if(c&&f.arma()===ARMAS.lancador&&c.fora&&!L.projeteis.some(p=>p.vivo&&p.de===f&&p.volta))c.fora=false};
 function soltaFlecha(L,f,g,op){
   f.naArma(0,-.32,0,boca);const copia=L.armas.nova('flecha',24);
-  const p=L.disparar({de:f,tipo:'flecha',copia,x:boca[0],y:boca[1],z:boca[2],g,v:26,vy:0,alcance:ARMAS.arco.alcance,raio:.16,k:2.0,forca:1.1,tipoDeDano:'flecha',aoAcertar:(p,o)=>{L.fx.toque(p,o);L.som('flechaEntra')},aoFim:(p,como)=>L.fx.flechaParou(p,como),...op});
+  const p=L.disparar({de:f,tipo:'flecha',copia,x:boca[0],y:boca[1],z:boca[2],g,v:26,vy:0,alcance:ARMAS.arco.alcance,raio:.16,k:2.0,forca:1.1,tipoDeDano:'ponta',aoAcertar:(p,o)=>{L.fx.toque(p,o);L.som('flechaEntra')},aoFim:(p,como)=>L.fx.flechaParou(p,como),...op});
   L.fx.solta(f,boca,g);L.fx.seguir(p,op.especial?'perfurante':'flecha');return p;
 }
 export function bala(L,f,g,{k=1,cor=[1,.8,.4],v=34,abre=.03,y,dano,comprida=1}={}){

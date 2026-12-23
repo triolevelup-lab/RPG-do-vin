@@ -282,7 +282,7 @@ const real=v=>Number(v).toFixed(5),noRosto=homem=>{const p=porteDe(homem);return
 export const genteV=`
 layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in uvec4 aJ;layout(location=3) in vec4 aW;layout(location=4) in vec4 aCor;layout(location=5) in vec2 aUV;
 layout(location=6) in vec4 iP;layout(location=7) in vec4 iA;layout(location=8) in vec4 iB;
-uniform mat4 vista,projecao;uniform float linha;uniform sampler2D ossos,paleta;
+uniform mat4 vista,projecao;uniform float linha,soSombra;uniform sampler2D ossos,paleta;
 out vec3 N,base,wp,wn;out vec4 cor;out vec2 uv;flat out int material;flat out vec4 dado;flat out vec2 fx;
 mat4x3 um(int o,int l){vec4 a=texelFetch(ossos,ivec2(o*3,l),0),b=texelFetch(ossos,ivec2(o*3+1,l),0),c=texelFetch(ossos,ivec2(o*3+2,l),0);return mat4x3(a.x,b.x,c.x,a.y,b.y,c.y,a.z,b.z,c.z,a.w,b.w,c.w);}
 mat4x3 osso(uint i){int o=int(i);mat4x3 a=um(o,int(iA.x));if(iA.z>0.)a=a*(1.-iA.z)+um(o,int(iA.y))*iA.z;return a;}
@@ -293,6 +293,8 @@ void main(){
   float s=sin(iP.w),k=cos(iP.w);p=vec3(k*p.x+s*p.z,p.y,k*p.z-s*p.x)+iP.xyz;n=vec3(k*n.x+s*n.z,n.y,k*n.z-s*n.x);
   base=aP;wp=p;wn=n;uv=aUV;dado=iB;cor=vec4(aCor.rgb,1.);
   fx=iA.z<0.?vec2(iA.y,-iA.z):vec2(0.);// no combate: x é o clarão de quem levou o golpe, y é quanto já virou pó
+  // na sombra, o que já virou pó se recolhe num ponto: a sombra some de baixo para cima junto com o corpo ajoelhado
+  if(soSombra>0.&&fx.y>.002){float b=.75+(mix(-.35,1.25,fx.y)-.5)/.42,y=iP.y+(b<.8?b*.45:.36+b-.8)*iA.w;if(p.y<y)p=vec3(iP.x,y,iP.z);}
   if(fatia>0)cor.rgb*=texelFetch(paleta,ivec2(fatia,int(iB.x)),0).rgb*1.25;
   N=mat3(vista)*n;vec4 v=vista*vec4(p,1.);
   if(linha>0.){float e=material==${M.metal}?.55:material==${M.cabelo}?.85:material==${M.olho}||material==${M.forro}||material==${M.neon}?0.:1.;v.xy+=N.xy*linha*e;v.z-=.016;if(e==0.)v=vec4(0.,0.,1e6,1.);}

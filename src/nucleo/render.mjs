@@ -206,7 +206,7 @@ export function render(tela){
     let p=P.mundoS;gl.useProgram(p.p);gl.uniformMatrix4fv(p.u('vista'),false,ID);gl.uniformMatrix4fv(p.u('projecao'),false,sombra.m);gl.uniform1f(p.u('linha'),0);gl.uniform1f(p.u('tempo'),L.tempo);gl.uniform1f(p.u('vento'),L.vento??1);gl.uniform1i(p.u('soSombra'),1);
     passarFixos(fixos,0);
     for(const q of lotes)if(!q.semSombra){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,q.n)}
-    if(povo.length){p=P.genteS;gl.useProgram(p.p);gl.uniformMatrix4fv(p.u('vista'),false,ID);gl.uniformMatrix4fv(p.u('projecao'),false,sombra.m);gl.uniform1f(p.u('linha'),0);gl.uniform1i(p.u('ossos'),0);gl.uniform1i(p.u('paleta'),3);gl.disable(gl.CULL_FACE);
+    if(povo.length){p=P.genteS;gl.useProgram(p.p);gl.uniform1f(p.u('soSombra'),1);gl.uniformMatrix4fv(p.u('vista'),false,ID);gl.uniformMatrix4fv(p.u('projecao'),false,sombra.m);gl.uniform1f(p.u('linha'),0);gl.uniform1i(p.u('ossos'),0);gl.uniform1i(p.u('paleta'),3);gl.disable(gl.CULL_FACE);
       for(const g of povo){if(g.semSombra)continue;ossosDe(g);desenhar(g.malha,g.malha.sombra[0],g.malha.sombra[1],g.n)}gl.enable(gl.CULL_FACE)}
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 3. a cena
