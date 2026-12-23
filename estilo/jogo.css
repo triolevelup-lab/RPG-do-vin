@@ -53,6 +53,16 @@ button:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
 #cartao{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#07051a;transition:opacity .8s;padding:24px}
 #cartao small{font-size:15px;color:var(--neon2);font-weight:650}
 #cartao h2{margin:8px 0 0;font-size:clamp(30px,6vw,54px);font-weight:750;text-wrap:balance}
+/* tela de carregar com imagem e narrador */
+#quadro{position:fixed;inset:0;overflow:hidden;background:#07051a;transition:opacity .6s;cursor:pointer}
+#quadro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--foco,20% 40%);transform-origin:24% 34%;animation:chega 16s cubic-bezier(.2,.6,.2,1) both}
+#quadro::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgba(7,4,26,.92),rgba(7,4,26,.30) 46%,rgba(7,4,26,0) 66%),radial-gradient(120% 120% at 40% 36%,rgba(7,4,26,0) 52%,rgba(7,4,26,.62))}
+.narra{position:absolute;z-index:1;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,calc(100vw - 32px));padding:16px 20px 12px;border-radius:16px;background:var(--painel);border:1.5px solid var(--borda);box-shadow:0 8px 34px rgba(6,3,24,.55);animation:sobe .3s}
+.narra b{display:inline-block;margin:-32px 0 6px -4px;padding:6px 16px;border-radius:10px;background:linear-gradient(90deg,#8a5a2c,#7a3f8f);font-size:15px;border:1px solid rgba(255,225,190,.45)}
+.narra p{margin:0;font-size:18px;line-height:1.45;min-height:2.9em;text-wrap:pretty}
+.narra .barra{height:4px;margin-top:6px;transition:opacity .4s}
+.narra em{display:block;margin-top:5px;text-align:right;font-style:normal;font-size:12px;color:var(--fraco)}
+@keyframes chega{from{transform:scale(1.16) translate(-3%,1.5%)}to{transform:none}}
 #janela{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:rgba(7,4,26,.55);padding:14px;animation:apa .2s}
 .caixa{scroll-padding:72px 0 14px;width:min(880px,100%);max-width:100%;max-height:calc(100dvh - 28px);overflow:auto;touch-action:pan-y;padding:0 20px 20px;border-radius:20px;background:linear-gradient(170deg,rgba(30,22,72,.97),rgba(14,10,38,.97));border:1.5px solid var(--borda);box-shadow:0 16px 60px rgba(4,2,20,.7)}
 /* o título e o ✕ ficam parados no alto enquanto o resto da janela rola */
@@ -97,6 +107,7 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
 #menu .itens{display:grid;gap:min(12px,2vh);width:min(320px,40vw);min-width:230px}
 #menu .itens .bt{min-height:min(52px,11vh);text-align:left;font-size:18px;background:rgba(40,28,96,.66)}
 @media (orientation:portrait){
+  #quadro img{height:128%;--foco:17% 0}
   /* em pé, o nome do lugar quebra em duas linhas em vez de passar por baixo do relógio */
   #lugar{max-width:calc(100vw - 226px)}#lugar b{font-size:17px;line-height:1.15}
   .roupas{grid-template-columns:1fr 1fr}.cidades{grid-template-columns:1fr}.cidade canvas{aspect-ratio:16/8}
@@ -107,7 +118,8 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
 }
 /* celular deitado: o aviso desce para o meio de baixo e não tampa quem está jogando */
 @media (orientation:landscape) and (max-height:560px){#aviso{top:auto;bottom:max(20px,env(safe-area-inset-bottom));font-size:14px;padding:9px 16px;max-width:max(260px,calc(100vw - 590px))}}
-@media (max-height:430px){.roupa canvas{aspect-ratio:1/1}.caixa{padding:0 14px 14px}.caixa header{margin:0 -14px 2px;padding:10px 14px 8px}#fala p{min-height:1.5em;font-size:16px}.cidade canvas{aspect-ratio:16/7}}
+@media (max-height:430px){.narra{padding:9px 16px 7px;bottom:max(10px,env(safe-area-inset-bottom));width:min(660px,calc(100vw - 28px))}.narra b{margin:-24px 0 2px -6px;padding:3px 13px;font-size:13px}.narra p{font-size:15.5px;line-height:1.35;min-height:1.35em}.narra .barra{height:3px;margin-top:5px}.narra em{margin-top:3px;font-size:11px;line-height:1}
+.roupa canvas{aspect-ratio:1/1}.caixa{padding:0 14px 14px}.caixa header{margin:0 -14px 2px;padding:10px 14px 8px}#fala p{min-height:1.5em;font-size:16px}.cidade canvas{aspect-ratio:16/7}}
 @keyframes sobe{from{opacity:0;translate:0 12px}}
 @keyframes nasce{from{opacity:0;scale:.7}}
 @keyframes apa{from{opacity:0}}

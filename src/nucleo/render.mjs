@@ -241,5 +241,5 @@ export function render(tela){
     const q=P.fim;gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.uniform1i(q.u('cena'),0);gl.uniform1i(q.u('b1'),1);gl.uniform1i(q.u('b2'),2);gl.uniform1f(q.u('forca'),forca);gl.uniform1f(q.u('vinheta'),op.vinheta??.30);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,alvo.a.t);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,alvo.d.t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,alvo.cena.t);gl.drawArrays(gl.TRIANGLES,0,3);
   }
-  return {gl,Q,pronto,medir,quadro,malhaMundo,malhaPeca,malhaGente,texturaOssos,mandarOssos,texturaPaleta,usarLetras,mapaDeLuz,conta,soltarTextura:t=>gl.deleteTexture(t),get largura(){return W},get altura(){return H}};
+  return {gl,Q,pronto,perdida:()=>gl.isContextLost(),medir,quadro,malhaMundo,malhaPeca,malhaGente,texturaOssos,mandarOssos,texturaPaleta,usarLetras,mapaDeLuz,conta,soltarTextura:t=>gl.deleteTexture(t),get largura(){return W},get altura(){return H}};
 }

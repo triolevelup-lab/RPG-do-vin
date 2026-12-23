@@ -43,9 +43,9 @@ async function juntar(caminho){
 // este marco e roda esse pedaço num Worker, sem repetir nada no arquivo.
 blocos.push('// fim da oficina '+await juntar(join(fontes,'gente/oficina.mjs')));
 await juntar(join(fontes,'jogo/main.mjs'));
-// As poucas imagens do jogo (arte do menu e logotipo) entram dentro do próprio HTML.
+// As poucas imagens do jogo (arte do menu, logotipo e a Rachel dormindo) entram dentro do próprio HTML.
 const arte={};
-for(const [nome,tipo] of [['menu.webp','image/webp'],['logo.webp','image/webp']])
+for(const [nome,tipo] of [['menu.webp','image/webp'],['logo.webp','image/webp'],['rachel.webp','image/webp']])
   arte[nome.split('.')[0]]=`data:${tipo};base64,`+(await readFile(join(raiz,'arte',nome))).toString('base64');
 const css=await readFile(join(raiz,'estilo/jogo.css'),'utf8');
 const html=(await readFile(join(raiz,'modelo.html'),'utf8'))

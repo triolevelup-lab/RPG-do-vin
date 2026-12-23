@@ -14,7 +14,7 @@ import {desenharMapa} from './mapa.mjs';
 import {povo} from '../vida/povo.mjs';
 import {cidadeViva} from '../vida/cidade.mjs';
 import {familia} from '../vida/familia.mjs';
-import {controles} from './controles.mjs';
+import {controles,tocavel} from './controles.mjs';
 import {interface_,espera,quadroLivre} from './interface.mjs';
 import {som as fazerSom} from './som.mjs';
 import {ler,gravar,novo} from './guarda.mjs';
@@ -41,7 +41,7 @@ const degraus=[{esc:1,sombra:2048,am:4,brilho:true},{esc:.86,sombra:1536,am:4,br
 function medir(){const d=degraus[nivel],q=Math.min(devicePixelRatio||1,2)*d.esc;R.Q.sombra=d.sombra;R.Q.amostras=d.am;R.Q.brilho=d.brilho;R.medir(innerWidth*q,innerHeight*q)}
 addEventListener('resize',medir);medir();
 const ctl=controles(area,{acao:()=>agir(),pulo:()=>ui.falando||J.sentada?agir():pular(),menu:()=>pausa(),zoom:d=>{estado.zoom=d===0?(estado.zoom+1)%3:limita(estado.zoom+d,0,2)}});
-$('bAcao').onclick=()=>agir();$('bMenu').onclick=()=>pausa();$('bPulo').onpointerdown=e=>{e.preventDefault();pular()};
+tocavel($('bAcao'),()=>agir());tocavel($('bMenu'),()=>pausa());tocavel($('bPulo'),()=>pular());
 // ---- pulo: vale andando, correndo ou parada
 let querPular=0;
 function pular(){if(J.travado||J.sentada||ui.ocupada||viajando||J.montada)return;querPular=.14}
@@ -98,10 +98,20 @@ J.virarPara=g=>{const h=J.h,a=h.giro,d=curto(g-a);return J.animar(Math.min(.5,.1
 J.sentar=async t=>{
   // assento com mesa na frente (s.tras): chega por trás e passa as pernas por cima do banco
   const s=t.lugar??J.cena.sentar,h=J.h,d=s.tras?-.46:.60,y=(s.y??.38)-.585;J.travar(true);await J.andarAte(s.x+Math.sin(s.g)*d,s.z+Math.cos(s.g)*d,{perto:s.tras?.05:.10,max:s.tras?1.4:2.5});J.semColisao=true;h.livre=false;await J.virarPara(s.g);
-  await h.encenar(s.tras?(s.tras==='gira'?giraNoBanco:passarPerna)(-d,y):sentar(d+(s.fundo??-.02),y),{entra:.12,sai:.55,segura:true});J.sentada=true;J.travado=false;h.livre=false;ui.acao('Levantar','senta');
+  await h.encenar(s.tras?(s.tras==='gira'?giraNoBanco:passarPerna)(-d,y):sentar(d+(s.fundo??-.02),y),{entra:.12,sai:.55,segura:true});J.sentada=true;J.travado=false;ctl.travar(false);h.livre=false;ui.acao('Levantar','senta');
   if(s.fala)await J.diz(s.fala);
 };
-async function levantar(){J.sentada=false;J.travado=true;await J.h.soltarPose();J.semColisao=false;J.travar(false)}
+async function levantar(){if(!J.sentada)return;J.sentada=false;J.travado=true;await J.h.soltarPose();J.semColisao=false;J.travar(false)}
+// Rede de segurança: quem está livre e empurra o analógico tem de sair do lugar. Se uma pose ficou presa
+// no corpo, ela é solta; se a pessoa ficou dentro de um móvel, vai para o ponto livre mais perto.
+let parada=0,deOnde=[0,0],quisSair=0;
+function vigiar(en,dt){
+  const h=J.h,c=J.cena;if(J.sentada){quisSair=!ui.ocupada&&ctl.ler().forca>.35?quisSair+dt:0;if(quisSair>.12){quisSair=0;levantar()}parada=0;return}
+  if(!(en.forca>.3)||guia||J.travado||J.montada||ui.ocupada||viajando||h.noAr){parada=0;deOnde=[h.x,h.z];return}
+  if(Math.hypot(h.x-deOnde[0],h.z-deOnde[1])>.06){parada=0;deOnde=[h.x,h.z];return}
+  parada+=dt;if(parada<.7)return;parada=0;h.livre=true;if(h.encena){h.encena.segura=false;h.encena.t=Math.max(h.encena.t,h.encena.dura)}J.semColisao=false;
+  if(c.colisor?.livre(h.x,h.z,.17)===false)for(let r=.15;r<1.6;r+=.15){for(let i=0;i<16;i++){const g=Math.atan2(en.x,en.z)+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/8,x=h.x+Math.sin(g)*r,z=h.z+Math.cos(g)*r;if(c.colisor.livre(x,z,.24)){h.levar(x,z,h.giro);return}}}
+}
 
 // ---- troca de mapa
 const cenaPovo=povo(R,E),viva=cidadeViva(J,cenaPovo);J.povo=cenaPovo;J.viva=viva;const lar=J.familia=familia(J);ligarCasa(J);
@@ -191,14 +201,14 @@ J.conversar=conversar;
 const descer={acao:()=>moto.desmontar(),semGiro:true};
 let avisou=0;function avisarMoto(s){if(s.para&&performance.now()-avisou>6000){avisou=performance.now();ui.aviso('De moto não dá para entrar. Estacione aqui fora primeiro.')}return false}
 // ---- cada quadro
-let antes=0,media=16,pesado=0,relogioPasso=0;
+let antes=0,media=16,pesado=0,relogioPasso=0;const falhou=new Set(),vidaEmVolta=[['cidade',dt=>viva.passo(dt)],['família',dt=>lar.passo(dt)],['moto',()=>moto.barrar()],['mapa',(dt,c)=>{for(const f of c.atualizar)f(dt,J)}]];
 function desenhar(){
   const c=J.cena;cam=camera(camX,0,camZ,camA,innerWidth/innerHeight);const L=luzDaHora(estado.hora,J.tempo,c.dentro);viva.antesDeDesenhar?.(cam,L);
   R.mandarOssos(pessoas.atual().ossos(),J.h.total,J.h.ossos);for(const n of lar.lista)R.mandarOssos(n.p.ossos(),n.h.total,n.h.ossos);R.quadro(c,cam,L);J.cam=cam;
 }
 function quadro(agora,manual){
   if(!manual)requestAnimationFrame(quadro);
-  let dt=(agora-antes)/1000;antes=agora;if(!J.cena||document.hidden||J.parado)return;
+  let dt=(agora-antes)/1000;antes=agora;if(!J.cena||J.parado)return;// quem manda parar é o navegador: página escondida não recebe quadro nenhum
   if(!manual&&dt<.5){media+=(dt*1000-media)*.04;if(estado.qualidade==='auto'){pesado=media>25?pesado+dt:Math.max(0,pesado-dt*2);if(pesado>4&&nivel<3){nivel++;pesado=-6;media=16;medir()}}}
   dt=limita(dt,.001,.05);J.tempo+=dt;const c=J.cena,h=J.h;
   if(J.vivo&&!J.semRelogio){const calma=H.devagar();if(!calma||estado.hora<23.4||estado.hora>23.6)estado.hora+=dt/60*(calma?.25:1);if(estado.hora>=24){estado.hora-=24;estado.dia++}ui.relogio(estado.hora,estado.dia)}
@@ -206,12 +216,14 @@ function quadro(agora,manual){
   let en=ctl.ler();
   if(guia){const dx=guia.x-h.x,dz=guia.z-h.z,d=Math.hypot(dx,dz);guia.t-=dt;if(d<guia.perto||guia.t<0){const ok=guia.ok;guia=null;en={x:0,z:0};h.livre=!J.travado;ok()}else en={x:dx/d,z:dz/d,forca:guia.correr?.95:limita(d*1.2,.3,.62),correr:guia.correr}}
   else if(J.travado||ui.ocupada||J.sentada)en={x:0,z:0,forca:0};
+  if(J.vivo)vigiar(en,dt);
   if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
   if(J.montada&&!moto.ocupada){moto.pilotar(en,dt,c.colisor,c.chaoEm);h.passo({},dt,null,c.chaoEm)}else h.passo(en,dt,J.semColisao?null:c.colisor,c.chaoEm);gole.passo(dt);moto.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro;
   if(h.pulou){som.tocar('pulo');O.poeira(h,4,.55)}if(h.pousou){som.tocar('pouso');O.poeira(h,9)}O.passo(dt);
   if(h.pisou)som.tocar(c.dentro?(estado.roupa==='pijama'&&J.quem==='rachel'?'passoMacio':c.passo??'passoMadeira'):'passo');
   for(const p of c.portas??[]){if(!p.folhas)continue;const d=Math.hypot(h.x-p.x,h.z-p.z),q=p.abrir??(p.npc>0||!p.trancada&&!p.cabine&&p.para&&d<1.45?1:0);p.ab=(p.ab??0)+(q-(p.ab??0))*(1-Math.exp(-dt*9));for(const f of p.folhas)f.fase=p.ab*(p.folha==='elevador'||p.folha==='portaVidro'||p.folha==='portaClara'?.46:.94)}
-  viva.passo(dt);lar.passo(dt);moto.barrar();for(const f of c.atualizar)f(dt,J);
+  // um enfeite com defeito não pode parar o jogo: o erro é anotado uma vez e o resto segue
+  for(const [n,f] of vidaEmVolta)try{f(dt,c)}catch(e){if(!falhou.has(n)){falhou.add(n);console.error(n,e)}}
   const [x,z,a]=mirar(),k=1-Math.exp(-dt*(J.foco?2.2:7));camX+=(x-camX)*k;camZ+=(z-camZ)*k;camA+=(a-camA)*(1-Math.exp(-dt*(J.foco?2:5)));
   if(J.vivo){verSaidas();escolherToque();relogioPasso+=dt;if(relogioPasso>15){relogioPasso=0;if(!J.travado)J.salvar()}if(!c.dentro){const m=estaNoite()?'noite':'cidade';som.clima(m)}}
   if(!viajando||manual)desenhar();
@@ -253,11 +265,13 @@ async function abrir(){
     som.ligar();
     if(v==='novo'){
       const s=estado.som,q=estado.qualidade;Object.assign(estado,novo(),{som:s,qualidade:q});
-      // a manhã é preparada enquanto o cartão está na tela; se faltar algo, aí sim aparece a espera
-      let k=0,L=null,ok=false;const pronto=aprontar('pijama',null,v=>{k=v;L?.vai(.1+.85*k)}).then(()=>{ok=true});pronto.catch(()=>{});
-      await ui.escuro(1,0);J.h=pessoas.atual().h();await ui.fecharMenu();await ui.cartao('CAPÍTULO 1','Uma nova manhã');
-      if(!ok){L=ui.carregar('Preparando a cidade',true);L.vai(.1+.85*k);await pronto;await L.fim()}
-      abrirCena('quarto');vestir('pijama');J.semRelogio=true;J.vivo=true;await acordar(J);J.semRelogio=false;
+      // A manhã é preparada enquanto o cartão e o narrador estão na tela. O quarto também já fica montado e
+      // desenhado por baixo da imagem, então quando ela some não falta mais nada.
+      const N=ui.narrar({arte:ARTE.rachel,falas:['Mais um dia começa em Nexus Prime.','Lá fora a cidade já acordou faz tempo. Aqui dentro, a Rachel ainda está no quinto sono.']});
+      const pronto=aprontar('pijama',null,v=>N.vai(.05+.75*v));pronto.catch(()=>{});
+      await ui.escuro(1,0);J.h=pessoas.atual().h();await Promise.all([ui.fecharMenu(),N.imagem()]);await ui.cartao('CAPÍTULO 1','Uma nova manhã');N.comeca();
+      await pronto;N.vai(.82);await quadroLivre();abrirCena('quarto');vestir('pijama');J.semRelogio=true;N.vai(.92);for(let i=0;i<6;i++)await quadroLivre();N.vai(1);
+      await N.passou;await N.fim();J.vivo=true;await acordar(J);J.semRelogio=false;
     }else{
       // a tela de carregar já está pronta por baixo do menu; o trabalho anda enquanto ele some
       const L2=ui.carregar('Voltando para a cidade'),fechou=ui.fecharMenu();await L2.vai(.08);await quadroLivre();
@@ -280,7 +294,11 @@ J.passarPara=async(id,{cena,chegada,titulo,etapa,hora,fica,arruma,depois})=>{
 J.fimDoExpediente=()=>comecoDoMakoto(J);
 J.jogarCartas=(t,d)=>jogarCartas(J,t,d);J.pulo=pular;J.quadro=quadro;J.abrirCena=abrirCena;J.vestir=vestir;J.mirarJa=mirarJa;J.levantar=levantar;J.agir=agir;J.carga=C;J.nivel=()=>nivel;
 addEventListener('visibilitychange',()=>{som.pausar(document.hidden);if(document.hidden)J.salvar()});addEventListener('pagehide',()=>J.salvar());
-tela.addEventListener('webglcontextlost',e=>{e.preventDefault();J.salvar();ui.aviso('A imagem reiniciou. Recarregando...');setTimeout(()=>location.reload(),900)});
+// A placa de vídeo do celular pode desligar o desenho (ao trocar de aplicativo, por exemplo). A partida é
+// salva e a página recarrega; se o aplicativo não deixar recarregar sozinho, aparece um botão.
+let caiu=false;function semImagem(e){e?.preventDefault?.();if(caiu)return;caiu=true;J.salvar();ui.aviso('A imagem reiniciou. Recarregando...');setTimeout(()=>location.reload(),900);
+  setTimeout(()=>ui.abrir('A imagem parou',(c,f)=>{const b=ui.el('button','bt forte','Abrir de novo');b.onclick=()=>f(1);c.append(ui.el('p','','A sua partida está salva. Toque para continuar de onde parou.'),b)},{larga:'440px'}).then(()=>location.reload()),4200)}
+tela.addEventListener('webglcontextlost',semImagem);setInterval(()=>{if(J.vivo&&R.perdida())semImagem()},2500);
 // Se a abertura falhar, isso tem de aparecer na tela, com saída: um menu que não responde não diz nada.
 abrir().catch(async e=>{
   console.error(e);const c=ui.abrir('O jogo não conseguiu abrir',(c,f)=>{const b=ui.el('button','bt forte','Tentar de novo');b.onclick=()=>f(1);c.append(ui.el('p','','A sua partida continua salva. O erro foi: '+(e?.message??e)),b)},{larga:'440px'});

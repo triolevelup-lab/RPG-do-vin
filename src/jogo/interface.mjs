@@ -1,4 +1,5 @@
 // Tudo que aparece por cima do jogo: relógio, falas, janelas, carregamento e menu.
+import {tocavel} from './controles.mjs';
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const svg=p=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='#000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>${p}</svg>`)}")`;
 const icones={mao:svg("<path d='M15 25V11a3 3 0 0 1 6 0v11M21 21V8a3 3 0 0 1 6 0v13M27 21V11a3 3 0 0 1 6 0v14M33 24v-6a3 3 0 0 1 6 0v11c0 9-5 14-13 14-7 0-10-3-13-9l-5-9c-1-3 3-5 5-2l4 5'/>"),
@@ -6,7 +7,7 @@ const icones={mao:svg("<path d='M15 25V11a3 3 0 0 1 6 0v11M21 21V8a3 3 0 0 1 6 0
   pulo:svg("<path d='M24 31V9M14 18L24 8l10 10'/><path d='M10 40c4-4 8-4 14-4s10 0 14 4'/>"),xicara:svg("<path d='M9 17h24v11a11 11 0 0 1-11 11h-2A11 11 0 0 1 9 28z'/><path d='M33 20h3a5 5 0 0 1 0 11h-4M17 11V7M25 11V6'/>"),
   moto:svg("<circle cx='11' cy='32' r='7'/><circle cx='37' cy='32' r='7'/><path d='M11 32l8-11h12l6 11M31 21l-3-7h6M19 21l-4-4h-4'/>")};
 export function interface_(som){
-  const ui={},hud=$('hud');$('bPulo').querySelector('i').style.setProperty('--ic',icones.pulo);$('bBeber').querySelector('i').style.setProperty('--ic',icones.xicara);let falando=null,avisoT=0,lugarT=0,janela=null,ultimoMin=-1;
+  const ui={},hud=$('hud');$('bPulo').querySelector('i').style.setProperty('--ic',icones.pulo);$('bBeber').querySelector('i').style.setProperty('--ic',icones.xicara);let falando=null,avisoT=0,lugarT=0,janela=null,ultimoMin=-1,narrando=null;
   ui.mostrarHud=v=>{hud.hidden=!v};
   ui.relogio=(h,dia)=>{const m=Math.floor(h*60/5)*5;if(m===ultimoMin)return;ultimoMin=m;const H=Math.floor(m/60)%24;$('relogio').querySelector('b').textContent=String(H).padStart(2,'0')+':'+String(m%60).padStart(2,'0');$('relogio').querySelector('span').textContent='Dia '+dia;$('relogio').classList.toggle('noite',H<6||H>=18)};
   ui.lugar=(a,b='')=>{const l=$('lugar');l.querySelector('b').textContent=a;l.querySelector('span').textContent=b;l.classList.add('vivo');clearTimeout(lugarT);lugarT=setTimeout(()=>l.classList.remove('vivo'),3200)};
@@ -19,15 +20,28 @@ export function interface_(som){
   ui.falar=(quem,texto,{opcoes,aoFalar,solta=false}={})=>new Promise(ok=>{
     const f=$('fala'),p=f.querySelector('p'),op=f.querySelector('.opcoes'),em=f.querySelector('em');f.querySelector('b').textContent=quem??'';p.textContent='';op.textContent='';f.hidden=false;em.hidden=!!opcoes||solta;
     let i=0,feito=false;const T=[...texto];aoFalar?.(T.length*.032);
-    const fim=()=>{feito=true;clearInterval(t);p.textContent=texto;if(opcoes)for(const [n,o] of opcoes.entries()){const b=el('button','bt'+(n?'':' forte'),o);b.onclick=e=>{e.stopPropagation();som.tocar('clique');sair(n)};op.append(b);if(!n)b.focus({preventScroll:true})}};
+    const fim=()=>{feito=true;clearInterval(t);p.textContent=texto;if(opcoes)for(const [n,o] of opcoes.entries()){const b=el('button','bt'+(n?'':' forte'),o);tocavel(b,e=>{e.stopPropagation();som.tocar('clique');sair(n)});op.append(b);if(!n)b.focus({preventScroll:true})}};
     const t=setInterval(()=>{i++;p.textContent=T.slice(0,i).join('');if(i%3===0&&T[i-1]!==' ')som.tocar('fala');if(i>=T.length)fim()},26);
     const sair=v=>{clearInterval(t);falando=null;ui.fechou=performance.now();f.hidden=true;ok(v)};
     falando={avanca(){if(!feito)fim();else if(!opcoes){som.tocar('clique');sair(0)}},fecha:()=>sair(-1),em:performance.now()};
   });
-  $('fala').addEventListener('click',()=>falando?.avanca());
-  ui.avancar=()=>{if(falando){if(performance.now()-falando.em>120)falando.avanca();return true}return false};
+  tocavel($('fala'),()=>falando?.avanca());
+  ui.avancar=()=>{if(narrando){narrando();return true}if(falando){if(performance.now()-falando.em>120)falando.avanca();return true}return false};
   Object.defineProperties(ui,{ocupada:{get:()=>!!falando||!!janela},falando:{get:()=>!!falando},janelaAberta:{get:()=>!!janela}});
   ui.cartao=async(cima,titulo,ms=2300)=>{const c=$('cartao');c.querySelector('small').textContent=cima;c.querySelector('h2').textContent=titulo;c.style.opacity=1;c.hidden=false;await espera(ms);c.style.opacity=0;await espera(800);c.hidden=true};
+  // Tela de carregar com imagem: o narrador conta onde estamos enquanto o próximo mapa fica pronto. Cada
+  // toque completa ou passa uma frase; "passou" chega quando a última foi lida, "vai" enche a barrinha.
+  tocavel($('quadro'),()=>narrando?.());
+  ui.narrar=({arte,falas,quem='Narrador',foco})=>{
+    const q=$('quadro'),p=q.querySelector('p'),em=q.querySelector('em'),barra=q.querySelector('.barra'),img=q.querySelector('img'),caixa=q.querySelector('.narra');let n=0,i=0,t=0,pronta=false,ok;
+    img.src=arte;if(foco)img.style.setProperty('--foco',foco);q.querySelector('b').textContent=quem;p.textContent='';em.textContent='';caixa.hidden=true;barra.style.opacity=1;barra.firstElementChild.style.width='0';q.style.opacity=1;q.hidden=false;
+    const T=()=>[...falas[n]],dica=()=>{em.textContent=i<T().length?'':n<falas.length-1||pronta?'toque para continuar':'preparando...'};
+    const escreve=()=>{i=0;clearInterval(t);dica();t=setInterval(()=>{i++;p.textContent=T().slice(0,i).join('');if(i%3===0&&T()[i-1]!==' ')som.tocar('fala');if(i>=T().length){clearInterval(t);dica()}},30)};
+    return {passou:new Promise(r=>ok=r),imagem:()=>img.decode?.().catch(()=>{}),
+      comeca(){caixa.hidden=false;escreve();narrando=()=>{if(i<T().length){clearInterval(t);i=T().length;p.textContent=falas[n];dica();return}som.tocar('clique');if(n<falas.length-1){n++;escreve()}else{narrando=null;em.textContent=pronta?'':'preparando...';ok()}}},
+      vai(k){barra.firstElementChild.style.width=Math.round(k*100)+'%';if(k>=1){pronta=true;barra.style.opacity=0;dica();if(!narrando)em.textContent=''}},
+      async fim(){narrando=null;clearInterval(t);q.style.opacity=0;await espera(620);q.hidden=true;img.removeAttribute('src')}};
+  };
   // Janela genérica. montar(caixa,fechar) desenha o conteúdo.
   ui.abrir=(titulo,montar,{larga}={})=>new Promise(ok=>{
     const j=$('janela'),c=el('div','caixa'),h=el('header'),x=el('button','fecha','✕');x.setAttribute('aria-label','Fechar');h.append(el('h3','',titulo),x);c.append(h);if(larga)c.style.width=larga;j.textContent='';j.append(c);j.hidden=false;som.tocar('clique');
