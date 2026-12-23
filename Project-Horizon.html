@@ -13812,7 +13812,7 @@ function base(J,T){
     for(const [id,n] of [['poderes','Poderes'],['armas','Armas']]){const b=el('button','',n);b.dataset.aba=id;tocavel(b,()=>{if(aba===id)return;clique();aba=id;sel=null;desenhar()});nav.append(b)}
     const x=el('button','fecha','✕');x.setAttribute('aria-label','Fechar o inventário');nav.append(x);const det=el('section','detalhe');det.append(el('div','texto'),el('div','pe'));p.append(lado,nav,el('section','lista-b'),det);raiz.append(p);document.body.append(raiz);
     fechar=()=>{if(!raiz)return;raiz.remove();raiz=fechar=null;J.ui.fechou=performance.now();J.som.tocar('volta');J.pausado=false;ok()};
-    tocavel(x,()=>fechar());raiz.addEventListener('pointerdown',e=>{if(e.target===raiz)fechar()});
+    tocavel(x,()=>fechar?.());raiz.addEventListener('pointerdown',e=>{if(e.target===raiz)fechar?.()});
     retrato();desenhar();const L2=f.id==='kasumi'?L.armas.falta(['fuzilK','faca']):[];if(L2.length)J.equipe.trazer(L2).then(()=>{if(raiz&&aba==='armas')desenhar()}).catch(()=>{});
   });
   B.fechar=()=>{if(!fechar)return false;fechar();return true};

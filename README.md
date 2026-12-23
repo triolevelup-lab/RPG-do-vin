@@ -17,9 +17,9 @@ A Rachel acorda, toma café, pega a moto e vai trabalhar na Bytelab. À noite, n
 9. **No sofá**: ele senta ao lado da irmã mais velha, e a televisão corta para um plantão.
 10. **O repórter**: um corrompido atacou uma parte de Nexus Prime, e a organização mandou uma equipe. Só falta o nome da organização na ficha dele.
 11. **Tutorial do Capítulo 1, A Primeira Luta**: na zona destruída, Crane, Reika e Kasumi enfrentam cinco corrompidos e, depois, os dois que só observavam lá do fundo.
-12. **De volta ao sofá**: "Nossa...". A história para aqui por enquanto, e a casa fica livre para explorar.
+12. **De volta ao sofá**: "Nossa...". Os botões de luta agora também são do Makoto. A história para aqui por enquanto, e a cidade fica livre para explorar.
 
-A partir da cena 6 a história é do Makoto. O jogo passa de um protagonista para o outro sozinho: não existe botão para trocar. Só dentro da luta dá para mudar de herói, tocando no rosto dele lá em cima.
+A partir da cena 6 a história é do Makoto. O jogo passa de um protagonista para o outro sozinho: não existe botão para trocar. Dentro da luta dá para mudar de herói tocando no rosto dele lá em cima. Depois do tutorial o quadradinho da Rachel aparece ao lado do Makoto, trancado com um cadeado.
 
 ## O que existe
 
@@ -40,8 +40,9 @@ A partir da cena 6 a história é do Makoto. O jogo passa de um protagonista par
   - **Crane, energia cinética**: Lançador Futurista, Lançador Carregado, Onda de Choque, Absorção e mais.
   - **Reika Seo-jin, intangibilidade**: só luta de perto. Fantasma, Mão Fantasma, Travessia e Chão Falso.
   - **Kasumi Rei, corpo treinado**: arco, lâmina e pistola. Foco, Chuva de Flechas, Flecha Perfurante e Corte Relâmpago.
-- **Base de poderes (o botão "+")**: mostra só quem você controla. Escolhe qual poder fica em cada botão e quais armas a pessoa usa; sem arma, ela luta com as mãos. Alguns poderes ficam trancados no tutorial.
+- **Inventário (o botão "+")**: mostra só quem você controla. Escolhe qual poder fica em cada botão e quais armas a pessoa usa; sem arma, ela luta com as mãos. Alguns poderes ficam trancados no tutorial.
 - **Corrompidos**: três tipos comuns, que rodeiam, esperam a vez e perdem a paciência, e dois chefes. Marca no chão avisa o golpe forte.
+- **Depois do tutorial**: o Makoto ganha o botão de bater, os três botões de poder e o inventário fora da luta também. As habilidades dele aparecem como "???", porque ainda não foram decididas. Ele soca o ar, e nunca acerta quem está por perto. A mesma tela já está pronta para a Rachel.
 
 ## Controles
 
@@ -54,10 +55,10 @@ A partir da cena 6 a história é do Makoto. O jogo passa de um protagonista par
 | Beber o café | tocar ou segurar o botão da xícara | C |
 | Pilotar a moto | o mesmo direcional; parada, o botão desce | WASD ou setas; E desce |
 | Pausa e mapa | botão de menu | Esc ou M |
-| Bater ou atirar (na luta) | botão grande; segurar não para | J |
-| Poderes (na luta) | os três botões em volta | 1, 2 e 3 |
+| Bater ou atirar | botão grande; segurar não para | J |
+| Poderes | os três botões em volta | 1, 2 e 3 |
 | Mudar de herói (na luta) | tocar no rosto dele | Tab |
-| Base de poderes (na luta) | botão + | B |
+| Inventário | botão + | B |
 
 ## Como mudar o jogo
 
@@ -80,7 +81,9 @@ node ferramentas/montar.mjs
 
 As proporções dos corpos ficam em dois lugares: `src/corpo/porte.mjs` (altura, pernas, braços, cabeça e ombros de mulheres e homens) e `src/corpo/silhueta.mjs` (volumes: cintura, quadril, busto). Mudar um número ali muda todo mundo de uma vez, com roupa, cabelo e animação acompanhando.
 
-O montador tem três regras: `import` em uma linha só, sem importação circular, e `export` direto em `const` ou `function`.
+O montador tem três regras: `import` em uma linha só, sem importação circular, e `export` direto em `const` ou `function`. Se um arquivo pedir um nome que o outro não oferece, ele para e diz qual é.
+
+As habilidades do Makoto e da Rachel ainda não existem: em `LUTA` (`src/combate/arsenal.mjs`) os dois têm `segredo` no lugar da lista de poderes, e é isso que mostra os "???".
 
 Se mudar o modelo de um morador ou o cabelo e o rosto da Rachel ou do Makoto, rode também:
 
