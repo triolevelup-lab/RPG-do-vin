@@ -29,6 +29,7 @@ import {voz} from './vozes.mjs';
 import {comecoDoMakoto} from './capitulo2.mjs';
 import {trem as relogioDoTrem} from './trem.mjs';
 import {ligarCasa} from './casa.mjs';
+import {luta as fazerLuta} from '../combate/luta.mjs';
 
 const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);
@@ -44,14 +45,14 @@ const ctl=controles(area,{acao:()=>agir(),pulo:()=>ui.falando||J.sentada?agir():
 tocavel($('bAcao'),()=>agir());tocavel($('bMenu'),()=>pausa());tocavel($('bPulo'),()=>pular());
 // ---- pulo: vale andando, correndo ou parada
 let querPular=0;
-function pular(){if(J.travado||J.sentada||ui.ocupada||viajando||J.montada)return;querPular=.14}
+function pular(){if(J.travado||J.sentada||ui.ocupada||viajando||J.montada)return;querPular=luta.ligada?.30:.14}
 const O=J.objetos=objetos(J),gole=J.beber=beber(J),H=J.historia=roteiro(J);O.alvo=()=>H.alvo();J.trem=relogioDoTrem(J);const moto=J.moto=motoDaRachel(J);
 // Quem a gente controla fala com o próprio nome e o próprio jeito.
-const E=equipe(),pessoas=J.pessoas=montarElenco(R,estado,E);
+const E=J.equipe=equipe(),pessoas=J.pessoas=montarElenco(R,estado,E),luta=J.luta=fazerLuta(J);
 Object.defineProperty(J,'quem',{get:()=>estado.quem});J.nome=()=>pessoas.atual().nome;J.diz=t=>ui.falar(J.nome(),t,{aoFalar:J.h.falar});
 {const falar=ui.falar;ui.falar=(quem,texto,op)=>falar(quem==='Rachel'?J.nome():quem,voz(texto,J.quem,estado.hora),op)}
 J.travar=v=>{J.travado=v;ctl.travar(v);$('hud').classList.toggle('quieto',v);if(J.h)J.h.livre=!v;if(v)ui.acao('')};
-J.salvar=()=>{const c=J.cena,h=J.h;if(!c||!h||!J.vivo)return;estado.cena=c.id;estado.x=h.x;estado.z=h.z;estado.g=h.giro;estado.montada=!!J.montada;gravar(estado)};
+J.salvar=()=>{const c=J.cena,h=J.h;if(!c||!h||!J.vivo||c.semSalvar)return;estado.cena=c.id;estado.x=h.x;estado.z=h.z;estado.g=h.giro;estado.montada=!!J.montada;gravar(estado)};
 
 // ---- quem aparece na tela
 const festa=(a,c)=>poseDeJuntas({em:0,sorri:1,giro:[0,-4,c],j:{armL:[0,-24,a],forearmL:[0,-24,18],armR:[0,-24,-a],forearmR:[0,-24,-18],head:[0,-8,-c],thighL:[0,-6,4],thighR:[0,-6,-4]}}),FESTA=[festa(126,4),festa(108,-4)];
@@ -160,17 +161,16 @@ function verSaidas(){
 
 // ---- câmera: para no limite do mapa, como no modelo
 function mirar(){
-  const c=J.cena,h=J.h,asp=innerWidth/innerHeight,z=[1,.74,1.22][estado.zoom],f=J.foco;
+  const c=J.cena,h=J.h,asp=innerWidth/innerHeight,z=[1,.74,1.22][estado.zoom],q=!J.foco&&luta.ligada?luta.camera(asp):null,f=J.foco??q;
   let alto=f?.alto??(c.dentro?limita(4.7/asp,c.alto*.92,9.4):limita(6.9/asp,9.8,14.8))*(c.dentro&&estado.zoom===2?1.08:z);if(f&&asp<1)alto=Math.max(alto,3.1/asp);const larg=alto*asp;
   // pilotando, a câmera olha um pouco adiante
   const fx=J.montada?Math.sin(h.giro)*moto.v*.26:0,fz=J.montada?Math.cos(h.giro)*moto.v*.30:0;
   let x=f?f.x:h.x+fx,v=f?-f.z*SEN+(f.y??.6)*COS:-(h.z+fz)*SEN+(Math.max(h.y,c.dentro?h.y:-.35)+.72)*COS+(c.dentro?0:alto*.10);
-  const L=c.lim,m=c.dentro?.9:0,X0=L.x0-m,X1=L.x1+m,V1=c.dentro?2.7*COS-L.z0*SEN+.35:-L.z0*SEN+(f?14:c.topo??0),V0=-L.z1*SEN-(c.dentro?.55:0);
+  const L=c.lim,m=c.dentro?.9:0,X0=L.x0-m,X1=L.x1+m,V1=c.dentro?2.7*COS-L.z0*SEN+.35:-L.z0*SEN+(f&&!q?14:c.topo??0),V0=-L.z1*SEN-(c.dentro?.55:0);
   x=X1-X0<=larg?(X0+X1)/2:limita(x,X0+larg/2,X1-larg/2);v=V1-V0<=alto?(V0+V1)/2:limita(v,V0+alto/2,V1-alto/2);
   return [x,-v/SEN,alto];
 }
 function mirarJa(){[camX,camZ,camA]=mirar()}J.focoJa=mirarJa;
-const tremor={v:0};
 
 // ---- o que dá para tocar agora
 const fazer=acoes(J);J.fazer=fazer;
@@ -203,8 +203,8 @@ let avisou=0;function avisarMoto(s){if(s.para&&performance.now()-avisou>6000){av
 // ---- cada quadro
 let antes=0,media=16,pesado=0,relogioPasso=0;const falhou=new Set(),vidaEmVolta=[['cidade',dt=>viva.passo(dt)],['família',dt=>lar.passo(dt)],['moto',()=>moto.barrar()],['mapa',(dt,c)=>{for(const f of c.atualizar)f(dt,J)}]];
 function desenhar(){
-  const c=J.cena;cam=camera(camX,0,camZ,camA,innerWidth/innerHeight);const L=luzDaHora(estado.hora,J.tempo,c.dentro);viva.antesDeDesenhar?.(cam,L);
-  R.mandarOssos(pessoas.atual().ossos(),J.h.total,J.h.ossos);for(const n of lar.lista)R.mandarOssos(n.p.ossos(),n.h.total,n.h.ossos);R.quadro(c,cam,L);J.cam=cam;
+  const c=J.cena,v=luta.ligada?luta.treme:0;cam=camera(camX+Math.sin(J.tempo*71)*v*.42,0,camZ+Math.cos(J.tempo*59)*v*.55,camA,innerWidth/innerHeight);const L=luzDaHora(estado.hora,J.tempo,c.dentro);viva.antesDeDesenhar?.(cam,L);
+  if(luta.ligada)luta.mandar();else R.mandarOssos(pessoas.atual().ossos(),J.h.total,J.h.ossos);for(const n of lar.lista)R.mandarOssos(n.p.ossos(),n.h.total,n.h.ossos);R.quadro(c,cam,L);J.cam=cam;
 }
 function quadro(agora,manual){
   if(!manual)requestAnimationFrame(quadro);
@@ -216,16 +216,17 @@ function quadro(agora,manual){
   let en=ctl.ler();
   if(guia){const dx=guia.x-h.x,dz=guia.z-h.z,d=Math.hypot(dx,dz);guia.t-=dt;if(d<guia.perto||guia.t<0){const ok=guia.ok;guia=null;en={x:0,z:0};h.livre=!J.travado;ok()}else en={x:dx/d,z:dz/d,forca:guia.correr?.95:limita(d*1.2,.3,.62),correr:guia.correr}}
   else if(J.travado||ui.ocupada||J.sentada)en={x:0,z:0,forca:0};
-  if(J.vivo)vigiar(en,dt);
+  if(J.vivo&&!luta.ligada)vigiar(en,dt);
   if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
-  if(J.montada&&!moto.ocupada){moto.pilotar(en,dt,c.colisor,c.chaoEm);h.passo({},dt,null,c.chaoEm)}else h.passo(en,dt,J.semColisao?null:c.colisor,c.chaoEm);gole.passo(dt);moto.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro;
+  if(luta.ligada)luta.passo(dt,en);
+  else{if(J.montada&&!moto.ocupada){moto.pilotar(en,dt,c.colisor,c.chaoEm);h.passo({},dt,null,c.chaoEm)}else h.passo(en,dt,J.semColisao?null:c.colisor,c.chaoEm);gole.passo(dt);moto.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro}
   if(h.pulou){som.tocar('pulo');O.poeira(h,4,.55)}if(h.pousou){som.tocar('pouso');O.poeira(h,9)}O.passo(dt);
   if(h.pisou)som.tocar(c.dentro?(estado.roupa==='pijama'&&J.quem==='rachel'?'passoMacio':c.passo??'passoMadeira'):'passo');
   for(const p of c.portas??[]){if(!p.folhas)continue;const d=Math.hypot(h.x-p.x,h.z-p.z),q=p.abrir??(p.npc>0||!p.trancada&&!p.cabine&&p.para&&d<1.45?1:0);p.ab=(p.ab??0)+(q-(p.ab??0))*(1-Math.exp(-dt*9));for(const f of p.folhas)f.fase=p.ab*(p.folha==='elevador'||p.folha==='portaVidro'||p.folha==='portaClara'?.46:.94)}
   // um enfeite com defeito não pode parar o jogo: o erro é anotado uma vez e o resto segue
   for(const [n,f] of vidaEmVolta)try{f(dt,c)}catch(e){if(!falhou.has(n)){falhou.add(n);console.error(n,e)}}
-  const [x,z,a]=mirar(),k=1-Math.exp(-dt*(J.foco?2.2:7));camX+=(x-camX)*k;camZ+=(z-camZ)*k;camA+=(a-camA)*(1-Math.exp(-dt*(J.foco?2:5)));
-  if(J.vivo){verSaidas();escolherToque();relogioPasso+=dt;if(relogioPasso>15){relogioPasso=0;if(!J.travado)J.salvar()}if(!c.dentro){const m=estaNoite()?'noite':'cidade';som.clima(m)}}
+  const [x,z,a]=mirar(),k=1-Math.exp(-dt*(J.foco?2.2:luta.ligada?5.5:7));camX+=(x-camX)*k;camZ+=(z-camZ)*k;camA+=(a-camA)*(1-Math.exp(-dt*(J.foco?2:5)));
+  if(J.vivo){if(!luta.ligada){verSaidas();escolherToque()}relogioPasso+=dt;if(relogioPasso>15){relogioPasso=0;if(!J.travado)J.salvar()}if(!c.dentro){const m=estaNoite()?'noite':'cidade';som.clima(m)}}
   if(!viajando||manual)desenhar();
 }
 

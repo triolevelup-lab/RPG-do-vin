@@ -324,7 +324,7 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
   const local=(osso,pai,mundo)=>{b(osso).currentLocal={...b(osso).restLocal,q:qmul(conj(pai),mundo)}};
 
   // Troca de movimento: o que falta para a pose nova vira uma mola que se apaga.
-  function trocar(tempo=.07){novo=true;meia=tempo}
+  function trocar(tempo=.07){novo=true;meia=Math.max(.001,tempo)}
 
   function mover(dt,o){
     e.tempo+=dt;

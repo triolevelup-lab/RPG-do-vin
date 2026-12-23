@@ -18,7 +18,7 @@ export const moldes=[...daRua,'robo','motoqueiro',...Object.keys(maisGente)];
 const HOMENS=new Set(['caio','davi','otto','motoqueiro','ivo','gael','byteM','byteN','guarda','chef']);
 export const ehHomem=m=>HOMENS.has(m);
 
-function olhosLeves(rig,base,n=7){
+export function olhosLeves(rig,base,n=7){
   const [cx,cy,rx,ry]=base.eye,p=[],t=[],uv=[];
   for(const s of [-1,1]){const o=p.length/3;for(let j=0;j<=n;j++){const v=j/n*2-1,y=cy+ry*v,f=headField(y,base);for(let i=0;i<=n;i++){const u=i/n*2-1,x=cx*s+rx*u;let a=0,b=.26;for(let q=0;q<13;q++){const z=(a+b)/2;if(f(x,z)<0)a=z;else b=z}p.push(x,y,b+.004);uv.push(i/n,j/n);const c=o+(n+1)*j+i;if(i*j)t.push(c-n-2,c-n-1,c,c-n-2,c,c-1)}}}
   const m=mesh('eyes',p,t,'eyes');m.shapeId=base.id;m.uvs.set(uv);return bind(m,rig,'head');

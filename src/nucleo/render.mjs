@@ -94,7 +94,7 @@ export function render(tela){
   }
 
   // ---- o quadro. As listas abaixo são reaproveitadas: nada é criado a cada quadro.
-  const conta={desenhos:0,tris:0},lotes=[],halos=[],povo=[],cai=[],sumindo=[],cauda=[],UMA=new Float32Array(12),SEM_AURA=new Float32Array(4);
+  const conta={desenhos:0,tris:0},lotes=[],halos=[],povo=[],cai=[],sumindo=[],cauda=[],UMA=new Float32Array(12),SEM_AURA=new Float32Array(4),ECO=new Float32Array(4);
   const ID=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),ALVOS_MS=[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT];
   const linhaDe=()=>Math.max(1.15*(W/Math.max(1,tela.clientWidth)),1);
   function luzes(p,L,cena){
@@ -233,6 +233,10 @@ export function render(tela){
     {let ha=false;for(const g of povo)if(g.n0&&g.some>.01){
       if(!ha){ha=true;p=P.gente;gl.useProgram(p.p);gl.disable(gl.CULL_FACE);gl.uniform1f(p.u('linha'),0)}
       ossosDe(g);gl.uniform4fv(p.u('aura'),g.aura??SEM_AURA);gl.uniform1f(p.u('some'),g.some);soFundo();desenhar(g.malha,0,g.malha.n,g.n0);comCor();desenhar(g.malha,0,g.malha.n,g.n0);gl.depthMask(true)}
+      // imagens que o corpo deixou para trás: a mesma malha com os ossos guardados em outra linha
+      for(const g of povo)if(g.ecos?.length){
+        if(!ha){ha=true;p=P.gente;gl.useProgram(p.p);gl.disable(gl.CULL_FACE);gl.uniform1f(p.u('linha'),0)}
+        ossosDe(g);for(const e of g.ecos){const q=e.t/e.dura;if(q>=1)continue;pessoa(UMA,0,e.item);g.malha.inst.encher(UMA,1);g.malha.valem=-1;ECO[0]=g.aura[0];ECO[1]=g.aura[1];ECO[2]=g.aura[2];ECO[3]=1.1*e.forca;gl.uniform4fv(p.u('aura'),ECO);gl.uniform1f(p.u('some'),1-(1-q)*(1-q)*.55*e.forca);soFundo();desenhar(g.malha,0,g.malha.n,1);comCor();desenhar(g.malha,0,g.malha.n,1);gl.depthMask(true)}}
       if(ha){gl.uniform1f(p.u('some'),0);gl.enable(gl.CULL_FACE);p=pm;gl.useProgram(p.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,letras)}}
     // 5. luz que só soma: poças, faróis e hologramas
     if(halos.length){gl.uniform1f(p.u('some'),0);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);for(const q of halos){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,q.n0)}gl.enable(gl.CULL_FACE);gl.depthMask(true)}

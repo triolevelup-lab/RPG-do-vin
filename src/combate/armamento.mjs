@@ -21,6 +21,13 @@ export function armamento(R,equipe){
   // Na mão: segue o cabo que a técnica do corpo calcula. "pega" é onde a palma fica na peça.
   const ZERO=[0,0,0];
   function naMao(c,h,pega=ZERO){const m=h.cabo();if(!m){c.item.oculto=true;return}const i=c.item;i.x=h.x;i.y=h.y;i.z=h.z;i.g=h.giro;i.k=h.k;i.oculto=h.oculto;escrever(c,m,pega)}
+  // Guardada no corpo: presa a um osso, com a ponta (z) e o lado de cima (y) nas direções pedidas.
+  const Mp=new Float64Array(16);
+  function presa(c,h,{osso:nome,p,z,y}){
+    const m=h.rig.get(nome).world,i=c.item,n=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},Z=n(z),d=y[0]*Z[0]+y[1]*Z[1]+y[2]*Z[2],W=n(y.map((v,k)=>v-Z[k]*d)),X=[W[1]*Z[2]-W[2]*Z[1],W[2]*Z[0]-W[0]*Z[2],W[0]*Z[1]-W[1]*Z[0]];
+    [X,W,Z].forEach((e,k)=>{for(let l=0;l<3;l++)Mp[k*4+l]=m[l]*e[0]+m[4+l]*e[1]+m[8+l]*e[2]});for(let l=0;l<3;l++)Mp[12+l]=m[l]*p[0]+m[4+l]*p[1]+m[8+l]*p[2]+m[12+l];
+    i.x=h.x;i.y=h.y;i.z=h.z;i.g=h.giro;i.k=h.k;i.oculto=h.oculto;c.puxa=0;c.comFlecha=false;escrever(c,Mp,ZERO);
+  }
   // Solta no mundo: q é o giro (quatérnio) e s o tamanho
   const Mq=new Float64Array(16);
   function solta(c,x,y,z,q,s=1){
@@ -33,5 +40,5 @@ export function armamento(R,equipe){
   }
   function mandar(){for(const t of tipos.values())if(t.ossos&&t.lista.some(i=>!i.oculto))R.mandarOssos(t.ossos,N,t.dados,0,t.cabe)}
   function soltar(){for(const t of tipos.values()){t.malha?.soltar();if(t.ossos)R.soltarTextura(t.ossos)}tipos.clear()}
-  return {falta,nova,guardar,naMao,solta,gente,mandar,soltar,tipo};
+  return {falta,nova,guardar,naMao,presa,solta,gente,mandar,soltar,tipo};
 }

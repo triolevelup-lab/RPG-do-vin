@@ -24,11 +24,14 @@ export function elenco(R,estado,equipe){
       novoCorpo:()=>jogadora(0,0,0,f.corpo),
       h:()=>h??=p.novoCorpo(),
       ossos:()=>ossos??=R.texturaOssos(p.h().total,1,p.h().ossos),
-      gente:()=>[{malha:p.cabeca(),ossos:p.ossos(),lista:[p.h()]},{malha:p.roupa(),ossos:p.ossos(),lista:[p.h()]}]
+      gente:()=>[{malha:p.cabeca(),ossos:p.ossos(),lista:[p.h()]},{malha:p.roupa(),ossos:p.ossos(),lista:[p.h()]}],
+      soltar(){cabeca?.soltar();for(const m of roupas.values())m.soltar();if(ossos)R.soltarTextura(ossos);cabeca=h=ossos=null;roupas.clear()}
     };
     prontos.set(id,p);return p;
   }
   // volta a pessoa para o estado de quem acabou de chegar: em pé, mãos livres e à vista
   const soltar=h=>{h.encena=null;h.w=0;h.firmes=null;h.raiz=null;h.segurar(null);h.maoW=0;h.gole=0;h.pega=[0,0];h.oculto=false;h.piso=0;h.olhar=null;h.sorri=0};
-  return {de,soltar,atual:()=>de(estado.quem)};
+  // Tira a pessoa da memória da placa. Só para quem não vai aparecer tão cedo (os heróis depois da luta).
+  const largar=id=>{prontos.get(id)?.soltar();prontos.delete(id)};
+  return {de,soltar,largar,atual:()=>de(estado.quem)};
 }
