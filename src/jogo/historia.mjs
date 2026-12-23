@@ -5,6 +5,7 @@ import {CAMA} from '../mundo/apartamento.mjs';
 import {espera} from './interface.mjs';
 import {pegarOnibus} from './viagem.mjs';
 import {trabalhar} from './trabalho.mjs';
+import {coisasDeCasa} from './casa.mjs';
 const P=poseDeJuntas,R='Rachel';
 // Deitada de lado, de frente para a câmera; a raiz do corpo fica na beira da cama.
 const base=[CAMA.x+.10,CAMA.z+.98];
@@ -60,10 +61,8 @@ async function entrarNaCabine(J){
 // Chega em outro andar já dentro da cabine e sai andando.
 const viajar=(J,id,titulo)=>J.irPara(id,c=>{const p=c.portas.find(p=>p.cabine);return [p.x,p.z-.85,0]},{modo:'carregar',titulo,depois:async()=>{const p=cabine(J);J.semColisao=true;J.som.tocar('elevador');await espera(450);p.abrir=1;await espera(600);await J.andarAte(p.x,p.z+1.3);p.abrir=0;J.semColisao=false;J.travar(false)}});
 export async function subir(J){
-  if(J.quem!=='rachel'){// quem não mora aqui lê a placa e volta para a calçada
-    const h=J.h;J.travar(true);await J.diz('Residencial Eclipse. Não conheço ninguém que more aqui.');if(J.cena.zona)await J.andarAte(h.x,h.z+1.1,{max:2});J.travar(false);return;
-  }
-  await viajar(J,'elevador','Subindo para o 12º andar');return 'segue';
+  // o mesmo prédio: cada um tem o seu andar
+  await (J.quem==='makoto'?viajar(J,'elevador15','Subindo para o 15º andar'):viajar(J,'elevador','Subindo para o 12º andar'));return 'segue';
 }
 // O elevador da Bytelab liga o saguão ao andar dela.
 export async function elevadorByte(J){
@@ -86,7 +85,8 @@ export function acoes(J){
     aquario:diz('Oi, Netuno. Oi, Saturno. Oi... você eu ainda não batizei.','Eles nadam o dia todo e nunca se atrasam para nada.'),estante:diz('Livros de papel. Pesam, ocupam espaço e eu adoro.'),
     telefone:()=>J.telefone(),camaVelha:diz('Minha cama antiga. Desmontei para consertar... há oito meses.'),caixas:diz('"Coisas importantes." A letra é minha, mas não faço ideia do que tem dentro.'),tvVelha:diz('Era da minha avó. Só pega um canal, e ninguém sabe qual é.'),
     trancada:diz('Trancada. Melhor não incomodar os vizinhos.','Dá para ouvir música do outro lado.','Ninguém atende.'),
-    descer:()=>descer(J),subir:()=>subir(J),elevadorByte:()=>elevadorByte(J),trabalhar:()=>trabalhar(J),onibus:()=>pegarOnibus(J),sentar:t=>J.sentar(t),lavarMaos:()=>lavarMaos(J),sentarNoTrem:t=>J.trem.sentar(t)
+    descer:()=>descer(J),subir:()=>subir(J),elevadorByte:()=>elevadorByte(J),trabalhar:()=>trabalhar(J),onibus:()=>pegarOnibus(J),sentar:t=>J.sentar(t),lavarMaos:()=>lavarMaos(J),sentarNoTrem:t=>J.trem.sentar(t),
+    ...coisasDeCasa(J,{lavarMaos})
   };
 }
 export {trajes};

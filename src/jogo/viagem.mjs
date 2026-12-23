@@ -8,7 +8,7 @@ const quando=async(fn,max=12000)=>{const t=performance.now();while(!fn()){if(per
 export async function sairDoPredio(J){
   const c=J.cena,h=J.h,p=c.portas.find(p=>p.id==='predio');J.travar(true);J.semColisao=true;h.levar(p.x,p.z-.35,0);h.oculto=true;J.foco={x:p.x,z:p.z+1.2,y:7.4,alto:17};J.focoJa();
   await espera(1100);J.foco={x:p.x,z:p.z+1.9,y:1.2,alto:11};await espera(700);p.abrir=1;J.som.tocar('porta');await espera(420);h.oculto=false;await J.andarAte(p.x,p.z+1.7);p.abrir=undefined;J.semColisao=false;J.foco=null;
-  if(!J.estado.viu.rua){J.estado.viu.rua=true;J.ui.mostrarHud(true);J.ui.lugar(c.nome,c.parte);await espera(500);await J.ui.falar(R,'Bom dia, Nexus Prime.',{aoFalar:h.falar});await J.ui.falar(R,'O Café Luar fica logo ali, do outro lado da rua. Já dá para sentir o cheirinho.',{aoFalar:h.falar})}
+  if(!J.estado.viu.rua&&J.quem==='rachel'){J.estado.viu.rua=true;J.ui.mostrarHud(true);J.ui.lugar(c.nome,c.parte);await espera(500);await J.ui.falar(R,'Bom dia, Nexus Prime.',{aoFalar:h.falar});await J.ui.falar(R,'O Café Luar fica logo ali, do outro lado da rua. Já dá para sentir o cheirinho.',{aoFalar:h.falar})}
   J.travar(false);
 }
 // Tela de destino: mostra em que cidade ela está e para onde o ônibus vai.
@@ -35,11 +35,11 @@ async function chegar(J,destino){
   await espera(300);J.som.tocar('motor');if(!await quando(()=>k.r&&k.parou&&k.abre>.85,14000))t.estacionar(k);await quando(()=>k.abre>.85,3000);
   const za=k.corpo.z+1.3,xp=k.corpo.x+3.28,chao=c.chaoEm;c.chaoEm=(x,z)=>z<za+.45?Math.min(.5,.12+(za+.45-z)*1.4):.12;J.semColisao=true;h.levar(xp,za-.5,0);h.chao=.5;for(let i=0;i<8;i++)h.posar(1/40);h.oculto=false;await espera(200);
   await J.andarAte(xp,za+1.35,{max:4});c.chaoEm=chao;J.semColisao=false;v(J).ausente=false;k.segura=false;k.descanso=1.8;await J.virarPara(0);J.ui.mostrarHud(true);J.ui.lugar(destino.nome,c.nome);J.som.tocar('achado');
-  await espera(1500);J.som.tocar('motor');t.segura=false;await primeiraVez(J,destino);
+  await espera(1500);J.som.tocar('motor');t.segura=false;await primeiraVez(J,destino);await J.historia.chegouNaCidade(destino);
   J.foco=null;J.travar(false);J.salvar();
 }
 // O que cada um diz ao chegar numa cidade pela primeira vez, de ônibus ou de trem.
 export async function primeiraVez(J,destino){
   const viu=J.estado.viu,chave=(J.quem==='makoto'?'makoto':'')+'cidade'+destino.cidade;if(viu[chave])return;viu[chave]=true;
-  await J.diz(J.quem==='makoto'?(destino.cidade===2?'Nova Prime de novo. O vento do mar é o mesmo.':'Nexus Prime. O ar daqui é diferente.'):destino.cidade===2?'Então isto é Nova Prime. Dá para sentir o cheiro do mar daqui.':'De volta a Nexus Prime. Casa é casa.');
+  await J.diz(J.quem==='makoto'?(destino.cidade===2?'Nova Prime de novo. O vento do mar é o mesmo.':'Nexus Prime. Fazia tempo que eu não respirava este ar.'):destino.cidade===2?'Então isto é Nova Prime. Dá para sentir o cheiro do mar daqui.':'De volta a Nexus Prime. Casa é casa.');
 }

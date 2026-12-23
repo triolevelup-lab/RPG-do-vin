@@ -55,12 +55,12 @@ export function beber(J){
   q.terminar=()=>new Promise(ok=>{if(!O.cafe)return ok();q.tudo=true;q.fim=()=>{q.fim=null;ok()}});
   return q;
 }
-// A Luna conhece a Rachel: o de sempre, por conta da casa. Para quem chega pela primeira vez, ela explica.
+// A Luna conhece a Rachel: o de sempre, por conta da casa. O Makoto é vizinho, mas aparece pouco.
 export async function conversaLuna(J,n){
   const d=t=>J.ui.falar(n.nome,t,{aoFalar:s=>n.falaT=s+.4}),ela=J.quem!=='makoto';
   if(J.h.z<-2.6&&J.h.x<.4)return d(ela?'Rachel! Aqui atrás é só para quem trabalha. Dá a volta no balcão que eu te atendo.':'Ei, aqui atrás é só para quem trabalha. Dá a volta no balcão que eu te atendo.');
   if(J.objetos.cafe)return d(ela?'Ei, termina esse primeiro! O café não vai fugir.':'Aproveite enquanto está quente.');
-  await d(ela?'Oi, Rachel! O de sempre?':'Oi! Primeira vez no Café Luar? O primeiro é por conta da casa.');
+  await d(ela?'Oi, Rachel! O de sempre?':'Olha, o vizinho do quinze! Faz tempo, hein? O primeiro é por conta da casa.');
   for(let volta=0;;volta++){
     const i=await J.ui.falar(n.nome,volta?'E o café, vai querer qual?':'Hoje tem estes. Qual vai ser?',{opcoes:[...cafes.map(c=>c.nome),'Conversar','Agora não']});
     if(i===cafes.length){await d('Dizem que em Nova Prime o mar anda brilhando mais forte.');await d('Para lá você vai de ônibus ou de trem. A estação fica descendo a rua daqui.');continue}

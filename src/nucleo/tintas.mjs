@@ -43,7 +43,9 @@ void main(){
   // motos: 7 gira a roda no próprio eixo, 8 é o descanso (some rodando) e todas inclinam junto com o chão como dobradiça
   if(parte==7u){float a=iE.w,s=sin(a),k=cos(a);p.y-=.30;p.yz=vec2(k*p.y-s*p.z,s*p.y+k*p.z);p.y+=.30;n.yz=vec2(k*n.y-s*n.z,s*n.y+k*n.z);c.yz=vec2(k*c.y-s*c.z,s*c.y+k*c.z);}
   if(parte==8u&&iE.w>.5)p=vec3(.09,.30,.0);
-  if(parte>5u&&parte!=9u){float a=iT.w-1.,s=sin(a),k=cos(a);p.xy=vec2(k*p.x-s*p.y,s*p.x+k*p.y);n.xy=vec2(k*n.x-s*n.y,s*n.x+k*n.y);c.xy=vec2(k*c.x-s*c.y,s*c.x+k*c.y);}
+  // coisa presa na mão: rola, inclina e só depois gira junto com a pessoa
+  if(parte==10u){float a=iT.w-1.,s=sin(a),k=cos(a);p.xy=vec2(k*p.x-s*p.y,s*p.x+k*p.y);n.xy=vec2(k*n.x-s*n.y,s*n.x+k*n.y);c.xy=vec2(k*c.x-s*c.y,s*c.x+k*c.y);a=iE.w;s=sin(a);k=cos(a);p.yz=vec2(k*p.y-s*p.z,s*p.y+k*p.z);n.yz=vec2(k*n.y-s*n.z,s*n.y+k*n.z);c.yz=vec2(k*c.y-s*c.z,s*c.y+k*c.z);}
+  if(parte>5u&&parte<9u){float a=iT.w-1.,s=sin(a),k=cos(a);p.xy=vec2(k*p.x-s*p.y,s*p.x+k*p.y);n.xy=vec2(k*n.x-s*n.y,s*n.x+k*n.y);c.xy=vec2(k*c.x-s*c.y,s*c.x+k*c.y);}
   lp=p;p*=iE.xyz;
   float s=sin(iP.w),k=cos(iP.w);
   p=vec3(k*p.x+s*p.z,p.y,k*p.z-s*p.x);n=vec3(k*n.x+s*n.z,n.y,k*n.z-s*n.x);c=vec3(k*c.x+s*c.z,c.y,k*c.z-s*c.x);
@@ -341,6 +343,9 @@ void main(){
   vec3 clima=mix(sombraCor*1.45,solCor,smoothstep(-.4,.2,l)*.55+.45);
   vec3 P=postes(wp,normalize(wn));c=c*min(clima,vec3(1.12))+corF*P*.62+P*beira*.25;
   c+=corF*vec3(.30,.23,.20)*noite*(material==${M.pele}||material==${M.rosto}?1.:.55)+vec3(.20,.16,.34)*beira*noite*.5;// à noite ninguém some no escuro
+  // perto de lâmpada forte, pele e roupa clara chegam só até a própria cor: não viram um borrão branco
+  bool p=material==${M.pele}||material==${M.rosto};float claro=p?1.:material==${M.preto}||material==${M.cabelo}||material==${M.metal}||material==${M.couro}?0.:smoothstep(.45,.80,max(corF.r,max(corF.g,corF.b)));
+  if(claro>0.){float j=p?.88:.92,t=p?1.035:1.06;vec3 x=c/max(corF,vec3(.05));c=mix(c,corF*(min(x,vec3(j))+(t-j)*(1.-exp(-max(x-j,vec3(0.))/(t-j)))),claro);}
   saida=vec4(c,0.);if(some>0.)saida.a=1.-some;
 }`;
 

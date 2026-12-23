@@ -21,9 +21,9 @@ async function esperandoOTrem(J){
   const {h,ui,som,objetos:O,trem}=J,mira=(x,z,y,alto)=>{J.foco={x,z,y,alto}};
   // um toque de tela de vez em quando, bem baixinho
   let digita=true;(async()=>{while(digita){som.tocar('tecla');await espera(160+Math.random()*420)}})();
-  await espera(1700);await J.diz('Nexus Prime. Só ida.');
+  await espera(1700);await J.diz('Último trem para Nexus Prime. Hora de voltar para casa.');
   mira(LUGAR.x+.30,LUGAR.z+.1,.33,3.7);digita=false;h.encenar(ergue(-14),{entra:.35,segura:true});await espera(500);
-  await J.diz('Dizem que lá as luzes nunca apagam. Vou ver com os meus próprios olhos.');
+  await J.diz('Dizem que lá as luzes nunca apagam. Na minha casa, com certeza, não apagam.');
   // o vento do túnel chega antes do trem
   trem.prende(0);if(trem.falta()>11)trem.por(CICLO-1.4);
   h.encenar(ergue(-42,-14),{entra:.3,segura:true});mira(.1,.35,-.12,5.4);await espera(1100);

@@ -8,7 +8,7 @@ import {comodo} from './interior.mjs';
 const C=L.LAR,TAU=Math.PI*2,mad=(cor=C.madeira,ch=.012)=>({cor,tipo:T.madeira,ch});
 const casa={piso:T.madeira,pisoCor:[.63,.475,.345],pisoBrilho:.3,parede:[.875,.845,.765],painel:0,topo:[.285,.190,.140],batente:C.escura,vao:[.13,.090,.065],luzCor:[1,.90,.74],luzF:.50,rodape:false};
 // onde cada um da família costuma ficar; os movimentos estão em vida/familia.mjs
-export const LUGAR={sofa:{x:-1.42,z:-1.30,g:-Math.PI/2},poltrona:{x:4.25,z:-2.55,g:-.30},recebe:{x:-4.4,z:2.0,g:0},fogao:{x:-.62,z:-1.62,g:0},tabua:{x:.88,z:-1.62,g:0},estudo:{x:-1.55,z:-1.34,g:0}};
+export const LUGAR={sofa:{x:-1.42,z:-1.30,g:-Math.PI/2+.34},poltrona:{x:4.25,z:-2.55,g:-.30},recebe:{x:-3.72,z:2.05,g:-.32},fogao:{x:-.66,z:-1.37,g:0},tabua:{x:.90,z:-1.37,g:0},estudo:{x:-1.55,z:-1.34,g:0}};
 
 export function mkSala(){
   const c=comodo('mkSala','Casa do Makoto',14.4,9.6,{...casa,alto:7.9,portas:[
@@ -53,8 +53,10 @@ export function mkCozinha(){
   L.geladeira(o,c,4.18,-3.02);
   // ilha: a mãe cozinha de frente para a mesa
   o.caixa(.12,.08,-.72,3.1,.79,.78,mad(C.madeira,.016));o.caixa(.12,0,-.74,3.0,.09,.66,{cor:C.escura});o.caixa(.12,.87,-.72,3.24,.050,.92,{cor:[.215,.22,.225],tipo:T.marmore,ch:.014,b:.6});L.ripas(o,.12,.12,-.315,3.0,.70,clarear(C.madeira,1.1),30);c.bloco(.12,-.72,3.2,.88);c.luz(.12,.30,2.6,C.quente,.20);
-  o.caixa(-.62,.921,-.78,1.0,.006,.52,{cor:[.06,.06,.07],tipo:T.vidro});for(const [a,k] of [[-.24,.13],[.24,.11]])o.torno(-.62+a,.928,-.78,[[0,k],[.002,k],[.002,k*.86],[0,k*.86]],{cor:[1,.40,.22],tipo:T.neon,b:.7,lados:22,fecha:false,linha:0});
-  L.panela(o,-.38,.930,-.78,.11,.09,C.preto,true);
+  o.caixa(-.62,.921,-.91,1.04,.006,.46,{cor:[.06,.06,.07],tipo:T.vidro});for(const [a,k] of [[-.24,.17],[.26,.12]])o.torno(-.62+a,.928,-.93,[[0,k],[.002,k],[.002,k*.86],[0,k*.86]],{cor:[1,.40,.22],tipo:T.neon,b:.7,lados:22,fecha:false,linha:0});
+  L.panela(o,-.36,.930,-.93,.11,.09,C.preto,true);L.panela(o,-.86,.930,-.93,.145,.135,C.ambar);L.caldo(o,-.86,1.022,-.93,.145);
+  // tábua com os legumes da mãe
+  o.caixa(.92,.921,-.99,.56,.024,.32,mad(C.clara,.008));L.legumes(o,.92,.945,-.99);
   L.tigela(o,1.52,.92,-.70,.13,C.verde,[.40,.62,.26]);for(const [a,b,k] of [[1.36,-.50,[.92,.30,.22]],[1.46,-.46,[.92,.30,.22]],[1.60,-.48,[.95,.62,.20]]])o.bola(a,.965,b,.046,.044,.046,{cor:k,tipo:T.brilho,lados:9,voltas:6});L.lanterna(o,c,-1.75,1.98,-.72,.92,{f:.38});L.lanterna(o,c,2.0,1.98,-.72,.92,{f:.38});
   // mesa grande com cinco lugares, um de cada cor
   L.tapete(o,.45,1.98,3.9,2.3,[.74,.70,.50],C.musgo);o.caixa(.45,.70,1.95,2.75,.055,1.10,mad(C.clara,.016));for(const s of [-1,1])for(const e of [-1,1])o.caixa(.45+s*1.22,0,1.95+e*.40,.09,.70,.09,mad(C.clara));c.bloco(.45,1.95,2.75,1.10);

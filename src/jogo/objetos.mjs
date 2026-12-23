@@ -4,7 +4,7 @@ import {socket} from '../laboratorio/skeleton/rig.mjs';
 const XICARA=1.65;// um pouco maior que a de verdade, senão some na tela do celular
 const FORA={x:0,y:-9,z:0,g:0,oculto:true};
 // Leva um ponto do corpo (de frente para +Z) para o mundo.
-export const doCorpo=(h,[x,y,z])=>{const s=Math.sin(h.g??h.giro),k=Math.cos(h.g??h.giro);return [h.x+k*x+s*z,(h.y??0)+y,h.z+k*z-s*x]};
+export const doCorpo=(h,[x,y,z])=>{const q=h.rig?h.k??1:1,s=Math.sin(h.g??h.giro),k=Math.cos(h.g??h.giro);x*=q;y*=q;z*=q;return [h.x+k*x+s*z,(h.y??0)+y,h.z+k*z-s*x]};
 export function objetos(J){
   const o={};let bolas=[],vez=0,xicara=null,dentro=null,fone=null,luzFone=null,seta=null,vapor=0,t=0,giroSeta=null;
   o.preparar=c=>{

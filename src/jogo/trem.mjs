@@ -107,7 +107,7 @@ export function trem(J){
   };
   async function sairDoTrem(d,p){
     const h=J.h;J.semColisao=true;J.foco={x:p,z:-1.0,y:1.0,alto:5.6};J.focoJa();J.som.tocar('sino');await espera(650);await J.andarAte(p,-.25,{max:5});await J.virarPara(0);J.semColisao=false;
-    J.ui.mostrarHud(true);J.ui.lugar(d.nome,J.cena.nome);J.som.tocar('achado');await espera(700);await primeiraVez(J,d);J.foco=null;await J.historia.chegouDeTrem?.(d);J.travar(false);J.salvar();
+    J.ui.mostrarHud(true);J.ui.lugar(d.nome,J.cena.nome);J.som.tocar('achado');await espera(700);await primeiraVez(J,d);J.foco=null;await J.historia.chegouNaCidade(d);J.travar(false);J.salvar();
   }
   return r;
 }
