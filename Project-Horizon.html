@@ -225,7 +225,7 @@ body.lutando #lugar{top:max(84px,calc(env(safe-area-inset-top) + 72px))}
 #combate .dica{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(46vw,440px);padding:8px 14px;border-radius:12px;background:rgba(16,10,34,.90);border:1.5px solid color-mix(in srgb,var(--cor) 60%,transparent);font-size:calc(13.5px*var(--u));font-weight:600;line-height:1.32;text-align:center}
 #combate .dica.entra{animation:sobe .22s}
 #combate .dica .ic{display:inline-block;width:1.25em;height:1.25em;margin:0 .22em;vertical-align:-.28em;background:color-mix(in srgb,var(--cor) 55%,#fff);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
-#combate .gaveta{position:absolute;opacity:0;pointer-events:none}#combate .gaveta i{position:absolute;width:2px;height:2px;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;background:#fff}
+#gaveta{position:fixed;left:0;bottom:0;opacity:.01;pointer-events:none}#gaveta i{position:absolute;left:0;bottom:0;width:44px;height:44px;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;background:#fff}
 #combate .olha,#bPulo.olha{animation:olha .8s ease-in-out infinite alternate}
 #combate .heroi.olha{animation:none}#combate .heroi.olha canvas{animation:olha .8s ease-in-out infinite alternate}
 @keyframes olha{to{box-shadow:0 0 0 6px rgba(255,255,255,.85),0 0 22px 8px var(--cor,#fff)}}
@@ -8618,7 +8618,7 @@ function cristais(o,x,z,n,k,R,y=0){for(let i=0;i<n;i++){const g=i*2.4+R(),d=(i?.
     o.facetas([{p:[[-r*.10,h*.10,r*.90],[r*.12,h*.14,r*.90],[r*.05,h*.78,r*.58],[0,h*.90,r*.36]]}],{cor:CORRUPTO,tipo:T.neon,b:.8,linha:0})})}}
 
 function ruinas(){
-  const c=novaCena('ruinas','Nexus Prime',{x0:-18.6,x1:18.6,z0:-6.2,z1:7.2},{fora:true,semSalvar:true,parte:'Zona interditada',topo:4.7,porMetro:5}),o=c.obra,R=sorte(41);
+  const c=novaCena('ruinas','Nexus Prime',{x0:-18.6,x1:18.6,z0:-6.2,z1:7.2},{fora:true,semSalvar:true,parte:'Zona interditada',topo:4.7,porMetro:5,clima:'luta'}),o=c.obra,R=sorte(41);
   c.fundo=[.085,.050,.110];c.palco=PALCO;c.chaoEm=(x,z)=>x>PALCO.x0-.1&&x<PALCO.x1+.1&&z>PALCO.z0&&z<PALCO.z1?PALCO.y:0;c.nasce=[0,2.4,Math.PI];
   // noite de incêndio: refletores quentes por cima, sombra roxa e o céu avermelhado
   c.luzPropria=L=>{L.noite=1;L.acesa=1;const p=(a,x,y,z)=>{a[0]=x;a[1]=y;a[2]=z};p(L.solCor,.74,.65,.68);p(L.sombraCor,.38,.335,.47);p(L.ceuAlto,.10,.06,.17);p(L.ceuBaixo,.50,.25,.28);p(L.solDir,-.545,.660,.517)};
@@ -10261,9 +10261,97 @@ function familia(J){
 
 return {noCorpo,cintura,cinturaD,abana,ajeitaOculos,esperando,acenaPai,surpresoPai,sorrisoPai,riMae,tedio,canal,hmph,vergonha,assusta,brava,festeja,acenaNova,timida,maosJuntas,determinada,familia};
 })();
-// src/jogo/som.mjs
+// src/jogo/somLuta.mjs
 const M87=(()=>{
+// Os sons do combate e do plantão da tevê. Cada um é uma receita curta de osciladores e ruído, feita na hora.
+// Crane soa quente e elétrico, Reika soa a vidro e ar, Kasumi é seca e precisa, corrompido é grave e rouco.
+function sonsDeLuta({ctx,nota,chiado,saida}){
+  const acaso=Math.random;
+  // um tom que escorrega de uma altura para outra
+  const tom=(a,b,t,dur,vol,tipo='sine',ataque=.004)=>{const o=nota(a,t,dur,vol,tipo,undefined,ataque);o.frequency.exponentialRampToValueAtTime(b,t+dur*.8);return o};
+  const varre=(t,dur,vol,a,b,q=1,tipo='bandpass')=>{const f=chiado(t,dur,vol,a,q,tipo);f.frequency.exponentialRampToValueAtTime(b,t+dur*.9);return f};
+  const baque=(t,f,dur,vol)=>{const o=nota(f*2.3,t,dur,vol,'sine',undefined,.003);o.frequency.exponentialRampToValueAtTime(f,t+dur*.35)};
+  // cresce até soltar: o fôlego antes do golpe
+  const cresce=(t,dur,vol,a,b,tipo='sine')=>{const C=ctx(),o=C.createOscillator(),g=C.createGain();o.type=tipo;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+dur);g.gain.setValueAtTime(.0004,t);g.gain.exponentialRampToValueAtTime(vol,t+dur*.92);g.gain.linearRampToValueAtTime(0,t+dur+.03);o.connect(g);g.connect(saida());o.start(t);o.stop(t+dur+.06)};
+  // garganta de corrompido: duas serras quase iguais, abafadas e tremidas
+  const rosno=(t,dur,vol,f,treme=27)=>{
+    const C=ctx(),a=C.createOscillator(),b=C.createOscillator(),m=C.createOscillator(),mg=C.createGain(),am=C.createGain(),lp=C.createBiquadFilter(),g=C.createGain();
+    for(const [o,k] of [[a,1.25],[b,1.31]]){o.type='sawtooth';o.frequency.setValueAtTime(f*k,t);o.frequency.exponentialRampToValueAtTime(f*.71,t+dur);o.connect(lp);o.start(t);o.stop(t+dur+.05)}
+    m.type='triangle';m.frequency.value=treme;mg.gain.value=.45;am.gain.value=.55;m.connect(mg);mg.connect(am.gain);m.start(t);m.stop(t+dur+.05);
+    lp.type='lowpass';lp.Q.value=5;lp.frequency.setValueAtTime(260,t);lp.frequency.linearRampToValueAtTime(880,t+dur*.28);lp.frequency.linearRampToValueAtTime(220,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.16);g.gain.setValueAtTime(vol,t+dur*.45);g.gain.exponentialRampToValueAtTime(.0004,t+dur);lp.connect(am);am.connect(g);g.connect(saida());
+  };
+  const S={
+    // ---- mão, pé e lâmina
+    sopro(t){varre(t,.13,.24,620,1700,1.1)},corta(t){varre(t,.16,.28,1500,5200,1.3)},garra(t){varre(t,.16,.24,820,2500,1.6);varre(t+.035,.14,.16,1250,3300,1.7)},
+    soco(t){baque(t,68+acaso()*10,.14,.30);chiado(t,.06,.24,860,.8);chiado(t,.025,.10,3000,1)},
+    pesado(t){baque(t,46,.28,.42);chiado(t,.17,.30,400,.7);chiado(t,.05,.18,2500,.8)},
+    corteEntra(t){varre(t,.12,.22,5400,1700,1.2);nota(2080+acaso()*320,t,.12,.05,'triangle');baque(t,92,.08,.18)},
+    pancada(t){baque(t,35,.44,.46);chiado(t,.32,.34,210,.6);chiado(t+.02,.24,.14,1150,.6)},
+    morre(t){rosno(t,.55,.13,96);varre(t+.08,.95,.13,2700,360,.7);tom(620,196,t+.10,.85,.035,'sine',.08)},
+    // ---- Crane: calor e eletricidade
+    disco(t){varre(t,.30,.13,1400,3500,3);tom(410,780,t,.26,.05,'sawtooth')},pegou(t){nota(1480,t,.10,.06,'triangle');nota(2220,t+.02,.15,.035);chiado(t,.04,.12,3600,1.4)},
+    carrega(t){cresce(t,.50,.10,130,520,'sawtooth');cresce(t,.50,.05,640,2100)},
+    discoForte(t){varre(t,.50,.24,640,3900,1.6);tom(170,540,t,.36,.09,'sawtooth');baque(t,58,.22,.28)},
+    explosao(t){baque(t,30,.72,.52);varre(t,.80,.46,1500,120,.5,'lowpass');chiado(t,.10,.30,2500,.5);for(let i=0;i<4;i++)chiado(t+.24+i*.09,.06,.07,1700+acaso()*1900,2)},
+    salto(t){varre(t,.22,.14,480,2100,.9);tom(170,430,t,.18,.09,'triangle')},onda(t){baque(t,33,.62,.50);varre(t,.62,.32,1900,150,.6);tom(520,66,t,.46,.09,'sawtooth')},
+    escudo(t){[392,523,784].forEach((f,i)=>nota(f,t+i*.045,.55,.055,'triangle'));varre(t,.36,.09,1100,4300,2)},absorve(t){tom(290,920,t,.20,.10,'triangle');nota(1760,t+.06,.18,.045);chiado(t,.05,.12,2500,1)},
+    arranque(t){varre(t,.26,.20,380,2700,.8);tom(86,270,t,.20,.12,'sawtooth')},
+    // ---- Reika: vidro, ar e silêncio
+    fantasma(t){[622,932,1250].forEach((f,i)=>tom(f,f*.62,t+i*.03,.62,.040,'sine',.05));varre(t,.52,.07,4100,820,3)},
+    maoEntra(t){varre(t,.22,.17,3300,460,2);tom(930,215,t,.24,.075)},maoAperta(t){baque(t,50,.26,.36);tom(1450,330,t,.24,.055,'triangle');nota(233,t,.32,.05,'triangle')},
+    travessia(t){varre(t,.34,.15,820,4400,1.4);tom(520,1060,t,.30,.055,'sine',.03);tom(780,1580,t+.03,.26,.03,'sine',.03)},estala(t){nota(2640,t,.05,.10,'triangle');chiado(t,.04,.20,3400,2);baque(t+.02,104,.10,.18)},
+    afunda(t){tom(230,46,t,.72,.16,'triangle');varre(t,.80,.15,960,130,1);tom(466,155,t+.05,.6,.03)},
+    // ---- Kasumi: corda, aço e pólvora
+    corda(t){tom(250,116,t,.22,.12,'triangle');chiado(t,.04,.14,2300,1.2)},flecha(t){varre(t,.20,.26,5400,2000,2.2)},flechaEntra(t){baque(t,118,.08,.24);chiado(t,.05,.20,2900,1)},
+    foco(t){nota(988,t,.50,.055);nota(1480,t+.09,.62,.050);varre(t,.42,.05,4800,7600,3)},flechaForte(t){S.corda(t);varre(t,.36,.24,6600,1100,1.2);baque(t,66,.24,.28);nota(1976,t,.26,.04,'triangle')},
+    relampago(t){chiado(t,.05,.36,4200,.6);chiado(t+.05,.28,.20,1450,.5);tom(1900,115,t,.16,.08,'sawtooth');baque(t+.01,58,.18,.24)},
+    tiro(t){baque(t,80,.12,.34);chiado(t,.09,.36,1850,.5);chiado(t+.02,.24,.11,500,.6)},engatilha(t){chiado(t,.025,.22,1750,3);chiado(t+.09,.03,.26,2700,3);nota(410,t+.09,.04,.05,'square')},
+    tiroForte(t){baque(t,48,.36,.48);chiado(t,.14,.44,1250,.4);chiado(t+.04,.52,.15,400,.5);tom(1250,190,t,.2,.06,'sawtooth')},
+    // ---- corrompidos
+    resmungo(t){rosno(t,.42+acaso()*.2,.15,92+acaso()*18,24)},rugido(t){rosno(t,1.0,.28,72,27);rosno(t+.03,.86,.15,109,33)},
+    sombra(t){varre(t,.50,.20,250,1250,1.4);tom(90,186,t,.44,.09,'sawtooth',.06)},furia(t){rosno(t,1.35,.32,60,19);baque(t+.08,33,.72,.34);varre(t,1.1,.16,280,1900,.8)},
+    // ---- a rua quebrando
+    racha(t){chiado(t,.10,.24,680,1.3);chiado(t+.07,.12,.17,1100,1.4);baque(t,62,.16,.20)},quebraCaixa(t){chiado(t,.12,.28,600,1.1);nota(236,t,.07,.08,'triangle');chiado(t+.08,.16,.16,1100,1.2);chiado(t+.20,.14,.09,1700,1.4)},
+    quebraMetal(t){const f=205+acaso()*50;nota(f,t,.42,.10,'triangle');nota(f*2.76,t,.32,.06);nota(f*5.4,t,.22,.04);chiado(t,.09,.24,2500,1)},quebraPedra(t){baque(t,54,.24,.28);chiado(t,.22,.30,350,.8);chiado(t+.10,.28,.15,880,1.1)},
+    tilinta(t){for(let i=0;i<4;i++)nota(2500+acaso()*2700,t+i*.035,.20,.030)},estalo(t){chiado(t,.025,.24,1700+acaso()*1500,2)},
+    // ---- a tela de combate
+    trocaHeroi(t){varre(t,.16,.10,880,3700,1.4);nota(784,t,.10,.06,'triangle');nota(1175,t+.06,.20,.055,'triangle')},nao(t){nota(196,t,.10,.055,'square');nota(156,t+.08,.13,.05,'square')},encaixa(t){chiado(t,.03,.15,2700,2);nota(587,t,.09,.07,'triangle');nota(880,t+.05,.18,.06,'triangle')},
+    venceu(t){[[392,494,587],[440,554,659],[587,740,880,1175]].forEach((A,i)=>A.forEach(f=>nota(f,t+i*.20,i===2?1.7:.24,.055,'triangle',undefined,.012)));varre(t+.38,1.1,.07,2600,7000,.8)},
+    // ---- a tevê
+    plantao(t){[[0,[294,440]],[.13,[294,440]],[.26,[294,440]],[.39,[392,587]],[.65,[349,523]],[.78,[349,523]],[.91,[440,659,880]]].forEach(([d,A],i)=>A.forEach(f=>{nota(f,t+d,i===6?1.0:.17,.050,'sawtooth',undefined,.008);nota(f/2,t+d,i===6?.9:.15,.06,'triangle')}));baque(t+.91,55,.5,.30);for(let i=0;i<8;i++)chiado(t+i*.13,.03,.06,6200,1.5)},
+    estatica(t){chiado(t,.55,.15,3600,.3);chiado(t,.50,.08,900,.5);tom(1700,3400,t,.10,.02,'square')},papel(t){varre(t,.09,.15,2200,4200,.9);varre(t+.11,.10,.13,3600,1900,.8)},
+    bronca(t){nota(156,t,.22,.10,'sawtooth');nota(233,t,.22,.06,'square');nota(147,t+.20,.55,.11,'sawtooth');nota(208,t+.20,.55,.06,'square');baque(t,62,.18,.28);baque(t+.20,48,.34,.32)},foraDoAr(t){nota(1000,t,1.15,.050,'sine',undefined,.01)}
+  };
+  // Numa briga muita coisa acontece no mesmo instante: o mesmo som não repete em cima dele mesmo, e o total tem limite.
+  const ultimo={};let janela=0,quantos=0;
+  for(const n in S){const f=S[n];S[n]=t=>{if(t-(ultimo[n]??-1)<.05)return;if(t-janela>.12){janela=t;quantos=0}if(++quantos>7)return;ultimo[n]=t;f(t)}}
+  return S;
+}
+// ---- a música da luta, em semicolcheias: bumbo quebrado, baixo que não para e uma melodia curta por cima
+const CORDAS=[[146.8,174.6,220,293.7],[116.5,146.8,174.6,233.1],[130.8,164.8,196,261.6],[110,138.6,164.8,220]],BAIXO='x..xx.x.x..xx.xx',BUMBO='x.....x.x..x....',CAIXA='....x.......x..x',MELODIA=[[0,3],[3,2],[6,3],[8,1],[11,2],[14,3]];
+const musicaDeLuta={luta:{bpm:132,forca:0},chefes:{bpm:146,forca:1}};
+function tocaLuta({ctx,nota,ruido,musica},T){
+  const passo=60/T.bpm/4,F=T.forca,C=ctx(),abafa=C.createBiquadFilter();abafa.type='lowpass';abafa.frequency.value=520+F*240;abafa.Q.value=3;abafa.connect(musica);let prox=C.currentTime+.15,i=0;
+  const bate=(t,dur,vol,freq,tipo)=>{const s=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain();s.buffer=ruido();f.type=tipo;f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0003,t+dur);s.connect(f);f.connect(g);g.connect(musica);s.start(t,Math.random());s.stop(t+dur+.03)};
+  return setInterval(()=>{while(prox<C.currentTime+.45){
+    const b=i%16,compasso=i>>4,a=CORDAS[compasso%4],alto=compasso%8>3;
+    if(BUMBO[b]==='x'){const o=nota(128,prox,.17,.20,'sine',musica,.003);o.frequency.exponentialRampToValueAtTime(43,prox+.09)}
+    if(CAIXA[b]==='x'&&(b!==15||compasso%2)){bate(prox,.15,.13,1700,'bandpass');nota(196,prox,.08,.05,'triangle',musica,.003)}
+    if(b%2===0||F&&b%4===3)bate(prox,b%4===2?.07:.035,b%4===2?.035:.020,7400,'highpass');
+    if(BAIXO[b]==='x')nota(a[0]/2*(b===11?1.5:1),prox,passo*1.7,.10,'sawtooth',abafa,.004);
+    if(b===0){a.forEach(f=>nota(f,prox,passo*15,.020,'triangle',musica,passo*2));if(F)nota(a[0]/4,prox,passo*14,.07,'sine',musica,.02)}
+    const m=MELODIA.find(q=>q[0]===b);if(m&&(alto||F))nota(a[(m[1]+compasso)%4]*2,prox,passo*2.6,.026,'square',abafa,.006);
+    if(!alto&&b%4===2)nota(a[(b/4+compasso|0)%4]*2,prox,passo*1.4,.014,'triangle',musica,.004);
+    prox+=passo;i++}},130);
+}
+
+return {sonsDeLuta,musicaDeLuta,tocaLuta};
+})();
+// src/jogo/som.mjs
+const M88=(()=>{
 // Todo o som é feito na hora, com osciladores e ruído: não existe arquivo de áudio.
+const {sonsDeLuta,musicaDeLuta,tocaLuta}=M87;
 function som(){
   let c=null,geral,musica,efeitos,ruido,ambiente=null,pista=null,volM=.55,volE=.8,modo='';
   const ligar=()=>{
@@ -10308,6 +10396,7 @@ function som(){
     lamina(t){[2093,2637,3520].forEach((f,i)=>nota(f,t+i*.02,.5-.1*i,.045));chiado(t,.25,.08,6000,1)},gato(t){const o=nota(620,t,.35,.07,'triangle');o.frequency.linearRampToValueAtTime(880,t+.12);o.frequency.linearRampToValueAtTime(520,t+.34)},
     despertar(t){[523,659,784,1047,784,1047].forEach((f,i)=>nota(f,t+i*.16,.5,.05,'sine',efeitos,.02))}
   };
+  const mesa={ctx:()=>c,nota,chiado,saida:()=>efeitos,ruido:()=>ruido};Object.assign(E,sonsDeLuta(mesa));
   function sopro(t,dura,vol,pico,f0,f1){
     const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),o=c.createOscillator(),q=c.createGain(),m=t+dura*pico;s.buffer=ruido;s.loop=true;f.type='bandpass';f.Q.value=.7;
     f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,m);f.frequency.exponentialRampToValueAtTime(f0,t+dura);g.gain.setValueAtTime(.0004,t);g.gain.exponentialRampToValueAtTime(vol,m);g.gain.exponentialRampToValueAtTime(.0004,t+dura);
@@ -10329,7 +10418,7 @@ function som(){
   function clima(n){
     if(n===modo)return;modo=n;if(!c)return;
     clearInterval(pista);if(ambiente){const a=ambiente;a.g.gain.linearRampToValueAtTime(0,c.currentTime+.8);setTimeout(()=>a.s.stop(),1000);ambiente=null}
-    const t=temas[n];if(!t)return;
+    if(musicaDeLuta[n]){pista=tocaLuta({...mesa,musica},musicaDeLuta[n]);return}const t=temas[n];if(!t)return;
     const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=ruido;s.loop=true;f.type='lowpass';f.frequency.value=n==='cidade'?520:n==='noite'?380:160;g.gain.value=0;g.gain.linearRampToValueAtTime(n==='cidade'?.10:n==='noite'?.07:.02,c.currentTime+1.5);s.connect(f);f.connect(g);g.connect(efeitos);s.start();ambiente={s,g};
     const passo=60/t.bpm/2;let prox=c.currentTime+.2,i=0;
     // música do jogo 2D: baixo, melodia e chimbal de videogame antigo
@@ -10349,7 +10438,7 @@ function som(){
 return {som};
 })();
 // src/jogo/guarda.mjs
-const M88=(()=>{
+const M89=(()=>{
 // O que fica salvo no aparelho: lugar, roupa, hora, história e ajustes. Um lugar só.
 const CHAVE='project-horizon-1',ROUPAS=['horizonte','neon','moletom','pijama'];
 // etapa: em que parte da história o jogo está (a lista fica em roteiro.mjs)
@@ -10379,7 +10468,7 @@ function gravar(e){try{localStorage.setItem(CHAVE,JSON.stringify(e));return true
 return {novo,ler,gravar};
 })();
 // src/jogo/minijogo.mjs
-const M89=(()=>{
+const M90=(()=>{
 // Cartas no Ar: o jogo 2D que a Rachel joga no trabalho. Tudo em pixel art, com a boneca
 // tirada do próprio modelo 3D (então ela usa a roupa que estiver vestindo).
 // Pegue as 20 cartas que estão voando. Cair não faz perder: ela volta para o último chão.
@@ -10504,14 +10593,14 @@ function minijogo({ui,som,quadros}){
 return {pixelar,minijogo};
 })();
 // src/jogo/trabalho.mjs
-const M90=(()=>{
+const M91=(()=>{
 // O expediente na Bytelab: ela gira a cadeira, senta, vira para o computador e trabalha.
 // O trabalho é o jogo 2D das 20 cartas. Quando acaba, já é noite.
 const {poseDeJuntas}=M26;
 const {maoEm}=M24;
 const {espera}=M64;
 const {poseXicara}=M65;
-const {minijogo,pixelar}=M89;
+const {minijogo,pixelar}=M90;
 const P=poseDeJuntas,D=.56,Y=-.150,PI=Math.PI,suave=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 // Sentada na cadeira de rodinhas: a raiz fica D à frente do quadril.
 const nela=(em,{j={},...mais}={})=>P({em,raiz:[0,Y,-D],giro:[0,-3,0],mao:.4,...mais,j:{thighL:[-7,-64,0],thighR:[7,-64,0],shinL:[0,62,0],shinR:[0,62,0],footL:[0,2,0],footR:[0,2,0],armL:[0,-16,9],armR:[0,-16,-9],forearmL:[-24,-46,0],forearmR:[24,-46,0],spine:[0,3,0],...j}});
@@ -10575,7 +10664,7 @@ async function trabalhar(J){
 return {sentarNaMesa,sairDaMesa,jogarCartas,trabalhar};
 })();
 // src/jogo/casa.mjs
-const M91=(()=>{
+const M92=(()=>{
 // O Makoto em casa: o pai recebe na porta, cada um está no seu canto, e o que ele comenta das coisas.
 const {SEN,COS}=M43;
 const {maoEm}=M24;
@@ -10726,15 +10815,15 @@ function coisasDeCasa(J,{lavarMaos}){
 return {pausa,fala,quem,enquadrar,faltam,textoFamilia,noPredio,rumo,chegarEmCasa,ligarCasa,coisasDeCasa};
 })();
 // src/jogo/historia.mjs
-const M92=(()=>{
+const M93=(()=>{
 // O começo do jogo e tudo que a Rachel comenta quando mexe nas coisas de casa.
 const {poseDeJuntas}=M26;
 const {trajes}=M25;
 const {CAMA}=M60;
 const {espera}=M64;
 const {pegarOnibus}=M83;
-const {trabalhar}=M90;
-const {coisasDeCasa}=M91;
+const {trabalhar}=M91;
+const {coisasDeCasa}=M92;
 const P=poseDeJuntas,R='Rachel';
 // Deitada de lado, de frente para a câmera; a raiz do corpo fica na beira da cama.
 const base=[CAMA.x+.10,CAMA.z+.98];
@@ -10823,11 +10912,11 @@ function acoes(J){
 return {sentar,passarPerna,giraNoBanco,acordar,descer,subir,elevadorByte,acoes};
 })();
 // src/jogo/roteiro.mjs
-const M93=(()=>{
+const M94=(()=>{
 // A história em etapas: o que fazer agora, para onde a setinha aponta e o que muda a cada passo.
 // Ordem: acordar > vestir > cafe > moto > empresa > mesa > trem > casa > familia > sofa > luta > livre
 const {cidades}=M79;
-const {rumo,noPredio,textoFamilia}=M91;
+const {rumo,noPredio,textoFamilia}=M92;
 const texto={
   vestir:'Troque o pijama no guarda-roupa do quarto',cafe:'Vá ao Café Luar tomar um café',moto:'Pegue a sua moto na garagem do prédio',
   empresa:'Vá de moto até a Bytelab',mesa:'Suba de elevador e vá até a sua mesa',trem:'Pegue o trem para Nexus Prime',casa:'Vá para casa: Residencial Eclipse, 15º andar'
@@ -10879,7 +10968,7 @@ function roteiro(J){
 return {roteiro};
 })();
 // src/jogo/moto.mjs
-const M94=(()=>{
+const M95=(()=>{
 // A moto da Rachel: onde está parada, a animação de subir e descer e a pilotagem.
 const {medidasMoto : M}=M29;
 const {sentadaNaMoto,pontosDaMoto,naPose,subida,descida,pesosDaSubida : pesos,LADO,ATRAS,PARADA}=M30;
@@ -10983,7 +11072,7 @@ function motoDaRachel(J){
 return {TOPO,motoDaRachel};
 })();
 // src/jogo/elenco.mjs
-const M95=(()=>{
+const M96=(()=>{
 // Quem dá para controlar. Cada pessoa tem corpo, cabeça, roupas e jeito de andar próprios,
 // e só é construída quando vai aparecer: quem não está em cena não pesa.
 const {jogadora}=M26;
@@ -11026,7 +11115,7 @@ function elenco(R,estado,equipe){
 return {elenco};
 })();
 // src/jogo/vozes.mjs
-const M96=(()=>{
+const M97=(()=>{
 // Quem a gente controla muda o que se diz. As falas do jogo foram escritas para a Rachel;
 // aqui estão as mesmas situações na voz do Makoto (calmo, observador) e o que os outros
 // dizem para ele. O que não estiver na lista só passa para o masculino.
@@ -11098,7 +11187,7 @@ const voz=(texto,quem,hora)=>typeof texto==='string'?saudar(quem==='makoto'?DELE
 return {voz};
 })();
 // src/jogo/trem.mjs
-const M97=(()=>{
+const M98=(()=>{
 // O trem: relógio de três em três minutos, chegada flutuando, gente que desce e embarca,
 // o banco do vagão onde se escolhe a cidade e a saída do outro lado.
 const {TRILHO,BORDA,PORTAS}=M70;
@@ -11216,12 +11305,12 @@ function trem(J){
 return {CICLO,trem};
 })();
 // src/jogo/capitulo2.mjs
-const M98=(()=>{
+const M99=(()=>{
 // O corte para o Makoto: o dia da Rachel acaba e, na mesma noite, a outra cidade aparece.
 // Ele está sentado no banco de vidro da plataforma, mexendo no celular, esperando o trem.
 const {poseDeJuntas}=M26;
 const {espera}=M64;
-const {CICLO}=M97;
+const {CICLO}=M98;
 const LUGAR={x:-.45,z:1.62,y:.43},FRENTE=.60,P=poseDeJuntas;
 // Sentado com o celular entre as duas mãos. a e b são os polegares; "olha" ergue ou baixa o rosto.
 const sentado=(em,{a=0,b=0,lado=0,olha=0,pende=0,mao=.7,...mais}={})=>P({em,raiz:[0,LUGAR.y-.585,-FRENTE],giro:[0,-2,0],mao,...mais,j:{thighL:[6,-80,0],thighR:[-6,-80,0],shinL:[0,77,0],shinR:[0,79,0],armL:[-6,-32,-3],armR:[6,-32,3],forearmL:[-44,-72+a,0],forearmR:[44,-72+b,0],spine:[0,6,0],head:[lado,11+olha,pende],...mais.j}});
@@ -11258,7 +11347,7 @@ async function esperandoOTrem(J){
 return {comecoDoMakoto};
 })();
 // src/jogo/plantao.mjs
-const M99=(()=>{
+const M100=(()=>{
 // O plantão da tevê: chuvisco, moldura de televisão e o repórter que descobre, ao vivo, que ninguém
 // escreveu o nome da organização na ficha dele.
 const {espera,quadroLivre}=M64;
@@ -11330,15 +11419,15 @@ function plantao(J){
 return {televisor,plantao};
 })();
 // src/jogo/tutorial.mjs
-const M100=(()=>{
+const M101=(()=>{
 // A noite em que a história vira. O Makoto senta ao lado da irmã, a tevê corta para o plantão e, na rua
 // destruída, os três agentes enfrentam os corrompidos: é o tutorial de combate. Depois a tela volta ao sofá.
 const {quadroLivre}=M64;
-const {gravar}=M88;
-const {sentar}=M92;
-const {plantao}=M99;
+const {gravar}=M89;
+const {sentar}=M93;
+const {plantao}=M100;
 const {COS}=M43;
-const {enquadrar,fala,pausa,quem}=M91;
+const {fala,pausa,quem}=M92;
 const G=M86;
 const PI=Math.PI,SOFA=.60;// a quanto do assento fica o pé de quem está sentado
 // onde cada um está quando a cena abre: [molde, x, z, olha para, cor, diferença de tamanho]
@@ -11360,11 +11449,13 @@ function tutorial(J){
     if(c.id!=='mkSala')return;const t=c.toques.find(t=>t.acao==='sentar'),{r}=t;
     Object.defineProperties(t,{nome:{get:()=>na('sofa')?'Sentar com ela':'Sofá'},r:{get:()=>na('sofa')?1.15:r},antes:{get:()=>na('sofa')}});
   };
+  // Os dois sentados lado a lado e vistos de lado: ela está na frente, então o quadro desce até os ombros dela.
+  const noSofa=()=>{J.foco={x:-1.95,z:0,y:(2.44-1.05)/COS,alto:2.1}};
   const doSofa=J.fazer.sentar;J.fazer.sentar=t=>na('sofa')&&J.cena.id==='mkSala'?comEla(t):doSofa(t);
   async function comEla(t){
     const n=quem(J,'velha'),h=J.h;T.adiantar();n.mudo=true;
     await J.sentar(t);J.sentada=false;J.travar(true);J.semRelogio=true;J.salvar();
-    n.falando=true;enquadrar(J,n,2.7,1.52);n.ato(G.tedio);n.toque(2.4,{...G.hmph,sinal:'sPontos'});await fala(J,n,'Vai me atrapalhar de novo?');
+    n.falando=true;noSofa();n.ato(G.tedio);n.toque(2.4,{...G.hmph,sinal:'sPontos'});await fala(J,n,'Vai me atrapalhar de novo?');
     h.olhar=n;await J.diz('Só vim ver televisão.');
     n.toque(3,{...G.vergonha});await fala(J,n,'...Então fica quieto. E a pipoca fica no meio.');
     // a tevê corta o desenho no meio
@@ -11407,10 +11498,11 @@ function tutorial(J){
     const acabou=()=>!vivos(false),dica=async(t,onde,cond,max=15)=>{if(acabou()||cond())return;K.mostrar(...onde);K.dizer(t,max);await ate(()=>cond()||acabou(),max);K.mostrar();K.dizer('');await ate(acabou,1.1)};
     (async()=>{
       const c0={...conta};await dica([K.icone('punho'),'Chegue perto e toque para bater. Segure para não parar.'],['bater'],()=>conta.bateu>c0.bateu+3);
-      const t0=conta.tiro;await dica([K.icone('disco'),'De longe o botão vira a arma: o disco vai e volta.'],['bater'],()=>conta.tiro>t0);
-      const p0=conta.poder;await dica(['Os três botões em volta são os poderes dele.'],['poderes'],()=>conta.poder>p0);
+      // quem não tem arma de longe (a Reika) pula esta dica
+      const t0=conta.tiro,disco=L.eu.id==='crane';await dica([K.icone(disco?'disco':'arco'),disco?'De longe o botão vira a arma: o disco vai e volta.':'De longe o botão vira a arma dela.'],['bater'],()=>conta.tiro>t0||!L.eu.armas.longe);
+      const p0=conta.poder;await dica(['Os três botões em volta são os poderes de quem você controla.'],['poderes'],()=>conta.poder>p0);
       const q0=conta.trocou;await dica(['Toque em um rosto lá em cima para lutar com outra pessoa.'],['time'],()=>conta.trocou>q0);
-      const b0=conta.base;await dica([K.icone('mais'),'Aqui ficam os poderes e as armas de quem você controla.'],['mais'],()=>conta.base>b0);
+      const b0=conta.base;await dica([K.icone('mais'),'Aqui ficam os poderes e as armas de quem você controla.'],['mais'],()=>conta.base>b0,12);
     })().catch(console.error);
     await ate(acabou);K.mostrar();K.dizer('');await pausa(J,1.7);
     // ---- os dois do fundo resolvem descer
@@ -11418,8 +11510,8 @@ function tutorial(J){
     plano(a,3.0,.84);formar([[.55,1.55,PI],[-1.05,2.05,PI-.2],[2.35,2.15,PI+.2]]);await pausa(J,.9);await diz(a,'A Humanidade já não é mais o suficiente.');
     await close(kasumi,'O alvo nunca escapa.',{g:-.40});await close(reika,'O invisível também protege. E eu sou a prova disso.',{g:.40});
     for(const f of L.herois)f.virar(PI);foco(2.0,-3.0,1.15,6.4);J.focoJa();await pausa(J,.7);await Promise.all([a,b].map((f,i)=>desce(f,...POUSO[i],i*.22)));await pausa(J,.45);
-    K.chefes();for(const f of [a,b])f.naLuta=true;comeca();K.dizer('Os dois de uma vez! Saia de cima da marca no chão antes do golpe.',5);
-    await ate(()=>!vivos(true));K.dizer('');await pausa(J,2.1);
+    J.cena.clima='chefes';K.chefes();for(const f of [a,b])f.naLuta=true;comeca();K.dizer('Os dois de uma vez! Saia de cima da marca no chão antes do golpe.',5);
+    await ate(()=>!vivos(true));K.dizer('');J.cena.clima='silencio';som.tocar('venceu');await pausa(J,2.1);
     // ---- acabou
     para();for(const f of L.herois)if(f.caido)f.levantar(1);await pausa(J,.4);formar([[.55,1.55,.3],[-.85,1.85,.5],[1.95,1.95,-.4]]);
     await close(crane,'Pronto. Eu disse que resolvia.',{g:.3,alto:2.5});await close(reika,'Nós resolvemos.',{g:.5});
@@ -11440,7 +11532,7 @@ function tutorial(J){
     J.travar(true);som.tocar('estatica');await P.tv.chiado(1,520);const s={x:-1.42,z:-2.25,y:.47,g:-PI/2};
     await J.irPara('mkSala',[s.x+Math.sin(s.g)*SOFA,s.z+Math.cos(s.g)*SOFA,s.g],{modo:'porta',quieto:true,titulo:'De volta para casa',
       antes:async()=>{K.soltar();L.soltar();J.h=J.pessoas.atual().h();J.pessoas.soltar(J.h);J.foco=null},
-      arruma:(c,h)=>{const p=sentar(SOFA-.02,s.y-.585).at(-1);J.semColisao=true;h.livre=false;h.encenar([{...p,em:0},{...p,em:99}],{entra:0,segura:true});J.canal=1;enquadrar(J,quem(J,'velha'),2.7,1.52)},
+      arruma:(c,h)=>{const p=sentar(SOFA-.02,s.y-.585).at(-1);J.semColisao=true;h.livre=false;h.encenar([{...p,em:0},{...p,em:99}],{entra:0,segura:true});J.canal=1;noSofa()},
       depois:()=>{fim().catch(console.error)}});
   };
   async function fim(){
@@ -11458,7 +11550,7 @@ function tutorial(J){
 return {tutorial};
 })();
 // src/combate/armamento.mjs
-const M101=(()=>{
+const M102=(()=>{
 // As armas em cena: uma malha por tipo e uma linha de ossos para cada cópia, na mão de alguém ou voando.
 const {OSSOS_ARMA}=M38;
 const N=OSSOS_ARMA.length,LINHA=N*12;
@@ -11507,7 +11599,7 @@ function armamento(R,equipe){
 return {armamento};
 })();
 // src/combate/poses.mjs
-const M102=(()=>{
+const M103=(()=>{
 // O jeito de lutar de cada um: posturas, o modo de carregar a arma e as sequências de golpes.
 // Números em metros, segundos e radianos, nas medidas de molde (veja corpo/porte.mjs). x positivo é a
 // esquerda da pessoa e z é a frente. Numa sequência, o fim de um golpe é o começo do outro.
@@ -11914,7 +12006,7 @@ const REACOES={
 return {espelhar,depois,POSTURAS,compasso,COMBOS,GESTOS,ATAQUES,REACOES};
 })();
 // src/combate/arsenal.mjs
-const M103=(()=>{
+const M104=(()=>{
 // O que cada herói sabe fazer: armas, poderes, o que cada coisa faz e o que ainda está trancado.
 // Quem lê: o combate (poderes.mjs), a tela dos botões (tela.mjs) e a base de poderes (base.mjs).
 // "pega" é onde a palma segura a peça; "guarda" é o lugar dela no corpo quando a mão está ocupada.
@@ -11964,11 +12056,11 @@ const TIME=['crane','reika','kasumi'];
 return {ARMAS,PODERES,LUTA,TIME};
 })();
 // src/combate/lutador.mjs
-const M104=(()=>{
+const M105=(()=>{
 // Um lutador: o corpo (gente/personagem.mjs) mais vida, armas, golpes e o que sente quando apanha.
 // Quem decide o que ele faz é o dedo do jogador ou a cabeça dele (ias.mjs); aqui só se cumpre.
-const {POSTURAS,COMBOS,REACOES,compasso}=M102;
-const {ARMAS}=M103;
+const {POSTURAS,COMBOS,REACOES,compasso}=M103;
+const {ARMAS}=M104;
 const {avancoEm}=M22;
 const limita=(v,a,b)=>v<a?a:v>b?b:v,curto=a=>Math.atan2(Math.sin(a),Math.cos(a)),mistura=(a,b,t)=>a+(b-a)*t;
 const semArma=()=>{};
@@ -12124,12 +12216,12 @@ function lutador(L,{id,nome,lado,h,vida,raio=.27,forca=1,chefe=false,postura,com
 return {limita,curto,mistura,lutador};
 })();
 // src/combate/poderes.mjs
-const M105=(()=>{
+const M106=(()=>{
 // O que cada poder faz, na ordem em que acontece: o gesto do corpo, quem é atingido e quando o efeito
 // aparece. A beleza é de efeitos.mjs; aqui ficam o tempo e a conta. Também moram aqui os tiros comuns.
-const {GESTOS,ATAQUES,COMBOS}=M102;
-const {ARMAS,PODERES}=M103;
-const {limita}=M104;
+const {GESTOS,ATAQUES,COMBOS}=M103;
+const {ARMAS,PODERES}=M104;
+const {limita}=M105;
 const frente=(f,d,g=f.h.yaw)=>[f.x+Math.sin(g)*d,f.z+Math.cos(g)*d];
 const virarPara=(f,a)=>{if(a)f.virar(f.para(a))};
 const precisaDe=(f,id)=>{const p=PODERES[id].precisa;return p&&!f.tem(p)?p:null};
@@ -12294,12 +12386,12 @@ const INVESTIR={
 return {precisaDe,bala,atirar,USAR,INVESTIR};
 })();
 // src/combate/ias.mjs
-const M106=(()=>{
+const M107=(()=>{
 // A cabeça de quem não está sendo controlado: os dois aliados, os corrompidos comuns e os dois chefes.
 // Todos usam os mesmos golpes que o jogador vê; aqui só se decide para onde ir, quem acertar e quando.
-const {ARMAS}=M103;
-const {atirar,precisaDe,INVESTIR}=M105;
-const {limita,curto}=M104;
+const {ARMAS}=M104;
+const {atirar,precisaDe,INVESTIR}=M106;
+const {limita,curto}=M105;
 const R=Math.random,PARADO={x:0,z:0,forca:0};
 // Se o caminho reto está fechado, tenta desviar para um dos lados.
 function rumo(L,f,x,z,forca,correr){
@@ -12307,6 +12399,18 @@ function rumo(L,f,x,z,forca,correr){
   const livre=a=>{for(const s of [.45,.95])if(s<d&&!L.colisor.livre(f.x+Math.sin(a)*s,f.z+Math.cos(a)*s,.24))return false;return true};
   let a=g;if(!livre(g)){c.lado??=R()<.5?1:-1;let achou=false;for(const q of [.5,-.5,1,-1,1.5,-1.5,2.1,-2.1])if(livre(g+q*c.lado)){a=g+q*c.lado;achou=true;break}if(!achou)c.lado=-c.lado}else if(R()<.01)c.lado=null;
   f.entrada={x:Math.sin(a),z:Math.cos(a),forca:d<.6?Math.min(forca,.45):forca,correr};return false;
+}
+// Anda numa direção sem lugar marcado (recuar, abrir espaço): se há parede, vai pelo lado que tem rua.
+function solto(L,f,g,forca,correr){
+  const q0=f.cabeca.lado??1,livre=a=>L.colisor.livre(f.x+Math.sin(a)*.6,f.z+Math.cos(a)*.6,.24)&&L.colisor.livre(f.x+Math.sin(a)*1.1,f.z+Math.cos(a)*1.1,.24);
+  for(const q of [0,.7,-.7,1.4,-1.4]){const a=g+q*q0;if(livre(a)){f.entrada={x:Math.sin(a),z:Math.cos(a),forca,correr};return true}}
+  return false;
+}
+// Quem quer andar e não sai do lugar (encostou em alguém ou numa quina) dá meio segundo de lado e tenta de novo.
+function destrava(f,dt){
+  const c=f.cabeca,e=f.entrada;if(!c)return;if(c.desvia>0){c.desvia-=dt;f.entrada={x:Math.sin(c.desviaG),z:Math.cos(c.desviaG),forca:.8};return}
+  if(!(e.forca>.3)||f.acao||f.preso>0||c.px===undefined||Math.hypot(f.x-c.px,f.z-c.pz)>.16){c.px=f.x;c.pz=f.z;c.parado=0;return}
+  if((c.parado+=dt)>.42){c.parado=0;c.desvia=.38;c.desviaG=Math.atan2(e.x,e.z)+(R()<.5?1:-1)*(1.1+R()*.8);c.lado=null}
 }
 // Quem está dentro de um aviso no chão precisa sair dele, pelo lado mais curto.
 function perigo(L,f,folga=.25){
@@ -12336,7 +12440,7 @@ function aliado(L,f,dt){
   if(P&&!f.absorve&&f.fantasma<=0){
     const defesa=f.id==='reika'?'fantasma':f.id==='crane'?'absorver':null,i=defesa?f.poderes.indexOf(defesa):-1;
     if(i>=0&&!(f.recarga[defesa]>0)&&f.livre()&&P.p.t>P.p.dura*.25&&R()<dt*3){if(L.poder(f,i)==='foi')return}
-    f.entrada={x:P.x,z:P.z,forca:.95,correr:true};return;
+    if(!solto(L,f,Math.atan2(P.x,P.z),.95,true))f.entrada={x:P.x,z:P.z,forca:.95,correr:true};return;
   }
   // 2. quem enfrentar
   const ruim=!L.vale(f,f.alvo);
@@ -12359,11 +12463,11 @@ function aliado(L,f,dt){
   const arma=f.armas.longe,temLonge=arma&&ARMAS[arma].longe&&!f.copias.longe?.fora;
   if(c.modoT<=0){c.modoT=3+R()*3.5;c.longe=!!E.longe&&!!arma&&(f.id==='kasumi'?R()<.78:R()<.55)}
   if(E.foge&&d<E.foge&&c.longe&&c.fuga<-1.6){c.fuga=.75;c.foge=f.para(a)+Math.PI+(R()-.5)*1.3}
-  if(c.fuga>0){f.entrada={x:Math.sin(c.foge),z:Math.cos(c.foge),forca:.95,correr:true};if(!L.colisor.livre(f.x+Math.sin(c.foge)*.7,f.z+Math.cos(c.foge)*.7,.24))c.foge+=.9;return}
+  if(c.fuga>0){if(!solto(L,f,c.foge,.95,true))c.fuga=0;return}
   if(c.longe&&temLonge&&d>2.2){
     const bom=E.longe;if(d>bom+2.4){rumo(L,f,a.x,a.z,.95,true);return}
     if(c.descansa<=0){if(atirar(L,f)){c.golpes=0;c.descansa=E.descansa[0]+R()*(E.descansa[1]-E.descansa[0])+(arma==='arco'?.1:.35);if(R()<.34)c.modoT=Math.min(c.modoT,.2)}return}
-    if(d<bom-1.4||L.herois.some(o=>o!==f&&Math.hypot(o.x-f.x,o.z-f.z)<1.0)){const g=f.para(a)+Math.PI+(c.lado??=R()<.5?1:-1)*.9;f.entrada={x:Math.sin(g),z:Math.cos(g),forca:.6}}
+    if(d<bom-1.4||L.herois.some(o=>o!==f&&Math.hypot(o.x-f.x,o.z-f.z)<1.0)){const g=f.para(a)+Math.PI+(c.lado??=R()<.5?1:-1)*.9;if(!solto(L,f,g,.6)){c.longe=false;c.modoT=1.6}}
     return;
   }
   if(d>E.perto+a.raio+.35){rumo(L,f,a.x,a.z,d>2.6?.95:.7,d>2.6);return}
@@ -12441,7 +12545,8 @@ function chefe(L,f,dt){
   const bom=A?4.6:5.4;if(c.t<=0){c.t=.9+R()*1.1;c.vai=!c.vai||R()<.5;if(R()<.35)c.volta*=-1;c.g=Math.atan2(f.x-a.x,f.z-a.z)+c.volta*(.5+R()*.5)}
   if(d>bom+2.5)rumo(L,f,a.x,a.z,.95,true);else if(c.vai)rumo(L,f,a.x+Math.sin(c.g)*bom,a.z+Math.cos(c.g)*bom,d<2.4?.95:.55,d<2.4);
 }
-function pensar(L,f,dt){
+function pensar(L,f,dt){decide(L,f,dt);destrava(f,dt)}
+function decide(L,f,dt){
   if(f.lado==='heroi')return aliado(L,f,dt);
   if(!f.naLuta){f.entrada=PARADO;return}
   if(f.tonto>0||f.morto){f.entrada=PARADO;return}
@@ -12451,7 +12556,7 @@ function pensar(L,f,dt){
 return {perigo,pensar};
 })();
 // src/combate/efeitos.mjs
-const M107=(()=>{
+const M108=(()=>{
 // Tudo que brilha na luta, desenhado em 2D com o pincel de nucleo/efeitos.mjs. Três jeitos de fazer:
 // - gotas: peças soltas que voam, crescem e se desfazem (faísca, poeira, pedra, estrela do impacto);
 // - fitas: o rastro de uma lâmina, de um punho ou de uma arma que voa;
@@ -12907,7 +13012,7 @@ function efeitos(L){
 return {efeitos};
 })();
 // src/combate/destrocos.mjs
-const M108=(()=>{
+const M109=(()=>{
 // O cenário reage à luta: o que quebra, o que voa, o fogo, a fumaça, as cinzas e as faíscas da rua.
 // As peças e os lugares vêm da cena (mundo/ruinas.mjs); aqui fica só o movimento delas.
 const {sin,cos,min,max,abs,hypot,round,PI}=Math,TAU=PI*2,R=Math.random,acaso=(a,b)=>a+(b-a)*R(),mix=(a,b,t)=>a+(b-a)*t,resto=(a,b)=>((a%b)+b)%b;
@@ -13000,7 +13105,7 @@ function destrocos(L,c){
 return {destrocos};
 })();
 // src/nucleo/efeitos.mjs
-const M109=(()=>{
+const M110=(()=>{
 // O pincel dos efeitos 2D do combate: folhas chatas com formas desenhadas por conta, sem imagem nenhuma.
 // Tudo vai numa lista só e sai em dois desenhos: o que cobre (fumaça, corpo colorido, pedra) e o que soma luz.
 // A câmera nunca gira, então cada folha já nasce virada para ela aqui mesmo, com quatro cantos no mundo.
@@ -13147,21 +13252,21 @@ function pincel(R){
 return {nevoa,FORMAS,pincel};
 })();
 // src/combate/luta.mjs
-const M110=(()=>{
+const M111=(()=>{
 // A luta: quem está nela, golpes que acertam, projéteis, alvo, câmera e a ordem das coisas.
 // O corpo de cada um é de lutador.mjs, as decisões são de ias.mjs, os poderes de poderes.mjs e tudo
 // que brilha é de efeitos.mjs. Aqui fica só o que liga um no outro.
-const {armamento}=M101;
-const {lutador,limita,curto}=M104;
-const {ARMAS,PODERES,LUTA,TIME}=M103;
-const {COMBOS,ATAQUES}=M102;
-const {USAR,INVESTIR,atirar,precisaDe}=M105;
-const {pensar}=M106;
-const {efeitos}=M107;
-const {destrocos}=M108;
+const {armamento}=M102;
+const {lutador,limita,curto}=M105;
+const {ARMAS,PODERES,LUTA,TIME}=M104;
+const {COMBOS,ATAQUES}=M103;
+const {USAR,INVESTIR,atirar,precisaDe}=M106;
+const {pensar}=M107;
+const {efeitos}=M108;
+const {destrocos}=M109;
 const {CORROMPIDOS,PALETA_CORROMPIDA}=M37;
 const {jogadora}=M26;
-const {pincel}=M109;
+const {pincel}=M110;
 
 const ECOS=3,PERTO=2.35,PARADO={x:0,z:0,forca:0};// linhas a mais na textura de ossos de cada herói: as imagens que ficam para trás
 // Quanto cada tipo aguenta e bate. "firmeza" é quantos golpes ele leva antes de balançar.
@@ -13349,7 +13454,7 @@ function luta(J){
   // Brilho do poder na beira do corpo, corpo transparente e as imagens que ficam para trás.
   function aparencia(dt){
     for(const f of L.lutadores){
-      const alvo=f.absorve?.9+Math.min(.8,f.absorve.guardou/220):f.fantasma>0?1:f.foco>0?.75:f.carga??0;f.aura+=(alvo-f.aura)*(1-Math.exp(-dt*9));
+      const alvo=f.absorve?.50+Math.min(.45,f.absorve.guardou/400):f.fantasma>0?1:f.foco>0?.75:Math.min(f.id==='crane'?.55:1,f.carga??0);f.aura+=(alvo-f.aura)*(1-Math.exp(-dt*9));
       cara(f,dt);const some=f.fantasma>.25?.58:0;f.some+=(some-f.some)*(1-Math.exp(-dt*12));if(f.some<.02&&!some)f.some=0;
       for(const g of f.grupos??(f.grupo&&f.chefe?[f.grupo]:[])){const c=f.auraCor;g.aura[0]=c[0];g.aura[1]=c[1];g.aura[2]=c[2];g.aura[3]=f.aura;g.some=f.some}
       if(f.ecos)for(let i=f.ecos.length-1;i>=0;i--){const e=f.ecos[i];e.t+=dt;if(e.t>=e.dura)f.ecos.splice(i,1)}
@@ -13377,7 +13482,7 @@ function luta(J){
 return {NUMEROS,luta};
 })();
 // src/combate/icones.mjs
-const M111=(()=>{
+const M112=(()=>{
 // Os desenhos dos botões de combate. Cada um é uma máscara: a cor vem de quem usa.
 // Quadro de 48 por 48; traço grosso e formas cheias, para ler bem num botão de 1 cm.
 const svg=p=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='#000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'>${p}</svg>`)}")`;
@@ -13416,7 +13521,7 @@ const ICONES={
 return {ICONES};
 })();
 // src/combate/fotos.mjs
-const M112=(()=>{
+const M113=(()=>{
 // Fotografias dos heróis, dos chefes e das armas para os quadradinhos e para a base de poderes.
 // Usa a própria placa de vídeo: desenha num canto do tempo, copia para um canvas comum e devolve a tela.
 const {camera}=M43;
@@ -13424,8 +13529,8 @@ const {luzDaHora}=M45;
 const {novaCena}=M57;
 const {jogadora}=M26;
 const {CORROMPIDOS}=M37;
-const {lutador}=M104;
-const {LUTA}=M103;
+const {lutador}=M105;
+const {LUTA}=M104;
 function fotografo(J){
   const {R}=J,L=J.luta;let est=null;const corpos=new Map();
   function estudio(){
@@ -13466,12 +13571,12 @@ function fotografo(J){
 return {fotografo};
 })();
 // src/combate/base.mjs
-const M113=(()=>{
+const M114=(()=>{
 // A base de poderes: a janela do "+". Mostra só o herói que está sendo controlado: os poderes dele, qual
 // fica em cada um dos três botões e as armas que ele carrega. A luta espera parada enquanto está aberta.
 const {tocavel}=M63;
-const {ARMAS,PODERES}=M103;
-const {ICONES}=M111;
+const {ARMAS,PODERES}=M104;
+const {ICONES}=M112;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const ic=(n,c='ic')=>{const e=el('i',c);e.style.setProperty('--ic',ICONES[n]);return e};
 // Como cada arma pousa para a foto: para onde vão o eixo y e o eixo z dela na tela, o meio e o tamanho.
@@ -13550,14 +13655,14 @@ function base(J,T){
 return {base};
 })();
 // src/combate/tela.mjs
-const M114=(()=>{
+const M115=(()=>{
 // A tela do combate: os quadradinhos dos três heróis, o botão de bater, os três poderes, o "+" e a vida
 // dos corrompidos. Aqui só se mostra o que a luta diz e se avisa o que o dedo pediu; quem decide é luta.mjs.
 const {tocavel}=M63;
-const {ARMAS,PODERES,TIME}=M103;
-const {ICONES}=M111;
-const {fotografo}=M112;
-const {base}=M113;
+const {ARMAS,PODERES,TIME}=M104;
+const {ICONES}=M112;
+const {fotografo}=M113;
+const {base}=M114;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e},limita=(v,a,b)=>v<a?a:v>b?b:v;
 const desenho=(e,icone)=>{if(e.dataset.ic!==icone){e.dataset.ic=icone;e.style.setProperty('--ic',ICONES[icone])}};
 // Só escreve na página quando o número mudou de verdade.
@@ -13609,7 +13714,7 @@ function telaDeCombate(J){
   // Fotografa as cabeças uma vez só, enquanto a tela de carregar ainda está na frente.
   const ROSTO={crane:{alto:.50},reika:{alto:.47,rosto:.125},kasumi:{alto:.47},chefeA:{alto:.50},chefeB:{alto:.50}};
   T.fotografar=()=>{
-    if(T.cabecas)return;T.cabecas=new Map();const f=[[.42,.19,.07],[.27,.13,.46],[.13,.25,.42],[.30,.05,.09],[.22,.07,.36]];
+    guardar();if(T.cabecas)return;T.cabecas=new Map();const f=[[.42,.19,.07],[.27,.13,.46],[.13,.25,.42],[.30,.05,.09],[.22,.07,.36]];
     for(const [i,id] of [...TIME,'chefeA','chefeB'].entries())T.cabecas.set(id,F.pessoa(id,{w:132,h:132,giro:.26,fundo:f[i],rosto:.105,...ROSTO[id]}));F.fim();
   };
 
@@ -13635,11 +13740,12 @@ function telaDeCombate(J){
     poderes.forEach((b,i)=>{const P=PODERES[f.poderes[i]];b.classList.toggle('vazio',!P);desenho(b.children[1],P?.icone??'mais');b.children[3].textContent=P?.curto??'';b.setAttribute('aria-label',P?.nome??'Botão vazio')})};
 
   // ---------------------------------------------------------------- abrir, fechar e cada quadro
-  // os desenhos já ficam prontos na página, para nenhum botão piscar vazio na primeira troca
-  {const g=el('div','gaveta');for(const n in ICONES){const i=el('i');desenho(i,n);g.append(i)}raiz.append(g)}
+  // Os desenhos são pintados de verdade atrás da tela de carregar, no tamanho certo: assim nenhum botão pisca um
+  // quadrado branco na primeira troca de ícone.
+  let gaveta=null;const guardar=()=>{if(gaveta)return;gaveta=el('div');gaveta.id='gaveta';for(const n in ICONES){const i=el('i');desenho(i,n);gaveta.append(i)}document.body.append(gaveta)};
   T.abrir=()=>{document.body.classList.add('lutando');raiz.hidden=false;arrumar();montarTime();T.trocou();L.ouvintes.add(ouvir);n=nT=0;combo.hidden=dica.hidden=true};
   T.fechar=()=>{raiz.hidden=true;document.body.classList.remove('lutando');batendo=false;L.ouvintes.delete(ouvir);for(const k of ['right','bottom','width','height'])pulo.style[k]='';T.mostrar();time.textContent=inimigos.textContent='';casas.clear();pintas=[];barras=[]};
-  T.soltar=()=>{T.fechar();F.soltar();T.cabecas=null;T.base.soltar()};
+  T.soltar=()=>{T.fechar();gaveta?.remove();gaveta=null;F.soltar();T.cabecas=null;T.base.soltar()};
   T.passo=dt=>{
     if(raiz.hidden)return;const f=L.eu;if(!f)return;
     if(batendo){segura+=dt;if(segura>.22){segura=.02;T.bater()}}
@@ -13662,7 +13768,7 @@ function telaDeCombate(J){
 return {desenho,telaDeCombate};
 })();
 // src/jogo/main.mjs
-const M115=(()=>{
+const M116=(()=>{
 // Project Horizon: monta tudo, troca de mapa e roda cada quadro.
 const {render,camera,naTela,SEN,COS}=M43;
 const {equipe}=M44;
@@ -13681,22 +13787,22 @@ const {cidadeViva}=M84;
 const {familia}=M86;
 const {controles,tocavel}=M63;
 const {interface_,espera,quadroLivre}=M64;
-const {som : fazerSom}=M87;
-const {ler,gravar,novo}=M88;
-const {acordar,acoes,sentar,passarPerna,giraNoBanco}=M92;
+const {som : fazerSom}=M88;
+const {ler,gravar,novo}=M89;
+const {acordar,acoes,sentar,passarPerna,giraNoBanco}=M93;
 const {objetos}=M85;
 const {beber,poseXicara}=M65;
-const {roteiro}=M93;
-const {motoDaRachel}=M94;
-const {jogarCartas}=M90;
-const {elenco : montarElenco}=M95;
-const {voz}=M96;
-const {comecoDoMakoto}=M98;
-const {trem : relogioDoTrem}=M97;
-const {ligarCasa}=M91;
-const {tutorial : fazerTutorial}=M100;
-const {luta : fazerLuta}=M110;
-const {telaDeCombate}=M114;
+const {roteiro}=M94;
+const {motoDaRachel}=M95;
+const {jogarCartas}=M91;
+const {elenco : montarElenco}=M96;
+const {voz}=M97;
+const {comecoDoMakoto}=M99;
+const {trem : relogioDoTrem}=M98;
+const {ligarCasa}=M92;
+const {tutorial : fazerTutorial}=M101;
+const {luta : fazerLuta}=M111;
+const {telaDeCombate}=M115;
 
 const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);

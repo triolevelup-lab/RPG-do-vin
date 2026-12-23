@@ -38,7 +38,7 @@ function cristais(o,x,z,n,k,R,y=0){for(let i=0;i<n;i++){const g=i*2.4+R(),d=(i?.
     o.facetas([{p:[[-r*.10,h*.10,r*.90],[r*.12,h*.14,r*.90],[r*.05,h*.78,r*.58],[0,h*.90,r*.36]]}],{cor:CORRUPTO,tipo:T.neon,b:.8,linha:0})})}}
 
 export function ruinas(){
-  const c=novaCena('ruinas','Nexus Prime',{x0:-18.6,x1:18.6,z0:-6.2,z1:7.2},{fora:true,semSalvar:true,parte:'Zona interditada',topo:4.7,porMetro:5}),o=c.obra,R=sorte(41);
+  const c=novaCena('ruinas','Nexus Prime',{x0:-18.6,x1:18.6,z0:-6.2,z1:7.2},{fora:true,semSalvar:true,parte:'Zona interditada',topo:4.7,porMetro:5,clima:'luta'}),o=c.obra,R=sorte(41);
   c.fundo=[.085,.050,.110];c.palco=PALCO;c.chaoEm=(x,z)=>x>PALCO.x0-.1&&x<PALCO.x1+.1&&z>PALCO.z0&&z<PALCO.z1?PALCO.y:0;c.nasce=[0,2.4,Math.PI];
   // noite de incêndio: refletores quentes por cima, sombra roxa e o céu avermelhado
   c.luzPropria=L=>{L.noite=1;L.acesa=1;const p=(a,x,y,z)=>{a[0]=x;a[1]=y;a[2]=z};p(L.solCor,.74,.65,.68);p(L.sombraCor,.38,.335,.47);p(L.ceuAlto,.10,.06,.17);p(L.ceuBaixo,.50,.25,.28);p(L.solDir,-.545,.660,.517)};

@@ -11,6 +11,18 @@ function rumo(L,f,x,z,forca,correr){
   let a=g;if(!livre(g)){c.lado??=R()<.5?1:-1;let achou=false;for(const q of [.5,-.5,1,-1,1.5,-1.5,2.1,-2.1])if(livre(g+q*c.lado)){a=g+q*c.lado;achou=true;break}if(!achou)c.lado=-c.lado}else if(R()<.01)c.lado=null;
   f.entrada={x:Math.sin(a),z:Math.cos(a),forca:d<.6?Math.min(forca,.45):forca,correr};return false;
 }
+// Anda numa direção sem lugar marcado (recuar, abrir espaço): se há parede, vai pelo lado que tem rua.
+function solto(L,f,g,forca,correr){
+  const q0=f.cabeca.lado??1,livre=a=>L.colisor.livre(f.x+Math.sin(a)*.6,f.z+Math.cos(a)*.6,.24)&&L.colisor.livre(f.x+Math.sin(a)*1.1,f.z+Math.cos(a)*1.1,.24);
+  for(const q of [0,.7,-.7,1.4,-1.4]){const a=g+q*q0;if(livre(a)){f.entrada={x:Math.sin(a),z:Math.cos(a),forca,correr};return true}}
+  return false;
+}
+// Quem quer andar e não sai do lugar (encostou em alguém ou numa quina) dá meio segundo de lado e tenta de novo.
+function destrava(f,dt){
+  const c=f.cabeca,e=f.entrada;if(!c)return;if(c.desvia>0){c.desvia-=dt;f.entrada={x:Math.sin(c.desviaG),z:Math.cos(c.desviaG),forca:.8};return}
+  if(!(e.forca>.3)||f.acao||f.preso>0||c.px===undefined||Math.hypot(f.x-c.px,f.z-c.pz)>.16){c.px=f.x;c.pz=f.z;c.parado=0;return}
+  if((c.parado+=dt)>.42){c.parado=0;c.desvia=.38;c.desviaG=Math.atan2(e.x,e.z)+(R()<.5?1:-1)*(1.1+R()*.8);c.lado=null}
+}
 // Quem está dentro de um aviso no chão precisa sair dele, pelo lado mais curto.
 export function perigo(L,f,folga=.25){
   for(const p of L.perigos){
@@ -39,7 +51,7 @@ function aliado(L,f,dt){
   if(P&&!f.absorve&&f.fantasma<=0){
     const defesa=f.id==='reika'?'fantasma':f.id==='crane'?'absorver':null,i=defesa?f.poderes.indexOf(defesa):-1;
     if(i>=0&&!(f.recarga[defesa]>0)&&f.livre()&&P.p.t>P.p.dura*.25&&R()<dt*3){if(L.poder(f,i)==='foi')return}
-    f.entrada={x:P.x,z:P.z,forca:.95,correr:true};return;
+    if(!solto(L,f,Math.atan2(P.x,P.z),.95,true))f.entrada={x:P.x,z:P.z,forca:.95,correr:true};return;
   }
   // 2. quem enfrentar
   const ruim=!L.vale(f,f.alvo);
@@ -62,11 +74,11 @@ function aliado(L,f,dt){
   const arma=f.armas.longe,temLonge=arma&&ARMAS[arma].longe&&!f.copias.longe?.fora;
   if(c.modoT<=0){c.modoT=3+R()*3.5;c.longe=!!E.longe&&!!arma&&(f.id==='kasumi'?R()<.78:R()<.55)}
   if(E.foge&&d<E.foge&&c.longe&&c.fuga<-1.6){c.fuga=.75;c.foge=f.para(a)+Math.PI+(R()-.5)*1.3}
-  if(c.fuga>0){f.entrada={x:Math.sin(c.foge),z:Math.cos(c.foge),forca:.95,correr:true};if(!L.colisor.livre(f.x+Math.sin(c.foge)*.7,f.z+Math.cos(c.foge)*.7,.24))c.foge+=.9;return}
+  if(c.fuga>0){if(!solto(L,f,c.foge,.95,true))c.fuga=0;return}
   if(c.longe&&temLonge&&d>2.2){
     const bom=E.longe;if(d>bom+2.4){rumo(L,f,a.x,a.z,.95,true);return}
     if(c.descansa<=0){if(atirar(L,f)){c.golpes=0;c.descansa=E.descansa[0]+R()*(E.descansa[1]-E.descansa[0])+(arma==='arco'?.1:.35);if(R()<.34)c.modoT=Math.min(c.modoT,.2)}return}
-    if(d<bom-1.4||L.herois.some(o=>o!==f&&Math.hypot(o.x-f.x,o.z-f.z)<1.0)){const g=f.para(a)+Math.PI+(c.lado??=R()<.5?1:-1)*.9;f.entrada={x:Math.sin(g),z:Math.cos(g),forca:.6}}
+    if(d<bom-1.4||L.herois.some(o=>o!==f&&Math.hypot(o.x-f.x,o.z-f.z)<1.0)){const g=f.para(a)+Math.PI+(c.lado??=R()<.5?1:-1)*.9;if(!solto(L,f,g,.6)){c.longe=false;c.modoT=1.6}}
     return;
   }
   if(d>E.perto+a.raio+.35){rumo(L,f,a.x,a.z,d>2.6?.95:.7,d>2.6);return}
@@ -144,7 +156,8 @@ function chefe(L,f,dt){
   const bom=A?4.6:5.4;if(c.t<=0){c.t=.9+R()*1.1;c.vai=!c.vai||R()<.5;if(R()<.35)c.volta*=-1;c.g=Math.atan2(f.x-a.x,f.z-a.z)+c.volta*(.5+R()*.5)}
   if(d>bom+2.5)rumo(L,f,a.x,a.z,.95,true);else if(c.vai)rumo(L,f,a.x+Math.sin(c.g)*bom,a.z+Math.cos(c.g)*bom,d<2.4?.95:.55,d<2.4);
 }
-export function pensar(L,f,dt){
+export function pensar(L,f,dt){decide(L,f,dt);destrava(f,dt)}
+function decide(L,f,dt){
   if(f.lado==='heroi')return aliado(L,f,dt);
   if(!f.naLuta){f.entrada=PARADO;return}
   if(f.tonto>0||f.morto){f.entrada=PARADO;return}

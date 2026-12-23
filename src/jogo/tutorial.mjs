@@ -5,7 +5,7 @@ import {gravar} from './guarda.mjs';
 import {sentar} from './historia.mjs';
 import {plantao} from './plantao.mjs';
 import {COS} from '../nucleo/render.mjs';
-import {enquadrar,fala,pausa,quem} from './casa.mjs';
+import {fala,pausa,quem} from './casa.mjs';
 import * as G from '../vida/familia.mjs';
 const PI=Math.PI,SOFA=.60;// a quanto do assento fica o pé de quem está sentado
 // onde cada um está quando a cena abre: [molde, x, z, olha para, cor, diferença de tamanho]
@@ -27,11 +27,13 @@ export function tutorial(J){
     if(c.id!=='mkSala')return;const t=c.toques.find(t=>t.acao==='sentar'),{r}=t;
     Object.defineProperties(t,{nome:{get:()=>na('sofa')?'Sentar com ela':'Sofá'},r:{get:()=>na('sofa')?1.15:r},antes:{get:()=>na('sofa')}});
   };
+  // Os dois sentados lado a lado e vistos de lado: ela está na frente, então o quadro desce até os ombros dela.
+  const noSofa=()=>{J.foco={x:-1.95,z:0,y:(2.44-1.05)/COS,alto:2.1}};
   const doSofa=J.fazer.sentar;J.fazer.sentar=t=>na('sofa')&&J.cena.id==='mkSala'?comEla(t):doSofa(t);
   async function comEla(t){
     const n=quem(J,'velha'),h=J.h;T.adiantar();n.mudo=true;
     await J.sentar(t);J.sentada=false;J.travar(true);J.semRelogio=true;J.salvar();
-    n.falando=true;enquadrar(J,n,2.7,1.52);n.ato(G.tedio);n.toque(2.4,{...G.hmph,sinal:'sPontos'});await fala(J,n,'Vai me atrapalhar de novo?');
+    n.falando=true;noSofa();n.ato(G.tedio);n.toque(2.4,{...G.hmph,sinal:'sPontos'});await fala(J,n,'Vai me atrapalhar de novo?');
     h.olhar=n;await J.diz('Só vim ver televisão.');
     n.toque(3,{...G.vergonha});await fala(J,n,'...Então fica quieto. E a pipoca fica no meio.');
     // a tevê corta o desenho no meio
@@ -74,10 +76,11 @@ export function tutorial(J){
     const acabou=()=>!vivos(false),dica=async(t,onde,cond,max=15)=>{if(acabou()||cond())return;K.mostrar(...onde);K.dizer(t,max);await ate(()=>cond()||acabou(),max);K.mostrar();K.dizer('');await ate(acabou,1.1)};
     (async()=>{
       const c0={...conta};await dica([K.icone('punho'),'Chegue perto e toque para bater. Segure para não parar.'],['bater'],()=>conta.bateu>c0.bateu+3);
-      const t0=conta.tiro;await dica([K.icone('disco'),'De longe o botão vira a arma: o disco vai e volta.'],['bater'],()=>conta.tiro>t0);
-      const p0=conta.poder;await dica(['Os três botões em volta são os poderes dele.'],['poderes'],()=>conta.poder>p0);
+      // quem não tem arma de longe (a Reika) pula esta dica
+      const t0=conta.tiro,disco=L.eu.id==='crane';await dica([K.icone(disco?'disco':'arco'),disco?'De longe o botão vira a arma: o disco vai e volta.':'De longe o botão vira a arma dela.'],['bater'],()=>conta.tiro>t0||!L.eu.armas.longe);
+      const p0=conta.poder;await dica(['Os três botões em volta são os poderes de quem você controla.'],['poderes'],()=>conta.poder>p0);
       const q0=conta.trocou;await dica(['Toque em um rosto lá em cima para lutar com outra pessoa.'],['time'],()=>conta.trocou>q0);
-      const b0=conta.base;await dica([K.icone('mais'),'Aqui ficam os poderes e as armas de quem você controla.'],['mais'],()=>conta.base>b0);
+      const b0=conta.base;await dica([K.icone('mais'),'Aqui ficam os poderes e as armas de quem você controla.'],['mais'],()=>conta.base>b0,12);
     })().catch(console.error);
     await ate(acabou);K.mostrar();K.dizer('');await pausa(J,1.7);
     // ---- os dois do fundo resolvem descer
@@ -85,8 +88,8 @@ export function tutorial(J){
     plano(a,3.0,.84);formar([[.55,1.55,PI],[-1.05,2.05,PI-.2],[2.35,2.15,PI+.2]]);await pausa(J,.9);await diz(a,'A Humanidade já não é mais o suficiente.');
     await close(kasumi,'O alvo nunca escapa.',{g:-.40});await close(reika,'O invisível também protege. E eu sou a prova disso.',{g:.40});
     for(const f of L.herois)f.virar(PI);foco(2.0,-3.0,1.15,6.4);J.focoJa();await pausa(J,.7);await Promise.all([a,b].map((f,i)=>desce(f,...POUSO[i],i*.22)));await pausa(J,.45);
-    K.chefes();for(const f of [a,b])f.naLuta=true;comeca();K.dizer('Os dois de uma vez! Saia de cima da marca no chão antes do golpe.',5);
-    await ate(()=>!vivos(true));K.dizer('');await pausa(J,2.1);
+    J.cena.clima='chefes';K.chefes();for(const f of [a,b])f.naLuta=true;comeca();K.dizer('Os dois de uma vez! Saia de cima da marca no chão antes do golpe.',5);
+    await ate(()=>!vivos(true));K.dizer('');J.cena.clima='silencio';som.tocar('venceu');await pausa(J,2.1);
     // ---- acabou
     para();for(const f of L.herois)if(f.caido)f.levantar(1);await pausa(J,.4);formar([[.55,1.55,.3],[-.85,1.85,.5],[1.95,1.95,-.4]]);
     await close(crane,'Pronto. Eu disse que resolvia.',{g:.3,alto:2.5});await close(reika,'Nós resolvemos.',{g:.5});
@@ -107,7 +110,7 @@ export function tutorial(J){
     J.travar(true);som.tocar('estatica');await P.tv.chiado(1,520);const s={x:-1.42,z:-2.25,y:.47,g:-PI/2};
     await J.irPara('mkSala',[s.x+Math.sin(s.g)*SOFA,s.z+Math.cos(s.g)*SOFA,s.g],{modo:'porta',quieto:true,titulo:'De volta para casa',
       antes:async()=>{K.soltar();L.soltar();J.h=J.pessoas.atual().h();J.pessoas.soltar(J.h);J.foco=null},
-      arruma:(c,h)=>{const p=sentar(SOFA-.02,s.y-.585).at(-1);J.semColisao=true;h.livre=false;h.encenar([{...p,em:0},{...p,em:99}],{entra:0,segura:true});J.canal=1;enquadrar(J,quem(J,'velha'),2.7,1.52)},
+      arruma:(c,h)=>{const p=sentar(SOFA-.02,s.y-.585).at(-1);J.semColisao=true;h.livre=false;h.encenar([{...p,em:0},{...p,em:99}],{entra:0,segura:true});J.canal=1;noSofa()},
       depois:()=>{fim().catch(console.error)}});
   };
   async function fim(){

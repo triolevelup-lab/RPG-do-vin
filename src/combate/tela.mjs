@@ -56,7 +56,7 @@ export function telaDeCombate(J){
   // Fotografa as cabeças uma vez só, enquanto a tela de carregar ainda está na frente.
   const ROSTO={crane:{alto:.50},reika:{alto:.47,rosto:.125},kasumi:{alto:.47},chefeA:{alto:.50},chefeB:{alto:.50}};
   T.fotografar=()=>{
-    if(T.cabecas)return;T.cabecas=new Map();const f=[[.42,.19,.07],[.27,.13,.46],[.13,.25,.42],[.30,.05,.09],[.22,.07,.36]];
+    guardar();if(T.cabecas)return;T.cabecas=new Map();const f=[[.42,.19,.07],[.27,.13,.46],[.13,.25,.42],[.30,.05,.09],[.22,.07,.36]];
     for(const [i,id] of [...TIME,'chefeA','chefeB'].entries())T.cabecas.set(id,F.pessoa(id,{w:132,h:132,giro:.26,fundo:f[i],rosto:.105,...ROSTO[id]}));F.fim();
   };
 
@@ -82,11 +82,12 @@ export function telaDeCombate(J){
     poderes.forEach((b,i)=>{const P=PODERES[f.poderes[i]];b.classList.toggle('vazio',!P);desenho(b.children[1],P?.icone??'mais');b.children[3].textContent=P?.curto??'';b.setAttribute('aria-label',P?.nome??'Botão vazio')})};
 
   // ---------------------------------------------------------------- abrir, fechar e cada quadro
-  // os desenhos já ficam prontos na página, para nenhum botão piscar vazio na primeira troca
-  {const g=el('div','gaveta');for(const n in ICONES){const i=el('i');desenho(i,n);g.append(i)}raiz.append(g)}
+  // Os desenhos são pintados de verdade atrás da tela de carregar, no tamanho certo: assim nenhum botão pisca um
+  // quadrado branco na primeira troca de ícone.
+  let gaveta=null;const guardar=()=>{if(gaveta)return;gaveta=el('div');gaveta.id='gaveta';for(const n in ICONES){const i=el('i');desenho(i,n);gaveta.append(i)}document.body.append(gaveta)};
   T.abrir=()=>{document.body.classList.add('lutando');raiz.hidden=false;arrumar();montarTime();T.trocou();L.ouvintes.add(ouvir);n=nT=0;combo.hidden=dica.hidden=true};
   T.fechar=()=>{raiz.hidden=true;document.body.classList.remove('lutando');batendo=false;L.ouvintes.delete(ouvir);for(const k of ['right','bottom','width','height'])pulo.style[k]='';T.mostrar();time.textContent=inimigos.textContent='';casas.clear();pintas=[];barras=[]};
-  T.soltar=()=>{T.fechar();F.soltar();T.cabecas=null;T.base.soltar()};
+  T.soltar=()=>{T.fechar();gaveta?.remove();gaveta=null;F.soltar();T.cabecas=null;T.base.soltar()};
   T.passo=dt=>{
     if(raiz.hidden)return;const f=L.eu;if(!f)return;
     if(batendo){segura+=dt;if(segura>.22){segura=.02;T.bater()}}

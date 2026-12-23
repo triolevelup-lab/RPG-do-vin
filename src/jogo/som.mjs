@@ -1,4 +1,5 @@
 // Todo o som é feito na hora, com osciladores e ruído: não existe arquivo de áudio.
+import {sonsDeLuta,musicaDeLuta,tocaLuta} from './somLuta.mjs';
 export function som(){
   let c=null,geral,musica,efeitos,ruido,ambiente=null,pista=null,volM=.55,volE=.8,modo='';
   const ligar=()=>{
@@ -43,6 +44,7 @@ export function som(){
     lamina(t){[2093,2637,3520].forEach((f,i)=>nota(f,t+i*.02,.5-.1*i,.045));chiado(t,.25,.08,6000,1)},gato(t){const o=nota(620,t,.35,.07,'triangle');o.frequency.linearRampToValueAtTime(880,t+.12);o.frequency.linearRampToValueAtTime(520,t+.34)},
     despertar(t){[523,659,784,1047,784,1047].forEach((f,i)=>nota(f,t+i*.16,.5,.05,'sine',efeitos,.02))}
   };
+  const mesa={ctx:()=>c,nota,chiado,saida:()=>efeitos,ruido:()=>ruido};Object.assign(E,sonsDeLuta(mesa));
   function sopro(t,dura,vol,pico,f0,f1){
     const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),o=c.createOscillator(),q=c.createGain(),m=t+dura*pico;s.buffer=ruido;s.loop=true;f.type='bandpass';f.Q.value=.7;
     f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,m);f.frequency.exponentialRampToValueAtTime(f0,t+dura);g.gain.setValueAtTime(.0004,t);g.gain.exponentialRampToValueAtTime(vol,m);g.gain.exponentialRampToValueAtTime(.0004,t+dura);
@@ -64,7 +66,7 @@ export function som(){
   function clima(n){
     if(n===modo)return;modo=n;if(!c)return;
     clearInterval(pista);if(ambiente){const a=ambiente;a.g.gain.linearRampToValueAtTime(0,c.currentTime+.8);setTimeout(()=>a.s.stop(),1000);ambiente=null}
-    const t=temas[n];if(!t)return;
+    if(musicaDeLuta[n]){pista=tocaLuta({...mesa,musica},musicaDeLuta[n]);return}const t=temas[n];if(!t)return;
     const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=ruido;s.loop=true;f.type='lowpass';f.frequency.value=n==='cidade'?520:n==='noite'?380:160;g.gain.value=0;g.gain.linearRampToValueAtTime(n==='cidade'?.10:n==='noite'?.07:.02,c.currentTime+1.5);s.connect(f);f.connect(g);g.connect(efeitos);s.start();ambiente={s,g};
     const passo=60/t.bpm/2;let prox=c.currentTime+.2,i=0;
     // música do jogo 2D: baixo, melodia e chimbal de videogame antigo
