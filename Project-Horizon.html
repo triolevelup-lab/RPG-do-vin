@@ -5471,7 +5471,10 @@ function erguer(o,c,p){
   const {x,z,w,d:D=11,andares=2,cor=[.50,.46,.66],neon=[.70,.46,1],jeito='reto',fac=0,terreo='loja',s=1,topo='ar',y:Y0=.12}=p,H=TERREO+andares*ANDAR,r=sorte(s);
   p.cor2??=misturar(clarear(cor,.62),[.16,.13,.28],.35);const x0=x-w/2,x1=x+w/2;
   o.em([x,Y0,z],0,()=>{
-    o.parte({},()=>{o.caixa(0,-.02,-D/2,w-.04,.16,D-.04,{cor:clarear(p.cor2,1.1),topo:{cor:misturar(p.cor2,[.36,.32,.48],.5),tipo:T.marmore}});led(o,0,.115,-.01,w-.1,.03,.02,neon,.35)});
+    o.parte({},()=>{const laje={cor:clarear(p.cor2,1.1),topo:{cor:misturar(p.cor2,[.36,.32,.48],.5),tipo:T.marmore}};
+      if(terreo==='entrada'){// a laje para nas paredes: no vão aparecem o asfalto, as setas e as fitas de luz da entrada
+        const v=(p.porta??5.4)/2,X=p.dx??0,F=3.5;for(const [i,j] of [[-w/2+.02,X-v],[X+v,w/2-.02]])o.caixa((i+j)/2,-.02,-D/2,j-i,.16,D-.04,laje),led(o,(i+j)/2,.115,-.01,j-i-.03,.03,.02,neon,.35);o.caixa(X,-.02,-(D+F)/2,v*2,.16,D-F-.04,laje);
+      }else{o.caixa(0,-.02,-D/2,w-.04,.16,D-.04,laje);led(o,0,.115,-.01,w-.1,.03,.02,neon,.35)}});
     const vol=[[x0,x1,z-D,z,H+Y0]];
     const corpo=(X,y,Z,l,h,f,k,op={})=>o.caixa(X,y,Z,l,h,f,{cor:k,tipo:T.fachada,x:(op.fac??fac)|((op.n??Math.floor(s*7)%3)<<4),s:s*17&255,b:.5,sem:'b',topo:{cor:misturar(k,[.40,.38,.52],.6),tipo:T.fosco}});
     const beiral=(X,y,Z,l,f,k=p.cor2,h=.24)=>o.caixa(X,y,Z,l+.16,h,f+.16,{cor:clarear(k,1.25),tipo:T.fosco,ch:.03,sem:''});
