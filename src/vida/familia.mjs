@@ -70,8 +70,8 @@ function ator(J,id){
     // olhar: quem conversa olha para a pessoa; senão, para o que está fazendo, com uma espiada em quem chega
     n.atencao-=dt;const mira=C&&'mira' in C?vale(C.mira,C.t):n.falando||n.atencao>0?'ele':vale(A.mira,n.tf);let yaw=0,arf=0;
     if(mira){
-      const Q=mira==='ele'?[jog.x,(jog.y??0)+(J.sentada?1.05:1.42),jog.z]:mira,c=noCorpo(h,Q),H=h.rig.get('head').world,M=h.rig.get('chest').world,d=[c[0]-H[12],c[1]-H[13]-.13,c[2]-H[14]],x=M[0]*d[0]+M[1]*d[1]+M[2]*d[2],y=M[4]*d[0]+M[5]*d[1]+M[6]*d[2],z=M[8]*d[0]+M[9]*d[1]+M[10]*d[2];
-      yaw=limita(Math.atan2(x,z)*57.3,-72,72);arf=limita(Math.atan2(-y,Math.hypot(x,z))*57.3,-26,n.falando?-5:C?.baixa??A.baixa??11);// conversando, o queixo sobe e a câmera vê o rosto
+      const Q=mira==='ele'?[jog.x,(jog.y??0)+(J.sentada?1.05:1.42),jog.z+(n.firme?.36:0)]:mira,c=noCorpo(h,Q),H=h.rig.get('head').world,M=h.rig.get('chest').world,d=[c[0]-H[12],c[1]-H[13]-.13,c[2]-H[14]],x=M[0]*d[0]+M[1]*d[1]+M[2]*d[2],y=M[4]*d[0]+M[5]*d[1]+M[6]*d[2],z=M[8]*d[0]+M[9]*d[1]+M[10]*d[2];
+      yaw=limita(Math.atan2(x,z)*57.3,-72,72);arf=limita(Math.atan2(-y,Math.hypot(x,z))*57.3,-26,n.falando?-8:C?.baixa??A.baixa??11);// conversando, o queixo sobe e a câmera vê o rosto
     }
     const kv=1-Math.exp(-dt*(C?.rapido?16:6.5));n.olha[0]+=(yaw-n.olha[0])*kv;n.olha[1]+=(arf-n.olha[1])*kv;soma(V,'neck',[n.olha[0]*.34,n.olha[1]*.30,0]);soma(V,'head',[n.olha[0]*.66,n.olha[1]*.70,0]);
     const ke=1-Math.exp(-dt*(C?.v??A.v??10));for(const b of new Set([...Object.keys(n.extra),...Object.keys(V)])){const a=n.extra[b]??=[0,0,0],q=V[b]??[0,0,0],k=b==='head'||b==='neck'?1-Math.exp(-dt*22):ke;for(let i=0;i<3;i++)a[i]+=(q[i]-a[i])*k}

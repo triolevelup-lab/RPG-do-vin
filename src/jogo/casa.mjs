@@ -9,7 +9,11 @@ const sorteia=L=>L[Math.floor(Math.random()*L.length)],sen=Math.sin;
 const pausa=(J,s)=>J.animar(s,()=>{}),fala=(J,n,t)=>J.ui.falar(n.nome,t,{aoFalar:n.h.falar}),quem=(J,id)=>J.familia.lista.find(n=>n.id===id);
 // enquadra quem conversa na parte de cima da tela: a caixa de fala ocupa a de baixo
 function enquadrar(J,n,alto=2.8,topo=n.sentada?1.44:1.74){const h=J.h,v=Math.max(topo*COS-n.z*SEN,1.72*COS-h.z*SEN);J.foco={x:(n.x+h.x)/2,z:0,y:(v-alto*.37)/COS,alto:Math.max(alto,Math.abs(n.x-h.x)*1.1)}}
-const aceno=async J=>{const h=J.h,V=h.extra={head:[0,0,0]};await J.animar(.6,k=>{V.head[1]=12*sen(Math.PI*k)});h.extra=null};
+// a câmera olha de cima: numa conversa o queixo dele sobe um pouco, e o rosto aparece
+const queixo=(J,v)=>{const h=J.h;if(!h.extra){if(!v)return;h.extra={head:[0,0,0]}}const V=h.extra.head,a=V[1];return J.animar(.35,k=>{V[1]=a+(v-a)*k*k*(3-2*k)}).then(()=>{if(!v&&h.extra?.head===V)h.extra=null})};
+const aceno=async J=>{const h=J.h,V=(h.extra??={head:[0,0,0]}).head,a=V[1];await J.animar(.6,k=>{V[1]=a+14*sen(Math.PI*k)});V[1]=a};
+// como no teatro: quem conversa lado a lado olha um pouco para o lado da câmera
+const meioDeFrente=n=>({get x(){return n.x},get z(){return n.z+.36}});
 // a mão direita do Makoto vai até um ponto do mundo, faz um carinho e volta
 const alcanca=(J,ponto,seg,vai=()=>[0,0,0])=>{const h=J.h;return J.animar(seg,k=>{const p=G.noCorpo(h,ponto()),d=vai(J.tempo),e=Math.min(1,k*5)*Math.min(1,(1-k)*5);h.firmes=[{osso:'handR',alvo:p.map((v,i)=>v+d[i]),giro:maoEm('R',[1,0,0],[0,-.12,1]),polo:[-.7,-.6,-.1],peso:e*e*(3-2*e)}]}).then(()=>{h.firmes=null})};
 const NOMES={mae:'mãe',velha:'irmã mais velha',nova:'irmã mais nova'},ORDEM=['velha','mae','nova'];
@@ -27,18 +31,18 @@ export function rumo(J,etapa){
 
 // ================= chegada: o pai abre os braços do jeito dele =================
 export async function chegarEmCasa(J){
-  const n=quem(J,'pai'),h=J.h;if(!n)return;J.travar(true);n.falando=n.mudo=true;enquadrar(J,n,4.2);n.ato(G.esperando);
+  const n=quem(J,'pai'),h=J.h;if(!n)return;J.travar(true);n.falando=n.mudo=true;enquadrar(J,n,4.2);n.ato(G.esperando);queixo(J,-9);
   await pausa(J,.7);await J.diz('Cheguei.');
   n.toque(2.4,{...G.acenaPai,sinal:'sBrilho'});await fala(J,n,'Olha só quem voltou. Bem-vindo, filho.');
   // os dois ficam lado a lado, meio de frente para a câmera
-  const Z=2.28,anda=J.andarAte(-4.74,Z,{perto:.05,max:4});await n.rodar(function*(){n.ato({mira:'ele',rosto:{sorri:.5}});yield n.andar([[-4.20,Z]],{g:-1.12,passo:.40});yield n.vira(-1.12)}());n.firme=true;await anda;h.livre=false;await J.virarPara(1.12);h.olhar=n;enquadrar(J,n);
+  const Z=2.28,anda=J.andarAte(-4.77,Z,{perto:.05,max:4});await n.rodar(function*(){n.ato({mira:'ele',rosto:{sorri:.5}});yield n.andar([[-4.16,Z]],{g:-.78,passo:.40});yield n.vira(-.78)}());n.firme=true;await anda;h.livre=false;await J.virarPara(.78);h.olhar=meioDeFrente(n);enquadrar(J,n);
   // tapinha no ombro
-  n.ato({mira:'ele',rosto:{sorri:.7},E:{mundo:()=>doCorpo(h,[-.150,1.335+.024*Math.abs(sen(J.tempo*9)),.055]),palma:[-.10,-.92,.35],dedos:[-.12,-.25,1],polo:[.8,-.5,-.1],fecha:.1,v:16},corpo:()=>({spine:[-5,5,0],chest:[-6,3,0]})});await pausa(J,.45);J.som.tocar('passoMacio');
+  n.ato({mira:'ele',rosto:{sorri:.7},E:{mundo:()=>doCorpo(h,[-.168,1.318+.024*Math.abs(sen(J.tempo*9)),.045]),palma:[-.10,-.92,.35],dedos:[-.12,-.25,1],polo:[.30,-1,.10],fecha:.1,v:16},corpo:()=>({spine:[-4,3,0],chest:[-5,0,0]})});await pausa(J,.45);J.som.tocar('passoMacio');
   await fala(J,n,'Viagem boa? Comeu direito? Dormiu?');await aceno(J);await J.diz('Boa. Comi. Mais ou menos.');
   n.ato({...G.ajeitaOculos});await fala(J,n,'Hum. Pelas minhas contas, você chegaria três minutos atrás.');n.ato(G.esperando);await J.diz('Você contou?');
   n.toque(3.4,{...G.surpresoPai,sinal:'sGota'});await fala(J,n,'N-não. Eu só passei perto da porta. Quatro vezes.');
   n.ato(G.esperando);n.toque(6,G.sorrisoPai);await fala(J,n,'A sua mãe está na cozinha, a mais velha tomou conta da televisão e a mais nova estuda no quarto dela. Vá dar um oi.');
-  await aceno(J);h.olhar=null;n.firme=false;J.foco=null;J.historia.ir('familia');J.travar(false);J.ui.lugar('Casa do Makoto','Residencial Eclipse, 15º andar');
+  await aceno(J);h.olhar=null;queixo(J,0);n.firme=false;J.foco=null;J.historia.ir('familia');J.travar(false);J.ui.lugar('Casa do Makoto','Residencial Eclipse, 15º andar');
   // e volta para a poltrona, onde o livro ficou esperando
   const P=LUGAR.poltrona,d=.52,px=P.x+sen(P.g)*d,pz=P.z+Math.cos(P.g)*d;n.falando=false;
   n.rodar(function*(){n.ato({});yield .3;yield n.andar([[-3.5,1.30],[.6,.95],[2.75,-.75],[px,pz]],{g:P.g,passo:.50});yield n.vira(P.g);yield n.senta();}()).then(()=>{if(J.familia.lista.includes(n)){n.mudo=false;J.familia.voltar(n)}});
@@ -72,7 +76,7 @@ const oi={
     await J.andarAte(n.h.x+sen(n.h.giro)*.44,n.h.z+Math.cos(n.h.giro)*.44,{perto:.05,max:1.2});h.livre=false;await J.virarPara(n.h.giro+Math.PI);n.ato({rosto:{fecha:1,sorri:1},mira:null,corpo:t=>({head:[0,4,5*sen(t*6)]})});
     const topo=()=>doCorpo(n.h,[0,1.700,.135]),mexe=t=>[.035*sen(t*7),.006*Math.abs(sen(t*7)),0],mao=alcanca(J,topo,2.6,mexe);await pausa(J,.5);await J.diz('Voltei. Você cresceu dois centímetros.');await mao;
     // um passo para trás, e cada um com o seu espaço
-    await n.rodar(function*(){n.ato({rosto:{sorri:.8},mira:'ele'});yield n.andar([[h.x-.78,h.z-.10]],{g:.52,passo:.45});yield n.vira(.52)}());n.firme=true;await J.virarPara(-.80);
+    await n.rodar(function*(){n.ato({rosto:{sorri:.8},mira:'ele'});yield n.andar([[h.x-.78,h.z-.10]],{g:.52,passo:.45});yield n.vira(.52)}());n.firme=true;h.olhar=meioDeFrente(n);await J.virarPara(-.80);
     n.ato({E:G.cintura,D:{junto:'chest',em:t=>[-.10,.11+.015*sen(t*9),.26],palma:[.3,.1,.95],dedos:[-.05,1,.05],polo:[-.8,-.6,0],fecha:.72},rosto:{sorri:.6},mira:'ele',corpo:()=>({chest:[0,-4,0]})});await fala(J,n,'Dois e meio! Eu medi na régua do corredor.');
     n.ato({...G.maosJuntas,mira:'ele'});await fala(J,n,'Eu anotei tudo o que você perdeu. São catorze tópicos, em ordem de importância.');await J.diz('E qual é o primeiro?');
     n.ato(G.timida);n.sinal('sCoracao',2.4);await fala(J,n,'O primeiro é... que eu senti saudade.');await J.diz('Eu também.');
@@ -105,12 +109,12 @@ const papo={
 };
 const ultima={};
 async function conversar(J,n){
-  const V=ditas(J),E=J.estado;
+  const V=ditas(J),E=J.estado;queixo(J,-8);
   try{
     if(E.quem==='makoto'&&oi[n.id]&&!V[n.id]){await oi[n.id](J,n);V[n.id]=1;await pausa(J,.2);J.foco=null;
       if(E.etapa==='familia'){if(faltam(J).length){J.historia.mostrar();J.som.tocar('achado');J.salvar()}else await emCasa(J)}}
     else{enquadrar(J,n,n.sentada?2.6:2.8);if(n.id==='velha')n.ato(G.tedio);let i;do i=Math.floor(Math.random()*papo[n.id].length);while(i===ultima[n.id]);ultima[n.id]=i;await papo[n.id][i](J,n)}
-  }finally{J.foco=null;J.h.olhar=null}
+  }finally{J.foco=null;J.h.olhar=null;queixo(J,0)}
 }
 async function emCasa(J){
   J.travar(true);await pausa(J,.5);await J.diz('Panela no fogo, tevê ligada, lápis correndo no papel.');await J.diz('Agora sim. Estou em casa.');J.estado.viu.familia=true;J.historia.ir('livre');J.travar(false);setTimeout(()=>J.ui.aviso('A casa é sua: entre nos quartos, mexa nas coisas e converse com a família.',4600),900);
