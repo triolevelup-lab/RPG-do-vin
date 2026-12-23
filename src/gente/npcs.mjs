@@ -9,14 +9,13 @@ import {raioDe} from '../corpo/medidas.mjs';
 import {silhueta} from '../corpo/silhueta.mjs';
 import {M} from '../nucleo/tintas.mjs';
 import {compactar} from './aparencia.mjs';
+import {P,k} from './fatias.mjs';
+import {maisGente} from './vizinhanca.mjs';
 
 const TAU=Math.PI*2;
-// Lugares da paleta. A cor da malha é um cinza-claro que a paleta pinta por cima.
-export const P={pele:1,cabelo:2,cima:3,baixo:4,pe:5,extra:6,olho:7};
-const k=(f,l=1)=>[.8*l,.8*l,.8*l,f];
 export const daRua=['marina','lia','nina','bia','caio','davi','otto'];
-export const moldes=[...daRua,'robo','motoqueiro'];
-const HOMENS=new Set(['caio','davi','otto','motoqueiro']);
+export const moldes=[...daRua,'robo','motoqueiro',...Object.keys(maisGente)];
+const HOMENS=new Set(['caio','davi','otto','motoqueiro','ivo','gael','byteM','byteN','guarda','chef']);
 export const ehHomem=m=>HOMENS.has(m);
 
 function olhosLeves(rig,base,n=7){
@@ -27,14 +26,15 @@ function olhosLeves(rig,base,n=7){
 function ferramentas(rig,base){
   const a=atelie(rig,[]),homem=base.id==='base-02',peso=a.pesoDoCorpo(base.id),nome=o=>rig.bones[o].id,H=M.cabelo,r=semente(homem?91:33);
   const cab=(g,y,f=0,cz=-.012)=>{const F=headField(y,base),s=Math.sin(g),c=Math.cos(g);let i=0,b=.30;for(let q=0;q<13;q++){const m=(i+b)/2;if(F(s*m,cz+c*m)<0)i=m;else b=m}return [s*(b+f),y,cz+c*(b+f)]};
-  const T={a,homem,peso,cab,r};
+  const T={a,homem,peso,cab,r,base,campoDoCorpo:y=>bodyField(y,base)};
   const noBraco=(x,y)=>Math.abs(x)>.217-(y-.8)*.18;
   const semAsa=(v,l)=>{const x=Math.abs(v[0]),y=v[1],q=smooth(.985,.930,y),nb=noBraco(x,y),L=l.map(([o,w])=>[o,w*(/^(arm|forearm|hand|clavicle)/.test(nome(o))===nb?1:1-q)]);return L.reduce((s,q)=>s+q[1],0)>.02?L:[['chest',1]]};
   const umaPerna=(v,l)=>{const q=smooth(.60,.555,v[1]),re=v[0]<0?/^(thigh|shin|foot|toes)L$/:/^(thigh|shin|foot|toes)R$/,L=l.map(([o,w])=>[o,re.test(nome(o))?w*(1-q):w]).filter(([o])=>!/^(arm|forearm|hand|clavicle)/.test(nome(o)));return L.reduce((s,q)=>s+q[1],0)>.02?L:[[v[0]<0?'thighR':'thighL',1]]};
   const campo=f=>y=>{const F=bodyField(y,base);return (x,z)=>F(x,z)-(typeof f==='function'?f(x,y,z):f)};
-  T.tronco=({manga=.70,barra=.752,gola=homem?1.165:1.115,folga=.022,cor=k(P.cima),mat=M.pano,punho,barraCor,h=.030,franze=.004})=>a.roupa(campo((x,y)=>folga+(noBraco(x,y)?0:.008*Math.exp(-(((y-barra-.03)/.03)**2)))),[-.46,.64,-.24],[.46,homem?1.22:1.17,.26],h,{modelo:base.id,mat,peso:semAsa,
-    cor:v=>{const x=Math.abs(v[0]);return punho&&x>.24&&v[1]<manga+.022?punho:barraCor&&x<.24&&v[1]<barra+.035?barraCor:cor},
-    corta:v=>Math.min(v[1]-(Math.abs(v[0])>.228?manga:barra),gola-v[1]),desloca:v=>franze*Math.sin(v[1]*74+v[2]*22+v[0]*18)*smooth(1.02,.9,v[1])});
+  // limite: recorte extra (positivo onde o tecido existe). Duas chamadas com recortes opostos dão uma costura limpa entre duas cores.
+  T.tronco=({manga=.70,barra=.752,gola=homem?1.165:1.115,folga=.022,cor=k(P.cima),mat=M.pano,punho,barraCor,h=.030,franze=.004,limite})=>a.roupa(campo((x,y)=>(typeof folga==='function'?folga(x,y):folga)+(noBraco(x,y)?0:.008*Math.exp(-(((y-barra-.03)/.03)**2)))),[-.46,.64,-.24],[.46,homem?1.22:1.17,.26],h,{modelo:base.id,mat,peso:semAsa,
+    cor:v=>{const x=Math.abs(v[0]);return punho&&x>.24&&v[1]<manga+.022?punho:barraCor&&x<.24&&v[1]<barra+.035?barraCor:typeof cor==='function'?cor(v):cor},
+    corta:v=>Math.min(v[1]-(Math.abs(v[0])>.228?manga:barra),gola-v[1],limite?limite(v):1),desloca:v=>franze*Math.sin(v[1]*74+v[2]*22+v[0]*18)*smooth(1.02,.9,v[1])});
   T.calca=({cor=k(P.baixo),folga=.012,boca=.012,barra=.08,topo=.778,mat=M.pano,h=.029})=>a.roupa(y=>{const f=bodyField(Math.max(y,.10),base),e=folga+boca*smooth(.38,.12,y);return (x,z)=>y<.575?Math.max(f(x,z)-e,.014-Math.abs(x)):f(x,z)-e},[-.26,.02,-.20],[.26,.83,.20],h,{modelo:base.id,mat,peso:umaPerna,cor,corta:v=>Math.min(v[1]-barra,topo-v[1],.224-Math.abs(v[0])),desloca:v=>.004*Math.sin(v[1]*62+v[0]*30)});
   // Saia, casaco comprido: tecido que cai do quadril e acompanha as pernas.
   T.pano=({de,ate,abre=.10,cor,mat=M.pano,pregas=0,folga=.03,abertura=0,lados=30,anel=5})=>a.folha(lados,anel,(u,v,c)=>{
@@ -70,6 +70,7 @@ function ferramentas(rig,base){
 const cabeca=(T,g,y,f)=>T.cab(g,y,f);
 // ---- cada molde
 const fazer={
+  ...maisGente,
   marina(T){const {a}=T;// cabelo liso comprido, jaqueta curta aberta e saia de pregas
     T.touca(1.475,1.22);for(let i=0;i<13;i++){const g=mix(.75,TAU-.75,i/12);T.mecha(g,mix(.93,1.0,T.r()),.062,{f:.030,solta:.040,l:.92+.2*T.r()})}for(let i=0;i<9;i++)T.mecha(mix(.9,TAU-.9,(i+.5)/9),mix(.98,1.12,T.r()),.040,{f:.044,solta:.045,l:1.12});
     for(const s of [-1,1])T.mecha(s*.86,1.02,.042,{f:.030,solta:.01});T.franja([[-.15,-.20,1.30],[-.09,-.13,1.385],[-.02,-.05,1.39,1.1],[.05,.05,1.392],[.11,.14,1.375,1.1],[.16,.205,1.30]]);
@@ -140,6 +141,10 @@ PES=[[.22,.20,.25],[.88,.87,.94],[.46,.32,.28],[.56,.52,.72]],EXTRAS=[[.95,.80,.
 export function paletaDe(s,molde){
   const r=semente(s*7919+13),t=L=>L[Math.floor(r()*L.length)],c=[[1,1,1],t(PELES),t(CABELOS),t(CIMAS),t(BAIXOS),t(PES),t(EXTRAS),t(OLHOS)];
   if(molde==='otto')c[2]=t([[.70,.70,.76],[.24,.18,.17],[.14,.12,.16]]);
+  if(molde==='vovo')c[2]=t([[.90,.89,.95],[.74,.74,.82],[.84,.78,.88]]);
+  if(molde==='tina')c[2]=t([[.17,.12,.12],[.28,.17,.13],[.42,.22,.18],[.30,.18,.34]]);
+  if(molde==='chef')c[2]=t([[.24,.17,.15],[.70,.70,.76],[.46,.26,.16]]);
+  if(molde.startsWith('byte'))c[4]=[.21,.21,.31];
   // capacete na cor do cabelo sorteado ficaria sem graça: ele ganha cores próprias
   if(molde==='motoqueiro'){c[2]=t([[.94,.94,1],[.20,.18,.26],[.62,.34,.86],[.92,.36,.44],[.30,.66,.86],[1,.72,.30]]);c[3]=t([[.22,.20,.28],[.40,.30,.56],[.62,.28,.34],[.26,.36,.52],[.84,.82,.90]]);c[4]=t([[.17,.16,.22],[.24,.26,.38]])}
   if(molde==='robo'){c[3]=[.93,.94,1];c[4]=t([[.36,.38,.56],[.52,.40,.70],[.30,.50,.62]]);c[6]=t([[.40,.85,1],[.75,.55,1],[.50,1,.75]])}
