@@ -54,8 +54,9 @@ button:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
 #cartao small{font-size:15px;color:var(--neon2);font-weight:650}
 #cartao h2{margin:8px 0 0;font-size:clamp(30px,6vw,54px);font-weight:750;text-wrap:balance}
 #janela{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:rgba(7,4,26,.55);padding:14px;animation:apa .2s}
-.caixa{width:min(880px,100%);max-width:100%;max-height:calc(100dvh - 28px);overflow:auto;touch-action:pan-y;padding:20px;border-radius:20px;background:linear-gradient(170deg,rgba(30,22,72,.97),rgba(14,10,38,.97));border:1.5px solid var(--borda);box-shadow:0 16px 60px rgba(4,2,20,.7)}
-.caixa header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.caixa{width:min(880px,100%);max-width:100%;max-height:calc(100dvh - 28px);overflow:auto;touch-action:pan-y;padding:0 20px 20px;border-radius:20px;background:linear-gradient(170deg,rgba(30,22,72,.97),rgba(14,10,38,.97));border:1.5px solid var(--borda);box-shadow:0 16px 60px rgba(4,2,20,.7)}
+/* o título e o ✕ ficam parados no alto enquanto o resto da janela rola */
+.caixa header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -20px 4px;padding:16px 20px 10px;background:linear-gradient(#1d1547 80%,rgba(29,21,71,0))}
 .caixa h3{margin:0;font-size:22px}
 .caixa p{margin:0 0 14px;line-height:1.5;color:#d6ccf4}
 .fecha{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--borda);font-size:20px;line-height:1}
@@ -98,13 +99,14 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
   /* em pé, o nome do lugar quebra em duas linhas em vez de passar por baixo do relógio */
   #lugar{max-width:calc(100vw - 226px)}#lugar b{font-size:17px;line-height:1.15}
   .roupas{grid-template-columns:1fr 1fr}.cidades{grid-template-columns:1fr}.cidade canvas{aspect-ratio:16/8}
+  .lista label{grid-template-columns:minmax(0,1fr);gap:5px}.lista .bt{padding:0 15px}
   #menu{justify-content:flex-end;padding-bottom:9vh;align-items:center;background-position:72% center}#menu::before{background:linear-gradient(0deg,rgba(7,4,26,.92),rgba(7,4,26,.30) 60%,rgba(7,4,26,.1))}
   #menu img{width:min(360px,76vw)}#menu .itens{width:min(340px,80vw)}
   #fala p{font-size:17px}#bAcao{bottom:max(60px,env(safe-area-inset-bottom))}#bPulo,#bBeber{bottom:max(162px,calc(env(safe-area-inset-bottom) + 102px))}
 }
 /* celular deitado: o aviso desce para o meio de baixo e não tampa quem está jogando */
 @media (orientation:landscape) and (max-height:560px){#aviso{top:auto;bottom:max(20px,env(safe-area-inset-bottom));font-size:14px;padding:9px 16px;max-width:max(260px,calc(100vw - 590px))}}
-@media (max-height:430px){.roupa canvas{aspect-ratio:1/1}.caixa{padding:14px}.caixa header{margin-bottom:8px}#fala p{min-height:1.5em;font-size:16px}.cidade canvas{aspect-ratio:16/7}}
+@media (max-height:430px){.roupa canvas{aspect-ratio:1/1}.caixa{padding:0 14px 14px}.caixa header{margin:0 -14px 2px;padding:10px 14px 8px}#fala p{min-height:1.5em;font-size:16px}.cidade canvas{aspect-ratio:16/7}}
 @keyframes sobe{from{opacity:0;translate:0 12px}}
 @keyframes nasce{from{opacity:0;scale:.7}}
 @keyframes apa{from{opacity:0}}

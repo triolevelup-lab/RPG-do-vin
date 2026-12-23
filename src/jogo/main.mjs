@@ -235,7 +235,7 @@ const ajustes=()=>ui.abrir('Configurações',c=>{
 const creditos=()=>ui.abrir('Créditos',c=>{c.append(ui.el('p','','Project Horizon: Echoes of Tomorrow. Mundo, história e Rachel Sinclair criados pelo dono do jogo. Personagens feitas com o Character Engine; cidade, móveis, carros e sons desenhados em código.'))},{larga:'520px'});
 
 // O menu não usa nada em 3D: aparece na hora, e a cidade vai ficando pronta atrás dele.
-let letreiros=null;const pintar=()=>letreiros??=(async()=>{try{await document.fonts?.ready}catch{}await quadroLivre();await quadroLivre();R.usarLetras(pintarLetreiros())})();
+let letreiros=null;const pintar=()=>letreiros??=(async()=>{try{await Promise.race([document.fonts?.ready,espera(2500)])}catch{}await quadroLivre();await quadroLivre();R.usarLetras(pintarLetreiros())})();
 function adiantar(){pintar();E.trazer([...pessoas.atual().falta(estado.comecou?estado.roupa:'pijama'),...cenaPovo.falta()]).catch(console.error)}
 // O que não dá para faltar ao entrar num mapa. Sem Worker, espera tudo: melhor do que engasgar jogando.
 async function aprontar(roupa,c,vai=()=>{}){
@@ -278,4 +278,8 @@ J.fimDoExpediente=()=>comecoDoMakoto(J);
 J.jogarCartas=(t,d)=>jogarCartas(J,t,d);J.pulo=pular;J.quadro=quadro;J.abrirCena=abrirCena;J.vestir=vestir;J.mirarJa=mirarJa;J.levantar=levantar;J.agir=agir;J.carga=C;J.nivel=()=>nivel;
 addEventListener('visibilitychange',()=>{som.pausar(document.hidden);if(document.hidden)J.salvar()});addEventListener('pagehide',()=>J.salvar());
 tela.addEventListener('webglcontextlost',e=>{e.preventDefault();J.salvar();ui.aviso('A imagem reiniciou. Recarregando...');setTimeout(()=>location.reload(),900)});
-abrir().catch(e=>{console.error(e);ui.aviso('Algo deu errado ao abrir: '+e.message,20000)});
+// Se a abertura falhar, isso tem de aparecer na tela, com saída: um menu que não responde não diz nada.
+abrir().catch(async e=>{
+  console.error(e);const c=ui.abrir('O jogo não conseguiu abrir',(c,f)=>{const b=ui.el('button','bt forte','Tentar de novo');b.onclick=()=>f(1);c.append(ui.el('p','','A sua partida continua salva. O erro foi: '+(e?.message??e)),b)},{larga:'440px'});
+  await c;location.reload();
+});

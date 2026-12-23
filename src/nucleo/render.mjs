@@ -25,7 +25,7 @@ export function render(tela){
   const P={mundo:programa(gl,mundoV,mundoF,'mundo'),mundoS:programa(gl,mundoV,sombraF,'mundoS'),gente:programa(gl,genteV,genteF,'gente'),genteS:programa(gl,genteV,sombraF,'genteS'),
     clarao:programa(gl,telaV,claraoF,'clarao'),borra:programa(gl,telaV,borraF,'borra'),fim:programa(gl,telaV,fimF,'fim')};
   // Espera os programas sem parar a página (quando o navegador sabe avisar) e confere cada um.
-  let conferidos=null;const pronto=()=>conferidos??=(async()=>{const L=Object.values(P);if(emParalelo)while(!gl.isContextLost()&&!L.every(p=>p.acabou(emParalelo)))await new Promise(r=>setTimeout(r,8));for(const p of L)p.conferir()})();
+  let conferidos=null;const pronto=()=>conferidos??=(async()=>{const L=Object.values(P),fim=performance.now()+12000;if(emParalelo)while(!gl.isContextLost()&&performance.now()<fim&&!L.every(p=>p.acabou(emParalelo)))await new Promise(r=>setTimeout(r,8));for(const p of L)p.conferir()})();
   const vazio=gl.createVertexArray();
   const branca=textura(gl,1,1,{dados:new Uint8Array([0,0,0,255])}),paletaVazia=textura(gl,1,1,{dados:new Uint8Array([255,255,255,255])});
   let letras=branca;
