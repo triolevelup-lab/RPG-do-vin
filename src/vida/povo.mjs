@@ -1,20 +1,21 @@
 // A vida das pessoas: quem existe em cada mapa, o que está fazendo e por onde anda.
-import {moldes,daRua,moldar,paletaDe,folhaDePaletas,ehHomem} from '../gente/npcs.mjs';
-import {gravar,SENTADOS} from '../gente/movimentos.mjs';
-import {makeRig} from '../laboratorio/skeleton/rig.mjs';
+import {moldes,daRua,paletaDe,folhaDePaletas,ehHomem} from '../gente/npcs.mjs';
+import {SENTADOS} from '../gente/movimentos.mjs';
 import {falasDaRua,nomes} from './falas.mjs';
 const curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
-export function povo(R){
-  const malhas=new Map(),rig=makeRig();let mov=null,tex=null,pal=null,lista=[],grupos=[];
+export function povo(R,equipe){
+  const malhas=new Map(),mov=[null,null],tex=[null,null];let pal=null,lista=[],grupos=[];
   const p={};
-  // Etapas de preparo, uma por vez, para a barra de carregamento andar.
-  p.etapas=()=>[()=>{const f=gravar(false);mov=[f,null]},()=>{mov[1]=gravar(true);tex=mov.map(m=>R.texturaOssos(m.total,m.linhas,m.dados));mov.forEach(m=>m.dados=null)},...moldes.map(m=>()=>malhas.set(m,R.malhaGente(moldar(rig,m))))];
+  // O que ainda precisa vir da oficina para estes moldes aparecerem: os movimentos (mulher e
+  // homem) e a malha de cada um. Chegou, vai direto para a placa e não é feito de novo.
+  p.falta=(L=moldes)=>[...[0,1].filter(h=>!mov[h]).map(h=>[['clipe',!!h],({trechos,maos,total,linhas,dados})=>{if(!mov[h]){tex[h]=R.texturaOssos(total,linhas,dados);mov[h]={trechos,maos}}}]),...[...new Set(L)].filter(m=>!malhas.has(m)).map(m=>[['molde',m],r=>{if(!malhas.has(m))malhas.set(m,R.malhaGente(r))}])];
   p.nascer=o=>{
     const s=o.s??Math.floor(Math.random()*1e4),molde=o.molde??daRua[s%7],h=ehHomem(molde),L=nomes[molde==='robo'?2:h?1:0];
     const n={molde,s,homem:h,nome:o.nome??L[(s*7)%L.length],x:0,y:0,z:0,g:0,k:molde==='robo'?1:.96+(s%7)*.013,pisca:0,sorri:0,l0:0,l1:0,lm:0,faz:'parado',base:'parado',t:(s%10)/10,vel:0,pisc:s%5,pausa:0,falas:o.falas??falasDaRua(s,molde),...o};
     n.anim=n.base=n.faz==='rota'||n.faz==='vai'?'anda':n.faz==='conversa'?'escuta':n.faz;n.q0=0;n.mist=0;return n;
   };
   p.povoar=(c,novos)=>{
+    if(novos.length)equipe.ja(p.falta(novos.map(n=>n.molde)));// ninguém aparece pela metade
     if(pal)R.soltarTextura(pal);lista=novos;pal=R.texturaPaleta(Math.max(1,lista.length),lista.length?folhaDePaletas(lista.map((n,i)=>{n.pal=i;return paletaDe(n.s,n.molde)})):null);
     grupos=moldes.map(m=>({malha:malhas.get(m),ossos:tex[ehHomem(m)?1:0],paleta:pal,lista:lista.filter(n=>n.molde===m)})).filter(g=>g.lista.length);c.gente.push(...grupos);c.povo=lista;
   };

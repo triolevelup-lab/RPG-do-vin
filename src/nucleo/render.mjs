@@ -3,11 +3,11 @@
 import {programa,guardarMalha,ligarInstancias,textura} from './gl.mjs';
 import {mundoV,mundoF,sombraF,genteV,genteF,telaV,claraoF,borraF,fimF} from './tintas.mjs';
 import {FORMATO,PASSO} from '../pecas/obra.mjs';
+import {GENTE_PASSO} from '../gente/leve.mjs';
 
 export const INCLINA=.53;// a mesma inclinação de câmera do modelo
 export const SEN=Math.sin(INCLINA),COS=Math.cos(INCLINA);
 const LONGE=110;
-export const GENTE_PASSO=36;
 const mul4=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o};
 
 export function camera(x,y,z,alto,aspecto,inclina=INCLINA){// só as fotos de lado usam outra inclinação
@@ -18,19 +18,14 @@ export function camera(x,y,z,alto,aspecto,inclina=INCLINA){// só as fotos de la
 // Onde um ponto do mundo aparece na tela, de 0 a 1.
 export const naTela=(c,x,y,z)=>[.5+(x-c.x)/c.larg,.5-((y-c.y)*COS-(z-c.z)*SEN)/c.alto];
 
-// Versões simples de uma pessoa para a sombra e para o contorno: junta pontos vizinhos numa
-// grade e reaproveita os mesmos vértices. Na tela sai igual, com uma fração dos triângulos.
-function simplificar(m,passo,grade){
-  const f=new Float32Array(m.dados.buffer,m.dados.byteOffset,m.dados.byteLength>>2),k=passo>>2,n=f.length/k,casa=new Map(),rep=new Uint32Array(n),I=m.indices,sai=[],ja=new Set();
-  for(let i=0;i<n;i++){const c=(Math.floor(f[i*k]/grade)+512)*1048576+(Math.floor(f[i*k+1]/grade)+512)*1024+Math.floor(f[i*k+2]/grade)+512,q=casa.get(c);if(q===undefined){casa.set(c,i);rep[i]=i}else rep[i]=q}
-  for(let i=0;i<I.length;i+=3){const a=rep[I[i]],b=rep[I[i+1]],c=rep[I[i+2]];if(a===b||b===c||a===c)continue;const s=[a,b,c].sort((x,y)=>x-y),h=s[0]+'.'+s[1]+'.'+s[2];if(ja.has(h))continue;ja.add(h);sai.push(a,b,c)}
-  return sai;
-}
 export function render(tela){
   const gl=tela.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
   if(!gl)throw Error('SEM_WEBGL2');
+  const emParalelo=gl.getExtension('KHR_parallel_shader_compile');
   const P={mundo:programa(gl,mundoV,mundoF,'mundo'),mundoS:programa(gl,mundoV,sombraF,'mundoS'),gente:programa(gl,genteV,genteF,'gente'),genteS:programa(gl,genteV,sombraF,'genteS'),
     clarao:programa(gl,telaV,claraoF,'clarao'),borra:programa(gl,telaV,borraF,'borra'),fim:programa(gl,telaV,fimF,'fim')};
+  // Espera os programas sem parar a página (quando o navegador sabe avisar) e confere cada um.
+  let conferidos=null;const pronto=()=>conferidos??=(async()=>{const L=Object.values(P);if(emParalelo)while(!gl.isContextLost()&&!L.every(p=>p.acabou(emParalelo)))await new Promise(r=>setTimeout(r,8));for(const p of L)p.conferir()})();
   const vazio=gl.createVertexArray();
   const branca=textura(gl,1,1,{dados:new Uint8Array([0,0,0,255])}),paletaVazia=textura(gl,1,1,{dados:new Uint8Array([255,255,255,255])});
   let letras=branca;
@@ -63,10 +58,9 @@ export function render(tela){
   // ---- guardar malhas
   const malhaMundo=m=>{const g=guardarMalha(gl,{dados:m.dados,indices:m.indices,formato:FORMATO(gl),passo:PASSO});g.faixas=m.faixas;g.caixa=m.caixa;g.tris=m.indices.length/3;return g};
   const malhaPeca=m=>{const g=malhaMundo(m);g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*64);return g};
-  const malhaGente=m=>{
-    const I=m.indices,s=simplificar(m,GENTE_PASSO,.042),l=simplificar(m,GENTE_PASSO,.017),t=new I.constructor(I.length+s.length+l.length);t.set(I);t.set(s,I.length);t.set(l,I.length+s.length);
-    const g=guardarMalha(gl,{dados:m.dados,indices:t,passo:GENTE_PASSO,formato:[[0,3,gl.FLOAT,false,false,0],[1,4,gl.BYTE,true,false,12],[2,4,gl.UNSIGNED_BYTE,false,true,16],[3,4,gl.UNSIGNED_BYTE,true,false,20],[4,4,gl.UNSIGNED_BYTE,true,false,24],[5,2,gl.FLOAT,false,false,28]]});
-    g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*16);g.n=I.length;g.sombra=[I.length,s.length];g.linha=[I.length+s.length,l.length];g.tris=I.length/3;return g;
+  const malhaGente=m=>{// m vem de prepararGente: cor, sombra e contorno na mesma lista
+    const g=guardarMalha(gl,{dados:m.dados,indices:m.indices,passo:GENTE_PASSO,formato:[[0,3,gl.FLOAT,false,false,0],[1,4,gl.BYTE,true,false,12],[2,4,gl.UNSIGNED_BYTE,false,true,16],[3,4,gl.UNSIGNED_BYTE,true,false,20],[4,4,gl.UNSIGNED_BYTE,true,false,24],[5,2,gl.FLOAT,false,false,28]]});
+    g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*16);g.n=m.n;g.sombra=m.sombra;g.linha=m.linha;g.tris=m.n/3;return g;
   };
   const texturaOssos=(ossos,linhas,dados=null)=>textura(gl,ossos*3,linhas,{interno:gl.RGBA32F,formato:gl.RGBA,tipo:gl.FLOAT,filtro:gl.NEAREST,dados});
   function mandarOssos(t,ossos,dados){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,ossos*3,1,gl.RGBA,gl.FLOAT,dados)}
@@ -199,5 +193,5 @@ export function render(tela){
     const q=P.fim;gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.uniform1i(q.u('cena'),0);gl.uniform1i(q.u('b1'),1);gl.uniform1i(q.u('b2'),2);gl.uniform1f(q.u('forca'),forca);gl.uniform1f(q.u('vinheta'),op.vinheta??.30);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,alvo.a.t);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,alvo.d.t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,alvo.cena.t);gl.drawArrays(gl.TRIANGLES,0,3);
   }
-  return {gl,Q,medir,quadro,malhaMundo,malhaPeca,malhaGente,texturaOssos,mandarOssos,texturaPaleta,usarLetras,mapaDeLuz,conta,soltarTextura:t=>gl.deleteTexture(t),get largura(){return W},get altura(){return H}};
+  return {gl,Q,pronto,medir,quadro,malhaMundo,malhaPeca,malhaGente,texturaOssos,mandarOssos,texturaPaleta,usarLetras,mapaDeLuz,conta,soltarTextura:t=>gl.deleteTexture(t),get largura(){return W},get altura(){return H}};
 }

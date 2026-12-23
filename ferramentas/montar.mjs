@@ -34,11 +34,14 @@ async function juntar(caminho){
   }
   codigo=codigo.replace(/^export /gm,'');
   if(/^import /m.test(codigo))throw Error('IMPORT '+caminho);
-  const nome='M'+blocos.length;
+  const nome='M'+vistos.size;
   blocos.push(`// ${relative(raiz,caminho)}\nconst ${nome}=(()=>{\n${codigo}\nreturn {${[...new Set(saem)].join(',')}};\n})();`);
   vistos.set(caminho,nome);abertos.delete(caminho);
   return nome;
 }
+// A oficina e tudo de que ela precisa vêm antes do resto: o jogo recorta o próprio código até
+// este marco e roda esse pedaço num Worker, sem repetir nada no arquivo.
+blocos.push('// fim da oficina '+await juntar(join(fontes,'gente/oficina.mjs')));
 await juntar(join(fontes,'jogo/main.mjs'));
 // As poucas imagens do jogo (arte do menu e logotipo) entram dentro do próprio HTML.
 const arte={};
@@ -48,8 +51,8 @@ const css=await readFile(join(raiz,'estilo/jogo.css'),'utf8');
 const html=(await readFile(join(raiz,'modelo.html'),'utf8'))
   .replace('<!-- ESTILO -->',()=>'<style>\n'+css+'</style>')
   .replace('<!-- ARTE -->',()=>'<script>window.ARTE='+JSON.stringify(arte)+'</script>')
-  .replace('<!-- CODIGO -->',()=>'<script type="module">\n'+blocos.join('\n')+'\n</script>');
+  .replace('<!-- CODIGO -->',()=>'<script type="module" id="codigo">\n'+blocos.join('\n')+'\n</script>');
 if(process.argv.includes('--check')){
   if(await readFile(saida,'utf8')!==html)throw Error('Project-Horizon.html está desatualizado. Rode node ferramentas/montar.mjs');
 }else await writeFile(saida,html);
-console.log(blocos.length+' módulos · '+(Buffer.byteLength(html)/1024|0)+' KB · um arquivo só');
+console.log(vistos.size+' módulos · '+(Buffer.byteLength(html)/1024|0)+' KB · um arquivo só');

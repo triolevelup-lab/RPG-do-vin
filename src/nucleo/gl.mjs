@@ -1,16 +1,16 @@
 // O básico do WebGL2: programas, malhas, instâncias e telas de desenho.
 export const TOPO='#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;\n';
 export function programa(gl,v,f,nome=''){
-  const p=gl.createProgram();
-  for(const [tipo,fonte] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
-    const s=gl.createShader(tipo);gl.shaderSource(s,TOPO+fonte);gl.compileShader(s);
-    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error('SHADER '+nome+' '+gl.getShaderInfoLog(s));
-    gl.attachShader(p,s);gl.deleteShader(s);
-  }
+  // Só manda compilar. Perguntar se deu certo faz a página esperar, então isso fica para "conferir".
+  const p=gl.createProgram(),partes=[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]].map(([tipo,fonte])=>{const s=gl.createShader(tipo);gl.shaderSource(s,TOPO+fonte);gl.compileShader(s);gl.attachShader(p,s);return s});
   gl.linkProgram(p);
-  if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw Error('LINK '+nome+' '+gl.getProgramInfoLog(p));
   const u=new Map();
-  return {p,u:n=>{if(!u.has(n))u.set(n,gl.getUniformLocation(p,n));return u.get(n)}};
+  return {p,u:n=>{if(!u.has(n))u.set(n,gl.getUniformLocation(p,n));return u.get(n)},
+    acabou:x=>gl.getProgramParameter(p,x.COMPLETION_STATUS_KHR),
+    conferir(){
+      if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw Error('SHADER '+nome+' '+(partes.map(s=>gl.getShaderInfoLog(s)).find(Boolean)||gl.getProgramInfoLog(p)));
+      while(partes.length)gl.deleteShader(partes.pop());
+    }};
 }
 // Malha intercalada. formato: [[lugar,quantos,tipo,normaliza,inteiro,deslocamento]...]
 export function guardarMalha(gl,{dados,indices,formato,passo}){
