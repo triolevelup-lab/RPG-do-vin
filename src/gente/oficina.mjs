@@ -8,11 +8,13 @@ import {gravar} from './movimentos.mjs';
 import {partesDoCorpo} from './aparencia.mjs';
 import {trajeRachel,cabecaRachel} from './rachel.mjs';
 import {trajeMakoto,cabecaMakoto} from './makoto.mjs';
+import {FAMILIA} from './familia.mjs';
 import {prepararGente,emOrdem} from './leve.mjs';
 import {VISTOS} from './vistos.mjs';
 const FEITIO={rachel:['base-01',cabecaRachel,trajeRachel],makoto:['base-02',cabecaMakoto,trajeMakoto]};
-let rig=null;const partes=new Map();
-const doCorpo=quem=>{if(!partes.has(quem))partes.set(quem,partesDoCorpo(rig,FEITIO[quem][0]));return partes.get(quem)};
+for(const [id,f] of Object.entries(FAMILIA))FEITIO[id]=[f.modelo,f.cabeca,f.traje];
+let rig=null;const partes=new Map();// corpo, cabeça e olhos de cada base servem a todo mundo que a usa
+const doCorpo=quem=>{const m=FEITIO[quem][0];if(!partes.has(m))partes.set(m,partesDoCorpo(rig,m));return partes.get(m)};
 const malha={
   molde:id=>moldar(rig,id),
   cabeca:quem=>FEITIO[quem][1](rig,doCorpo(quem)),
@@ -29,7 +31,7 @@ function firme(fazer){
   try{return fazer()}finally{CONTAS.forEach((n,i)=>{Math[n]=era[i]})}
 }
 // As peças são modeladas no molde do Character Engine e só no fim passam para o porte de cada corpo.
-const modelar=(nome,detalhes,vistos)=>firme(()=>{rig??=makeRig();const homem=nome==='molde'?ehHomem(detalhes[0]):detalhes[0]==='makoto';return prepararGente(porteDe(homem).vestir(malha[nome](...detalhes)),vistos)});
+const modelar=(nome,detalhes,vistos)=>firme(()=>{rig??=makeRig();const homem=nome==='molde'?ehHomem(detalhes[0]):FEITIO[detalhes[0]][0]==='base-02';return prepararGente(porteDe(homem).vestir(malha[nome](...detalhes)),vistos)});
 // A malha com tudo, antes de tirar o que nunca aparece (é daqui que parte ferramentas/escondidos.mjs).
 export const inteira=(nome,...detalhes)=>modelar(nome,detalhes);
 // pedido: [o que fazer, detalhes...]

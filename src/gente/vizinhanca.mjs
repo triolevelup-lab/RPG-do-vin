@@ -6,10 +6,11 @@ import {raioDe} from '../corpo/medidas.mjs';
 import {headField} from '../laboratorio/modules/body.mjs';
 import {smooth,mix,clamp} from '../laboratorio/core/math/math.mjs';
 import {P,k} from './fatias.mjs';
-const TAU=Math.PI*2,H=M.cabelo,fixa=(r,g,b)=>[r,g,b,0],CIANO=fixa(.36,.94,.92),BRANCO=fixa(.93,.94,1),MARINHO=fixa(.19,.24,.47),GRAFITE=fixa(.17,.17,.25);
+export const fixa=(r,g,b)=>[r,g,b,0];
+const TAU=Math.PI*2,H=M.cabelo,CIANO=fixa(.36,.94,.92),BRANCO=fixa(.93,.94,1),MARINHO=fixa(.19,.24,.47),GRAFITE=fixa(.17,.17,.25);
 // ponto do rosto em (x,y), "f" para fora
-const naFace=(T,x,y,f=0)=>{const F=headField(y,T.base);let a=0,b=.30;for(let q=0;q<13;q++){const m=(a+b)/2;if(F(x,m)<0)a=m;else b=m}return [x,y,b+f]};
-function oculos(T,{cor=k(0,.2),w=.062,h=.050,quad=2,f=.016,g=.0062}={}){
+export const naFace=(T,x,y,f=0)=>{const F=headField(y,T.base);let a=0,b=.30;for(let q=0;q<13;q++){const m=(a+b)/2;if(F(x,m)<0)a=m;else b=m}return [x,y,b+f]};
+export function oculos(T,{cor=k(0,.2),w=.062,h=.050,quad=2,f=.016,g=.0062}={}){
   const [cx,cy]=T.base.eye,o={lados:5,mat:M.couro,cor,peso:'head'},sg=(v,e)=>Math.sign(v)*Math.abs(v)**(2/e);
   for(const s of [-1,1]){const L=[];for(let i=0;i<=16;i++){const a=i/16*TAU;L.push([...naFace(T,s*cx+sg(Math.cos(a),quad)*w,cy-.006+sg(Math.sin(a),quad)*h,f),g])}T.a.tubo(L,o);
     T.a.tubo([[...naFace(T,s*(cx+w*.98),cy+.012,f),g],[s*.222,cy+.024,.055,g*.9],[s*.232,cy+.016,-.02,g*.8]],{...o,lados:4})}
@@ -21,10 +22,10 @@ function cachos(T,linhas,r=.050,f=.018,l=1){for(const [y,n,de=0,ate=TAU,desl=0,a
 function barba(T,{f=.012,alto=1.262,cor,bigode=true}={}){const c=cor??T.C(.92);
   T.a.folha(16,5,(u,v,q)=>{const g=mix(-1.52,1.52,u),lado=Math.abs(g)/1.52,topo=mix(alto-.040,alto+.070,lado**1.7),y=mix(topo,1.150,v),e=T.cab(g,Math.max(1.172,y),f*(q?-.4:1)*(1-.25*lado)-.02*smooth(1.180,1.150,y));return [e[0],y,e[2]]},{mat:H,cor:c,peso:'head'});
   if(bigode)for(const s of [-1,1])T.a.tubo([[...naFace(T,s*.004,1.246,.006),.010,.007],[...naFace(T,s*.034,1.243,.007),.012,.007],[...naFace(T,s*.062,1.226,.004),.003,.003]],{lados:5,guia:[0,1,0],mat:H,cor:c,peso:'head'})}
-const linhaFrente=(T,pts,r,o)=>T.a.tubo(pts.map(([x,y,f])=>[...T.frente(x,y,f),r]),{lados:4,...o,peso:v=>T.peso(v)});
-const linhaCostas=(T,pts,r,o)=>T.a.tubo(pts.map(([x,y,f])=>{const g=Math.PI-Math.atan2(x,.10),q=raioDe(T.base,g,y)+f;return [Math.sin(g)*q,y,Math.cos(g)*q,r]}),{lados:4,...o,peso:v=>T.peso(v)});
+export const linhaFrente=(T,pts,r,o)=>T.a.tubo(pts.map(([x,y,f])=>[...T.frente(x,y,f),r]),{lados:4,...o,peso:v=>T.peso(v)});
+export const linhaCostas=(T,pts,r,o)=>T.a.tubo(pts.map(([x,y,f])=>{const g=Math.PI-Math.atan2(x,.10),q=raioDe(T.base,g,y)+f;return [Math.sin(g)*q,y,Math.cos(g)*q,r]}),{lados:4,...o,peso:v=>T.peso(v)});
 const alca=(T,x0,x1,y0,y1,f,w,o)=>{for(const c of [linhaFrente,linhaCostas]){const L=[];for(let i=0;i<=6;i++)L.push([mix(x0,x1,i/6),mix(y0,y1,i/6),f]);c(T,L,w,o)}};
-const plaquinha=(T,x,y,w,h,f,cor,mat=M.couro)=>T.a.folha(2,2,(u,v,q)=>{const p=T.frente(x+mix(-w,w,u),mix(y+h,y-h,v),f+(q?-.008:.004));return p},{mat,cor,peso:v=>T.peso(v)});
+export const plaquinha=(T,x,y,w,h,f,cor,mat=M.couro)=>T.a.folha(2,2,(u,v,q)=>{const p=T.frente(x+mix(-w,w,u),mix(y+h,y-h,v),f+(q?-.008:.004));return p},{mat,cor,peso:v=>T.peso(v)});
 function cracha(T,f=.046){for(const s of [-1,1])linhaFrente(T,[[s*.070,1.075,f-.006],[s*.040,1.00,f],[s*.010,.945,f+.004]],.0055,{mat:M.pano,cor:CIANO});plaquinha(T,0,.900,.034,.044,f+.010,(v,q)=>q[1]<.34?CIANO:BRANCO);plaquinha(T,-.010,.894,.013,.016,f+.017,k(P.pele))}
 // ---- uniforme da Bytelab: jaqueta azul-marinho, ombros brancos e uma linha de luz ciano
 function uniforme(T,{colete=false}={}){

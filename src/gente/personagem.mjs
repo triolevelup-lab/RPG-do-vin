@@ -27,7 +27,7 @@ export const jeitoRachel={
     s[O.t+1]=v(0,-.07,.06,.03);s[O.g+1]=v(0,-.02,.02,.02);s[O.h]=0;s[O.h+1]=v(0,-.12,-.02,.12);s[O.h+2]=.09*alto*q;s[O.c]=v(0,-.07,.02,.01);
   }
 };
-const FICHA={corpo:56,barriga:[.150,.125],tronco:640,braco:760,arma:{massa:.01,comprimento:.1,meio:.02,inercia:.29,corpo:56}};
+export const FICHA={corpo:56,barriga:[.150,.125],tronco:640,braco:760,arma:{massa:.01,comprimento:.1,meio:.02,inercia:.29,corpo:56}};
 const PREPARO=.09,SALTO=3.05;// pulo: agacha por um instante e sobe perto de meio metro
 const ANDA=.55,faixa=(f,a,b,k0,k1)=>k0+(k1-k0)*clamp((f-a)/(b-a),0,1);
 export const velDe=(f,correr)=>correr?3.4:f<ANDA?faixa(f,.14,ANDA,.75,1.45):faixa(f,ANDA,.94,2.0,2.7);
@@ -64,12 +64,12 @@ export function aplicarPose(rig,P,w){
 
 // quem: {jeito,ficha,cadeias,homem,salto} troca a Rachel por outra pessoa no mesmo motor.
 export function jogadora(x,z,giro=0,quem={}){
-  const {jeito=jeitoRachel,ficha=FICHA,cadeias=cadeiasRachel,homem=false,ritmo=1}=quem;
+  const {jeito=jeitoRachel,ficha=FICHA,cadeias=cadeiasRachel,homem=false,ritmo=1,k:tamanho=1}=quem;
   const porte=porteDe(homem),rig=porte.rig(),maos={R:handState(),L:handState()};grasp(maos.R,'hold','sword',true);
   const cad=cadeias().map(porte.cadeia);let n=rig.bones.length;for(const c of cad){c.primeiro=n;n+=c.pontos.length-1}
   const total=n+1,tec=corpo(rig,jeito,maos,ficha,null),fios=molas(rig,cad,total);
   const v={x:0,z:0},vira=solto(),linhas=new Float32Array(total*12);
-  const h={rig,x,z,y:0,chao:0,giro,yaw:giro,total,tec,ossos:linhas,vel:0,altura:0,vy:0,noAr:false,encena:null,w:0,pisca:0,sorri:0,livre:true,pisou:false,olhar:null,prepara:0,agacha:0,pulou:false,homem,mao:null,maoW:0,gole:0,pega:[0,0],raiz:null,firmes:null};
+  const h={rig,x,z,y:0,chao:0,giro,yaw:giro,total,tec,ossos:linhas,vel:0,altura:0,vy:0,noAr:false,encena:null,w:0,pisca:0,sorri:0,livre:true,pisou:false,olhar:null,prepara:0,agacha:0,pulou:false,homem,mao:null,maoW:0,gole:0,pega:[0,0],raiz:null,firmes:null,k:tamanho};
   let curvaS=0,aF=0,aL=0,vx=0,vz=0,relogio=0,piscar=2,k=1.45,impacto=0,fala=0;
   h.levar=(a,b,g)=>{h.x=a;h.z=b;if(g!==undefined){h.giro=h.yaw=g;vira.x=vira.v=0}v.x=v.z=vx=vz=0;h.vel=0;h.altura=h.vy=h.prepara=h.agacha=0;h.noAr=false;fios.soltar()};
   // Guiado de fora (moto): muda de lugar e de direção sem perder o balanço do cabelo.
@@ -106,7 +106,7 @@ export function jogadora(x,z,giro=0,quem={}){
     vira.x=curto(h.giro-h.yaw);musculo(vira,0,3.6,dt);h.giro=h.yaw+vira.x;
     curvaS+=(clamp(curto(h.giro-g0)/dt,-7,7)-curvaS)*(1-Math.exp(-dt*14));
     const f0=tec.estado.fase;
-    tec.mover(dt,{armado:0,saca:0,estica:0,palma:0,aFrente:aF,aLado:aL,ar:h.noAr,vel:Math.min(h.vel,andou/dt+.2),curva:curvaS,vy:h.vy,guarda:false,pousou,impacto,trilha:false});
+    tec.mover(dt,{armado:0,saca:0,estica:0,palma:0,aFrente:aF,aLado:aL,ar:h.noAr,vel:Math.min(h.vel,andou/dt+.2)/tamanho,curva:curvaS,vy:h.vy,guarda:false,pousou,impacto,trilha:false});
     const f1=tec.estado.fase;h.pisou=!h.noAr&&h.vel>.3&&(f1<f0||(f0<.5&&f1>=.5));h.pousou=pousou;
     const y=chaoEm?chaoEm(h.x,h.z):0;h.chao+=(y-h.chao)*(1-Math.exp(-dt*18));
     return andou;

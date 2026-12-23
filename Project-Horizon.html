@@ -1962,7 +1962,8 @@ const {raioDe}=M9;
 const {headField}=M6;
 const {smooth,mix,clamp}=M0;
 const {P,k}=M15;
-const TAU=Math.PI*2,H=M.cabelo,fixa=(r,g,b)=>[r,g,b,0],CIANO=fixa(.36,.94,.92),BRANCO=fixa(.93,.94,1),MARINHO=fixa(.19,.24,.47),GRAFITE=fixa(.17,.17,.25);
+const fixa=(r,g,b)=>[r,g,b,0];
+const TAU=Math.PI*2,H=M.cabelo,CIANO=fixa(.36,.94,.92),BRANCO=fixa(.93,.94,1),MARINHO=fixa(.19,.24,.47),GRAFITE=fixa(.17,.17,.25);
 // ponto do rosto em (x,y), "f" para fora
 const naFace=(T,x,y,f=0)=>{const F=headField(y,T.base);let a=0,b=.30;for(let q=0;q<13;q++){const m=(a+b)/2;if(F(x,m)<0)a=m;else b=m}return [x,y,b+f]};
 function oculos(T,{cor=k(0,.2),w=.062,h=.050,quad=2,f=.016,g=.0062}={}){
@@ -2070,7 +2071,7 @@ const maisGente={
     a.folha(14,8,(u,v,c)=>{const g=mix(-1.15,1.15,u),y=mix(.800,.400,v),q=raioDe(T.base,g,clamp(y,.72,1))+.034+.050*smooth(0,1,v)-(c?.008:0);return [Math.sin(g)*q,y,Math.cos(g)*q]},{mat:M.pano,cor:(v,q)=>q[1]<.10?CIANO:MARINHO,peso:v=>{const y=v[1],b=smooth(.72,.40,y)*.62,s=smooth(-.09,.09,v[0]),t=smooth(.74,.92,y);return [['pelvis',(1-b)*(1-t)],['spine',t],['thighL',b*s],['thighR',b*(1-s)]]}});T.calca({folga:.014,boca:.008,cor:GRAFITE});T.sapato({alto:.10,cor:k(0,.24),sola:k(0,.4)});return (x,y)=>y>1.10||Math.abs(x)>.30&&y<.71}
 };
 
-return {maisGente};
+return {fixa,naFace,oculos,linhaFrente,linhaCostas,plaquinha,maisGente};
 })();
 // src/gente/npcs.mjs
 const M17=(()=>{
@@ -2099,25 +2100,28 @@ function olhosLeves(rig,base,n=7){
   for(const s of [-1,1]){const o=p.length/3;for(let j=0;j<=n;j++){const v=j/n*2-1,y=cy+ry*v,f=headField(y,base);for(let i=0;i<=n;i++){const u=i/n*2-1,x=cx*s+rx*u;let a=0,b=.26;for(let q=0;q<13;q++){const z=(a+b)/2;if(f(x,z)<0)a=z;else b=z}p.push(x,y,b+.004);uv.push(i/n,j/n);const c=o+(n+1)*j+i;if(i*j)t.push(c-n-2,c-n-1,c,c-n-2,c,c-1)}}}
   const m=mesh('eyes',p,t,'eyes');m.shapeId=base.id;m.uvs.set(uv);return bind(m,rig,'head');
 }
-function ferramentas(rig,base){
-  const a=atelie(rig,[]),homem=base.id==='base-02',peso=a.pesoDoCorpo(base.id),nome=o=>rig.bones[o].id,H=M.cabelo,r=semente(homem?91:33);
+// Régua, linha e tesoura de quem veste gente. "cadeias" são as molas do cabelo e "fino" diminui o
+// tamanho da malha: 1 para o povo da rua, perto de .5 para quem aparece de perto.
+function ferramentas(rig,base,{cadeias=[],fino=1}={}){
+  const a=atelie(rig,cadeias),homem=base.id==='base-02',peso=a.pesoDoCorpo(base.id),nome=o=>rig.bones[o].id,H=M.cabelo,r=semente(homem?91:33);
   const cab=(g,y,f=0,cz=-.012)=>{const F=headField(y,base),s=Math.sin(g),c=Math.cos(g);let i=0,b=.30;for(let q=0;q<13;q++){const m=(i+b)/2;if(F(s*m,cz+c*m)<0)i=m;else b=m}return [s*(b+f),y,cz+c*(b+f)]};
   const T={a,homem,peso,cab,r,base,campoDoCorpo:y=>bodyField(y,base)};
   const noBraco=(x,y)=>Math.abs(x)>.217-(y-.8)*.18;
   const semAsa=(v,l)=>{const x=Math.abs(v[0]),y=v[1],q=smooth(.985,.930,y),nb=noBraco(x,y),L=l.map(([o,w])=>[o,w*(/^(arm|forearm|hand|clavicle)/.test(nome(o))===nb?1:1-q)]);return L.reduce((s,q)=>s+q[1],0)>.02?L:[['chest',1]]};
   const umaPerna=(v,l)=>{const q=smooth(.60,.555,v[1]),re=v[0]<0?/^(thigh|shin|foot|toes)L$/:/^(thigh|shin|foot|toes)R$/,L=l.map(([o,w])=>[o,re.test(nome(o))?w*(1-q):w]).filter(([o])=>!/^(arm|forearm|hand|clavicle)/.test(nome(o)));return L.reduce((s,q)=>s+q[1],0)>.02?L:[[v[0]<0?'thighR':'thighL',1]]};
+  T.semAsa=semAsa;T.umaPerna=umaPerna;
   const campo=f=>y=>{const F=bodyField(y,base);return (x,z)=>F(x,z)-(typeof f==='function'?f(x,y,z):f)};
   // limite: recorte extra (positivo onde o tecido existe). Duas chamadas com recortes opostos dão uma costura limpa entre duas cores.
-  T.tronco=({manga=.70,barra=.752,gola=homem?1.165:1.115,folga=.022,cor=k(P.cima),mat=M.pano,punho,barraCor,h=.030,franze=.004,limite})=>a.roupa(campo((x,y)=>(typeof folga==='function'?folga(x,y):folga)+(noBraco(x,y)?0:.008*Math.exp(-(((y-barra-.03)/.03)**2)))),[-.46,.64,-.24],[.46,homem?1.22:1.17,.26],h,{modelo:base.id,mat,peso:semAsa,
+  T.tronco=({manga=.70,barra=.752,gola=homem?1.165:1.115,folga=.022,cor=k(P.cima),mat=M.pano,punho,barraCor,h=.030*fino,franze=.004,limite})=>a.roupa(campo((x,y)=>(typeof folga==='function'?folga(x,y):folga)+(noBraco(x,y)?0:.008*Math.exp(-(((y-barra-.03)/.03)**2)))),[-.46,.64,-.24],[.46,homem?1.22:1.17,.26],h,{modelo:base.id,mat,peso:semAsa,
     cor:v=>{const x=Math.abs(v[0]);return punho&&x>.24&&v[1]<manga+.022?punho:barraCor&&x<.24&&v[1]<barra+.035?barraCor:typeof cor==='function'?cor(v):cor},
     corta:v=>Math.min(v[1]-(Math.abs(v[0])>.228?manga:barra),gola-v[1],limite?limite(v):1),desloca:v=>franze*Math.sin(v[1]*74+v[2]*22+v[0]*18)*smooth(1.02,.9,v[1])});
-  T.calca=({cor=k(P.baixo),folga=.012,boca=.012,barra=.08,topo=.778,mat=M.pano,h=.029})=>a.roupa(y=>{const f=bodyField(Math.max(y,.10),base),e=folga+boca*smooth(.38,.12,y);return (x,z)=>y<.575?Math.max(f(x,z)-e,.014-Math.abs(x)):f(x,z)-e},[-.26,.02,-.20],[.26,.83,.20],h,{modelo:base.id,mat,peso:umaPerna,cor,corta:v=>Math.min(v[1]-barra,topo-v[1],.224-Math.abs(v[0])),desloca:v=>.004*Math.sin(v[1]*62+v[0]*30)});
+  T.calca=({cor=k(P.baixo),folga=.012,boca=.012,barra=.08,topo=.778,mat=M.pano,h=.029*fino})=>a.roupa(y=>{const f=bodyField(Math.max(y,.10),base),e=folga+boca*smooth(.38,.12,y);return (x,z)=>y<.575?Math.max(f(x,z)-e,.014-Math.abs(x)):f(x,z)-e},[-.26,.02,-.20],[.26,.83,.20],h,{modelo:base.id,mat,peso:umaPerna,cor,corta:v=>Math.min(v[1]-barra,topo-v[1],.224-Math.abs(v[0])),desloca:v=>.004*Math.sin(v[1]*62+v[0]*30)});
   // Saia, casaco comprido: tecido que cai do quadril e acompanha as pernas.
   T.pano=({de,ate,abre=.10,cor,mat=M.pano,pregas=0,folga=.03,abertura=0,lados=30,anel=5})=>a.folha(lados,anel,(u,v,c)=>{
     const g=mix(abertura,TAU-abertura,u),y=mix(de,ate,v),r0=raioDe(base,g,clamp(y,.70,1.0)),q=raioDe(base,g,.72),f=Math.max(r0,mix(r0,q,smooth(0,.3,v)))+folga+abre*v**1.2+(pregas?.012*v*Math.sin(g*pregas):.008*v*Math.sin(g*5))-(c?.008:0);
     return [Math.sin(g)*f,y,Math.cos(g)*f*.96];
   },{mat,cor,peso:(v,q)=>{const y=v[1],b=smooth(.72,.40,y)*.62,s=smooth(-.09,.09,v[0]),t=smooth(.74,.92,y);return [['pelvis',(1-b)*(1-t)],['spine',t*.5],['chest',t*.5],['thighL',b*s],['thighR',b*(1-s)]]}});
-  T.sapato=({alto=.125,cor=k(P.pe),sola=k(0,1.15),f=.006,h=.0265})=>{
+  T.sapato=({alto=.125,cor=k(P.pe),sola=k(0,1.15),f=.006,h=.0265*fino})=>{
     a.roupa(y=>{const l=bodyField(Math.max(.05,y),base);return (x,z)=>{const u=Math.abs(x)-.106-.09*z,o=(b,c,A,B,C)=>(Math.sqrt((u/A)**2+((y-b)/B)**2+((z-c)/C)**2)-1)*Math.min(A,B,C);return Math.max(-y-.004,Math.min(o(.050,.0,.080,.085,.085),o(.040,.075,.088,.062,.128),o(.034,.150,.082,.050,.090),y>.08?l(x,z)-.016:9)-f,.008-Math.abs(x))}},[-.24,-.03,-.13],[.24,alto+.04,.30],h,{modelo:base.id,mat:M.couro,cor:v=>v[1]<.022?sola:cor,corta:v=>alto-v[1],peso:v=>{const l=v[0]<0?'R':'L',q=smooth(.095,.15,v[2]),c=smooth(.10,.16,v[1]);return [['foot'+l,(1-q)*(1-c)],['toes'+l,q*(1-c)],['shin'+l,c]]}});
   };
   T.gola=(y0,y1,r0,r1,cor,mat=M.pano,cai=.020)=>a.aneis([[y0,r0],[(y0+y1)/2,(r0+r1)/2+.008],[y1,r1],[y1+.004,r1-.012]].map(([y,r])=>homem?[y+.028,r*1.08]:[y,r]),{lados:18,fecha:false,aberta:true,mat,cor,peso:[['neck',.55],['chest',.45]],fn:(q,g,i)=>[q[0],q[1]-cai*Math.cos(g)*(i>1),q[2]+.004]});
@@ -2229,7 +2233,7 @@ function paletaDe(s,molde){
 }
 function folhaDePaletas(lista){const d=new Uint8Array(lista.length*32);lista.forEach((p,i)=>p.forEach((c,j)=>{for(let q=0;q<3;q++)d[(i*8+j)*4+q]=Math.min(255,Math.round(c[q]*255));d[(i*8+j)*4+3]=255}));return d}
 
-return {daRua,moldes,ehHomem,moldar,paletaDe,folhaDePaletas};
+return {daRua,moldes,ehHomem,ferramentas,moldar,paletaDe,folhaDePaletas};
 })();
 // src/laboratorio/geometry/contact.mjs
 const M18=(()=>{
@@ -3617,12 +3621,12 @@ function aplicarPose(rig,P,w){
 
 // quem: {jeito,ficha,cadeias,homem,salto} troca a Rachel por outra pessoa no mesmo motor.
 function jogadora(x,z,giro=0,quem={}){
-  const {jeito=jeitoRachel,ficha=FICHA,cadeias=cadeiasRachel,homem=false,ritmo=1}=quem;
+  const {jeito=jeitoRachel,ficha=FICHA,cadeias=cadeiasRachel,homem=false,ritmo=1,k:tamanho=1}=quem;
   const porte=porteDe(homem),rig=porte.rig(),maos={R:handState(),L:handState()};grasp(maos.R,'hold','sword',true);
   const cad=cadeias().map(porte.cadeia);let n=rig.bones.length;for(const c of cad){c.primeiro=n;n+=c.pontos.length-1}
   const total=n+1,tec=corpo(rig,jeito,maos,ficha,null),fios=molas(rig,cad,total);
   const v={x:0,z:0},vira=solto(),linhas=new Float32Array(total*12);
-  const h={rig,x,z,y:0,chao:0,giro,yaw:giro,total,tec,ossos:linhas,vel:0,altura:0,vy:0,noAr:false,encena:null,w:0,pisca:0,sorri:0,livre:true,pisou:false,olhar:null,prepara:0,agacha:0,pulou:false,homem,mao:null,maoW:0,gole:0,pega:[0,0],raiz:null,firmes:null};
+  const h={rig,x,z,y:0,chao:0,giro,yaw:giro,total,tec,ossos:linhas,vel:0,altura:0,vy:0,noAr:false,encena:null,w:0,pisca:0,sorri:0,livre:true,pisou:false,olhar:null,prepara:0,agacha:0,pulou:false,homem,mao:null,maoW:0,gole:0,pega:[0,0],raiz:null,firmes:null,k:tamanho};
   let curvaS=0,aF=0,aL=0,vx=0,vz=0,relogio=0,piscar=2,k=1.45,impacto=0,fala=0;
   h.levar=(a,b,g)=>{h.x=a;h.z=b;if(g!==undefined){h.giro=h.yaw=g;vira.x=vira.v=0}v.x=v.z=vx=vz=0;h.vel=0;h.altura=h.vy=h.prepara=h.agacha=0;h.noAr=false;fios.soltar()};
   // Guiado de fora (moto): muda de lugar e de direção sem perder o balanço do cabelo.
@@ -3659,7 +3663,7 @@ function jogadora(x,z,giro=0,quem={}){
     vira.x=curto(h.giro-h.yaw);musculo(vira,0,3.6,dt);h.giro=h.yaw+vira.x;
     curvaS+=(clamp(curto(h.giro-g0)/dt,-7,7)-curvaS)*(1-Math.exp(-dt*14));
     const f0=tec.estado.fase;
-    tec.mover(dt,{armado:0,saca:0,estica:0,palma:0,aFrente:aF,aLado:aL,ar:h.noAr,vel:Math.min(h.vel,andou/dt+.2),curva:curvaS,vy:h.vy,guarda:false,pousou,impacto,trilha:false});
+    tec.mover(dt,{armado:0,saca:0,estica:0,palma:0,aFrente:aF,aLado:aL,ar:h.noAr,vel:Math.min(h.vel,andou/dt+.2)/tamanho,curva:curvaS,vy:h.vy,guarda:false,pousou,impacto,trilha:false});
     const f1=tec.estado.fase;h.pisou=!h.noAr&&h.vel>.3&&(f1<f0||(f0<.5&&f1>=.5));h.pousou=pousou;
     const y=chaoEm?chaoEm(h.x,h.z):0;h.chao+=(y-h.chao)*(1-Math.exp(-dt*18));
     return andou;
@@ -3693,7 +3697,7 @@ function jogadora(x,z,giro=0,quem={}){
   return h;
 }
 
-return {jeitoRachel,velDe,poseDeJuntas,lerPoses,cruzarPoses,aplicarPose,jogadora};
+return {jeitoRachel,FICHA,velDe,poseDeJuntas,lerPoses,cruzarPoses,aplicarPose,jogadora};
 })();
 // src/pecas/letreiros.mjs
 const M27=(()=>{
@@ -4296,8 +4300,397 @@ function trajeMakoto(rig,partes){
 
 return {jeitoMakoto,fichaMakoto,cadeiasMakoto,cabecaMakoto,trajeMakoto};
 })();
-// src/gente/leve.mjs
+// src/gente/familia.mjs
 const M33=(()=>{
+// A família do Makoto: pai, mãe e as duas irmãs, cada um pela sua folha de referência. São pessoas
+// únicas, com cabelo, roupa e corpo só delas: ficam fora do povo que anda pela cidade.
+const {bodyField,headField,shape}=M6;
+const {smooth,mix,clamp}=M0;
+const {atelie,curva,peleAVista,semente}=M8;
+const {amostra,raioDe,cranio,cranioF}=M9;
+const {silhueta,FORMAS}=M10;
+const {M}=M13;
+const {compactar,peca}=M14;
+const {ferramentas}=M17;
+const {jeitoMakoto,fichaMakoto}=M32;
+const {jeitoRachel,FICHA : fichaRachel}=M26;
+const mix3=(a,b,k)=>a.map((v,i)=>mix(v,b[i],k));
+const TAU=Math.PI*2,onda=(x,k)=>Math.sin(x)*k,vezes=(c,k)=>c.map(v=>v*k),entre=(L,u)=>{const x=clamp(u,0,1)*(L.length-1),i=Math.min(L.length-2,Math.floor(x));return mix(L[i],L[i+1],x-i)};
+
+// ================================================================ cabelo
+const PERFIL=[.50,.92,1.08,1.00,.74,.40,.02];
+const naCabeca={o:'head',p:[0,1.37,-.005],r:.205},noTronco=[{o:'chest',p:[0,1.02,-.005],o2:'spine',p2:[0,.86,0],r:.160},{o:'pelvis',p:[0,.70,-.01],r:.178}];
+const curta=(nome,pontos,dobra=.09)=>({nome,pai:'head',pontos,firmeza:8.8,solta:6.2,freio:1,peso:.6,inercia:.19,dobra,bate:[{...naCabeca,r:.200}]});
+const longa=(nome,pontos,op={})=>({nome,pai:'head',pontos,firmeza:6.2,solta:3.6,freio:.94,peso:1.9,inercia:.14,dobra:.08,raio:.035,bate:[naCabeca,...noTronco],...op});
+function cabeleira(a,cadeias,{osso,tom,sorte}){
+  const r=semente(sorte),H=M.cabelo,C={r,lado:()=>r()>.5?1:-1,de:n=>cadeias.find(c=>c.nome===n)};
+  C.mola=(n,ate=.92,de=0)=>{const c=C.de(n);return (v,q)=>a.naMola(c,clamp(mix(de,ate,q[1]),0,1))};
+  C.em=(g,y,f)=>{const [,rx,rz,cz]=amostra(osso,clamp(y,1.19,1.62));return [Math.sin(g)*(rx+f),y,cz+Math.cos(g)*(rz+f)]};
+  // casca que fecha a cabeça por baixo das mechas
+  C.touca=(frente,tras,{f=.017,alto=.030,k=.03}={})=>a.aneis(Array.from({length:9},(_,i)=>[i/8,1]),{lados:34,mat:H,cor:tom(k),peso:'head',fn:(q,g,i)=>{
+    const c=Math.cos(g),y=mix(mix(frente,tras,smooth(.60,-.30,c)),1.622,i/8),[,rx,rz,z]=amostra(osso,y),e=i?f:.004,p=i===8?.02:1;return [Math.sin(g)*(rx+e)*p,y+alto*(i/8)**2,z+c*(rz+e)*p]}});
+  // mecha reta e pontuda: sai da raiz, acompanha a cabeça e a ponta escapa para fora e para um lado
+  C.mecha=(g,y0,y1,larg,{k=[.05,.7],f=.026,solta=.018,vira=.12,peso='head',gordo=.5,nuca=.70}={})=>{
+    const n=6,L=[],br=.80+.45*r(),alto=y0>1.60;
+    for(let i=0;i<=n;i++){
+      const u=i/n,y=mix(y0,y1,u**1.15),[,rx,rz,cz]=amostra(osso,clamp(y,1.19,1.62)),em=alto?mix(.20,1,smooth(0,.60,u)):1,dentro=y<1.25?(1.25-y)*nuca*Math.max(0,-Math.cos(g)):0;
+      const ff=f*Math.sin(Math.min(1,u*2)*Math.PI/2)+solta*u*u-dentro,ang=g+vira*u*u,w=larg*PERFIL[i];
+      L.push([Math.sin(ang)*(rx*em+ff),y+(alto?.034*Math.sin(Math.PI*Math.min(1,u*1.5+.10))*(1-u*.6):0),cz+Math.cos(ang)*(rz*em+ff),Math.max(.001,w),Math.max(.001,w*gordo)]);
+    }
+    a.tubo(curva(L,2),{lados:6,guia:[Math.cos(g),0,-Math.sin(g)],mat:H,cor:(v,q)=>tom(mix(k[0],k[1],smooth(.12,.90,q[1]))*br),peso});
+  };
+  // tufo da franja: nasce no alto, em x0, e termina em (fim,y) sem encostar nos olhos
+  const z=(X,Y,f)=>{const [,rx,rz,c]=amostra(osso,clamp(Y,1.19,1.62));return c+Math.sqrt(Math.max(.02,1-(X/(rx+f))**2))*(rz+f-.009)};
+  C.franja=(x0,fim,y,w,{k=.6,f=.024,arco=0,peso='head',raiz=.15,sobe=0}={})=>{
+    const L=[],br=.80+.45*r(),n=7;
+    for(let i=0;i<=n;i++){
+      const u=i/n,X0=x0*raiz,yy=u<.30?mix(1.656-4.6*X0*X0+sobe,1.560+sobe*.6,(u/.30)**1.4):mix(1.560+sobe*.6,y,(u-.30)/.70),X=mix(X0,fim,u**.80)+arco*Math.sin(Math.PI*u),zz=u<.12?z(X,1.60,f)-.085:z(X,Math.min(1.60,yy),f)+(u<.30?-.030*(1-(u-.12)/.18):.010+.006*u);
+      const q=w*[.55,.90,1.05,1.08,.96,.72,.38,.02][i];L.push([X,yy,zz,Math.max(.001,q),Math.max(.001,q*.46)]);
+    }
+    a.tubo(curva(L,2),{lados:7,mat:H,cor:(v,q)=>tom(mix(.0,k,smooth(.15,.85,q[1]))*br),peso});
+  };
+  // Alto da cabeça redondo: o crânio feminino é uma esfera até a altura da testa. "raio" dá a largura
+  // do cabelo em cada altura e "cupula" um ponto a partir do ângulo contado do cocuruto.
+  const RC=.215,YC=1.42,raio=(y,f)=>{if(y>=YC){const q=Math.sqrt(Math.max(0,(RC+f)**2-(y-YC)**2));return [q,q+.004,-.012]}const [,rx,rz,z]=amostra(osso,clamp(y,1.19,1.62));return [rx+f,rz+f,z]};
+  C.cupula=(g,t,f)=>{const y=t<Math.PI/2?YC+(RC+f)*Math.cos(t):YC-(t-Math.PI/2)*RC,[rx,rz,z]=raio(y,f);return [Math.sin(g)*rx,y,z+Math.cos(g)*rz]};
+  // franja que acompanha a cúpula: sai de perto do cocuruto e desce até (fim,y)
+  C.testa=(x0,fim,y,w,{k=.6,f=.024,arco=0,peso='head',de=.42}={})=>{
+    const L=[],br=.80+.45*r(),n=8,ate=Math.PI/2+(YC-y)/RC;
+    for(let i=0;i<=n;i++){const u=i/n,t=mix(de,ate,u),yy=t<Math.PI/2?YC+(RC+f)*Math.cos(t):YC-(t-Math.PI/2)*RC,X=mix(x0*.10,fim,Math.sin(Math.min(1,u*1.25)*Math.PI/2)**1.15)+arco*Math.sin(Math.PI*u),[rx,rz,z]=raio(yy,f);
+      const q=w*[.45,.80,1,1.08,1.06,.94,.70,.36,.02][i];L.push([X,yy,z+Math.sqrt(Math.max(.02,1-(X/Math.max(.05,rx))**2))*rz+.008*u*u,Math.max(.001,q),Math.max(.001,q*.44)])}
+    a.tubo(curva(L,2),{lados:7,mat:H,cor:(v,q)=>tom(mix(.0,k,smooth(.15,.85,q[1]))*br),peso});
+  };
+  // mecha comprida que segue uma linha qualquer (rabo de cavalo, juba, mechas da frente)
+  C.fio=(L,larg,{k=[.1,.7],chata=.55,peso='head',forma=[.55,1,1.08,1.02,.92,.70,.02],passos=4,lados=7,guia=[1,0,0]}={})=>{
+    const br=.82+.40*r(),P=curva(L,passos),n=P.length-1;
+    a.tubo(P.map((p,i)=>{const w=Math.max(.001,larg*entre(forma,i/n));return [...p.slice(0,3),w,Math.max(.001,w*chata)]}),{lados,guia,mat:H,cor:(v,q)=>tom(mix(k[0],k[1],smooth(.05,.85,q[1]))*br),peso});
+  };
+  return C;
+}
+// Rosto de gente grande: queixo mais fino e comprido e olhos menos abertos. É uma cópia dos pontos; o modelo não muda.
+const maduro=(m,{fino=.10,desce=.012}={})=>{const p=m.positions.slice();for(let i=0;i<p.length;i+=3){const k=smooth(1.305,1.185,p[i+1]);p[i]*=1-fino*k;p[i+1]-=desce*smooth(1.26,1.17,p[i+1])}return {...m,positions:p}};
+const estreito=(m,base,k)=>{const p=m.positions.slice(),cy=base.eye[1];for(let i=1;i<p.length;i+=3)p[i]=cy+(p[i]-cy)*k;return {...m,positions:p}};
+const noRosto=(base,x,y,f)=>{const F=headField(y,base);let p=0,q=.30;for(let i=0;i<14;i++){const m=(p+q)/2;if(F(x,m)<0)p=m;else q=m}return q+f};
+// Óculos de lente retangular. "cima" e "baixo" são a grossura do aro em cada metade: zero deixa sem aro.
+function oculos(a,base,{w=.072,h=.040,quad=5,cima=.0056,baixo=.0032,desce=.012,cor=[.10,.10,.115],mat=M.couro,f=.026}={}){
+  const [cx,cy]=base.eye,o={mat,cor,peso:'head'},y0=cy-desce,sg=(v,e)=>Math.sign(v)*Math.abs(v)**(2/e);
+  for(const s of [-1,1]){
+    const zi=noRosto(base,s*(cx-w),y0,f+.004),ze=noRosto(base,s*(cx+w),y0,f-.006),arco=(de,ate,g)=>{const n=Math.round(Math.abs(ate-de)*6),L=[];for(let i=0;i<=n;i++){const t=mix(de,ate,i/n),dx=sg(Math.cos(t),quad)*w,dy=sg(Math.sin(t),quad)*h;L.push([s*(cx+dx),y0+dy,mix(zi,ze,(dx/w+1)/2),g])}a.tubo(L,{...o,lados:5})};
+    if(cima)arco(-.18,Math.PI+.18,cima);if(baixo)arco(Math.PI,TAU,baixo);
+    a.tubo(curva([[s*(cx+w),y0+h*.55,ze-.002,.0054],[s*.178,y0+h*.62,ze-.032,.0052],[s*.206,y0+h*.55,.045,.0050],[s*.212,y0+h*.30,-.030,.0044]],2),{...o,lados:4});
+  }
+  const zp=noRosto(base,0,y0+.016,f+.002);
+  a.tubo(curva([[-(cx-w),y0+h*.35,noRosto(base,cx-w,y0,f+.004),.0046],[0,y0+h*.55,zp+.006,.0044],[cx-w,y0+h*.35,noRosto(base,cx-w,y0,f+.004),.0046]],3),{...o,lados:5});
+}
+
+// ================================================================ costura
+// Distância do ombro até um ponto da manga, seguindo o braço: o cotovelo fica em .185 e o punho em .37.
+const ao=(x,y)=>(Math.abs(x)-.205)*.40+(1.026-y)*.916,deFora=(x,y)=>(Math.abs(x)-.205)*.916+(y-1.026)*.40;
+function costura(rig,{modelo,forma,cadeias}){
+  const base=shape(modelo),homem=modelo==='base-02',T=ferramentas(rig,base,{cadeias,fino:.52}),{a,peso,semAsa,umaPerna}=T,afina=silhueta(rig,forma),EIXO=homem?.222:.217,nome=o=>rig.bones[o].id;
+  const C={T,a,peso,base,homem,umaPerna,afinar:()=>a.afinar(afina)};
+  C.naManga=(x,y)=>y<1.02&&Math.abs(x)>EIXO-(y-.8)*.18;
+  // Blusa, camiseta ou jaqueta. tronco(x,y,z) e braco(ao,y,z): folga do tecido em cada parte; punho: onde
+  // a manga acaba; abre(y): meia abertura da frente; cortes: [[condições],cor] na mesma superfície.
+  C.blusa=({tronco=()=>.022,braco=()=>.022,barra=.70,punho=.355,gola=homem?1.112:1.118,h=.0145,mat=M.pano,cor,cortes,abre,dobra=1,cai=.026})=>{
+    const campo=y=>{
+      const f=bodyField(y,base),divisa=EIXO-(y-.8)*.18,vao=y<.965?.0165*smooth(.968,.940,y):-1;
+      return (x,z)=>{const u=Math.abs(x),q=smooth(-.012,.012,u-divisa)*Number(y<1.05),d=f(x,z)-mix(tronco(x,y,z),braco(ao(u,y),y,z),q),e=vao-Math.abs(u-divisa),m=Math.max(.016-Math.abs(d-e),0);return Math.max(d,e)+m*m/.064};
+    };
+    const fim=v=>{const x=Math.abs(v[0]),y=v[1],m=C.naManga(x,y),l=abre&&v[2]>0&&!m?x-abre(y):1;return Math.min(m?punho-ao(x,y):y-(typeof barra==='function'?barra(v):barra),gola-cai*smooth(.03,.12,v[2])+(homem?.030*smooth(.02,.11,x):0)-y,l)};
+    const pregas=v=>{const x=Math.abs(v[0]),y=v[1],b=smooth(EIXO-(y-.8)*.18-.004,EIXO-(y-.8)*.18+.022,x),s=ao(x,y),g=Math.atan2(v[2],x-.27);
+      return dobra*(b*(onda(s*78+g*2.0,.0040)*(.35+.65*Math.exp(-(((s-.19)/.05)**2)))+onda(s*41-g*3,.0024))+(1-b)*(onda(y*40+x*26+v[2]*22,.0040)*smooth(1.0,.84,y)+onda(y*76-x*34,.0024)*smooth(.80,.70,y)))};
+    a.roupa(campo,[-.47,.60,-.24],[.47,homem?1.21:1.17,.27],h,{modelo,mat,peso:semAsa,desloca:pregas,cortes:(cortes??[[[],cor]]).map(([L,c])=>[[fim,...[L].flat()],c])});
+  };
+  // Blusa justa sem manga, para usar por baixo da jaqueta
+  C.regata=({cor,folga=.0095,barra=.752,gola=1.128,mat=M.preto,h=.0128,lado=.136})=>{const re=/^(pelvis|spine|chest|neck|clavicle[LR])$/;
+    a.roupa(y=>{const f=bodyField(y,base);return (x,z)=>f(x,z)-folga},[-.25,.70,-.19],[.25,homem?1.21:1.16,.21],h,{modelo,mat,cor,peso:(v,l)=>{const q=l.filter(([o])=>re.test(nome(o)));return q.reduce((s,w)=>s+w[1],0)>.02?q:[['chest',1]]},corta:v=>Math.min(v[1]-barra,gola-v[1],lado-Math.abs(v[0]),v[2]+.03+.30*smooth(1.03,1.09,v[1])),desloca:v=>.0014*Math.sin(v[1]*165)})};
+  // Calça: folga no quadril, boca na barra e as dobras do joelho e do tornozelo
+  C.calca=({cor,folga=.012,boca=.012,barra=.075,topo=homem?.708:.775,mat=M.preto,joelho=.005,junta=.0075,h=.0148})=>a.roupa(y=>{const f=bodyField(Math.max(y,.10),base),e=folga+(typeof boca==='function'?boca(y):boca*smooth(.36,.12,y))+.003*smooth(.60,.74,y);return (x,z)=>y<.575?Math.max(f(x,z)-e,.016-Math.abs(x)):f(x,z)-e},[-.31,.02,-.25],[.31,.83,.25],h,{modelo,mat,peso:umaPerna,cor,
+    corta:v=>Math.min(v[1]-barra,topo-v[1],mix(.30,.232,smooth(.40,.50,v[1]))-Math.abs(v[0])),
+    desloca:v=>{const x=Math.abs(v[0])-.105,y=v[1],g=Math.atan2(x,v[2]);return smooth(.30,.12,y)*onda(y*105+g*1.5+Math.sin(g*2),junta)+Math.exp(-(((y-.375)/.055)**2))*onda(y*98+g*1.3,joelho)+smooth(.56,.68,y)*onda(y*40+Math.abs(x)*60,.0022)}});
+  C.naPerna=(s,g,y,f)=>{const cx=s*.102,ra=Math.min(.15,raioDe(base,g*s,y,cx,-.005));return [cx+Math.sin(g*s)*(ra+f),y,-.005+Math.cos(g*s)*(ra+f)]};
+  C.pesoPerna=v=>umaPerna(v,peso([clamp(v[0],-.18,.18),v[1],v[2]*.7]));
+  C.bolso=(s,g0,g1,y0,y1,f0,f1,cor,mat=M.preto)=>a.folha(8,6,(u,v,c)=>C.naPerna(s,mix(g0,g1,u),mix(y1,y0,v),c?f0:f1*(1-.32*(2*u-1)**6-.32*(2*v-1)**6)),{mat,cor,peso:C.pesoPerna});
+  C.costuraPerna=(s,L,r,cor,mat=M.preto)=>a.tubo(curva(L.map(([g,y,f])=>[...C.naPerna(s,g,y,f),r]),3),{lados:5,mat,cor,peso:C.pesoPerna});
+  C.frente=(x,y,f=.013)=>{const g=Math.atan2(x,.10),ra=raioDe(base,g,y);return [Math.sin(g)*(ra+f),y,Math.cos(g)*(ra+f)]};
+  C.linha=(L,r,cor,mat=M.pano)=>a.tubo(curva(L.map(([x,y,f])=>[...C.frente(x,y,f),r]),3),{lados:5,mat,cor,peso:v=>peso(v)});
+  // linha que desce pelo lado de fora da manga: s é a distância do ombro
+  C.naBraco=(l,s,f,z=0)=>{const x0=.205+.40*s,y0=1.026-.916*s,F=bodyField;let p=0,q=.12;for(let i=0;i<12;i++){const m=(p+q)/2;if(F(y0+.40*m,base)(x0+.916*m,z)<0)p=m;else q=m}return [l*(x0+.916*(q+f)),y0+.40*(q+f),z]};
+  C.fitaBraco=(l,L,r,cor,mat=M.pano)=>a.tubo(curva(L.map(([s,f,z=0])=>[...C.naBraco(l,s,f,z),r,r*.5]),3),{lados:5,guia:[0,0,1],mat,cor,peso:v=>{const y=v[1],s=ao(v[0],y),k=smooth(.165,.205,s),n=l<0?'R':'L';return [['arm'+n,1-k],['forearm'+n,k]]}});
+  C.cinto=(y,h,cor,{mat=M.couro,f=.028,fivela}={})=>{
+    a.aneis([[y,f-.012],[y+.003,f],[y+h-.003,f],[y+h,f-.012]],{lados:38,fecha:false,aberta:true,mat,cor,peso:v=>peso(v),fn:(q,g,i)=>{const yy=[y,y+.003,y+h-.003,y+h][i],ff=[f-.012,f,f,f-.012][i],ra=raioDe(base,g,y+h/2);return [Math.sin(g)*(ra+ff),yy,Math.cos(g)*(ra+ff)]}});
+    if(!fivela)return;const z=raioDe(base,0,y+h/2)+f+.004,q=(x,e)=>[x,y+h/2+e,z-.9*x*x,.0052],P=peso([0,y+h/2,.12]),[w,al]=fivela.tam??[.032,.022];
+    a.tubo([q(-w,-al),q(w,-al),q(w,al),q(-w,al),q(-w,-al)],{lados:5,mat:M.metal,cor:fivela.cor,peso:P});a.tubo([[-w,y+h/2,z+.003,.0036],[w*.6,y+h/2,z+.003,.0036]],{lados:5,mat:M.metal,cor:fivela.pino??fivela.cor,peso:P});
+  };
+  // Tênis: cabedal, sola e cano; cortes reparte as cores
+  C.tenis=({alto=.13,f=.007,s=.006,cortes,cano=.017,h=.0116})=>{const G=homem?[.088,.094,.150,.094]:[.084,.090,.146,.090];
+    const pe=(x,y,z)=>{const u=Math.abs(x)-.106-.09*z,o=(b,c,A,B,D)=>(Math.sqrt((u/A)**2+((y-b)/B)**2+((z-c)/D)**2)-1)*Math.min(A,B,D),m=(p,q,k)=>{const h=Math.max(k-Math.abs(p-q),0);return Math.min(p,q)-h*h/(4*k)};
+      const b=Math.max(m(o(0,-.004,G[0]+s,.060,G[3]+s),o(0,.112,G[1]+s,.056,G[2]+s),.03),y-.030,-y-.004);
+      return m(Math.max(-y,m(m(o(.061,-.004,.080,.081,.082),o(.047,.070,.086,.065,.123),.03),o(.039,.162,.076,.051,.100),.03)-f),b,.004)};
+    a.roupa(y=>{const l=bodyField(Math.max(.06,y),base);return (x,z)=>Math.max(Math.min(pe(x,y,z),y>.09?l(x,z)-cano:9),.010-Math.abs(x))},[-.242,-.03,-.14],[.242,alto+.03,.32],h,{modelo,mat:M.couro,cortes:cortes.map(([L,c])=>[[v=>alto-v[1],...[L].flat()],c]),
+      peso:v=>{const l=v[0]<0?'R':'L',k=smooth(.095,.15,v[2]),c=smooth(.10,.16,v[1]);return [['foot'+l,(1-k)*(1-c)],['toes'+l,k*(1-c)],['shin'+l,c]]}});
+  };
+  C.cadarco=(cor,{n=5,y0=0,laco=true}={})=>{for(const s of [-1,1]){
+    const P=s<0?'footR':'footL',X=.107*s,alto=z=>Math.max(.048+.066*Math.sqrt(Math.max(0,1-((z-.070)/.132)**2)),.040+.052*Math.sqrt(Math.max(0,1-((z-.162)/.110)**2)),z<.075?.150-(z-.030)*.62:0)+.0100+y0;
+    for(let i=0;i<n;i++){const z0=.072+i*.0185,y=alto(z0),w=.029-i*.0012;a.tubo([[X-w,y-.010,z0-.003,.0038],[X-w*.5,y-.001,z0+.001,.0044],[X+w*.5,y-.001,z0+.001,.0044],[X+w,y-.010,z0-.003,.0038]],{lados:5,mat:M.couro,cor,peso:P})}
+    if(laco)for(const d of [-1,1]){const y=alto(.080)+.003;a.tubo(curva([[X,y,.082,.0038],[X+d*.022,y+.008,.090,.0044],[X+d*.038,y-.008,.096,.0044],[X+d*.022,y-.010,.090,.0038],[X,y-.002,.084,.0034]],3),{lados:5,mat:M.couro,cor,peso:P})}
+  }};
+  // Capuz solto nas costas: nasce na gola, vira para fora e cai. "abre" deixa a frente livre.
+  C.capuz=({cor,dentro=cor,borda,abre=.62,sobe=0,larg=1})=>{
+    const F=[[.106,1.080],[.120,1.122],[.146,1.136],[.170,1.108],[.172,1.062],[.150,1.030]],B=[[.106,1.090],[.140,1.150],[.206,1.158],[.262,1.100],[.256,.996],[.176,.935]];
+    const ponto=(u,v,c)=>{const g=mix(abre,TAU-abre,u),t=smooth(.45,-.80,Math.cos(g)),P=curva(F.map((p,j)=>[mix(p[0],B[j][0],t),mix(p[1],B[j][1],t),0]),3),q=clamp(v,0,1)*(P.length-1),i=Math.min(P.length-2,Math.floor(q)),e=q-i,R=mix(P[i][0],P[i+1][0],e)*larg-(c?.008:0),Y=mix(P[i][1],P[i+1][1],e)+sobe+(homem?.03:0);return [Math.sin(g)*R*1.03,Y,Math.cos(g)*R*mix(.94,.90,t)+.004]};
+    a.folha(34,12,ponto,{mat:M.pano,cor:(v,q)=>q[1]<.30?dentro:cor,peso:[['chest',.85],['neck',.15]]});
+    if(borda){const L=[];for(let i=0;i<=34;i++)L.push([...ponto(i/34,.30,0),.0046]);a.tubo(L,{lados:5,mat:M.pano,cor:borda,peso:[['chest',.85],['neck',.15]]})}
+  };
+  C.gola=(L,cor,{mat=M.pano,peso:p=[['neck',.35],['chest',.65]],frente=.024,lados=30}={})=>a.aneis(L.map(([y,r])=>[y,r]),{lados,fecha:false,aberta:true,mat,cor,peso:p,fn:(q,g)=>[q[0]*1.05,q[1]-frente*Math.max(0,Math.cos(g))**1.2,q[2]+.005+.008*Math.max(0,Math.cos(g))]});
+  // junta a roupa com a pele que continua à vista
+  C.pronta=(partes,pele,visivel)=>{
+    C.afinar();const m=partes.corpo,corpo={...m,positions:m.positions.slice(),normals:m.normals.slice()};afina(corpo.positions,corpo.normals,corpo.joints,corpo.weights);
+    return compactar(a.pronta(),[peca.corpo({...corpo,indices:peleAVista(m,visivel).indices},pele)]);
+  };
+  return C;
+}
+
+// ================================================================ pai
+// Preto da cabeça aos pés menos o jeans: camiseta lisa, óculos quadrados e o cabelo que nunca
+// assenta. O cabelo é o do Makoto alguns centímetros mais curto e aberto na testa.
+const PELE_PAI=[.990,.822,.715],CASTANHO=[.545,.330,.175];
+const preto=k=>[mix(.056,.228,k),mix(.057,.238,k),mix(.070,.262,k)];
+const cadeiasPai=()=>[curta('topo',[[0,1.60,-.02],[.01,1.665,-.03],[.01,1.705,-.06]]),curta('frenteE',[[.05,1.55,.15],[.085,1.47,.215],[.100,1.40,.232]]),curta('frenteD',[[-.05,1.55,.15],[-.085,1.47,.215],[-.100,1.40,.232]]),curta('tras',[[0,1.46,-.19],[0,1.34,-.235],[0,1.20,-.215]],.10)];
+function cabecaPai(rig,partes){
+  const cad=cadeiasPai(),a=atelie(rig,cad),C=cabeleira(a,cad,{osso:cranio,tom:preto,sorte:41}),{r,lado}=C,topo=C.mola('topo'),tras=C.mola('tras'),E=C.mola('frenteE'),D=C.mola('frenteD');
+  C.touca(1.500,1.215);
+  // nuca aparada em degraus
+  for(let i=0;i<11;i++)C.mecha(mix(2.05,TAU-2.05,i/10)+.10*(r()-.5),1.33+.02*r(),1.140+.030*r(),.040,{k:[0,.35],f:.012,solta:.008+.016*r(),vira:.14*lado(),peso:tras});
+  for(let i=0;i<13;i++)C.mecha(mix(1.90,TAU-1.90,i/12)+.10*(r()-.5),1.43+.02*r(),1.215+.040*r(),.052,{k:[0,.55],f:.022,solta:.016+.022*r(),vira:.20*lado(),peso:tras});
+  for(let i=0;i<13;i++)C.mecha(mix(1.72,TAU-1.72,i/12)+.12*(r()-.5),1.54+.02*r(),1.320+.050*r(),.060,{k:[.02,.75],f:.034,solta:.026+.026*r(),vira:.26*lado(),peso:tras});
+  // lados: costeleta curta e tufos por cima da orelha
+  for(const s of [-1,1])for(const [g,y0,y1,w,f,so,v] of [[1.08,1.50,1.290,.026,.020,.004,.03],[1.20,1.51,1.315,.034,.028,.014,.10],[1.36,1.52,1.355,.042,.034,.028,.16],[1.54,1.52,1.345,.042,.036,.036,.22],[1.74,1.51,1.300,.042,.032,.036,.18],[1.92,1.47,1.240,.040,.024,.030,.14]])C.mecha(s*g+.03*(r()-.5),y0,y1+.02*(r()-.5),w,{k:[.02,.80],f,solta:so,vira:s*v,peso:tras});
+  // alto: volume jogado para os lados a partir da risca
+  for(let i=0;i<21;i++){const g=i*TAU/21+.16*r();if(Math.cos(g)<.70)C.mecha(g,1.640,1.430+.070*r(),.042,{k:[0,.70],f:.044,solta:.018+.018*r(),vira:.22*lado(),peso:topo})}
+  for(let i=0;i<16;i++){const g=i*TAU/16+.24*r();if(Math.cos(g)<.80)C.mecha(g,1.648,1.500+.060*r(),.034,{k:[.08,1],f:.056,solta:.030+.020*r(),vira:.36*lado(),peso:topo})}
+  // frente: os tufos se abrem no meio da testa, com pontas entre as sobrancelhas
+  for(const [x,fim,y,w,t] of [[-.62,-.188,1.330,.034,-.016],[-.52,-.160,1.372,.048,-.020],[-.40,-.118,1.404,.050,-.024],[-.22,-.066,1.430,.038,-.026],[.20,.062,1.436,.038,.026],[.36,.112,1.408,.050,.026],[.52,.160,1.376,.048,.020],[.64,.190,1.326,.034,.016]])C.franja(x,fim,y,w,{k:.55,f:.028,arco:t,sobe:.016,peso:x<.05?D:E});
+  for(const [x,fim,y,w,t] of [[-.58,-.198,1.352,.024,-.014],[-.44,-.142,1.372,.030,-.030],[-.26,-.036,1.366,.030,-.034],[.02,.004,1.452,.022,.004],[.24,.044,1.378,.030,.030],[.42,.136,1.380,.030,.028],[.60,.200,1.350,.024,.014]])C.franja(x,fim,y,w,{k:1,f:.046,arco:t,sobe:.026,peso:x<.05?D:E});
+  // dois fios que sempre escapam no redemoinho
+  for(const [x,z,dx,dz,h,w] of [[-.010,-.030,.080,.030,.046,.018],[.012,-.052,-.070,-.020,.034,.015]])a.tubo(curva([[x,1.645,z,w*.9,w*.6],[x+dx*.18,1.668+h*.70,z+dz*.2,w,w*.55],[x+dx*.62,1.670+h,z+dz*.7,w*.72,w*.40],[x+dx*1.05,1.658+h*.55,z+dz*1.1,.001,.001]],4),{lados:6,guia:[0,0,1],mat:M.cabelo,cor:(p,q)=>preto(mix(.05,.75,q[1])),peso:topo});
+  oculos(a,shape('base-02'),{w:.070,h:.041,quad:6,cima:.0062,baixo:.0036});
+  return compactar(a.pronta(),[peca.cabeca(maduro(partes.cabeca),PELE_PAI),peca.olhos(estreito(partes.olhos,shape('base-02'),.84),CASTANHO)]);
+}
+const FORMA_PAI={tronco:[[.52,.92,.94],[.64,.89,.92],[.74,.87,.90],[.82,.86,.90],[.92,.88,.92],[1.00,.91,.95],[1.08,.91,.94],[1.15,.86,.90],[1.22,.94,.96],[1.28,1,1]],membro:{thigh:[.90,.83,.82],shin:[.82,.82,.90],arm:[.82,.75,.75],forearm:[.76,.77,.92]},pe:.92};
+function trajePai(rig,partes){
+  const C=costura(rig,{modelo:'base-02',forma:FORMA_PAI,cadeias:cadeiasPai()}),CAMISA=[.150,.150,.166],JEANS=[.170,.245,.430],BRANCO=[.93,.93,.94],PRETO=[.125,.125,.140];
+  C.calca({cor:v=>v[1]<.105?vezes(JEANS,1.35):JEANS,mat:M.pano,folga:.012,boca:.012,barra:.072,junta:.0085,joelho:.0065});
+  for(const s of [-1,1]){
+    C.costuraPerna(s,[[.46,.700,.018],[.80,.678,.019],[1.18,.632,.019]],.0036,vezes(JEANS,1.55),M.pano);// boca do bolso
+    C.costuraPerna(s,[[1.55,.62,.016],[1.55,.45,.015],[1.55,.28,.019],[1.55,.12,.027]],.0030,vezes(JEANS,.72),M.pano);
+    C.bolso(s,2.30,3.02,.560,.668,.012,.020,vezes(JEANS,1.18),M.pano);
+  }
+  C.a.tubo([[...C.frente(0,.690,.018),.0036],[...C.frente(.006,.640,.018),.0036],[...C.frente(0,.606,.016),.0030]],{lados:5,mat:M.pano,cor:vezes(JEANS,.70),peso:'pelvis'});
+  C.blusa({cor:CAMISA,barra:v=>.640+.010*Math.cos(v[0]*9),punho:.176,tronco:(x,y)=>.027+.012*Math.exp(-(((y-.68)/.05)**2))+.008*smooth(1.0,.84,y),braco:s=>.018+.026*smooth(.02,.20,s),dobra:1.15});
+  C.afinar();
+  C.gola([[1.106,.142],[1.122,.136],[1.138,.126],[1.136,.114]],vezes(CAMISA,1.35));
+  C.tenis({alto:.142,f:.008,s:.006,cortes:[[v=>.030-v[1],BRANCO],[[v=>v[1]-.030,v=>Math.min(v[2]-.150,.062-v[1])],vezes(PRETO,1.5)],[[v=>v[1]-.030,v=>-Math.min(v[2]-.150,.062-v[1])],PRETO]]});C.cadarco([.30,.30,.33],{n:5});
+  return C.pronta(partes,PELE_PAI,(x,y,z)=>C.naManga(x,y)&&ao(x,y)>.158||y>1.06||z>.02&&Math.abs(x)<.10&&y>1.03);
+}
+
+// ================================================================ mãe
+// Cabelo liso até o quadril, olhos verdes que ficam dourados embaixo e a roupa de quem não para:
+// gola alta preta, jaqueta curta aberta com branco e amarelo, calça cargo e tênis grosso.
+const PELE_MAE=[1,.850,.765],VERDE=[.250,.600,.205],AMARELO=[1,.790,.130],BRANCO=[.935,.935,.955];
+const irisVerde=(u,v)=>mix3(AMARELO,VERDE,smooth(.24,.50,v));
+const chocolate=k=>[mix(.072,.262,k),mix(.050,.178,k),mix(.056,.176,k)];
+const ANG=[-104,-76,-50,-25,0,25,50,76,104].map(g=>g*Math.PI/180);
+const LISO=[[1.45,.206,.205,0],[1.28,.256,.246,-.010],[1.08,.272,.262,-.022],[.90,.276,.266,-.030],[.73,.268,.256,-.034],[.57,.244,.230,-.032]];
+const naJuba=(g,i,k=1)=>{const [y,x,b,z]=LISO[i],lado=Math.abs(Math.sin(g));return [Math.sin(g)*x*k,y+.05*lado*smooth(1.2,.6,y),z-Math.cos(g)*b*k-.045*lado*smooth(1.35,1.05,y)]};
+const bracos=[-1,1].map(s=>{const l=s<0?'R':'L';return {o:'arm'+l,p:[s*.215,1.0,0],o2:'forearm'+l,p2:[s*.30,.79,0],r:.065,tras:true}});
+const cadeiasMae=()=>[
+  ...ANG.map((g,i)=>longa('juba'+i,LISO.map((_,k)=>naJuba(g,k)),{leve:true,raio:.045,peso:2.1,bate:[naCabeca,...noTronco,...bracos]})),
+  ...[-1,1].map(s=>longa('lado'+s,[[s*.196,1.42,.095],[s*.216,1.26,.118],[s*.212,1.10,.136],[s*.198,.96,.142],[s*.186,.84,.136]],{raio:.026})),
+  curta('franja',[[0,1.56,.17],[0,1.44,.225],[0,1.34,.235]])];
+function cabecaMae(rig,partes){
+  const cad=cadeiasMae(),a=atelie(rig,cad),C=cabeleira(a,cad,{osso:cranioF,tom:chocolate,sorte:23}),{r,lado}=C;
+  const juba=(g,s)=>{let i=0;while(i<7&&g>ANG[i+1])i++;const f=clamp((g-ANG[i])/(ANG[i+1]-ANG[i]),0,1);return [...a.naMola(cad[i],s).map(([o,w])=>[o,w*(1-f)]),...a.naMola(cad[i+1],s).map(([o,w])=>[o,w*f])]};
+  C.touca(1.472,1.200,{k:.08});
+  // por dentro, mechas largas e escuras que nascem atrás; por fora, fios que saem da risca, passam
+  // pela cabeça e só acabam no quadril, com pontas em alturas diferentes
+  const desce=(g,k,larg,fim,k0,k1,sol,risca)=>{
+    const d=.05*(r()-.5),n=LISO.length,s=Math.sin(g),c=-Math.cos(g),L=[];
+    if(risca)for(const t of [.05,.36,.72,1.08,1.44])L.push(C.cupula(Math.atan2(s,c),t,risca));
+    const topo=L.length;LISO.forEach((_,i)=>{if(risca&&!i)return;const u=i/(n-1),p=naJuba(clamp(g+d*u,-1.9,1.9),i,mix(risca?1.02:1,k,smooth(0,.4,u)));L.push([p[0]*(1+sol*u*u),p[1]+fim*smooth(.35,1,u),p[2]-sol*.5*u*u*Math.cos(g)])});
+    const u0=(topo-1)/(L.length-1);C.fio(L,larg,{k:[k0,k1],chata:.50,guia:[Math.cos(g),0,Math.sin(g)],forma:risca?[.40,.80,.98,1.04,1.08,1.08,1.04,.96,.80,.50,.02]:[.45,.92,1.06,1.08,1.02,.92,.72,.40,.02],passos:3,peso:(v,q)=>{const t=clamp((q[1]-u0)/(1-u0),-1,1);return t<0?'head':juba(g,clamp(t*1.02,0,1))}})};
+  for(let i=0;i<15;i++)desce(mix(-1.72,1.72,i/14),.86,.066,-.02+.05*r(),0,.30,0);
+  for(let i=0;i<17;i++)desce(mix(-1.80,1.80,i/16)+.04*(r()-.5),.99+.04*r(),.046+.010*r(),-.05+.13*r(),.04,.60,.05*r(),.026);
+  for(let i=0;i<24;i++)desce(mix(-2.06,2.06,i/23)+.05*(r()-.5),1.05+.05*r(),.030+.010*r(),-.02+.18*r(),.14,1,.10*r(),.040);
+  for(let i=0;i<10;i++){const g=mix(-2.30,2.30,i/9)+Math.PI;const f=.034+.010*r(),y=Math.PI/2+mix(.2,.75,r());C.fio([.04,.40,.80,1.20,y].map(t=>C.cupula(g+.06*t*lado(),t,f)),.036,{k:[.05,.60],guia:[Math.cos(g),0,-Math.sin(g)],passos:3})}
+  // franja repicada que cai entre os olhos
+  const F=C.mola('franja');
+  for(const [x,fim,y,w,t] of [[-1.05,-.206,1.255,.034,-.006],[-.80,-.168,1.335,.040,-.010],[-.52,-.110,1.368,.044,-.012],[-.20,-.052,1.350,.040,-.010],[.12,.018,1.325,.034,.012],[.42,.082,1.372,.044,.014],[.72,.140,1.356,.042,.012],[1.05,.206,1.255,.034,.006]])C.testa(x,fim,y,w,{k:.55,f:.026,arco:t,peso:F});
+  for(const [x,fim,y,w,t] of [[-1.10,-.228,1.285,.022,-.010],[-.66,-.142,1.318,.026,.012],[-.34,-.082,1.330,.026,-.016],[-.02,-.014,1.300,.026,-.018],[.24,.048,1.336,.024,.014],[.58,.116,1.336,.028,-.010],[.90,.182,1.312,.026,.014],[1.12,.230,1.275,.022,.010]])C.testa(x,fim,y,w,{k:1,f:.042,arco:t,peso:F});
+  // mechas da frente, dos dois lados do rosto até o peito
+  for(const s of [-1,1]){const m=C.mola('lado'+s,1);for(let i=0;i<5;i++){const d=i-2,k=1-.10*r();C.fio([[s*(.176+.004*d),1.50,.082+.018*d],[s*(.206+.006*d),1.36,.086+.022*d],[s*(.214+.008*d),1.22,.118+.014*d],[s*(.208+.010*d),1.06,.136+.008*d],[s*(.196+.012*d),.93,.138],[s*(.184+.016*d),.84-.05*k+.05*Math.sin(i*4),.132]],i%2?.026:.020,{k:[.10,i%2?.85:.5],chata:.6,peso:m,passos:4})}
+    // pontas soltas que abrem para fora na altura do queixo
+    for(const [y,l] of [[1.33,.05],[1.24,.065]])C.fio([[s*.205,y+.10,.04],[s*.232,y+.03,.045],[s*(.240+l*.6),y-.03,.05],[s*(.238+l*1.4),y-.075,.045]],.013,{k:[.2,.9],peso:'head',passos:3,lados:5})}
+  return compactar(a.pronta(),[peca.cabeca(maduro(partes.cabeca,{fino:.07,desce:.008}),PELE_MAE),peca.olhos(estreito(partes.olhos,shape('base-01'),.86),irisVerde)]);
+}
+const FORMA_MAE={...FORMAS.cheia,tronco:FORMAS.cheia.tronco.map(([y,x,z])=>[y,x+.05*smooth(.80,.70,y),z+.02*smooth(.80,.70,y)]),membro:{...FORMAS.cheia.membro,thigh:[.98,.87,.80]},busto:.030};
+function trajeMae(rig,partes){
+  const C=costura(rig,{modelo:'base-01',forma:FORMA_MAE,cadeias:cadeiasMae()}),{a,peso}=C,PRETO=[.128,.124,.145],CALCA=[.140,.134,.150],cinza=[.42,.42,.48],BR=BRANCO,AM=[1,.800,.110];
+  C.regata({cor:PRETO,barra:.752,folga:.010});
+  a.aneis([[1.092,.096],[1.102,.102],[1.130,.101],[1.156,.100],[1.162,.092]],{lados:26,fecha:false,aberta:true,mat:M.preto,cor:vezes(PRETO,1.15),peso:[['neck',.75],['chest',.25]],fn:(q,g)=>[q[0],q[1]-.012*Math.cos(g),q[2]+.004]});
+  C.calca({cor:CALCA,folga:.013,boca:.013,joelho:.007,junta:.0095});
+  for(const s of [-1,1]){
+    C.bolso(s,.95,2.10,.430,.560,.010,.046,vezes(CALCA,1.20));C.bolso(s,.90,2.15,.535,.578,.012,.055,vezes(CALCA,1.45));
+    C.bolso(s,1.02,1.28,.515,.566,.050,.061,AM,M.pano);
+    C.costuraPerna(s,[[.50,.748,.020],[.80,.706,.021],[1.10,.655,.021]],.0038,vezes(CALCA,1.7));
+  }
+  // jaqueta curta e aberta: preta, com o painel branco da frente e a faixa branca que desce pela manga
+  const abre=y=>.066+.030*smooth(1.0,1.10,y),lado=v=>Math.abs(v[0]),faixa=v=>C.naManga(v[0],v[1])?Math.min(deFora(v[0],v[1]),.030-Math.abs(v[2]+.004),.235-ao(v[0],v[1]),ao(v[0],v[1])-.020,1):-1;
+  const painel=v=>C.naManga(v[0],v[1])?-1:Math.min(v[2]-.02,.128-lado(v)-.35*Math.max(0,v[1]-.94),1.010-v[1]);
+  const ziper=v=>v[2]>0&&!C.naManga(v[0],v[1])?.0080-(lado(v)-abre(v[1])):-1;
+  const baixo=v=>{const s=ao(v[0],v[1]);return C.naManga(v[0],v[1])?Math.min(s-.262,.322-s,v[2]+.010+(s-.262)*.6):-1};
+  C.afinar();
+  C.blusa({barra:v=>.800-.012*Math.cos(v[0]*8),punho:.352,abre,gola:1.105,tronco:(x,y)=>.030+.010*Math.exp(-(((y-.82)/.03)**2)),braco:s=>.024+.012*Math.exp(-(((s-.13)/.07)**2))+.016*Math.exp(-(((s-.30)/.035)**2)),dobra:1.2,
+    cortes:[[[faixa],BR],[[v=>-faixa(v),ziper],cinza],[[v=>-faixa(v),v=>-ziper(v),painel],BR],[[v=>-faixa(v),v=>-ziper(v),v=>-painel(v),baixo],BR],[[v=>-faixa(v),v=>-ziper(v),v=>-painel(v),v=>-baixo(v)],PRETO]]});
+  C.afinar();
+  for(const s of [-1,1]){const l=s<0?'R':'L';
+    a.tubo([[s*.338,.690,.010,.046,.043],[s*.334,.697,.010,.052,.049],[s*.329,.716,.007,.053,.050],[s*.326,.724,.006,.046,.044]],{lados:14,guia:[1,0,0],mat:M.pano,cor:vezes(PRETO,1.25),peso:'forearm'+l});
+    // amarelo: contorno do painel, etiqueta no braço e risco no antebraço
+    C.linha([[s*.140,1.012,.036],[s*.112,1.010,.040],[s*.086,1.018,.040]],.0052,AM);
+    C.fitaBraco(s,[[.085,.0305],[.110,.0325],[.140,.0345]],.0165,AM);C.fitaBraco(s,[[.018,.026,.032],[.10,.031,.032],[.235,.030,.032]],.0040,AM);C.fitaBraco(s,[[.262,.034,.010],[.285,.038,.016],[.322,.034,.022]],.0046,AM);
+  }
+  // gola em pé, aberta, com forro branco e debrum amarelo
+  const golao=(u,v,c)=>{const g=mix(.66,TAU-.66,u),k=1-.35*smooth(.55,1,Math.cos(g)),R=mix(.128,.172,v)-(c?.007:0),y=mix(1.066,1.182*k+1.10*(1-k),v);return [Math.sin(g)*R*1.04,y,Math.cos(g)*R*.96+.002]};
+  a.folha(30,4,golao,{mat:M.pano,cor:(v,q)=>Math.hypot(v[0],v[2])<mix(.128,.172,q[1])*.985?BR:PRETO,peso:[['chest',.75],['neck',.25]]});
+  {const L=[];for(let i=0;i<=30;i++)L.push([...golao(i/30,1,0),.0050]);a.tubo(L,{lados:5,mat:M.pano,cor:AM,peso:[['chest',.75],['neck',.25]]})}
+  C.cinto(.742,.034,[.115,.110,.130],{fivela:{cor:[.72,.73,.78],pino:AM,tam:[.034,.024]}});
+  C.tenis({alto:.150,f:.012,s:.012,cortes:[[v=>.034-v[1],BR],[[v=>v[1]-.034,v=>Math.min(.078-v[1]+(v[2]-.05)*.10,.19-v[2],v[2]+.06)],BR],[[v=>v[1]-.034,v=>-Math.min(.078-v[1]+(v[2]-.05)*.10,.19-v[2],v[2]+.06),v=>-.055-v[2]],AM],[[v=>v[1]-.034,v=>-Math.min(.078-v[1]+(v[2]-.05)*.10,.19-v[2],v[2]+.06),v=>v[2]+.055],PRETO]]});C.cadarco(AM,{n:4});
+  return C.pronta(partes,PELE_MAE,(x,y)=>y>1.10||Math.abs(x)>.27&&y<.712);
+}
+
+// ================================================================ as duas irmãs
+// Corpo comum de adolescente (FORMAS.menina) e roupa de ficar em casa bem fechada. O que faz cada uma
+// ser ela mesma é o cabelo, as cores, os acessórios e o jeito.
+const PELE_IRMA=[1,.858,.778],DOURADO=[.930,.640,.160];
+
+// ---- mais velha: rabo de cavalo alto e bagunçado, presilha em X, fone no pescoço, jaqueta branca
+// com faixa preta na manga, blusa verde, saia de pregas por cima da calça boca de sino.
+const noite=k=>[mix(.054,.205,k),mix(.052,.200,k),mix(.070,.240,k)];
+const cadeiasVelha=()=>[
+  longa('rabo',[[0,1.610,-.190],[0,1.650,-.285],[0,1.520,-.372],[0,1.330,-.392],[0,1.150,-.372],[0,1.000,-.345]],{firmeza:6.6,solta:3.4,raio:.05,peso:1.7}),
+  ...[-1,1].map(s=>longa('lado'+s,[[s*.196,1.42,.095],[s*.214,1.27,.118],[s*.210,1.13,.132],[s*.198,1.01,.136]],{raio:.022})),
+  curta('franja',[[0,1.56,.17],[0,1.44,.225],[0,1.34,.235]])];
+// Cabelo preso: mechas que correm da testa, dos lados e da nuca até o elástico
+function presa(C,a,tom,no,{f=.026,n=30,larg=.034,k=[.10,.75]}={}){
+  for(let i=0;i<n;i++){
+    const g=i*TAU/n+.06*(C.r()-.5),c=Math.cos(g),y0=mix(1.470,1.205,smooth(.55,-.30,c)),e=f*(.8+.5*C.r()),P=[];
+    const O=[0,1.42,-.012],un=v=>{const l=Math.hypot(...v);return v.map(q=>q/l)},d0=un(C.em(g,y0,0).map((v,m)=>v-O[m])),d1=un(no.map((v,m)=>v-O[m])),w=Math.acos(clamp(d0[0]*d1[0]+d0[1]*d1[1]+d0[2]*d1[2],-1,1));
+    for(let j=0;j<=6;j++){const u=j/6,d=w<.05?d1:d0.map((v,m)=>(Math.sin((1-u)*w)*v+Math.sin(u*w)*d1[m])/Math.sin(w)),y=O[1]+d[1]*(.215+e);P.push(j===6?no:y>=1.42?O.map((v,m)=>v+d[m]*(.215+e*Math.min(1,.4+u*3))):C.em(Math.atan2(d[0],d[2]),y,e*Math.min(1,.3+u*3)))}
+    C.fio(P,larg*(.85+.35*C.r()),{k,chata:.42,guia:[Math.cos(g),0,-Math.sin(g)],forma:[.60,.95,1.08,1.05,.92,.70,.45],passos:3,lados:6});
+  }
+}
+function cabecaVelha(rig,partes){
+  const cad=cadeiasVelha(),a=atelie(rig,cad),C=cabeleira(a,cad,{osso:cranioF,tom:noite,sorte:61}),{r,lado}=C,rabo=C.mola('rabo',1),NO=[0,1.606,-.200];
+  C.touca(1.474,1.205,{k:.05});presa(C,a,noite,NO);
+  // rabo de cavalo: sobe do elástico, cai pelas costas e termina em pontas desencontradas
+  for(let i=0;i<22;i++){
+    const g=i*TAU/22+.2*r(),q=.35+.65*(i%3)/2,x=Math.sin(g)*q,z=Math.cos(g)*q,fim=.12*r(),ab=.8+.5*r();
+    C.fio([[x*.022,1.608+z*.014,-.196],[x*.052,1.668+z*.034,-.268-.02*q],[x*.082*ab,1.585+z*.030,-.352+z*.030],[x*.094*ab,1.420,-.390+z*.056],[x*.092*ab+.02*lado()*r(),1.250,-.388+z*.054],[x*.078*ab+.03*lado()*r(),1.110+fim*.5,-.366+z*.046],[x*.070*ab+.045*lado()*r(),.985+fim,-.340+z*.040]],.036-.010*(i%2),{k:[i%2?.10:.02,i%2?1:.55],chata:.55,peso:rabo,passos:3,lados:6});
+  }
+  for(let i=0;i<7;i++){const g=mix(-1.2,1.2,i/6);C.fio([[Math.sin(g)*.03,1.620,-.205],[Math.sin(g)*.085,1.700+.02*r(),-.235],[Math.sin(g)*.150,1.690-.03*Math.abs(g),-.290],[Math.sin(g)*.190,1.620-.05*Math.abs(g),-.330]],.014,{k:[.2,.9],peso:rabo,passos:3,lados:5})}
+  a.aneis([[-.016,.040],[-.008,.050],[.008,.050],[.016,.040]],{lados:12,mat:M.pano,cor:[.90,.90,.94],peso:'head',fn:q=>[q[0],1.606+q[2]*.86+q[1]*.45,-.206-q[1]*.90+q[2]*.45]});
+  // franja repicada, mechas compridas na frente da orelha e fios soltos na nuca
+  const F=C.mola('franja');
+  for(const [x,fim,y,w,t] of [[-1.05,-.206,1.262,.032,-.006],[-.80,-.166,1.340,.040,-.010],[-.52,-.112,1.374,.044,-.012],[-.22,-.054,1.360,.042,-.010],[.10,.010,1.340,.036,.010],[.40,.074,1.374,.044,.014],[.70,.134,1.366,.042,.012],[1.05,.206,1.262,.032,.006]])C.testa(x,fim,y,w,{k:.55,f:.026,arco:t,peso:F});
+  for(const [x,fim,y,w,t] of [[-1.10,-.226,1.300,.022,-.010],[-.66,-.146,1.336,.026,.012],[-.36,-.092,1.330,.026,-.016],[-.06,-.022,1.312,.026,-.018],[.24,.044,1.346,.024,.014],[.56,.108,1.336,.028,-.010],[.88,.176,1.322,.026,.014],[1.12,.230,1.292,.022,.010]])C.testa(x,fim,y,w,{k:1,f:.043,arco:t,peso:F});
+  for(const s of [-1,1]){const m=C.mola('lado'+s,1);for(let i=0;i<5;i++){const d=i-2;C.fio([[s*(.176+.004*d),1.50,.078+.018*d],[s*(.206+.006*d),1.37,.088+.022*d],[s*(.212+.008*d),1.25,.114+.014*d],[s*(.206+.010*d),1.12,.130+.008*d],[s*(.196+.014*d),1.03+.05*Math.sin(i*4),.132]],i%2?.024:.019,{k:[.10,i%2?.9:.5],chata:.6,peso:m})}}
+  for(let i=0;i<9;i++)C.mecha(Math.PI+mix(-.95,.95,i/8),1.27,1.075+.05*r(),.022,{k:[.05,.6],f:.012,solta:.022,vira:.18*lado(),nuca:.35});
+  // presilha dourada em X
+  {const [x,y,z]=C.em(.80,1.500,.066);for(const [dx,dy] of [[.052,.038],[-.044,.046]])a.tubo([[x-dx*.72,y-dy,z+dx*.70,.0068],[x+dx*.72,y+dy,z-dx*.70,.0068]],{lados:6,mat:M.metal,cor:[1,.760,.300],peso:'head'})}
+  return compactar(a.pronta(),[peca.cabeca(partes.cabeca,PELE_IRMA),peca.olhos(estreito(partes.olhos,shape('base-01'),.94),irisVerde)]);
+}
+function trajeVelha(rig,partes){
+  const C=costura(rig,{modelo:'base-01',forma:FORMAS.menina,cadeias:cadeiasVelha()}),{a,peso,T}=C,VERDEB=[.245,.440,.200],BR=[.930,.925,.960],PRETO=[.125,.122,.142],SAIA=[.135,.132,.152],LUZ=[.36,1,.42];
+  C.regata({cor:VERDEB,mat:M.pano,barra:.745,folga:.014,gola:1.112});C.gola([[1.082,.112],[1.098,.116],[1.120,.110],[1.124,.098]],vezes(VERDEB,.80),{frente:.014});
+  C.calca({cor:[.140,.138,.156],folga:.010,barra:.062,boca:y=>.044*smooth(.42,.10,y),joelho:.004,junta:.0032});
+  C.afinar();
+  // saia curta por cima da calça
+  T.pano({de:.775,ate:.560,abre:.075,pregas:18,cor:(v,q)=>vezes(SAIA,1+.22*Math.cos(q[0]*TAU*18)),mat:M.pano,folga:.022,lados:72,anel:5});
+  const abre=y=>.074+.030*smooth(1.0,1.10,y),lado=v=>Math.abs(v[0]),faixa=v=>C.naManga(v[0],v[1])?Math.min(deFora(v[0],v[1]),.021-Math.abs(v[2]+.004)):Math.min(.021-Math.abs(v[2]+.004),lado(v)-.12,v[1]-1.0);
+  const bloco=v=>C.naManga(v[0],v[1])?-1:Math.min(v[2]-.0,.150-lado(v),.770-v[1],v[1]-.712),ziper=v=>v[2]>0&&!C.naManga(v[0],v[1])?.0085-(lado(v)-abre(v[1])):-1;
+  C.blusa({barra:v=>.690+.006*Math.cos(v[0]*9),punho:.352,abre,gola:1.098,tronco:(x,y)=>.036+.012*Math.exp(-(((y-.715)/.03)**2)),braco:s=>.027+.014*Math.exp(-(((s-.14)/.08)**2))+.018*Math.exp(-(((s-.30)/.036)**2)),dobra:1.3,
+    cortes:[[[faixa],PRETO],[[v=>-faixa(v),bloco],PRETO],[[v=>-faixa(v),v=>-bloco(v),ziper],[.60,.60,.68]],[[v=>-faixa(v),v=>-bloco(v),v=>-ziper(v)],BR]]});
+  C.afinar();
+  for(const s of [-1,1]){const l=s<0?'R':'L';a.tubo([[s*.339,.688,.010,.048,.045],[s*.334,.696,.010,.055,.052],[s*.329,.716,.007,.056,.053],[s*.326,.724,.006,.048,.046]],{lados:14,guia:[1,0,0],mat:M.pano,cor:vezes(BR,.90),peso:'forearm'+l});}
+  C.capuz({cor:BR,dentro:vezes(BR,.86),abre:.80});
+  // fones no pescoço: arco por trás e uma concha de cada lado, com o anel de luz verde
+  {const L=[];for(let i=0;i<=16;i++){const g=mix(.86,TAU-.86,i/16),t=Math.cos(g);L.push([Math.sin(g)*.150,1.142+.020*(1-Math.abs(t)),t*.150+.010,.014,.010])}a.tubo(L,{lados:6,guia:[0,1,0],mat:M.couro,cor:[.13,.13,.15],peso:[['chest',.8],['neck',.2]]})}
+  for(const s of [-1,1]){
+    const o=[s*.112,1.098,.150],ex=[s*.80,.05,.60],l=Math.hypot(...ex),e=ex.map(v=>v/l),u=[-e[2]*s,0,e[0]*s],h=Math.hypot(...u),U=u.map(v=>v/h),V=[e[1]*U[2]-e[2]*U[1],e[2]*U[0]-e[0]*U[2],e[0]*U[1]-e[1]*U[0]];
+    const disco=(L,cor,mat)=>a.aneis(L,{lados:18,mat,cor,peso:[['chest',.8],['neck',.2]],fn:q=>[0,1,2].map(i=>o[i]+e[i]*q[1]+U[i]*q[0]+V[i]*q[2])});
+    disco([[-.034,.030],[-.030,.050],[-.010,.054],[-.004,.048]],[.10,.10,.115],M.couro);disco([[-.006,.046],[.004,.050],[.014,.046],[.018,.036]],[.60,.62,.68],M.metal);disco([[.014,.040],[.022,.034],[.024,.004]],[.105,.105,.12],M.couro);
+    const anel=[];for(let i=0;i<=18;i++){const g=i/18*TAU;anel.push([...[0,1,2].map(j=>o[j]+e[j]*.023+U[j]*Math.sin(g)*.027+V[j]*Math.cos(g)*.027),.0036])}a.tubo(anel,{lados:4,mat:M.neon,cor:LUZ,peso:[['chest',.8],['neck',.2]]});
+  }
+  C.tenis({alto:.140,f:.012,s:.012,cortes:[[v=>.034-v[1],BR],[[v=>v[1]-.034,v=>Math.min(.066-v[1],v[2]-.12)],BR],[[v=>v[1]-.034,v=>-Math.min(.066-v[1],v[2]-.12),v=>-.040-v[2]],VERDEB],[[v=>v[1]-.034,v=>-Math.min(.066-v[1],v[2]-.12),v=>v[2]+.040],PRETO]]});C.cadarco(BR,{n:4});
+  return C.pronta(partes,PELE_IRMA,(x,y)=>y>1.09||Math.abs(x)>.27&&y<.712);
+}
+
+// ---- mais nova: rabo de cavalo curto com argola dourada, óculos de meio aro, olhos cor de âmbar,
+// blusa de gola alta, jaqueta com capuz de forro branco, saia no joelho e meia-calça escura.
+const castanho=k=>[mix(.088,.310,k),mix(.060,.208,k),mix(.062,.190,k)],AMBAR=[.900,.480,.090];
+const NOVA_NO=[.078,1.584,-.186];
+const cadeiasNova=()=>[
+  longa('rabo',[NOVA_NO,[.128,1.640,-.262],[.166,1.540,-.332],[.178,1.400,-.342],[.172,1.270,-.322]],{firmeza:7.4,solta:4.4,raio:.045,peso:1.3,inercia:.17}),
+  ...[-1,1].map(s=>longa('lado'+s,[[s*.196,1.42,.095],[s*.212,1.29,.116],[s*.206,1.17,.126]],{raio:.020,firmeza:7.4})),
+  curta('franja',[[0,1.56,.17],[0,1.44,.225],[0,1.35,.235]])];
+function cabecaNova(rig,partes){
+  const cad=cadeiasNova(),a=atelie(rig,cad),C=cabeleira(a,cad,{osso:cranioF,tom:castanho,sorte:77}),{r,lado}=C,rabo=C.mola('rabo',1),N=NOVA_NO;
+  C.touca(1.474,1.215,{k:.08});presa(C,a,castanho,N,{f:.024,n:28,larg:.036});
+  for(let i=0;i<24;i++){
+    const g=i*TAU/24+.2*r(),q=.35+.65*(i%3)/2,x=Math.sin(g)*q,z=Math.cos(g)*q,fim=.13*r(),ab=.9+.5*r();
+    C.fio([[N[0]+x*.018,N[1]+.006+z*.012,N[2]-.006],[N[0]+.044+x*.050,N[1]+.062+z*.030,N[2]-.070],[N[0]+.080+x*.092*ab,N[1]-.020+z*.034,N[2]-.140+z*.044],[N[0]+.098+x*.112*ab,N[1]-.150,N[2]-.156+z*.070],[N[0]+.096+x*.120*ab,N[1]-.270+fim*.6,N[2]-.140+z*.076],[N[0]+.092+x*.140*ab,N[1]-.360+fim,N[2]-.120+z*.086]],.036-.010*(i%2),{k:[i%2?.12:.03,i%2?1:.6],chata:.55,peso:rabo,passos:3,lados:6});
+  }
+  a.aneis([[-.020,.036],[-.012,.048],[.012,.048],[.020,.036]],{lados:14,mat:M.metal,cor:DOURADO,peso:'head',fn:q=>[N[0]+.008+q[0]*.86+q[1]*.46,N[1]+.006+q[2]*.80+q[1]*.52,N[2]-.010-q[1]*.72+q[2]*.50-q[0]*.30]});
+  const F=C.mola('franja');
+  for(const [x,fim,y,w,t] of [[-1.05,-.206,1.270,.032,-.006],[-.80,-.170,1.356,.040,-.010],[-.52,-.118,1.392,.044,-.012],[-.24,-.062,1.384,.042,-.010],[.06,.000,1.372,.036,.010],[.36,.064,1.390,.044,.014],[.66,.126,1.388,.042,.012],[1.05,.206,1.270,.032,.006]])C.testa(x,fim,y,w,{k:.6,f:.026,arco:t,peso:F});
+  for(const [x,fim,y,w,t] of [[-1.10,-.226,1.310,.022,-.010],[-.66,-.150,1.362,.026,.012],[-.38,-.098,1.366,.026,-.014],[-.08,-.030,1.352,.025,-.016],[.20,.036,1.366,.024,.012],[.52,.100,1.366,.027,-.010],[.86,.176,1.344,.026,.014],[1.12,.230,1.300,.022,.010]])C.testa(x,fim,y,w,{k:1,f:.043,arco:t,peso:F});
+  for(const s of [-1,1]){const m=C.mola('lado'+s,1);for(let i=0;i<5;i++){const d=i-2;C.fio([[s*(.176+.004*d),1.50,.078+.018*d],[s*(.206+.006*d),1.38,.088+.020*d],[s*(.210+.008*d),1.27,.110+.012*d],[s*(.202+.012*d),1.165+.035*Math.sin(i*4),.120]],i%2?.024:.019,{k:[.12,i%2?.95:.55],chata:.6,peso:m})}}
+  for(let i=0;i<10;i++)C.mecha(Math.PI+mix(-1.05,1.05,i/9),1.27,1.105+.045*r(),.022,{k:[.05,.7],f:.012,solta:.026,vira:.20*lado(),nuca:.35});
+  oculos(a,shape('base-01'),{w:.074,h:.044,quad:3.2,cima:0,baixo:.0046,desce:.010,cor:[.12,.11,.13]});
+  return compactar(a.pronta(),[peca.cabeca(partes.cabeca,PELE_IRMA),peca.olhos(partes.olhos,AMBAR)]);
+}
+function trajeNova(rig,partes){
+  const C=costura(rig,{modelo:'base-01',forma:FORMAS.menina,cadeias:cadeiasNova()}),{a,T}=C,PRETO=[.140,.134,.152],SAIA=[.150,.142,.160],BR=[.930,.925,.950];
+  C.regata({cor:PRETO,barra:.745,folga:.012});
+  a.aneis([[1.092,.096],[1.102,.102],[1.130,.101],[1.158,.100],[1.164,.092]],{lados:26,fecha:false,aberta:true,mat:M.preto,cor:vezes(PRETO,1.15),peso:[['neck',.75],['chest',.25]],fn:(q,g)=>[q[0],q[1]-.012*Math.cos(g),q[2]+.004]});
+  C.calca({cor:[.165,.155,.180],folga:.005,boca:.001,joelho:.0015,junta:.0010,barra:.085});
+  C.afinar();
+  // os dois triângulos do peito: um cinza, um dourado
+  for(const [s,cor] of [[-1,[.55,.55,.60]],[1,DOURADO]]){const q=(x,y)=>[...C.frente(s*x,y,.020),.0044];a.tubo([q(.020,.992),q(.052,.992),q(.038,1.014),q(.020,.992)],{lados:4,mat:M.pano,cor,peso:v=>C.peso(v)})}
+  T.pano({de:.775,ate:.405,abre:.092,pregas:16,cor:(v,q)=>q[1]>.80&&q[1]<.89?DOURADO:vezes(SAIA,1+.20*Math.cos(q[0]*TAU*16)),mat:M.pano,folga:.020,lados:80,anel:18});
+  const abre=y=>.078+.030*smooth(1.0,1.10,y),risco=v=>C.naManga(v[0],v[1])?Math.min(deFora(v[0],v[1]),.0105-Math.abs(v[2]+.004)):-1,borda=v=>v[2]>0&&!C.naManga(v[0],v[1])?Math.abs(v[0])-abre(v[1]):9;
+  C.blusa({barra:v=>.730+.006*Math.cos(v[0]*9),punho:.350,abre,gola:1.098,tronco:(x,y)=>.034+.014*Math.exp(-(((y-.755)/.03)**2)),braco:s=>.028+.014*Math.exp(-(((s-.14)/.08)**2))+.022*Math.exp(-(((s-.29)/.040)**2)),dobra:1.35,cortes:[[[risco],DOURADO],[[v=>-risco(v),v=>.0135-borda(v)],BR],[[v=>-risco(v),v=>borda(v)-.0135,v=>.0255-borda(v)],DOURADO],[[v=>-risco(v),v=>borda(v)-.0255],PRETO]]});
+  C.afinar();
+  for(const s of [-1,1]){const l=s<0?'R':'L';a.tubo([[s*.342,.676,.011,.047,.044],[s*.335,.692,.010,.054,.051],[s*.329,.714,.007,.056,.053],[s*.326,.724,.006,.048,.046]],{lados:14,guia:[1,0,0],mat:M.pano,cor:vezes(PRETO,1.35),peso:'forearm'+l});}
+  C.capuz({cor:PRETO,dentro:BR,borda:DOURADO,abre:.80});
+  C.cinto(.748,.032,[.120,.114,.132],{f:.030,fivela:{cor:[.80,.80,.86],pino:DOURADO,tam:[.028,.021]}});
+  // tênis de cano alto, grosso, com tira dourada
+  C.tenis({alto:.205,f:.014,s:.014,cano:.022,cortes:[[v=>.036-v[1],BR],[[v=>v[1]-.036,v=>Math.min(.074-v[1]+(.10-v[2])*.10,.20-v[2])],BR],[[v=>v[1]-.036,v=>-Math.min(.074-v[1]+(.10-v[2])*.10,.20-v[2]),v=>.0095-Math.abs(v[1]-.172)],DOURADO],[[v=>v[1]-.036,v=>-Math.min(.074-v[1]+(.10-v[2])*.10,.20-v[2]),v=>Math.abs(v[1]-.172)-.0095],PRETO]]});C.cadarco(DOURADO,{n:4});
+  return C.pronta(partes,PELE_IRMA,(x,y)=>y>1.10||Math.abs(x)>.27&&y<.706);
+}
+
+const FAMILIA={
+  pai:{nome:'Pai',modelo:'base-02',homem:1,k:1.005,cadeias:cadeiasPai,cabeca:cabecaPai,traje:trajePai,jeito:{...jeitoMakoto,largura:1.20,semente:4.4},ficha:{...fichaMakoto,corpo:76}},
+  mae:{nome:'Mãe',modelo:'base-01',homem:0,k:.99,cadeias:cadeiasMae,cabeca:cabecaMae,traje:trajeMae,jeito:{...jeitoRachel,semente:3.3},ficha:fichaRachel},
+  velha:{nome:'Irmã mais velha',modelo:'base-01',homem:0,k:.967,cadeias:cadeiasVelha,cabeca:cabecaVelha,traje:trajeVelha,jeito:{...jeitoRachel,rebola:.50,largura:.85,semente:5.1},ficha:fichaRachel},
+  nova:{nome:'Irmã mais nova',modelo:'base-01',homem:0,k:.875,cadeias:cadeiasNova,cabeca:cabecaNova,traje:trajeNova,jeito:{...jeitoRachel,rebola:.50,largura:.80,semente:6.7},ficha:fichaRachel}
+};
+
+return {FAMILIA};
+})();
+// src/gente/leve.mjs
+const M34=(()=>{
 // Versões simples de uma pessoa para a sombra e para o contorno: junta pontos vizinhos numa
 // grade e reaproveita os mesmos vértices. Na tela sai igual, com uma fração dos triângulos.
 const GENTE_PASSO=36,GRADE_SOMBRA=.042,GRADE_LINHA=.017;
@@ -4378,7 +4771,7 @@ function emOrdem(m){// os pontos também ficam na ordem em que são usados
 return {GENTE_PASSO,GRADE_SOMBRA,GRADE_LINHA,marcaDaMalha,abrirVistos,prepararGente,emOrdem};
 })();
 // src/gente/vistos.mjs
-const M34=(()=>{
+const M35=(()=>{
 // Feito por ferramentas/escondidos.mjs: quais triângulos de cada pessoa podem aparecer na tela.
 // Marca da malha e, em seguida, trechos que ficam e que saem, alternados. Não edite à mão.
 const VISTOS={
@@ -4411,7 +4804,7 @@ const VISTOS={
 return {VISTOS};
 })();
 // src/gente/oficina.mjs
-const M35=(()=>{
+const M36=(()=>{
 // A oficina faz o trabalho pesado que não precisa da tela: grava os movimentos do povo e
 // modela as pessoas. Roda em segundo plano (veja nucleo/equipe.mjs) ou, sem isso, aqui mesmo.
 // Só pode usar módulos que não tocam na página: o montador leva este pedaço inteiro para o Worker.
@@ -4422,11 +4815,13 @@ const {gravar}=M31;
 const {partesDoCorpo}=M14;
 const {trajeRachel,cabecaRachel}=M25;
 const {trajeMakoto,cabecaMakoto}=M32;
-const {prepararGente,emOrdem}=M33;
-const {VISTOS}=M34;
+const {FAMILIA}=M33;
+const {prepararGente,emOrdem}=M34;
+const {VISTOS}=M35;
 const FEITIO={rachel:['base-01',cabecaRachel,trajeRachel],makoto:['base-02',cabecaMakoto,trajeMakoto]};
-let rig=null;const partes=new Map();
-const doCorpo=quem=>{if(!partes.has(quem))partes.set(quem,partesDoCorpo(rig,FEITIO[quem][0]));return partes.get(quem)};
+for(const [id,f] of Object.entries(FAMILIA))FEITIO[id]=[f.modelo,f.cabeca,f.traje];
+let rig=null;const partes=new Map();// corpo, cabeça e olhos de cada base servem a todo mundo que a usa
+const doCorpo=quem=>{const m=FEITIO[quem][0];if(!partes.has(m))partes.set(m,partesDoCorpo(rig,m));return partes.get(m)};
 const malha={
   molde:id=>moldar(rig,id),
   cabeca:quem=>FEITIO[quem][1](rig,doCorpo(quem)),
@@ -4443,7 +4838,7 @@ function firme(fazer){
   try{return fazer()}finally{CONTAS.forEach((n,i)=>{Math[n]=era[i]})}
 }
 // As peças são modeladas no molde do Character Engine e só no fim passam para o porte de cada corpo.
-const modelar=(nome,detalhes,vistos)=>firme(()=>{rig??=makeRig();const homem=nome==='molde'?ehHomem(detalhes[0]):detalhes[0]==='makoto';return prepararGente(porteDe(homem).vestir(malha[nome](...detalhes)),vistos)});
+const modelar=(nome,detalhes,vistos)=>firme(()=>{rig??=makeRig();const homem=nome==='molde'?ehHomem(detalhes[0]):FEITIO[detalhes[0]][0]==='base-02';return prepararGente(porteDe(homem).vestir(malha[nome](...detalhes)),vistos)});
 // A malha com tudo, antes de tirar o que nunca aparece (é daqui que parte ferramentas/escondidos.mjs).
 const inteira=(nome,...detalhes)=>modelar(nome,detalhes);
 // pedido: [o que fazer, detalhes...]
@@ -4456,9 +4851,9 @@ function atender(eu){
 
 return {inteira,fazer,atender};
 })();
-// fim da oficina M35
+// fim da oficina M36
 // src/nucleo/gl.mjs
-const M36=(()=>{
+const M37=(()=>{
 // O básico do WebGL2: programas, malhas, instâncias e telas de desenho.
 const TOPO='#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;\n';
 function programa(gl,v,f,nome=''){
@@ -4512,13 +4907,13 @@ function textura(gl,w,h,{interno=gl.RGBA8,formato=gl.RGBA,tipo=gl.UNSIGNED_BYTE,
 return {TOPO,programa,guardarMalha,ligarInstancias,textura};
 })();
 // src/nucleo/render.mjs
-const M37=(()=>{
+const M38=(()=>{
 // Desenha uma cena: sombra do sol, mundo, contornos, pessoas, transparências e brilho.
 // Só a cena atual existe na placa de vídeo; ao trocar de mapa a anterior é solta.
-const {programa,guardarMalha,ligarInstancias,textura}=M36;
+const {programa,guardarMalha,ligarInstancias,textura}=M37;
 const {mundoV,mundoF,sombraF,genteV,genteF,telaV,claraoF,borraF,fimF}=M13;
 const {FORMATO,PASSO}=M11;
-const {GENTE_PASSO}=M33;
+const {GENTE_PASSO}=M34;
 
 const INCLINA=.53;// a mesma inclinação de câmera do modelo
 const SEN=Math.sin(INCLINA),COS=Math.cos(INCLINA);
@@ -4762,10 +5157,10 @@ function render(tela){
 return {INCLINA,SEN,COS,camera,naTela,render};
 })();
 // src/nucleo/equipe.mjs
-const M38=(()=>{
+const M39=(()=>{
 // Quem faz o trabalho pesado sem parar o jogo. O código da oficina é recortado deste mesmo
 // arquivo HTML e roda em Workers; se o navegador não deixar, tudo é feito aqui, um pedido por vez.
-const {fazer}=M35;
+const {fazer}=M36;
 const FIM=/^\/\/ fim da oficina (M\d+)$/m;// deixado pelo montador logo depois do módulo da oficina
 function enderecoDaOficina(){
   const t=document.getElementById('codigo')?.textContent,m=t&&FIM.exec(t);if(!m)return null;
@@ -4826,7 +5221,7 @@ function equipe(quantos=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||2)
 return {equipe};
 })();
 // src/nucleo/luz.mjs
-const M39=(()=>{
+const M40=(()=>{
 // As horas do dia: cor do sol, da sombra e do céu, e o quanto é noite.
 const {mix,smooth}=M0;
 //      hora  sol              sombra           céu alto         céu baixo        noite altura-do-sol  lado
@@ -4857,7 +5252,7 @@ function luzDaHora(h,tempo,dentro=false){
 return {limitesDoSol,luzDaHora};
 })();
 // src/pecas/moveis.mjs
-const M40=(()=>{
+const M41=(()=>{
 // Móveis do apartamento e das lojas. Cada função desenha na obra "o" e registra na
 // cena "c" a colisão, a luz e o que dá para tocar. A frente do móvel olha para +Z.
 const {T,clarear,misturar,sorte}=M11;
@@ -5004,10 +5399,10 @@ function balcao(o,c,x,z,w,op={}){const cor=op.cor??C.grafite,d=op.d??.62;o.caixa
 return {COR,led,fita,virar,moita,vaso,tapete,janelaCidade,quadro,cama,abajur,criado,guardaRoupa,espelhoAlto,cadeiraGamer,escrivaninha,gatoPelucia,sofa,mesaCentro,livros,estante,televisao,painelRipado,luminariaArco,pendente,cadeira,vasoSanitario,pia,espelhoPia,banheira,toalhas,armarios,geladeira,caixaPapelao,balcao};
 })();
 // src/pecas/portas.mjs
-const M41=(()=>{
+const M42=(()=>{
 // Portas e vidros que se mexem. Um metro de largura: a cópia estica até o vão.
 const {T,clarear}=M11;
-const {COR : C}=M40;
+const {COR : C}=M41;
 // Quanto a coberta sobe em cada ponto: segue quadril, joelhos e pés de quem dorme de lado. Zero é o colchão.
 const degrau=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},borda=t=>Math.sqrt(1-(1-Math.min(1,t/.06))**2);
 const CORPO=[[-.44,.19,.27,.25,.375],[-.16,.27,.24,.20,.365],[.06,.31,.17,.27,.385]];// centro, meio tamanho e altura
@@ -5037,7 +5432,7 @@ const portas={
 return {alturaCoberta,portas};
 })();
 // src/pecas/rua.mjs
-const M42=(()=>{
+const M43=(()=>{
 // O que mora na calçada e no parque: árvores, postes, bancos, placas e luzes.
 const {T,clarear,misturar,sorte}=M11;
 const {escrever}=M27;
@@ -5125,7 +5520,7 @@ const opcoesDaRua={poca:{halo:true,soNoite:true,semSombra:true,semLinha:true},fa
 return {rua,opcoesDaRua};
 })();
 // src/pecas/miudezas.mjs
-const M43=(()=>{
+const M44=(()=>{
 // Coisas pequenas que acompanham quem a gente controla: xícara, celular, setinha e poeira.
 const {T}=M11;
 const TAU=Math.PI*2,LOUCA=[.97,.95,1],ROXO=[.62,.40,.92];
@@ -5156,7 +5551,7 @@ const opcoesDasMiudezas={poeira:{semSombra:true,semLinha:true},cafeDentro:{semSo
 return {miudezas,opcoesDasMiudezas};
 })();
 // src/pecas/empresa.mjs
-const M44=(()=>{
+const M45=(()=>{
 // Peças da Bytelab: a escultura de cubos da entrada e a cadeira de escritório que gira.
 const {T,clarear,sorte}=M11;
 const TAU=Math.PI*2,PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL=[.62,.63,.75],BRANCO=[.92,.93,.99],AZUL=[.24,.34,.66],CIANO=[.36,.94,.92],LUZ=[.10,.74,.80];// LUZ é o ciano que não vira branco à noite
@@ -5192,7 +5587,7 @@ const empresa={
 return {empresa};
 })();
 // src/pecas/trem.mjs
-const M45=(()=>{
+const M46=(()=>{
 // O trem que flutua e as peças do metrô: portas, vidro transparente, bancos, relógio,
 // catraca, máquina de bilhetes e o totem com o M que gira na rua.
 const {T,clarear,misturar}=M11;
@@ -5312,15 +5707,15 @@ const opcoesDoTrem={trem:{semSombra:false},tremVidro:{halo:true,semSombra:true,s
 return {TREM,portasDoTrem,trem,opcoesDoTrem};
 })();
 // src/pecas/catalogo.mjs
-const M46=(()=>{
+const M47=(()=>{
 // Todas as peças que se repetem ou se mexem. O nome aqui é o nome usado nos mapas.
-const {portas}=M41;
+const {portas}=M42;
 const {carros}=M28;
 const {motos}=M29;
-const {rua,opcoesDaRua}=M42;
-const {miudezas,opcoesDasMiudezas}=M43;
-const {empresa}=M44;
-const {trem,opcoesDoTrem}=M45;
+const {rua,opcoesDaRua}=M43;
+const {miudezas,opcoesDasMiudezas}=M44;
+const {empresa}=M45;
+const {trem,opcoesDoTrem}=M46;
 const catalogo={...portas,...carros,...motos,...rua,...miudezas,...empresa,...trem};
 // Mobiliário que nunca se mexe, não balança, não some na frente de ninguém e não tem cor por cópia:
 // em vez de um desenho por tipo a cada passe, entra na malha fixa do mapa (veja mundo/carga.mjs).
@@ -5331,15 +5726,15 @@ for(const t of FIXAS)opcoesDoCatalogo[t]={...opcoesDoCatalogo[t],fixa:true};
 return {catalogo,opcoesDoCatalogo};
 })();
 // src/pecas/passes.mjs
-const M47=(()=>{
+const M48=(()=>{
 // Separa os triângulos da malha fixa por passe. A câmera do jogo não gira nem inclina, e o sol só
 // anda num pedaço do céu; então, já ao montar o mapa, dá para saber quem está sempre de costas para
 // a câmera (não entra na cor), sempre de frente (não entra no contorno, que usa o avesso) ou sempre
 // de costas para o sol (não entra na sombra). A placa já jogava fora esses mesmos triângulos, mas só
 // depois de calcular os pontos deles. O que balança ou se mexe fica em todos os passes.
 const {PASSO,T}=M11;
-const {limitesDoSol}=M39;
-const {SEN : S,COS : C}=M37;
+const {limitesDoSol}=M40;
+const {SEN : S,COS : C}=M38;
 const QUASE=.02;// de lado para a câmera ou para o sol: na dúvida, fica
 const GROSSO=.12;// o contorno mais largo que o jogo desenha, em metros
 const K=PASSO>>2,SOL=limitesDoSol.flat(),semLinha=new Uint8Array(256),semSombra=new Uint8Array(256);
@@ -5377,7 +5772,7 @@ function porPasse(m){
 return {porPasse};
 })();
 // src/mundo/cena.mjs
-const M48=(()=>{
+const M49=(()=>{
 // Uma cena é um mapa carregado: chão, paredes, móveis, luzes, colisão e o que dá para
 // tocar. Só uma existe por vez. soltar() devolve tudo que ela usou na placa de vídeo.
 const {obra}=M11;
@@ -5430,12 +5825,12 @@ function colisor(c){
 return {novaCena,colisor};
 })();
 // src/mundo/carga.mjs
-const M49=(()=>{
+const M50=(()=>{
 // Leva uma cena para a placa de vídeo e tira a anterior. As peças repetidas ficam
 // guardadas enquanto a próxima cena também usar; o resto é solto na troca.
 const {obra}=M11;
-const {porPasse}=M47;
-const {colisor}=M48;
+const {porPasse}=M48;
+const {colisor}=M49;
 function carga(R,catalogo,opcoes={}){
   const guardadas=new Map(),formas=new Map();let atual=null;
   function peca(tipo){
@@ -5476,13 +5871,13 @@ function carga(R,catalogo,opcoes={}){
 return {carga};
 })();
 // src/mundo/interior.mjs
-const M50=(()=>{
+const M51=(()=>{
 // Paredes, portas e pisos dos interiores. O teto não existe e a parede da frente é
 // só um degrau, para a câmera enxergar o cômodo inteiro.
 const {T,clarear}=M11;
-const {COR : C,led,fita}=M40;
+const {COR : C,led,fita}=M41;
 const {escrever}=M27;
-const {novaCena}=M48;
+const {novaCena}=M49;
 const ALTO=2.7;
 function comodo(id,nome,w,d,op={}){
   const c=novaCena(id,nome,{x0:-w/2,x1:w/2,z0:-d/2,z1:d/2},{dentro:true,alto:op.alto??Math.max(5.4,ALTO*.863+d*.506+.7),cz:-ALTO*.863/2/.5055+.15,fundo:[.022,.016,.045]}),o=c.obra;
@@ -5552,12 +5947,12 @@ function seta(o,x,z,g,cor){o.em([x,.008,z],g,()=>{for(const k of [0,.16])o.facet
 return {ALTO,comodo,nomeNaPorta};
 })();
 // src/mundo/apartamento.mjs
-const M51=(()=>{
+const M52=(()=>{
 // O apartamento da Rachel, cômodo por cômodo. Cada função monta um mapa inteiro.
 const {T,clarear,sorte}=M11;
-const K=M40;
+const K=M41;
 const {escrever}=M27;
-const {comodo}=M50;
+const {comodo}=M51;
 const C=K.COR;
 const CAMA={x:-2.95,z:-1.35,y:.53};
 function quarto(){
@@ -5710,11 +6105,11 @@ function quartoVelho(){
 return {CAMA,quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho};
 })();
 // src/mundo/predio.mjs
-const M52=(()=>{
+const M53=(()=>{
 // O décimo segundo andar: corredor do prédio e a zona do elevador.
 const {T,clarear}=M11;
-const K=M40;
-const {comodo,nomeNaPorta}=M50;
+const K=M41;
+const {comodo,nomeNaPorta}=M51;
 const C=K.COR,chao={piso:T.marmore,pisoCor:[.40,.37,.50],pisoBrilho:.6,parede:[.62,.59,.72],painel:10,luzCor:[1,.90,.82]};
 const arandela=(o,c,x,z,cor=C.quente)=>{o.caixa(x,1.62,z+.05,.10,.34,.08,{cor,tipo:T.noturna,b:1,ch:.02});o.caixa(x,1.58,z+.05,.14,.04,.10,{cor:C.ouro,tipo:T.metal});c.luz(x,z+.7,2.0,cor,.8)};
 function predio(){
@@ -5747,7 +6142,7 @@ function elevador(){
 return {predio,cabineDe,elevador};
 })();
 // src/jogo/interface.mjs
-const M53=(()=>{
+const M54=(()=>{
 // Tudo que aparece por cima do jogo: relógio, falas, janelas, carregamento e menu.
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const svg=p=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='#000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'>${p}</svg>`)}")`;
@@ -5797,10 +6192,10 @@ const quadroLivre=()=>new Promise(r=>{let f=false;const v=()=>{if(!f){f=true;r()
 return {interface_,espera,quadroLivre};
 })();
 // src/jogo/cafe.mjs
-const M54=(()=>{
+const M55=(()=>{
 // O café: a Luna prepara, entrega a xícara na mão e quem pediu sai bebendo por aí.
 const {poseDeJuntas}=M26;
-const {espera}=M53;
+const {espera}=M54;
 const cafes=[
   {id:'canela',nome:'O de sempre: café com canela',pede:'Saindo um café com canela, do jeitinho que você gosta!',gosto:'Canela, espuma e o dia começa direito.'},
   {id:'expresso',nome:'Expresso',pede:'Um expresso bem forte. Alguém dormiu pouco?',gosto:'Forte. Acordei até o cabelo.'},
@@ -5876,13 +6271,13 @@ async function conversaLuna(J,n){
 return {cafes,poseXicara,servir,voltarAoBalcao,beber,conversaLuna};
 })();
 // src/mundo/lojas.mjs
-const M55=(()=>{
+const M56=(()=>{
 // As lojas por dentro. Cada uma é um mapa próprio: ao entrar, a rua deixa de existir.
 const {T,clarear,misturar,sorte}=M11;
-const K=M40;
+const K=M41;
 const {escrever}=M27;
-const {comodo}=M50;
-const {conversaLuna}=M54;
+const {comodo}=M51;
+const {conversaLuna}=M55;
 const C=K.COR,VERM=[1,.36,.38],OURO=[1,.76,.40],TURQ=[.40,.92,.90],ROSA=[1,.56,.82],MENTA=[.46,1,.76],S='s';
 const loja=(id,nome,w,d,rua,op)=>{const c=comodo(id,nome,w,d,{portas:[{id:'rua',lado:S,em:op.em??0,larg:1.8,para:rua,nome:'Rua',cor:op.led}],luzF:.5,...op});c.loja=true;return c};
 const fala=(...L)=>async J=>{for(const t of L[Math.floor(Math.random()*L.length)])await J.diz(t)};
@@ -6009,7 +6404,7 @@ function aquario(){
 return {armas1,armas2,cafe,moda,mercado,livros,fliper,lamen,tech,aquario};
 })();
 // src/mundo/estacionados.mjs
-const M56=(()=>{
+const M57=(()=>{
 // Carros e motos parados: corpo, rodas e colisão de uma vez só.
 const {medidasCarro : MC}=M28;
 const {medidasMoto,medidasScooter}=M29;
@@ -6035,14 +6430,14 @@ function bolsaoDeMotos(Z,x,z,L,g=0,neon=[.70,.50,1]){
 return {parados,motoParada,bolsaoDeMotos};
 })();
 // src/mundo/garagem.mjs
-const M57=(()=>{
+const M58=(()=>{
 // A garagem do Residencial Eclipse: vagas numeradas, colunas, carregadores, oficina e o
 // canto das motos, onde a moto da Rachel espera por ela.
 const {T,clarear,misturar}=M11;
-const K=M40;
+const K=M41;
 const {escrever}=M27;
-const {comodo}=M50;
-const {parados,motoParada}=M56;
+const {comodo}=M51;
+const {parados,motoParada}=M57;
 const C=K.COR,TINTA=[.90,.88,.97],AMARELO=[1,.80,.34],PRETO=[.075,.066,.115],ROXO=[.72,.44,1],AZUL=[.42,.72,1],CONCRETO=[.56,.54,.66];
 const fala=(...L)=>async J=>{for(const t of [].concat(L[Math.floor(Math.random()*L.length)]))await J.diz(t)};
 const pneu=(o,x,y,z,r=.31,h=.19)=>{o.torno(x,y,z,[[0,r*.94],[h*.25,r],[h*.75,r],[h,r*.94],[h,r*.60],[h*.2,r*.55]],{cor:[.17,.16,.22],tipo:T.fosco,lados:20,fecha:false});o.torno(x,y+h+.002,z,[[0,r*.82],[.002,r*.74]],{cor:[.40,.38,.50],lados:20,fecha:false,linha:0})};
@@ -6102,14 +6497,14 @@ function garagem(){
 return {garagem};
 })();
 // src/mundo/bytelab.mjs
-const M58=(()=>{
+const M59=(()=>{
 // A Bytelab por dentro: recepção, refeitório, elevador e o nono andar, com as salinhas
 // de cada funcionário e a mesa da Rachel.
 const {T,clarear,misturar,sorte}=M11;
-const K=M40;
+const K=M41;
 const {escrever}=M27;
-const {comodo,nomeNaPorta}=M50;
-const {cabineDe}=M52;
+const {comodo,nomeNaPorta}=M51;
+const {cabineDe}=M53;
 const C=K.COR,CIANO=[.36,.94,.92],BRANCO=[.92,.93,.99],MARINHO=[.17,.22,.42],AZUL=[.30,.42,.74],ROXO=[.72,.44,1],CINZA=[.60,.63,.78],PELE=[.66,.72,.90];
 const base={led:CIANO,parede:[.70,.75,.90],topo:[.12,.15,.27],pisoBrilho:.45,luzCor:[.88,.94,1],luzF:.30};
 // setinha: na ida leva ao elevador e à mesa; fora dessa hora, à saída
@@ -6256,14 +6651,14 @@ function bytelabAndar(){
 return {bytelab,bytelabRefeitorio,bytelabElevador,MESA,bytelabAndar};
 })();
 // src/mundo/metro.mjs
-const M59=(()=>{
+const M60=(()=>{
 // O metrô das duas cidades: saguão com catracas, plataforma do trem que flutua, banheiros e o vagão.
 // Uma planta só, com as cores e o nome de cada estação.
 const {T,clarear,misturar,sorte}=M11;
-const K=M40;
+const K=M41;
 const {escrever}=M27;
-const {TREM,portasDoTrem}=M45;
-const {comodo}=M50;
+const {TREM,portasDoTrem}=M46;
+const {comodo}=M51;
 const C=K.COR,MENTA=[.40,1,.76],AZUL=[.42,.72,1],ROSA=[1,.50,.80],PEROLA=[.68,.70,.84],PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL_DA_VIGA=[.27,.27,.40],AMARELO=[1,.80,.34];
 const TEMA={
   1:{cidade:1,nome:'Estação Central',letra:'estNexus',para:'paraNova',neon:[.74,.44,1],outro:AZUL,parede:[.60,.57,.82],topo:[.13,.11,.26],piso:[.47,.44,.66],banco:[.62,.44,.96],rua:'c1z5',luz:[.90,.86,1],gente:['sora','ivo','nina','caio','tina','byteM','marina','gael','byteF','otto']},
@@ -6473,7 +6868,7 @@ for(const n of [1,2])Object.assign(metro,{[`m${n}hall`]:()=>saguao(n),[`m${n}pla
 return {temaDoMetro,TRILHO,BORDA,PORTAS,PORTAL,metro};
 })();
 // src/pecas/predios.mjs
-const M60=(()=>{
+const M61=(()=>{
 // Prédios: térreo com vitrine ou portaria, andares, sacadas, letreiros e telhado.
 // Cada prédio é uma parte só, para sumir inteiro quando a Rachel passa por trás.
 // Fica no chão apenas o contorno baixo do terreno. Origem: meio da fachada, z cresce para a rua.
@@ -6637,12 +7032,12 @@ function erguer(o,c,p){
 return {TERREO,ANDAR,erguer};
 })();
 // src/mundo/escada.mjs
-const M61=(()=>{
+const M62=(()=>{
 // A entrada do metrô na rua: um vão de verdade no chão da praça, com escada que desce,
 // parede de azulejo, corrimão de luz, grade de vidro e a cobertura em onda por cima.
 // Desce do oeste para o leste: assim a câmera vê os degraus sumindo embaixo da calçada.
 const {T,clarear,misturar}=M11;
-const {temaDoMetro}=M59;
+const {temaDoMetro}=M60;
 const CALCADA=.12,N=15,PISA=.30,SOBE=.17,DESCE=N*PISA;
 const VAO={l:DESCE+1.30,d:2.70};// comprimento e largura do buraco
 const PEROLA=[.74,.76,.88],GRAF=[.20,.19,.30],PRETO=[.095,.088,.14],METAL=[.66,.67,.80],AMARELO=[1,.80,.34];
@@ -6694,7 +7089,7 @@ function escadaDoMetro(Z){
 return {VAO,vaoDa,escadaDoMetro};
 })();
 // src/vida/transito.mjs
-const M62=(()=>{
+const M63=(()=>{
 // Carros: cada um segue uma linha pela pista, guarda distância, respeita o sinal e
 // para na faixa quando alguém quer atravessar.
 const {medidasCarro : MC}=M28;
@@ -6820,14 +7215,14 @@ function transito(c,m){
 return {transito};
 })();
 // src/mundo/cidade.mjs
-const M63=(()=>{
+const M64=(()=>{
 // A cidade foi desenhada inteira num plano só e depois cortada em zonas de 64 x 44 m.
 // Por isso a rua, a calçada e o parque continuam no lugar certo quando a zona muda.
 const {T,clarear,misturar,sorte}=M11;
-const {erguer}=M60;
-const {novaCena}=M48;
-const {vaoDa}=M61;
-const {transito}=M62;
+const {erguer}=M61;
+const {novaCena}=M49;
+const {vaoDa}=M62;
+const {transito}=M63;
 const LARGO=64,FUNDO=44;
 // Faixas de cada zona, do fundo para a frente: prédios, calçada, rua, calçada, praça.
 const LOTE=14,RUA0=17.6,RUA1=24.6,PRACA=28.2,MEIO=(RUA0+RUA1)/2,CALCADA=.12,MEIA=3.5,LADO=5.2;
@@ -6956,13 +7351,13 @@ function mapaDaCidade(cidade,nome,cores,zonas,extra={}){
 return {LARGO,FUNDO,LOTE,RUA0,RUA1,PRACA,MEIO,CALCADA,MEIA,LADO,ehArvore,zona,mapaDaCidade};
 })();
 // src/mundo/nexus.mjs
-const M64=(()=>{
+const M65=(()=>{
 // Cidade 1: Nexus Prime. Seis zonas roxas e azuis em volta do prédio da Rachel.
 const {T,misturar}=M11;
 const {escrever}=M27;
-const {mapaDaCidade}=M63;
-const {escadaDoMetro}=M61;
-const {parados,motoParada,bolsaoDeMotos}=M56;
+const {mapaDaCidade}=M64;
+const {escadaDoMetro}=M62;
+const {parados,motoParada,bolsaoDeMotos}=M57;
 const ROXO=[.72,.44,1],AZUL=[.40,.74,1],ROSA=[1,.50,.80],OURO=[1,.76,.40],VERM=[1,.34,.36],MENTA=[.44,1,.78];
 const lilas=[.56,.50,.74],anil=[.40,.42,.66],pedra=[.66,.64,.76],vinho=[.54,.40,.56],noite=[.27,.25,.42],creme=[.80,.75,.80];
 const cores={calcada:[.60,.58,.71],grama:[.40,.61,.44],guia:AZUL};
@@ -7137,12 +7532,12 @@ const nexus=mapaDaCidade(1,'Nexus Prime',{...cores,arvores:arv},[eclipse,horizon
 return {cores,nexus};
 })();
 // src/mundo/nova.mjs
-const M65=(()=>{
+const M66=(()=>{
 // Cidade 2: Nova Prime. Seis zonas claras, com palmeiras e o mar que brilha de noite.
 const {T,misturar,clarear}=M11;
-const {mapaDaCidade}=M63;
-const {escadaDoMetro}=M61;
-const {parados,motoParada,bolsaoDeMotos}=M56;
+const {mapaDaCidade}=M64;
+const {escadaDoMetro}=M62;
+const {parados,motoParada,bolsaoDeMotos}=M57;
 const TURQ=[.36,.92,.90],CORAL=[1,.52,.44],OURO=[1,.78,.42],AZUL=[.42,.72,1],ROXO=[.70,.46,1],ROSA=[1,.54,.80];
 const branco=[.86,.86,.92],areia=[.88,.78,.70],mar=[.52,.74,.80],salmao=[.90,.66,.62],ceu=[.66,.76,.92],ardosia=[.36,.42,.56];
 const cores={calcada:[.76,.71,.72],grama:[.42,.66,.46],guia:TURQ};
@@ -7262,25 +7657,25 @@ const nova=mapaDaCidade(2,'Nova Prime',{...cores,arvores:arv},[terminal,orbita,e
 return {cores,nova};
 })();
 // src/mundo/lugares.mjs
-const M66=(()=>{
+const M67=(()=>{
 // O índice de todos os mapas do jogo. Só um fica carregado por vez.
-const {quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho}=M51;
-const {predio,elevador}=M52;
-const {cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario}=M55;
-const {garagem}=M57;
-const {bytelab,bytelabRefeitorio,bytelabElevador,bytelabAndar}=M58;
-const {metro}=M59;
-const {nexus}=M64;
-const {nova}=M65;
+const {quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho}=M52;
+const {predio,elevador}=M53;
+const {cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario}=M56;
+const {garagem}=M58;
+const {bytelab,bytelabRefeitorio,bytelabElevador,bytelabAndar}=M59;
+const {metro}=M60;
+const {nexus}=M65;
+const {nova}=M66;
 const cidades=[nexus,nova];
 const lugares={quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,sala,quartoVelho,predio,elevador,cafe,moda,mercado,livros,armas1,armas2,fliper,lamen,tech,aquario,garagem,bytelab,bytelabRefeitorio,bytelabElevador,bytelabAndar,...metro,...nexus.fazer(),...nova.fazer()};
 
 return {cidades,lugares};
 })();
 // src/jogo/mapa.mjs
-const M67=(()=>{
+const M68=(()=>{
 // O mapa desenhado: usa o mesmo plano que constrói a cidade, então está sempre certo.
-const {LARGO,FUNDO,LOTE,RUA0,RUA1,MEIA}=M63;
+const {LARGO,FUNDO,LOTE,RUA0,RUA1,MEIA}=M64;
 const css=(c,a=1)=>`rgba(${c.map(v=>Math.round(v*255)).join(',')},${a})`;
 const guardado=new Map();
 // Roda o desenho da zona com uma prancheta no lugar do construtor e anota as formas.
@@ -7322,7 +7717,7 @@ function desenharMapa(tela,mapa,{aqui,x,z,moto,nomes=true}={}){
 return {desenharMapa};
 })();
 // src/vida/falas.mjs
-const M68=(()=>{
+const M69=(()=>{
 // O que as pessoas dizem. Cada morador sorteia um assunto e fica com ele.
 const nomes=[['Íris','Luna','Maya','Helena','Yumi','Clara','Dandara','Sofia','Nara','Aiko','Bruna','Zoe'],['Téo','Kaio','Ícaro','Bento','Ravi','Hugo','Noah','Caetano','Enzo','Akira','Davi','Otto'],['B-17','Pixo','Zeta','LUX-4','Orbi','Nix-9']];
 const rua=[
@@ -7338,11 +7733,11 @@ function falasDaRua(s,molde){const L=molde==='robo'?robos:rua;return L[(s*13+5)%
 return {nomes,falasDaRua};
 })();
 // src/vida/povo.mjs
-const M69=(()=>{
+const M70=(()=>{
 // A vida das pessoas: quem existe em cada mapa, o que está fazendo e por onde anda.
 const {moldes,daRua,paletaDe,folhaDePaletas,ehHomem}=M17;
 const {SENTADOS}=M31;
-const {falasDaRua,nomes}=M68;
+const {falasDaRua,nomes}=M69;
 const curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function povo(R,equipe){
   const malhas=new Map(),mov=[null,null],tex=[null,null];let pal=null,lista=[],grupos=[];
@@ -7436,11 +7831,11 @@ function povo(R,equipe){
 return {povo};
 })();
 // src/jogo/viagem.mjs
-const M70=(()=>{
+const M71=(()=>{
 // Sair do prédio e viajar de ônibus: as duas chegadas do jogo.
-const {cidades}=M66;
-const {desenharMapa}=M67;
-const {espera}=M53;
+const {cidades}=M67;
+const {desenharMapa}=M68;
+const {espera}=M54;
 const R='Rachel';
 const quando=async(fn,max=12000)=>{const t=performance.now();while(!fn()){if(performance.now()-t>max)return false;await espera(50)}return true};
 // Primeira visão da rua: a câmera desce pela fachada até a porta.
@@ -7486,14 +7881,14 @@ async function primeiraVez(J,destino){
 return {sairDoPredio,escolherCidade,pegarOnibus,primeiraVez};
 })();
 // src/vida/cidade.mjs
-const M71=(()=>{
+const M72=(()=>{
 // A cabeça das pessoas e o que some na frente da Rachel.
 // Cada morador escolhe um destino (loja, banco, passeio, outra zona), anda até lá pela
 // calçada, atravessa na faixa, faz o que tinha para fazer e escolhe de novo.
-const {SEN,COS}=M37;
+const {SEN,COS}=M38;
 const {daRua}=M17;
 const {SENTADOS}=M31;
-const {sairDoPredio}=M70;
+const {sairDoPredio}=M71;
 const sorteio=L=>L[Math.floor(Math.random()*L.length)],entre=(a,b)=>a+(b-a)*Math.random();
 const enxerga=(c,a,b)=>{const d=Math.hypot(a.x-b.x,a.z-b.z),n=Math.ceil(d/.45);for(let i=0;i<=n;i++){const u=i/Math.max(1,n);if(c.naRua(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u,-.15))return false}return true};
 function cidadeViva(J,povo){
@@ -7606,7 +8001,7 @@ function cidadeViva(J,povo){
 return {cidadeViva};
 })();
 // src/jogo/controles.mjs
-const M72=(()=>{
+const M73=(()=>{
 // Entrada: analógico que nasce onde o dedo toca, botão grande de ação, teclado e pinça de zoom.
 function controles(area,{acao,pulo,menu,zoom}){
   const e={x:0,z:0,forca:0,correr:false,ligado:true,toque:false},teclas=new Set();
@@ -7651,7 +8046,7 @@ function controles(area,{acao,pulo,menu,zoom}){
 return {controles};
 })();
 // src/jogo/som.mjs
-const M73=(()=>{
+const M74=(()=>{
 // Todo o som é feito na hora, com osciladores e ruído: não existe arquivo de áudio.
 function som(){
   let c=null,geral,musica,efeitos,ruido,ambiente=null,pista=null,volM=.55,volE=.8,modo='';
@@ -7738,7 +8133,7 @@ function som(){
 return {som};
 })();
 // src/jogo/guarda.mjs
-const M74=(()=>{
+const M75=(()=>{
 // O que fica salvo no aparelho: lugar, roupa, hora, história e ajustes. Um lugar só.
 const CHAVE='project-horizon-1',ROUPAS=['horizonte','neon','moletom','pijama'];
 // etapa: em que parte da história o jogo está (a lista fica em roteiro.mjs)
@@ -7765,7 +8160,7 @@ function gravar(e){try{localStorage.setItem(CHAVE,JSON.stringify(e));return true
 return {novo,ler,gravar};
 })();
 // src/jogo/minijogo.mjs
-const M75=(()=>{
+const M76=(()=>{
 // Cartas no Ar: o jogo 2D que a Rachel joga no trabalho. Tudo em pixel art, com a boneca
 // tirada do próprio modelo 3D (então ela usa a roupa que estiver vestindo).
 // Pegue as 20 cartas que estão voando. Cair não faz perder: ela volta para o último chão.
@@ -7890,14 +8285,14 @@ function minijogo({ui,som,quadros}){
 return {pixelar,minijogo};
 })();
 // src/jogo/trabalho.mjs
-const M76=(()=>{
+const M77=(()=>{
 // O expediente na Bytelab: ela gira a cadeira, senta, vira para o computador e trabalha.
 // O trabalho é o jogo 2D das 20 cartas. Quando acaba, já é noite.
 const {poseDeJuntas}=M26;
 const {maoEm}=M24;
-const {espera}=M53;
-const {poseXicara}=M54;
-const {minijogo,pixelar}=M75;
+const {espera}=M54;
+const {poseXicara}=M55;
+const {minijogo,pixelar}=M76;
 const P=poseDeJuntas,D=.56,Y=-.150,PI=Math.PI,suave=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 // Sentada na cadeira de rodinhas: a raiz fica D à frente do quadril.
 const nela=(em,{j={},...mais}={})=>P({em,raiz:[0,Y,-D],giro:[0,-3,0],mao:.4,...mais,j:{thighL:[-7,-64,0],thighR:[7,-64,0],shinL:[0,62,0],shinR:[0,62,0],footL:[0,2,0],footR:[0,2,0],armL:[0,-16,9],armR:[0,-16,-9],forearmL:[-24,-46,0],forearmR:[24,-46,0],spine:[0,3,0],...j}});
@@ -7961,14 +8356,14 @@ async function trabalhar(J){
 return {sentarNaMesa,sairDaMesa,jogarCartas,trabalhar};
 })();
 // src/jogo/historia.mjs
-const M77=(()=>{
+const M78=(()=>{
 // O começo do jogo e tudo que a Rachel comenta quando mexe nas coisas de casa.
 const {poseDeJuntas}=M26;
 const {trajes}=M25;
-const {CAMA}=M51;
-const {espera}=M53;
-const {pegarOnibus}=M70;
-const {trabalhar}=M76;
+const {CAMA}=M52;
+const {espera}=M54;
+const {pegarOnibus}=M71;
+const {trabalhar}=M77;
 const P=poseDeJuntas,R='Rachel';
 // Deitada de lado, de frente para a câmera; a raiz do corpo fica na beira da cama.
 const base=[CAMA.x+.10,CAMA.z+.98];
@@ -8058,7 +8453,7 @@ function acoes(J){
 return {sentar,passarPerna,giraNoBanco,acordar,descer,subir,elevadorByte,acoes};
 })();
 // src/jogo/objetos.mjs
-const M78=(()=>{
+const M79=(()=>{
 // O que acompanha quem a gente controla: poeira do pulo, xícara, celular e a setinha.
 // As cópias nascem escondidas em cada mapa, então aparecer e sumir não custa nada.
 const {socket}=M2;
@@ -8102,10 +8497,10 @@ function objetos(J){
 return {doCorpo,objetos};
 })();
 // src/jogo/roteiro.mjs
-const M79=(()=>{
+const M80=(()=>{
 // A história em etapas: o que fazer agora, para onde a setinha aponta e o que muda a cada passo.
 // Ordem: acordar > vestir > cafe > moto > empresa > mesa > trem > livre
-const {cidades}=M66;
+const {cidades}=M67;
 const texto={
   vestir:'Troque o pijama no guarda-roupa do quarto',cafe:'Vá ao Café Luar tomar um café',moto:'Pegue a sua moto na garagem do prédio',
   empresa:'Vá de moto até a Bytelab',mesa:'Suba de elevador e vá até a sua mesa',trem:'Pegue o trem para Nexus Prime'
@@ -8146,12 +8541,12 @@ function roteiro(J){
 return {roteiro};
 })();
 // src/jogo/moto.mjs
-const M80=(()=>{
+const M81=(()=>{
 // A moto da Rachel: onde está parada, a animação de subir e descer e a pilotagem.
 const {medidasMoto : M}=M29;
 const {sentadaNaMoto,pontosDaMoto,naPose,subida,descida,pesosDaSubida : pesos,LADO,ATRAS,PARADA}=M30;
 const {trs,axis,Z}=M0;
-const {espera}=M53;
+const {espera}=M54;
 const curto=a=>Math.atan2(Math.sin(a),Math.cos(a)),lim=(v,a,b)=>Math.max(a,Math.min(b,v)),suave=(a,b,x)=>{const t=lim((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 const TOPO=6.8;// metros por segundo: o dobro de quem corre a pé
 const RAIO=.33,MEIO=.56;// dois círculos de colisão
@@ -8250,15 +8645,17 @@ function motoDaRachel(J){
 return {TOPO,motoDaRachel};
 })();
 // src/jogo/elenco.mjs
-const M81=(()=>{
+const M82=(()=>{
 // Quem dá para controlar. Cada pessoa tem corpo, cabeça, roupas e jeito de andar próprios,
 // e só é construída quando vai aparecer: quem não está em cena não pesa.
 const {jogadora}=M26;
 const {jeitoMakoto,fichaMakoto,cadeiasMakoto}=M32;
+const {FAMILIA}=M33;
 const FICHAS={
   rachel:{nome:'Rachel',completo:'Rachel Sinclair',corpo:{}},
   makoto:{nome:'Makoto',completo:'Makoto',corpo:{jeito:jeitoMakoto,ficha:fichaMakoto,cadeias:cadeiasMakoto,homem:2}}
 };
+for(const [id,f] of Object.entries(FAMILIA))FICHAS[id]={nome:f.nome,completo:f.nome,corpo:{jeito:f.jeito,ficha:f.ficha,cadeias:f.cadeias,homem:f.homem,k:f.k}};
 function elenco(R,estado,equipe){
   const prontos=new Map();
   function de(id){
@@ -8286,7 +8683,7 @@ function elenco(R,estado,equipe){
 return {elenco};
 })();
 // src/jogo/vozes.mjs
-const M82=(()=>{
+const M83=(()=>{
 // Quem a gente controla muda o que se diz. As falas do jogo foram escritas para a Rachel;
 // aqui estão as mesmas situações na voz do Makoto (calmo, observador) e o que os outros
 // dizem para ele. O que não estiver na lista só passa para o masculino.
@@ -8358,12 +8755,12 @@ const voz=(texto,quem,hora)=>typeof texto==='string'?saudar(quem==='makoto'?DELE
 return {voz};
 })();
 // src/jogo/trem.mjs
-const M83=(()=>{
+const M84=(()=>{
 // O trem: relógio de três em três minutos, chegada flutuando, gente que desce e embarca,
 // o banco do vagão onde se escolhe a cidade e a saída do outro lado.
-const {TRILHO,BORDA,PORTAS}=M59;
-const {escolherCidade,primeiraVez}=M70;
-const {espera}=M53;
+const {TRILHO,BORDA,PORTAS}=M60;
+const {escolherCidade,primeiraVez}=M71;
+const {espera}=M54;
 const CICLO=180;
 // segundos do ciclo: chega até 9, fica parado até 138, some no túnel aos 149 e volta aos 180
 const CHEGA=9,FECHA=138,SAI=139.8,FOI=149,LONGE=47;
@@ -8476,12 +8873,12 @@ function trem(J){
 return {CICLO,trem};
 })();
 // src/jogo/capitulo2.mjs
-const M84=(()=>{
+const M85=(()=>{
 // O corte para o Makoto: o dia da Rachel acaba e, na mesma noite, a outra cidade aparece.
 // Ele está sentado no banco de vidro da plataforma, mexendo no celular, esperando o trem.
 const {poseDeJuntas}=M26;
-const {espera}=M53;
-const {CICLO}=M83;
+const {espera}=M54;
+const {CICLO}=M84;
 const LUGAR={x:-.45,z:1.62,y:.43},FRENTE=.60,P=poseDeJuntas;
 // Sentado com o celular entre as duas mãos. a e b são os polegares; "olha" ergue ou baixa o rosto.
 const sentado=(em,{a=0,b=0,lado=0,olha=0,pende=0,mao=.7,...mais}={})=>P({em,raiz:[0,LUGAR.y-.585,-FRENTE],giro:[0,-2,0],mao,...mais,j:{thighL:[6,-80,0],thighR:[-6,-80,0],shinL:[0,77,0],shinR:[0,79,0],armL:[-6,-32,-3],armR:[6,-32,3],forearmL:[-44,-72+a,0],forearmR:[44,-72+b,0],spine:[0,6,0],head:[lado,11+olha,pende],...mais.j}});
@@ -8518,36 +8915,36 @@ async function esperandoOTrem(J){
 return {comecoDoMakoto};
 })();
 // src/jogo/main.mjs
-const M85=(()=>{
+const M86=(()=>{
 // Project Horizon: monta tudo, troca de mapa e roda cada quadro.
-const {render,camera,naTela,SEN,COS}=M37;
-const {equipe}=M38;
-const {luzDaHora}=M39;
+const {render,camera,naTela,SEN,COS}=M38;
+const {equipe}=M39;
+const {luzDaHora}=M40;
 const {poseDeJuntas}=M26;
 const {trajes}=M25;
 const {pintarLetreiros}=M27;
-const {catalogo,opcoesDoCatalogo}=M46;
+const {catalogo,opcoesDoCatalogo}=M47;
 const {obra,T}=M11;
-const {carga}=M49;
-const {novaCena}=M48;
-const {lugares,cidades}=M66;
-const {desenharMapa}=M67;
-const {povo}=M69;
-const {cidadeViva}=M71;
-const {controles}=M72;
-const {interface_,espera,quadroLivre}=M53;
-const {som : fazerSom}=M73;
-const {ler,gravar,novo}=M74;
-const {acordar,acoes,sentar,passarPerna,giraNoBanco}=M77;
-const {objetos}=M78;
-const {beber,poseXicara}=M54;
-const {roteiro}=M79;
-const {motoDaRachel}=M80;
-const {jogarCartas}=M76;
-const {elenco : montarElenco}=M81;
-const {voz}=M82;
-const {comecoDoMakoto}=M84;
-const {trem : relogioDoTrem}=M83;
+const {carga}=M50;
+const {novaCena}=M49;
+const {lugares,cidades}=M67;
+const {desenharMapa}=M68;
+const {povo}=M70;
+const {cidadeViva}=M72;
+const {controles}=M73;
+const {interface_,espera,quadroLivre}=M54;
+const {som : fazerSom}=M74;
+const {ler,gravar,novo}=M75;
+const {acordar,acoes,sentar,passarPerna,giraNoBanco}=M78;
+const {objetos}=M79;
+const {beber,poseXicara}=M55;
+const {roteiro}=M80;
+const {motoDaRachel}=M81;
+const {jogarCartas}=M77;
+const {elenco : montarElenco}=M82;
+const {voz}=M83;
+const {comecoDoMakoto}=M85;
+const {trem : relogioDoTrem}=M84;
 
 const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);
