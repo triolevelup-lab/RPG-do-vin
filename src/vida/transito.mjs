@@ -41,15 +41,17 @@ export function transito(c,m){
   const n=def.carros??8;for(let i=0;i<n;i++){const tp=tipos[(i*5+def.col+def.lin*2)%tipos.length];t.carros.push(novo(tp,tp==='carroTaxi'?[1,.80,.26]:CORES[Math.floor(R()*CORES.length)]))}
   if(def.parada!==undefined){t.onibus=novo('onibus',[1,1,1]);t.onibus.bus=true;t.onibus.portas=[3.28,-2.0].map(d=>({d,q:c.por('portaOnibus',{x:-999,z:-999,y:.46,g:0,fase:0})}));t.onibus.abre=0;t.onibus.espera=14}
   for(let i=0;i<3;i++){const v={q:c.por('voador',{x:-999,z:0,y:9,g:0,cor:CORES[(i*4+def.col)%9]}),t:R()*22,v:0};t.voadores.push(v)}
+  const frota=t.frota=t.onibus?[...t.carros,t.onibus]:t.carros;// não muda mais: nada de refazer a lista a cada quadro
+  const eixo=new Float64Array(4),em=(P,s,o)=>{const u=Math.max(0,Math.min(P.length-1.001,s/PASSO)),i=Math.floor(u),f=u-i,a=P[i],b=P[i+1]??a;eixo[o]=a[0]+(b[0]-a[0])*f;eixo[o+1]=a[1]+(b[1]-a[1])*f};
   const colocar=k=>{
-    const M=k.M,P=k.r.pts,em=s=>{const u=Math.max(0,Math.min(P.length-1.001,s/PASSO)),i=Math.floor(u),f=u-i,a=P[i],b=P[i+1]??a;return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
-    const [fx,fz]=em(k.s+M.f),[tx,tz]=em(k.s+M.t),g=Math.atan2(fx-tx,fz-tz),s=Math.sin(g),co=Math.cos(g),l=M.f-M.t,x=fx-s*M.f,z=fz-co*M.f,q=k.q;k.dg=Math.atan2(Math.sin(g-(k.g??g)),Math.cos(g-(k.g??g)));k.g=g;
+    const M=k.M,P=k.r.pts;em(P,k.s+M.f,0);em(P,k.s+M.t,2);
+    const fx=eixo[0],fz=eixo[1],tx=eixo[2],tz=eixo[3],g=Math.atan2(fx-tx,fz-tz),s=Math.sin(g),co=Math.cos(g),l=M.f-M.t,x=fx-s*M.f,z=fz-co*M.f,q=k.q;k.dg=Math.atan2(Math.sin(g-(k.g??g)),Math.cos(g-(k.g??g)));k.g=g;
     if(k.moto){
-      const dt=t.dt||0,a=1+(k.inc+=(lim(dt?-k.dg/dt*k.v*.085:0,.38)*(1-k.pe)-.06*k.pe-k.inc)*(1-Math.exp(-dt*7))),r=(k.anda??0)/M.r;Object.assign(q,{x,z,g,a});Object.assign(k.corpo,{x,z,g});
-      k.rodas.forEach((w,i)=>{const e=i?M.t:M.f;w.x=x+s*e;w.z=z+co*e;w.g=g;w.a=a;w.fase=r});k.facho.x=x+s*.92;k.facho.z=z+co*.92;k.facho.g=g;k.brasa.x=x-s*1.05;k.brasa.z=z-co*1.05;k.brasa.g=g;k.brasa.a=k.freia?.75:.32;return;
+      const dt=t.dt||0,a=1+(k.inc+=(lim(dt?-k.dg/dt*k.v*.085:0,.38)*(1-k.pe)-.06*k.pe-k.inc)*(1-Math.exp(-dt*7))),r=(k.anda??0)/M.r;q.x=x;q.z=z;q.g=g;q.a=a;k.corpo.x=x;k.corpo.z=z;k.corpo.g=g;
+      for(let i=0;i<2;i++){const w=k.rodas[i],e=i?M.t:M.f;w.x=x+s*e;w.z=z+co*e;w.g=g;w.a=a;w.fase=r}k.facho.x=x+s*.92;k.facho.z=z+co*.92;k.facho.g=g;k.brasa.x=x-s*1.05;k.brasa.z=z-co*1.05;k.brasa.g=g;k.brasa.a=k.freia?.75:.32;return;
     }
-    q.x=x;q.z=z;q.g=g;Object.assign(k.corpo,{x,z,g});k.gira+=k.dg*2.4;k.gira*=.86;let i=0;
-    for(const e of [M.f,M.t])for(const b of [-1,1]){const w=k.rodas[i++];w.x=x+s*e+co*b*M.b;w.z=z+co*e-s*b*M.b;w.g=g+(e===M.f?Math.max(-.5,Math.min(.5,k.gira*6)):0);w.fase=(k.anda??0)/M.r}
+    q.x=x;q.z=z;q.g=g;k.corpo.x=x;k.corpo.z=z;k.corpo.g=g;k.gira+=k.dg*2.4;k.gira*=.86;let i=0;
+    for(let j=0;j<2;j++)for(let b=-1;b<2;b+=2){const e=j?M.t:M.f,w=k.rodas[i++];w.x=x+s*e+co*b*M.b;w.z=z+co*e-s*b*M.b;w.g=g+(e===M.f?Math.max(-.5,Math.min(.5,k.gira*6)):0);w.fase=(k.anda??0)/M.r}
     k.facho.x=x+s*M.c*.48;k.facho.z=z+co*M.c*.48;k.facho.g=g;k.brasa.x=x-s*M.c*.56;k.brasa.z=z-co*M.c*.56;k.brasa.g=g;k.brasa.a=k.freia?.75:.32;
     if(k.portas)for(const p of k.portas){p.q.x=x+s*p.d-co*(1.285);p.q.z=z+co*p.d+s*1.285;p.q.g=g-Math.PI/2;p.q.fase=k.abre*.50}
   };
@@ -57,29 +59,30 @@ export function transito(c,m){
   const sumir=k=>{k.r=null;for(const q of [k.q,...k.rodas,k.facho,k.brasa,...(k.portas??[]).map(p=>p.q)])q.x=-999;k.corpo.x=-999;t.donos.delete(k)};t.sumir=sumir;
   // círculos que cobrem o corpo do carro
   const bate=(k,x,z,f)=>{if(!k.r)return false;const M=k.M,dx=x-k.corpo.x,dz=z-k.corpo.z,s=Math.sin(k.corpo.g),q=Math.cos(k.corpo.g),a=Math.abs(q*dx-s*dz),b=Math.abs(s*dx+q*dz);return a<M.w/2+f&&b<M.c/2+f};
-  t.bate=(x,z,f=.3)=>[...t.carros,...(t.onibus?[t.onibus]:[])].some(k=>bate(k,x,z,f));
-  const todos=()=>t.onibus?[...t.carros,t.onibus]:t.carros;
+  t.bate=(x,z,f=.3)=>frota.some(k=>bate(k,x,z,f));
   function entrar(k,s0){
     const op=k.bus?rotas.filter(r=>r.e==='o'&&r.s==='l'):rotas,r=op[Math.floor(Math.random()*op.length)],s=s0??0,[x,z]=r.pts[Math.min(r.pts.length-1,Math.floor(s/PASSO))];
-    for(const q of todos())if(q!==k&&q.r&&Math.hypot(q.corpo.x-x,q.corpo.z-z)<(q.M.c+k.M.c)/2+3)return false;
+    for(const q of frota)if(q!==k&&q.r&&Math.hypot(q.corpo.x-x,q.corpo.z-z)<(q.M.c+k.M.c)/2+3)return false;
     k.r=r;k.s=s;k.v=5;k.g=undefined;k.gira=0;k.inc=k.pe=0;k.parou=false;k.ritmo=.85+.3*Math.random();colocar(k);return true;
   }
   t.entrar=entrar;
   // o ônibus da história precisa da pista livre: ninguém novo entra e quem está atrás sai
   t.abrirCaminho=()=>{const xs=ox+def.parada;for(const k of t.carros)if(k.r&&k.r.e==='o'&&k.corpo.x<L.x0-2)sumir(k)};
   t.estacionar=k=>{const r=rotas.find(r=>r.e==='o'&&r.s==='l');for(const q of t.carros)if(q.r&&Math.abs(q.corpo.z-zL)<1.5&&Math.abs(q.corpo.x-ox-def.parada)<9)sumir(q);k.r=r;k.s=ox+def.parada-(L.x0-fora);k.v=0;k.g=undefined;k.parou=true;k.descanso=7;k.ritmo=1;colocar(k)};
-  const jogador={x:0,z:0},TEMPOS=[9,1.8,8,1.8];
+  const jogador={x:0,z:0},TEMPOS=[9,1.8,8,1.8],naPista=[],APAGADA=[.16,.14,.18];
+  // no cruzamento só entra quem não corta o caminho de quem já está nele
+  const caminhoLivre=k=>{for(const o of t.donos)if(o!==k&&choca.get(k.r.e+k.r.s+o.r.e+o.r.s))return false;return true};
   // na esquina o pedestre também segue o sinal: atravessa quando a pista dele está no vermelho
   for(const r of rotas)for(const f of r.faixas)if(f.sinal)f.fx.corrente=r.eixo;
   // Uma faixa está livre para o pedestre quando nenhum carro está em cima nem chegando sem tempo de parar.
-  for(const fx of c.faixas)fx.livre=()=>{if(fx.corrente){const outra=fx.corrente==='h'?2:0;if(t.fase!==outra||t.relogio>TEMPOS[outra]-2.8)return false}else if(fx.folga>0||fx.aberta>3.5)return false;for(const k of todos()){if(!k.r)continue;for(const f of k.r.faixas)if(f.fx===fx){const d=f.s0-(k.s+k.M.c/2);if(d<.0&&k.s-k.M.c/2<f.s1+.3)return false;if(d>=0&&d<k.v*k.v/9+k.v*.35+.75&&k.v>.25)return false}}return true};
+  for(const fx of c.faixas)fx.livre=()=>{if(fx.corrente){const outra=fx.corrente==='h'?2:0;if(t.fase!==outra||t.relogio>TEMPOS[outra]-2.8)return false}else if(fx.folga>0||fx.aberta>3.5)return false;for(const k of frota){if(!k.r)continue;for(const f of k.r.faixas)if(f.fx===fx){const d=f.s0-(k.s+k.M.c/2);if(d<.0&&k.s-k.M.c/2<f.s1+.3)return false;if(d>=0&&d<k.v*k.v/9+k.v*.35+.75&&k.v>.25)return false}}return true};
   t.passo=(dt,ctx)=>{
     const {jog,povo=[],raio=0}=ctx;t.dt=dt;jogador.x=jog.x;jogador.z=jog.z;t.relogio+=dt;
     if(cruz){if(t.relogio>TEMPOS[t.fase]){t.relogio=0;t.fase=(t.fase+1)%4;t.sinal=t.fase===0?'h':t.fase===2?'v':'-'}
-      for(const s of sinais){const h=s.e==='o'||s.e==='l',meu=h?0:2,est=t.fase===meu?2:t.fase===meu+1?1:0,on=s.i===est;s.q.cor=on?s.cor:[.16,.14,.18];s.q.sx=s.q.sy=on?1.12:.9}}
+      for(const s of sinais){const h=s.e==='o'||s.e==='l',meu=h?0:2,est=t.fase===meu?2:t.fase===meu+1?1:0,on=s.i===est;s.q.cor=on?s.cor:APAGADA;s.q.sx=s.q.sy=on?1.12:.9}}
     for(const fx of c.faixas){const p=jog.x>fx.x0-.5&&jog.x<fx.x1+.5&&jog.z>fx.z0-(fx.eixo==='h'?.75:.3)&&jog.z<fx.z1+(fx.eixo==='h'?.75:.3)&&(fx.eixo==='h'||jog.x>fx.x0-.75&&jog.x<fx.x1+.75);fx.jog=p&&!ctx.ausente;if(fx.dentro>0){fx.usada=true;fx.aberta=(fx.aberta??0)+dt}else fx.aberta=0;if(fx.dentro>0);else if(fx.usada&&!fx.espera){fx.usada=false;fx.folga=5}fx.folga=Math.max(0,fx.folga-dt);fx.quer=fx.jog||fx.dentro>0||!fx.corrente&&fx.espera>0&&fx.folga<=0}
-    const naPista=povo.filter(p=>!p.oculto&&!p.piloto&&c.naRua(p.x,p.z,-.1));
-    for(const k of todos()){
+    naPista.length=0;for(const p of povo)if(!p.oculto&&!p.piloto&&c.naRua(p.x,p.z,-.1))naPista.push(p);
+    for(const k of frota){
       if(!k.r){if(k.bus){if(k.guiado)continue;k.espera-=dt;if(k.espera>0)continue}else if(t.segura||Math.random()>dt*.9)continue;entrar(k);continue}
       if(k.guiado)continue;
       const M=k.M,P=k.r.pts,frente=k.s+M.c/2,freio=k.v*k.v/9+3.2;let alvo=(k.bus?6.2:k.moto?8.2:7.4)*k.ritmo;
@@ -88,14 +91,14 @@ export function transito(c,m){
       if(k.r.curva&&frente>k.r.cx0-5&&k.s-M.c/2<k.r.cx1)alvo=Math.min(alvo,3.4);
       // sinal, cruzamento e faixas
       for(const f of k.r.faixas){const d=f.s0-.75-frente;if(d<-.6)continue;if(d>freio+2)continue;
-        if(f.sinal){const pode=verde(k.r.e)&&[...t.donos].every(o=>o===k||!choca.get(k.r.e+k.r.s+o.r.e+o.r.s));if(!pode&&(d>k.v*k.v/16||k.v<1)){t.donos.delete(k);para(d);continue}}
+        if(f.sinal){const pode=verde(k.r.e)&&caminhoLivre(k);if(!pode&&(d>k.v*k.v/16||k.v<1)){t.donos.delete(k);para(d);continue}}
         if(f.fx.quer&&(d>k.v*k.v/15||k.v<1)){if(f.sinal)t.donos.delete(k);para(d);continue}
         if(f.sinal&&d<1.2)t.donos.add(k)}
       if(t.donos.has(k)&&k.s-M.c/2>k.r.cx1)t.donos.delete(k);
       // quem está na frente: carro, pessoa ou a Rachel
       const ate=Math.min(P.length-1,Math.ceil((frente+freio+1)/PASSO));let gente=false;
-      busca:for(let i=Math.ceil((frente+.1)/PASSO);i<=ate;i++){const [x,z]=P[i];
-        for(const o of todos())if(o!==k&&o.r&&Math.abs(o.corpo.x-x)<7&&Math.abs(o.corpo.z-z)<7&&bate(o,x,z,.62)){para(i*PASSO-frente-.9);break busca}
+      busca:for(let i=Math.ceil((frente+.1)/PASSO);i<=ate;i++){const x=P[i][0],z=P[i][1];
+        for(const o of frota)if(o!==k&&o.r&&Math.abs(o.corpo.x-x)<7&&Math.abs(o.corpo.z-z)<7&&bate(o,x,z,.62)){para(i*PASSO-frente-.9);break busca}
         if(!ctx.ausente&&Math.hypot(jog.x-x,jog.z-z)<M.w/2+.35+raio*.45){para(i*PASSO-frente-1.1-raio*.6);gente=true;break}
         for(const p of naPista)if(Math.hypot(p.x-x,p.z-z)<M.w/2+.30){para(i*PASSO-frente-1.1);break busca}}
       // ponto de ônibus

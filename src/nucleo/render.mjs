@@ -117,8 +117,9 @@ export function render(tela){
   }
   // A sombra desta caixa pode aparecer? Ela precisa tocar o mapa de sombra e o rastro dela, até o
   // chão mais baixo do mapa, precisa cruzar a tela. Quem não passa aqui não muda nada na imagem.
-  function fazSombra(x0,x1,z0,z1,y0,y1){
-    const {r0,r2,u0,u1,u2,chao}=sol;
+  const vulto=new Float64Array(6);// x0,x1,z0,z1,y0,y1 de quem está sendo olhado
+  function fazSombra(){
+    const x0=vulto[0],x1=vulto[1],z0=vulto[2],z1=vulto[3],y0=vulto[4],y1=vulto[5],{r0,r2,u0,u1,u2,chao}=sol;
     if((r0>0?r0*x1:r0*x0)+(r2>0?r2*z1:r2*z0)<sol.x0||(r0>0?r0*x0:r0*x1)+(r2>0?r2*z0:r2*z1)>sol.x1)return false;
     if((u0>0?u0*x1:u0*x0)+(u2>0?u2*z1:u2*z0)+u1*y1<sol.y0||(u0>0?u0*x0:u0*x1)+(u2>0?u2*z0:u2*z1)+u1*y0>sol.y1)return false;
     const alto=Math.max(0,y1-chao),px=sol.puxaX*alto,a=sol.puxaZ*alto,b=sol.puxaZ*Math.max(0,y0-chao);
@@ -127,14 +128,16 @@ export function render(tela){
     return true;
   }
   const aparece=(cam,c)=>c.x1>cam.x-cam.larg/2-.3&&c.x0<cam.x+cam.larg/2+.3&&c.y1*COS-(c.z0-cam.z)*SEN>-cam.alto/2-.3&&-(c.z1-cam.z)*SEN<cam.alto/2+.3;
-  // Escreve uma cópia na lista que vai para a placa e diz se algum número mudou desde o último quadro.
-  function escreve(D,n,a,b,c,d,e,f,g,h,i,j,k,l){
-    const q=D[n],r=D[n+1],s=D[n+2],t=D[n+3],u=D[n+4],v=D[n+5],w=D[n+6],x=D[n+7],y=D[n+8],z=D[n+9],o=D[n+10],p=D[n+11];
-    D[n]=a;D[n+1]=b;D[n+2]=c;D[n+3]=d;D[n+4]=e;D[n+5]=f;D[n+6]=g;D[n+7]=h;D[n+8]=i;D[n+9]=j;D[n+10]=k;D[n+11]=l;
-    return D[n]!==q||D[n+1]!==r||D[n+2]!==s||D[n+3]!==t||D[n+4]!==u||D[n+5]!==v||D[n+6]!==w||D[n+7]!==x||D[n+8]!==y||D[n+9]!==z||D[n+10]!==o||D[n+11]!==p;
-  }
-  const peca=(D,n,o)=>{const c=o.cor,x=o.sx??1;return escreve(D,n,o.x,o.y??0,o.z,o.g??0,x,o.sy??1,o.sz??x,o.fase??0,c?c[0]:1,c?c[1]:1,c?c[2]:1,o.a??1)};
-  const pessoa=(D,n,o)=>escreve(D,n,o.x,o.y??0,o.z,o.g,o.l0??0,o.l1??0,o.lm??0,o.k??1,o.pal??0,o.pisca??0,Number(o.homem??0),o.sorri??0);
+  // Escrevem uma cópia na lista que vai para a placa e dizem se algum número mudou desde o último quadro.
+  const f32=Math.fround;
+  function peca(D,n,o){const c=o.cor,x=o.sx??1;let m=false,v;
+    v=f32(o.x);if(D[n+0]!==v){D[n+0]=v;m=true}v=f32(o.y??0);if(D[n+1]!==v){D[n+1]=v;m=true}v=f32(o.z);if(D[n+2]!==v){D[n+2]=v;m=true}v=f32(o.g??0);if(D[n+3]!==v){D[n+3]=v;m=true}
+    v=f32(x);if(D[n+4]!==v){D[n+4]=v;m=true}v=f32(o.sy??1);if(D[n+5]!==v){D[n+5]=v;m=true}v=f32(o.sz??x);if(D[n+6]!==v){D[n+6]=v;m=true}v=f32(o.fase??0);if(D[n+7]!==v){D[n+7]=v;m=true}
+    v=f32(c?c[0]:1);if(D[n+8]!==v){D[n+8]=v;m=true}v=f32(c?c[1]:1);if(D[n+9]!==v){D[n+9]=v;m=true}v=f32(c?c[2]:1);if(D[n+10]!==v){D[n+10]=v;m=true}v=f32(o.a??1);if(D[n+11]!==v){D[n+11]=v;m=true}return m}
+  function pessoa(D,n,o){let m=false,v;
+    v=f32(o.x);if(D[n+0]!==v){D[n+0]=v;m=true}v=f32(o.y??0);if(D[n+1]!==v){D[n+1]=v;m=true}v=f32(o.z);if(D[n+2]!==v){D[n+2]=v;m=true}v=f32(o.g);if(D[n+3]!==v){D[n+3]=v;m=true}
+    v=f32(o.l0??0);if(D[n+4]!==v){D[n+4]=v;m=true}v=f32(o.l1??0);if(D[n+5]!==v){D[n+5]=v;m=true}v=f32(o.lm??0);if(D[n+6]!==v){D[n+6]=v;m=true}v=f32(o.k??1);if(D[n+7]!==v){D[n+7]=v;m=true}
+    v=f32(o.pal??0);if(D[n+8]!==v){D[n+8]=v;m=true}v=f32(o.pisca??0);if(D[n+9]!==v){D[n+9]=v;m=true}v=f32(Number(o.homem??0));if(D[n+10]!==v){D[n+10]=v;m=true}v=f32(o.sorri??0);if(D[n+11]!==v){D[n+11]=v;m=true}return m}
   // As cópias só voltam para a placa quando mudam: poste e árvore parados não custam envio.
   function mandar(m,n,mudou){if(mudou||m.valem!==n){m.inst.encher(m.dados,n);m.valem=n}}
   function espaco(m,quantos,folga){if(m.dados.length<quantos*12){m.dados=new Float32Array(quantos*12+folga*12);m.valem=-1}return m.dados}
@@ -172,7 +175,7 @@ export function render(tela){
       for(let i=0;i<lista.length;i++){
         const o=lista[i];if(o.some>=.99||o.oculto)continue;
         const sx=o.sx??1,sy=o.sy??1,r=raio*Math.max(Math.abs(sx),Math.abs(o.sz??sx)),y=o.y??0,y0=y+B*sy,y1=y+A*sy;
-        if(o.x+r<cx0||o.x-r>cx1||C*y1-S*(o.z-r)<cy0||C*y0-S*(o.z+r)>cy1){if(!p.semSombra&&fazSombra(o.x-r,o.x+r,o.z-r,o.z+r,y0,y1))cauda.push(o);continue}
+        if(o.x+r<cx0||o.x-r>cx1||C*y1-S*(o.z-r)<cy0||C*y0-S*(o.z+r)>cy1){if(!p.semSombra){vulto[0]=o.x-r;vulto[1]=o.x+r;vulto[2]=o.z-r;vulto[3]=o.z+r;vulto[4]=y0;vulto[5]=y1;if(fazSombra())cauda.push(o)}continue}
         if(o.some>.01){sumindo.push(p,o);cauda.push(o);continue}
         if(peca(D,n,o))mudou=true;n+=12;
       }
@@ -185,7 +188,7 @@ export function render(tela){
         const o=lista[i];if(o.oculto)continue;
         // braços abertos, pernas esticadas no banco; quem a gente controla também deita
         const r=o.rig?2.4:.95,y=o.y??0;
-        if(o.x+r<cx0||o.x-r>cx1||C*(y+2.2)-S*(o.z-r)<cy0||C*(y-.3)-S*(o.z+r)>cy1){if(fazSombra(o.x-r,o.x+r,o.z-r,o.z+r,y-.3,y+2.2))cauda.push(o);continue}
+        if(o.x+r<cx0||o.x-r>cx1||C*(y+2.2)-S*(o.z-r)<cy0||C*(y-.3)-S*(o.z+r)>cy1){vulto[0]=o.x-r;vulto[1]=o.x+r;vulto[2]=o.z-r;vulto[3]=o.z+r;vulto[4]=y-.3;vulto[5]=y+2.2;if(fazSombra())cauda.push(o);continue}
         if(pessoa(D,n,o))mudou=true;n+=12;
       }
       g.n0=n/12;for(let i=0;i<cauda.length;i++){if(pessoa(D,n,cauda[i]))mudou=true;n+=12}g.n=n/12;
@@ -194,7 +197,7 @@ export function render(tela){
     const fixos=cena.fixos;
     for(const m of fixos)for(const f of m.faixas){
       const c=f.caixa,s=f.some;f.mostra=aparece(cam,c)?1:0;if(s>.01){if(f.mostra&&s<=.99)cai.push(m,f);f.mostra=-1}
-      f.escurece=!f.semSombra&&fazSombra(c.x0,c.x1,c.z0,c.z1,Math.min(0,c.y0),c.y1)?1:0;
+      if(f.semSombra)f.escurece=0;else{vulto[0]=c.x0;vulto[1]=c.x1;vulto[2]=c.z0;vulto[3]=c.z1;vulto[4]=Math.min(0,c.y0);vulto[5]=c.y1;f.escurece=fazSombra()?1:0}
     }
     // 2. sombra do sol
     gl.bindFramebuffer(gl.FRAMEBUFFER,sombra.f);gl.viewport(0,0,Q.sombra,Q.sombra);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2.5);

@@ -81,8 +81,8 @@ export function cidadeViva(J,povo){
   const SENTADO=.42;// altura do assento na pose gravada
   v.passo=dt=>{
     if(!c)return;const h=J.h,m=c.colisor.moveis;m.length=0;
-    for(const n of gente){if(n.oculto||n.piloto)continue;if(!SENTADOS.has(n.base))m.push({x:n.x,z:n.z,r:.20})}
-    if(c.transito)for(const k of [...c.transito.carros,...(c.transito.onibus?[c.transito.onibus]:[])])if(k.r&&Math.abs(k.corpo.x-h.x)<9)m.push(k.corpo);
+    for(const n of gente){if(n.oculto||n.piloto)continue;if(!SENTADOS.has(n.base)){const d=n.disco??={x:0,z:0,r:.20};d.x=n.x;d.z=n.z;m.push(d)}}
+    if(c.transito)for(const k of c.transito.frota)if(k.r&&Math.abs(k.corpo.x-h.x)<9)m.push(k.corpo);
     povo.passo(dt,ctx);
     for(const p of c.portas??[])if(p.npc>0)p.npc-=dt;
     if(!c.zona)return;
@@ -101,7 +101,7 @@ export function cidadeViva(J,povo){
     for(const a of c.arvores){const q=cobre(a)?.62:0;a.some+=(q-a.some)*k;if(Math.abs(q-a.some)<.012)a.some=q}
   };
   // Um prédio tapa quando a Rachel está atrás dele e a altura alcança os pés dela na tela.
-  function tapa(f){const h=J.h,V=f.vol??[[f.caixa.x0,f.caixa.x1,f.caixa.z0,f.caixa.z1,f.caixa.y1]];for(const [x0,x1,z0,z1,a] of V)if(h.x>x0-.7&&h.x<x1+.7&&h.z<z0+.4&&(a*COS-z0*SEN)>-h.z*SEN+.05)return true;return false}
+  function tapa(f){const h=J.h,V=f.vulto??=f.vol??[[f.caixa.x0,f.caixa.x1,f.caixa.z0,f.caixa.z1,f.caixa.y1]];for(const [x0,x1,z0,z1,a] of V)if(h.x>x0-.7&&h.x<x1+.7&&h.z<z0+.4&&(a*COS-z0*SEN)>-h.z*SEN+.05)return true;return false}
   function cobre(a){const h=J.h,[l,y0,y1]=a.cobre,k=a.sy??1,dz=a.z-h.z;if(dz<-.1||Math.abs(a.x-h.x)>l*(a.sx??1)+.25)return false;const b=dz*SEN,t=y1*k*COS,p=y0*k*COS;return t-b>.1&&p-b<1.45*COS}
   // Passou do limite da zona? Diz para qual zona ir, no mesmo ponto da cidade.
   v.borda=h=>{

@@ -8,12 +8,13 @@ import {partesDoCorpo} from './aparencia.mjs';
 import {trajeRachel,cabecaRachel} from './rachel.mjs';
 import {trajeMakoto,cabecaMakoto} from './makoto.mjs';
 import {prepararGente} from './leve.mjs';
+import {VISTOS} from './vistos.mjs';
 const FEITIO={rachel:['base-01',cabecaRachel,trajeRachel],makoto:['base-02',cabecaMakoto,trajeMakoto]};
 let rig=null;const partes=new Map();
 const doCorpo=quem=>{if(!partes.has(quem))partes.set(quem,partesDoCorpo(rig,FEITIO[quem][0]));return partes.get(quem)};
 const sabe={
   clipe:homem=>gravar(homem),
-  molde:id=>prepararGente(moldar(rig,id)),
+  molde:id=>prepararGente(moldar(rig,id),VISTOS[id]),
   cabeca:quem=>prepararGente(FEITIO[quem][1](rig,doCorpo(quem))),
   roupa:(quem,traje)=>prepararGente(FEITIO[quem][2](rig,doCorpo(quem),traje))
 };
