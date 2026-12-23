@@ -9132,7 +9132,7 @@ async function chegarEmCasa(J){
   // os dois ficam lado a lado, meio de frente para a câmera
   const Z=2.28,anda=J.andarAte(-4.77,Z,{perto:.05,max:4});await n.rodar(function*(){n.ato({mira:'ele',rosto:{sorri:.5}});yield n.andar([[-4.16,Z]],{g:-.78,passo:.40});yield n.vira(-.78)}());n.firme=true;await anda;h.livre=false;await J.virarPara(.78);h.olhar=meioDeFrente(n);enquadrar(J,n);
   // tapinha no ombro
-  n.ato({mira:'ele',rosto:{sorri:.7},E:{mundo:()=>doCorpo(h,[-.168,1.318+.024*Math.abs(sen(J.tempo*9)),.045]),palma:[-.10,-.92,.35],dedos:[-.12,-.25,1],polo:[.30,-1,.10],fecha:.1,v:16},corpo:()=>({spine:[-4,3,0],chest:[-5,0,0]})});await pausa(J,.45);J.som.tocar('passoMacio');
+  n.ato({mira:'ele',rosto:{sorri:.7},D:{mundo:()=>doCorpo(h,[.158,1.338+.024*Math.abs(sen(J.tempo*9)),.030]),palma:[.05,-.96,-.08],dedos:[-.62,-.20,.76],polo:[-.30,-1,-.25],fecha:.1,v:16},corpo:()=>({spine:[0,3,0]})});await pausa(J,.45);J.som.tocar('passoMacio');
   await fala(J,n,'Viagem boa? Comeu direito? Dormiu?');await aceno(J);await J.diz('Boa. Comi. Mais ou menos.');
   n.ato({...G.ajeitaOculos});await fala(J,n,'Hum. Pelas minhas contas, você chegaria três minutos atrás.');n.ato(G.esperando);await J.diz('Você contou?');
   n.toque(3.4,{...G.surpresoPai,sinal:'sGota'});await fala(J,n,'N-não. Eu só passei perto da porta. Quatro vezes.');
