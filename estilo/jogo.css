@@ -107,3 +107,27 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 
 .mapa{overflow:auto;border-radius:14px}.mapa canvas{display:block;width:100%;min-width:760px}
+/* o jogo 2D das cartas */
+#mini{position:fixed;inset:0;background:#120a3a;touch-action:none;transition:opacity .4s;font-family:"Courier New",ui-monospace,monospace}
+#mini.some{opacity:0}
+#mini canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#mini .conta{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:46px;padding:0 18px;background:#1c1240;border:3px solid #8f7bff;box-shadow:0 0 0 3px #120a3a;font-weight:700}
+#mini .conta i{width:18px;height:24px;background:#fdf8ff;border:3px solid #ff8ad8}
+#mini .conta b{font-size:26px;color:#fff;min-width:2ch;text-align:right}
+#mini .conta span{font-size:18px;color:#bba9ff}
+#mini .conta.pula{animation:salta .22s}
+#mini .dica{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);font-size:clamp(20px,4.4vw,34px);font-weight:700;color:#fff;text-shadow:3px 3px 0 #1c1240,-2px 0 0 #1c1240,0 -2px 0 #1c1240;white-space:nowrap;transition:opacity .4s}
+#mini .dica.some{opacity:0}
+#mini .fim{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);padding:16px 28px;background:#1c1240;border:4px solid #ffd76a;box-shadow:0 0 0 4px #120a3a;text-align:center;white-space:nowrap;animation:salta .3s}
+#mini .fim b{display:block;font-size:clamp(26px,5vw,42px);color:#ffd76a}
+#mini .fim span{font-size:18px;color:#efe9ff}
+#mini button{position:absolute;bottom:max(24px,calc(env(safe-area-inset-bottom) + 14px));width:78px;height:78px;border-radius:18px;background:rgba(44,33,96,.72);border:3px solid rgba(190,170,255,.85);pointer-events:none}
+#mini button.preso{background:rgba(126,98,226,.85);transform:translateY(3px)}
+#mini button[data-k=e]{left:max(22px,env(safe-area-inset-left))}
+#mini button[data-k=d]{left:max(118px,calc(env(safe-area-inset-left) + 96px))}
+#mini button[data-k=p]{right:max(26px,env(safe-area-inset-right));width:92px;height:92px;border-radius:50%}
+#mini button i{position:absolute;inset:0;margin:auto;width:0;height:0;border:15px solid transparent}
+#mini button[data-k=e] i{border-right:22px solid #fff;left:-16px}
+#mini button[data-k=d] i{border-left:22px solid #fff;right:-16px}
+#mini button[data-k=p] i{border-bottom:24px solid #fff;top:-20px}
+@keyframes salta{40%{scale:1.16}}

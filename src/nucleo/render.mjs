@@ -10,8 +10,8 @@ const LONGE=110;
 export const GENTE_PASSO=36;
 const mul4=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o};
 
-export function camera(x,y,z,alto,aspecto){
-  const vista=new Float32Array([1,0,0,0, 0,COS,SEN,0, 0,-SEN,COS,0, -x,-(y*COS-z*SEN),-(y*SEN+z*COS),1]);
+export function camera(x,y,z,alto,aspecto,inclina=INCLINA){// só as fotos de lado usam outra inclinação
+  const S=Math.sin(inclina),C=Math.cos(inclina),vista=new Float32Array([1,0,0,0, 0,C,S,0, 0,-S,C,0, -x,-(y*C-z*S),-(y*S+z*C),1]);
   const projecao=new Float32Array([2/(alto*aspecto),0,0,0, 0,2/alto,0,0, 0,0,-1/LONGE,0, 0,0,0,1]);
   return {x,y,z,alto,aspecto,larg:alto*aspecto,meioZ:alto/2/SEN,vista,projecao};
 }

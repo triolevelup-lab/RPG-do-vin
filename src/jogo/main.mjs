@@ -2,7 +2,7 @@
 import {render,camera,naTela,SEN,COS} from '../nucleo/render.mjs';
 import {luzDaHora} from '../nucleo/luz.mjs';
 import {makeRig} from '../laboratorio/skeleton/rig.mjs';
-import {jogadora} from '../gente/personagem.mjs';
+import {jogadora,poseDeJuntas} from '../gente/personagem.mjs';
 import {trajeRachel,cabecaRachel,trajes} from '../gente/rachel.mjs';
 import {partesDoCorpo} from '../gente/aparencia.mjs';
 import {pintarLetreiros} from '../pecas/letreiros.mjs';
@@ -23,6 +23,7 @@ import {objetos} from './objetos.mjs';
 import {beber,poseXicara} from './cafe.mjs';
 import {roteiro} from './roteiro.mjs';
 import {motoDaRachel} from './moto.mjs';
+import {sairDaMesa,jogarCartas} from './trabalho.mjs';
 
 const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);
@@ -46,6 +47,8 @@ J.travar=v=>{J.travado=v;ctl.travar(v);$('hud').classList.toggle('quieto',v);if(
 J.salvar=()=>{const c=J.cena,h=J.h;if(!c||!h||!J.vivo)return;estado.cena=c.id;estado.x=h.x;estado.z=h.z;estado.g=h.giro;estado.montada=!!J.montada;gravar(estado)};
 
 // ---- Rachel
+const festa=(a,c)=>poseDeJuntas({em:0,sorri:1,giro:[0,-4,c],j:{armL:[0,-24,a],forearmL:[0,-24,18],armR:[0,-24,-a],forearmR:[0,-24,-18],head:[0,-8,-c],thighL:[0,-6,4],thighR:[0,-6,-4]}}),FESTA=[festa(126,4),festa(108,-4)];
+J.novoCorpo=()=>{const b=jogadora(0,0,0);b.encenarJa=p=>{b.encenar([{...p,em:0},{...p,em:99}],{entra:.05,segura:true})};return b};
 const rig=makeRig();let partes=null,cabeca=null;const roupas=new Map(),retratos=new Map();let ossosH=null;
 function roupa(id){if(!roupas.has(id))roupas.set(id,R.malhaGente(trajeRachel(rig,partes,id)));return roupas.get(id)}
 function vestir(id){estado.roupa=id;const c=J.cena;if(c)c.gente[1].malha=roupa(id)}
@@ -57,6 +60,18 @@ function retrato(id,w,h,alto,y){// desenha a Rachel sozinha num fundo liso e cop
   const am=R.Q.sombra;R.Q.sombra=1024;R.medir(w,h);R.quadro(estudio,camera(0,y,0,alto,w/h),luzDaHora(11,1,true),{vinheta:0});
   const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(tela,0,0);R.Q.sombra=am;medir();if(J.cena&&cam)desenhar();return c;
 }
+// De lado, correndo, parada, pulando e comemorando: viram a bonequinha do jogo 2D do trabalho.
+let vazio=null;
+J.fotosDeLado=async(w,h,alto,aviso)=>{
+  if(!estudio)retrato(estado.roupa,64,64,2,.8);if(!vazio){const s=novaCena('fotos','',{x0:-3,x1:3,z0:-3,z1:3},{dentro:true});s.obra.caixa(0,-60,0,.1,.1,.1,{cor:[0,0,0]});vazio=R.malhaMundo(s.obra.pronta())}
+  const G=Math.PI/2-.36,b=J.novoCorpo(),ossos=R.texturaOssos(b.total,1,b.ossos),cena={...estudio,fixos:[vazio],fundo:[.10,.02,1]},[cab,cor]=elenco(),anda={x:Math.sin(G),z:Math.cos(G),forca:1,correr:true},sai={},velho=[R.Q.sombra,R.Q.brilho];
+  b.levar(0,0,G);cena.gente=[cab,cor].map(m=>({malha:m.malha,ossos,lista:[b]}));J.parado=true;let feitas=0;
+  const passa=(n,en={},v=.2)=>{for(let i=0;i<n;i++){b.passo(en,1/60);b.posar(1/60,v)}},foto=async nome=>{b.g=b.giro;R.Q.sombra=512;R.Q.brilho=false;R.medir(w,h);R.mandarOssos(ossos,b.total,b.ossos);R.quadro(cena,camera(b.x,alto/2-.05,b.z,alto,w/h,.13),luzDaHora(11,1,true),{vinheta:0});const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d',{willReadFrequently:true}).drawImage(tela,0,0);(sai[nome]??=[]).push(c);[R.Q.sombra,R.Q.brilho]=velho;await aviso?.(++feitas/15)};
+  passa(50);await foto('parada');passa(34);await foto('parada');passa(70,anda);
+  for(let k=0;k<8;k++){for(let i=0;i<60;i++){const a=b.tec.estado.fase;passa(1,anda);const z=b.tec.estado.fase,q=k/8;if(a<=z?a<q&&z>=q||q===0&&z<a:q>=a||q<=z)break}await foto('corre')}
+  passa(1,{...anda,pular:true});passa(11,anda);await foto('pula');passa(7,anda);await foto('pula');passa(12,anda);await foto('cai');passa(60);
+  await b.encenarJa(FESTA[0]);passa(30);await foto('festa');await b.encenarJa(FESTA[1]);passa(12);await foto('festa');medir();J.parado=false;return sai;
+};
 J.escolherRoupa=()=>ui.abrir('Guarda-roupa',async(caixa,fecha)=>{
   const g=ui.el('div','roupas');caixa.append(g);
   for(const t of trajes){
@@ -230,7 +245,9 @@ async function abrir(){
     break;
   }
 }
-J.pulo=pular;J.quadro=quadro;J.abrirCena=abrirCena;J.vestir=vestir;J.mirarJa=mirarJa;J.levantar=levantar;J.agir=agir;J.carga=C;J.nivel=()=>nivel;
+// Fim do dia de trabalho: por enquanto ela só levanta (a história segue com o Makoto).
+J.fimDoExpediente=async()=>{await sairDaMesa(J);H.ir('trem',false);J.travar(false)};
+J.jogarCartas=(t,d)=>jogarCartas(J,t,d);J.pulo=pular;J.quadro=quadro;J.abrirCena=abrirCena;J.vestir=vestir;J.mirarJa=mirarJa;J.levantar=levantar;J.agir=agir;J.carga=C;J.nivel=()=>nivel;
 addEventListener('visibilitychange',()=>{som.pausar(document.hidden);if(document.hidden)J.salvar()});addEventListener('pagehide',()=>J.salvar());
 tela.addEventListener('webglcontextlost',e=>{e.preventDefault();J.salvar();ui.aviso('A imagem reiniciou. Recarregando...');setTimeout(()=>location.reload(),900)});
 abrir().catch(e=>{console.error(e);ui.aviso('Algo deu errado ao abrir: '+e.message,20000)});

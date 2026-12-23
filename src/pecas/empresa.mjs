@@ -17,6 +17,14 @@ export const empresa={
     o.tubo([[0,.35,-.18],[0,.43,-.26],[0,.57,-.275]],.022,{cor:PRETO,tipo:T.metal,lados:6});
     for(const s of [-1,1]){o.tubo([[s*.20,.33,.0],[s*.275,.36,-.01],[s*.280,.53,-.01]],.016,{cor:PRETO,tipo:T.metal,lados:6});o.macia(s*.28,.525,.02,.065,.035,.27,.014,{cor:PRETO,n:2})}
   },
+  cadeiraRachel(o){// a dela tem encosto baixo, para o cabelo cair por cima
+    const N=[.20,.17,.33],a={cor:[1,1,1],parte:9};
+    o.macia(0,.33,.02,.50,.11,.48,.048,{cor:N,tipo:T.tecido,n:3});o.macia(0,.425,.05,.34,.028,.30,.014,{...a,tipo:T.tecido,n:2});o.caixa(0,.305,.02,.44,.035,.42,{cor:PRETO,tipo:T.metal,ch:.01});
+    const enc=p=>[p[0],p[1],p[2]-.10*(p[1]-.5)+.34*(p[0]*p[0])];
+    o.macia(0,.46,-.205,.45,.36,.075,.036,{cor:N,tipo:T.tecido,n:4,fn:enc});o.macia(0,.53,-.248,.31,.20,.030,.014,{...a,tipo:T.tecido,n:3,fn:enc});
+    o.tubo([[0,.35,-.18],[0,.43,-.25],[0,.57,-.255]],.022,{cor:PRETO,tipo:T.metal,lados:6});
+    for(const s of [-1,1]){o.tubo([[s*.20,.33,.0],[s*.275,.36,-.01],[s*.280,.53,-.01]],.016,{cor:PRETO,tipo:T.metal,lados:6});o.macia(s*.28,.525,.02,.065,.035,.27,.014,{cor:PRETO,n:2})}
+  },
   catraca(o){// passagem de vidro com luz verde
     for(const s of [-1,1]){o.caixa(s*.46,0,0,.16,.94,.70,{cor:BRANCO,tipo:T.brilho,ch:.04});o.caixa(s*.46,.945,.18,.10,.012,.16,{cor:CIANO,tipo:T.neon,b:.9});o.caixa(s*.46,.30,.352,.05,.42,.012,{cor:CIANO,tipo:T.neon,b:.7})}
   }
