@@ -2,7 +2,7 @@
 // Tudo vai numa lista só e sai em dois desenhos: o que cobre (fumaça, corpo colorido, pedra) e o que soma luz.
 // A câmera nunca gira, então cada folha já nasce virada para ela aqui mesmo, com quatro cantos no mundo.
 import {programa,textura} from './gl.mjs';
-const LADO=1024,CASAS=8,CASA=LADO/CASAS,MARGEM=5,PASSO=28,CABE=1100;
+const LADO=1024,CASAS=8,CASA=LADO/CASAS,MARGEM=5,PASSO=28,CABE=1500;
 
 // ---------------------------------------------------------------- formas
 // Cada forma é uma conta em u,v (-1 a 1, v para cima): [máscara, miolo, gasto]. Máscara .5 é a beira;
@@ -17,6 +17,9 @@ const beira=(d,l=.5)=>lim(.5-d*l*4);// distância assinada (negativa dentro) vir
 const nuvem=s=>(x,y)=>{let d=9;for(let i=0;i<9;i++){const g=i*2.4+s,r=i?.34+.16*no(i,s):.0,q=i?.26+.17*no(i+3,s):.46;d=Math.min(d,hip(x-Math.cos(g)*r,y-Math.sin(g)*r*.86)-q)}d+=(fbm(x*2.6+s*3,y*2.6+9)-.5)*.34;return [beira(d,.85),lim(.55+.55*y+.30*x-(fbm(x*3+s,y*3)-.5)*1.1),lim(.10+.62*fbm(x*3.2+s*5,y*3.2)+.30*(1-hip(x,y)))]};
 const estrela=(n,fino,s=0)=>(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x);let m=0;for(let i=0;i<n;i++){const a=i*TAU/n+s*(no(i,7)-.5)*.5,l=.62+.36*no(i,s+2),d=Math.abs(Math.sin((g-a)/2))*2*r,p=Math.cos(g-a)*r;if(p>0&&p<l)m=Math.max(m,1-d/(fino*(1-p/l)+.002)*.5)}const c=1-r/.30;const v=Math.max(m,c);return [lim(v),lim(v*1.5-.35),lim(1-r)]};
 const digito=n=>{const S={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg'}[n],L={a:[-.30,.62,.30,.62],b:[.34,.56,.34,.05],c:[.34,-.05,.34,-.56],d:[-.30,-.62,.30,-.62],e:[-.34,-.56,-.34,-.05],f:[-.34,.05,-.34,.56],g:[-.28,0,.28,0]};return (x,y)=>{x-=y*.16;let d=9;for(const s of S)d=Math.min(d,seg(x,y,...L[s]));return [lim(.5+(.215-d)*3.4),lim((.150-d)*14),1]}};
+// Rachadura no chão, em pedaços retos (o asfalto parte em quinas): [x0,y0,x1,y1,largura no começo, no fim].
+const RACHAS=(()=>{const L=[],n=9,fio=(x,y,g,passos,w,l,k)=>{for(let i=0;i<passos;i++){g+=(no(i*3+k,7+k)-.5)*1.25;const c=l*(.75+.6*no(i,k+2)),nx=x+Math.cos(g)*c,ny=y+Math.sin(g)*c,w1=w*.70;L.push([x,y,nx,ny,w,w1]);if(i>0&&i<passos-1&&no(i,k*5+1)>.42)fio2(nx,ny,g+(no(i,k)>.5?.85:-.85),w1*.72,l*.62,k+i);x=nx;y=ny;w=w1}},fio2=(x,y,g,w,l,k)=>{for(let i=0;i<2;i++){g+=(no(i+k,k+9)-.5)*.9;const nx=x+Math.cos(g)*l,ny=y+Math.sin(g)*l;L.push([x,y,nx,ny,w,w*.4]);x=nx;y=ny;w*=.4}};
+  for(let i=0;i<n;i++)fio(0,0,i*TAU/n+(no(i,3)-.5)*.5,4,.034,.175+.055*no(i,8),i);return L})();
 export const FORMAS={
   ponto:(x,y)=>{const r=hip(x,y);return [lim(1-r)**1.6,lim(1.25-r*2.6),lim(1-r)]},
   bola:(x,y)=>{const r=hip(x,y);return [beira(r-.86),lim(1.2-r*1.7),lim(1-r)]},
@@ -28,7 +31,7 @@ export const FORMAS={
   fumaca1:nuvem(1),fumaca2:nuvem(4),fumaca3:nuvem(8),
   chama:(x,y)=>{const t=(y+1)/2,b=.62*Math.sin(Math.PI*Math.min(1,t**.62))*(1-t*.55),n=(fbm(x*2.2+2,y*2.2-3)-.5)*.62*t,d=Math.abs(x+n)-b;return [t<.02?0:lim(.5-d*3.2),lim(1.05-Math.abs(x+n)/Math.max(.02,b)*1.1-t*.9),lim(.25+.75*fbm(x*3,y*3)*(1.25-t))]},
   faisca:(x,y)=>{const d=Math.abs(x)*.96+Math.abs(y)*3.6-.92;return [lim(.5-d*1.7),lim(.6-d*1.5),1]},
-  rachadura:(x,y)=>{const r=hip(x,y),g=Math.atan2(y,x);let m=0;for(let i=0;i<9;i++){const a=i*TAU/9+(no(i,3)-.5)*.6,l=.55+.43*no(i,5);let d=g-a+(nevoa(r*7+i*3,i)-.5)*.62;d=Math.atan2(Math.sin(d),Math.cos(d));const w=(.052*(1-r/l)+.004)/Math.max(.05,r);if(r<l)m=Math.max(m,lim(1-Math.abs(d)/w*.5));for(const k of [-1,1]){const rr=r-.30;let e=g-a-k*rr*.9+(nevoa(r*9+i*5+k,i+4)-.5)*.5;e=Math.atan2(Math.sin(e),Math.cos(e));if(rr>0&&r<l*.86)m=Math.max(m,lim(1-Math.abs(e)/((.026*(1-r)+.003)/r)*.5))}}const c=lim(1.3-r*7);return [Math.max(m,c),lim(m*1.4-.5+c),lim(1-r)]},
+  rachadura:(x,y)=>{const r=hip(x,y);let m=-9;for(const [ax,ay,bx,by,wa,wb] of RACHAS){const ux=bx-ax,uy=by-ay,t=lim(((x-ax)*ux+(y-ay)*uy)/(ux*ux+uy*uy));m=Math.max(m,wa+(wb-wa)*t-hip(x-ax-ux*t,y-ay-uy*t))}const a=.5+m*6;return [lim(a)*lim((1-r)*12),lim(a-.10),lim(1-r)]},
   pedra:(x,y)=>{const g=Math.atan2(y,x),r=hip(x,y),R=.72+.17*Math.sin(g*3+1)+.09*Math.sin(g*5+2);const d=Math.max(r-R,Math.abs(x*.9+y*.42)-.78);return [lim(.5-d*8),lim((x*-.5+y*.85+.1)*3),1]},
   caco:(x,y)=>{const d=Math.max(-y-.62,y*.5+Math.abs(x+y*.18)*1.25-.42);return [lim(.5-d*7),lim((.12-Math.abs(x+y*.1+.12))*9),1]},
   losango:(x,y)=>{const d=Math.abs(x)+Math.abs(y)*.62-.62;return [lim(.5-d*7),lim((x-.02)*30),1]},
@@ -89,6 +92,7 @@ export function pincel(R){
   }
   const B={
     n:0,falta:0,
+    get usados(){return cobre+CABE-soma},
     limpar(){cobre=0;soma=CABE},
     // Quatro cantos quaisquer. Ordem: embaixo à esquerda, embaixo à direita, em cima à esquerda, em cima à direita.
     quad(forma,luz,x0,y0,z0,x1,y1,z1,x2,y2,z2,x3,y3,z3,cor,a,nucleo=cor,brilho=.5,op=NADA){
@@ -116,7 +120,7 @@ export function pincel(R){
     },
     // Anel no chão feito de pedaços: fica nítido em qualquer tamanho e só pinta onde há anel. O desenho vai e volta
     // ao longo da volta (4 vezes), para não aparecer emenda: por isso n é sempre múltiplo de 4.
-    aro(luz,x,y,z,r0,r1,cor,a,nucleo,brilho,op,n=r1<.8?16:r1<1.6?24:r1<2.8?32:44,forma='faixa'){
+    aro(luz,x,y,z,r0,r1,cor,a,nucleo,brilho,op,n=r1<.8?12:r1<1.6?20:r1<2.8?28:36,forma='faixa'){
       let s0=0,c0=1,u=.08;for(let i=1;i<=n;i++){const g=Math.PI*2*i/n,s1=Math.sin(g),c1=Math.cos(g),v=i/n*4%2,w=.08+.84*(v>1?2-v:v);op.u0=u;op.u1=w;u=w;
         B.quad(forma,luz,x+s0*r0,y,z+c0*r0,x+s1*r0,y,z+c1*r0,x+s0*r1,y,z+c0*r1,x+s1*r1,y,z+c1*r1,cor,a,nucleo,brilho,op);s0=s1;c0=c1}op.u0=0;op.u1=1;
     },

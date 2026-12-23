@@ -87,7 +87,7 @@ export function lutador(L,{id,nome,lado,h,vida,raio=.27,forca=1,chefe=false,post
     if(f.absorve){f.absorve.guardou+=dano;f.absorve.golpes++;L.fx?.absorveu?.(f,x,z,dano);L.som?.('absorve');return 'absorveu'}
     if(f.imune>0)return 'nada';
     f.vida=Math.max(0,f.vida-dano);f.clarao=Math.max(f.clarao,(f.lado==='heroi'?.42:.9)*(tipo==='bala'?.6:1));f.feridoHa=0;f.pausa=Math.max(f.pausa,.03+.022*forca);if(de)f.quemBateu=de;
-    L.fx?.ferida?.(f,dx/n,dz/n,{dano,forca,tipo,cor:cor??de?.cor,de});
+    L.fx?.ferida?.(f,dx/n,dz/n,{dano,forca,tipo,cor:cor??de?.cor,de});L.avisar?.('feriu',{f,de,dano,tipo});
     if(f.vida<=0){f.cair(de,dx/n,dz/n);return 'matou'}
     // Equilíbrio: cada golpe tira um pouco. Quando acaba, a pessoa sente de verdade.
     f.equilibrio-=forca;const solto=!(f.acao?.firme>forca);

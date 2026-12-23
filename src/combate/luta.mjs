@@ -17,8 +17,8 @@ const ECOS=3,PERTO=2.35;// linhas a mais na textura de ossos de cada herói: as 
 // Quanto cada tipo aguenta e bate. "firmeza" é quantos golpes ele leva antes de balançar.
 export const NUMEROS={
   heroi:{dano:17,arma:23,aliado:.60},
-  garra:{vida:760,dano:15,firmeza:1.0,anda:.52,corre:.86},cano:{vida:920,dano:22,firmeza:1.7,anda:.46,corre:.74},bote:{vida:680,dano:14,firmeza:.9,anda:.56,corre:.95},
-  chefeA:{vida:3300,dano:20,firmeza:9},chefeB:{vida:2900,dano:18,firmeza:8}
+  garra:{vida:980,dano:14,firmeza:1.0,anda:.52,corre:.86},cano:{vida:1180,dano:20,firmeza:1.7,anda:.46,corre:.74},bote:{vida:880,dano:13,firmeza:.9,anda:.56,corre:.95},
+  chefeA:{vida:4000,dano:13,firmeza:9},chefeB:{vida:3500,dano:11,firmeza:8}
 };
 export function luta(J){
   const {R,som}=J,L={J,lutadores:[],herois:[],corrompidos:[],eu:null,armas:armamento(R,J.equipe),projeteis:[],perigos:[],tempo:0,lento:1,lentoAte:0,treme:0,fase:'nada',ligada:false,parada:false,fx:null,destrocos:null,grupos:[],colisor:null,cena:null,aoVencer:null,ouvintes:new Set()};
@@ -35,6 +35,7 @@ export function luta(J){
     ...TIME.flatMap(id=>J.pessoas.de(id).falta()),
     ...[...comuns,...chefes].filter(id=>!moldes.get(id)).map(id=>[['corrompido',id],m=>{if(!moldes.get(id))moldes.set(id,R.malhaGente(m))}]),
     ...L.armas.falta(['lancador','arco','flecha','lamina','pistola','cano','fuzil','pistolaB','machadinhaA','machadinhaB'])];
+  L.molde=id=>moldes.get(id);
   function textura(h,linhas=1){const d=new Float32Array(h.total*12*linhas);for(let i=0;i<linhas;i++)d.set(h.ossos,i*h.total*12);const t=R.texturaOssos(h.total,linhas,d);texturas.push(t);return t}
   function heroi(id,x,z,g){
     const p=J.pessoas.de(id),h=p.h(),D=LUTA[id];h.levar(x,z,g);h.l0=0;h.livre=true;
@@ -213,7 +214,7 @@ export function luta(J){
   L.camera=asp=>{
     const f=L.eu;if(!f)return null;if(L.foco)return L.foco;let x=f.x,z=f.z,longe=0;const a=f.alvo;
     if(vale(f,a)){const d=f.distancia(a),k=limita(1-(d-3)/9,.12,.36);x+=(a.x-x)*k;z+=(a.z-z)*k;longe=limita((d-3.5)/6,0,1)}
-    const base=limita(6.0/asp,7.2,11.5)*[1,.84,1.18][J.estado.zoom];olho.x=x;olho.z=z;olho.a=base*(1+.16*longe);return {x,z,y:.75,alto:olho.a};
+    const base=limita(6.0/asp,6.8,11.5)*[1,.84,1.18][J.estado.zoom];olho.x=x;olho.z=z;olho.a=base*(1+.16*longe);return {x,z,y:.75,alto:olho.a};
   };
   L.ataquesDe=ATAQUES;L.combosDe=COMBOS;L.ARMAS=ARMAS;
   return L;

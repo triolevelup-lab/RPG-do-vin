@@ -30,6 +30,7 @@ import {comecoDoMakoto} from './capitulo2.mjs';
 import {trem as relogioDoTrem} from './trem.mjs';
 import {ligarCasa} from './casa.mjs';
 import {luta as fazerLuta} from '../combate/luta.mjs';
+import {telaDeCombate} from '../combate/tela.mjs';
 
 const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);
@@ -40,7 +41,9 @@ const celular=matchMedia('(pointer:coarse)').matches;let nivel=estado.qualidade=
 // ---- qualidade: 0 é a mais bonita. No automático o jogo desce um degrau se ficar pesado.
 const degraus=[{esc:1,sombra:2048,am:4,brilho:true},{esc:.86,sombra:1536,am:4,brilho:true},{esc:.72,sombra:1024,am:2,brilho:true},{esc:.58,sombra:1024,am:2,brilho:false}];
 function medir(){const d=degraus[nivel],q=Math.min(devicePixelRatio||1,2)*d.esc;R.Q.sombra=d.sombra;R.Q.amostras=d.am;R.Q.brilho=d.brilho;R.medir(innerWidth*q,innerHeight*q)}
-addEventListener('resize',medir);medir();
+addEventListener('resize',()=>{medir();if(J.pausado&&cam)desenhar()});medir();
+// depois de uma foto fora da tela, volta ao tamanho certo e redesenha
+J.medir=()=>{medir();if(J.cena&&cam)desenhar()};
 const ctl=controles(area,{acao:()=>agir(),pulo:()=>ui.falando||J.sentada?agir():pular(),menu:()=>pausa(),zoom:d=>{estado.zoom=d===0?(estado.zoom+1)%3:limita(estado.zoom+d,0,2)}});
 tocavel($('bAcao'),()=>agir());tocavel($('bMenu'),()=>pausa());tocavel($('bPulo'),()=>pular());
 // ---- pulo: vale andando, correndo ou parada
@@ -48,7 +51,7 @@ let querPular=0;
 function pular(){if(J.travado||J.sentada||ui.ocupada||viajando||J.montada)return;querPular=luta.ligada?.30:.14}
 const O=J.objetos=objetos(J),gole=J.beber=beber(J),H=J.historia=roteiro(J);O.alvo=()=>H.alvo();J.trem=relogioDoTrem(J);const moto=J.moto=motoDaRachel(J);
 // Quem a gente controla fala com o próprio nome e o próprio jeito.
-const E=J.equipe=equipe(),pessoas=J.pessoas=montarElenco(R,estado,E),luta=J.luta=fazerLuta(J);
+const E=J.equipe=equipe(),pessoas=J.pessoas=montarElenco(R,estado,E),luta=J.luta=fazerLuta(J),combate=J.combate=telaDeCombate(J);
 Object.defineProperty(J,'quem',{get:()=>estado.quem});J.nome=()=>pessoas.atual().nome;J.diz=t=>ui.falar(J.nome(),t,{aoFalar:J.h.falar});
 {const falar=ui.falar;ui.falar=(quem,texto,op)=>falar(quem==='Rachel'?J.nome():quem,voz(texto,J.quem,estado.hora),op)}
 J.travar=v=>{J.travado=v;ctl.travar(v);$('hud').classList.toggle('quieto',v);if(J.h)J.h.livre=!v;if(v)ui.acao('')};
@@ -183,7 +186,7 @@ function escolherToque(){
   if(n&&(!m||d1<d0*m.r*.8)){J.toque={npc:n};ui.acao('Falar','fala')}else if(m){J.toque=m;ui.acao(m.nome,m.icone??(m.acao==='sentar'?'senta':'mao'))}else ui.acao('');
 }
 async function agir(){
-  if(ui.avancar())return;if(ui.janelaAberta||viajando||performance.now()-(ui.fechou??-999)<260)return;if(J.sentada)return levantar();
+  if(ui.avancar())return;if(luta.ligada)return combate.bater();if(ui.janelaAberta||viajando||performance.now()-(ui.fechou??-999)<260)return;if(J.sentada)return levantar();
   const t=J.toque;if(!t||J.travado)return;som.tocar('clique');J.travar(true);const h=J.h;
   if(t.npc){await conversar(t.npc);J.travar(false);return}
   if(t.acao==='sentar')return fazer.sentar(t);
@@ -208,7 +211,7 @@ function desenhar(){
 }
 function quadro(agora,manual){
   if(!manual)requestAnimationFrame(quadro);
-  let dt=(agora-antes)/1000;antes=agora;if(!J.cena||J.parado)return;// quem manda parar é o navegador: página escondida não recebe quadro nenhum
+  let dt=(agora-antes)/1000;antes=agora;if(!J.cena||J.parado||J.pausado)return;// quem manda parar é o navegador: página escondida não recebe quadro nenhum
   if(!manual&&dt<.5){media+=(dt*1000-media)*.04;if(estado.qualidade==='auto'){pesado=media>25?pesado+dt:Math.max(0,pesado-dt*2);if(pesado>4&&nivel<3){nivel++;pesado=-6;media=16;medir()}}}
   dt=limita(dt,.001,.05);J.tempo+=dt;const c=J.cena,h=J.h;
   if(J.vivo&&!J.semRelogio){const calma=H.devagar();if(!calma||estado.hora<23.4||estado.hora>23.6)estado.hora+=dt/60*(calma?.25:1);if(estado.hora>=24){estado.hora-=24;estado.dia++}ui.relogio(estado.hora,estado.dia)}
@@ -218,7 +221,7 @@ function quadro(agora,manual){
   else if(J.travado||ui.ocupada||J.sentada)en={x:0,z:0,forca:0};
   if(J.vivo&&!luta.ligada)vigiar(en,dt);
   if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
-  if(luta.ligada)luta.passo(dt,en);
+  if(luta.ligada){luta.passo(dt,en);combate.passo(dt)}
   else{if(J.montada&&!moto.ocupada){moto.pilotar(en,dt,c.colisor,c.chaoEm);h.passo({},dt,null,c.chaoEm)}else h.passo(en,dt,J.semColisao?null:c.colisor,c.chaoEm);gole.passo(dt);moto.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro}
   if(h.pulou){som.tocar('pulo');O.poeira(h,4,.55)}if(h.pousou){som.tocar('pouso');O.poeira(h,9)}O.passo(dt);
   if(h.pisou)som.tocar(c.dentro?(estado.roupa==='pijama'&&J.quem==='rachel'?'passoMacio':c.passo??'passoMadeira'):'passo');
@@ -232,9 +235,9 @@ function quadro(agora,manual){
 
 // ---- menus
 async function pausa(){
-  if(!J.vivo||viajando)return;if(ui.fecharJanela())return;if(ui.falando||J.travado)return;
-  J.travar(true);const v=await ui.abrir('Pausa',(c,fecha)=>{const g=ui.el('div','lista duas');for(const [id,n,f] of [['volta','Continuar',1],['mapa','Mapa da cidade'],['ajustes','Configurações'],['titulo','Salvar e ir para o menu']]){const b=ui.el('button','bt'+(f?' forte':''),n);b.onclick=()=>fecha(id);g.append(b)}c.append(g)},{larga:'560px'});
-  if(v==='mapa')await verMapa();if(v==='ajustes')await ajustes();if(v==='titulo'){J.salvar();location.reload();return}J.travar(false);
+  if(!J.vivo||viajando)return;if(combate.base.fechar()||ui.fecharJanela())return;if(ui.falando||J.travado)return;
+  J.travar(true);J.pausado=luta.ligada;const v=await ui.abrir('Pausa',(c,fecha)=>{const g=ui.el('div','lista duas');for(const [id,n,f] of [['volta','Continuar',1],['mapa','Mapa da cidade'],['ajustes','Configurações'],['titulo','Salvar e ir para o menu']]){const b=ui.el('button','bt'+(f?' forte':''),n);b.onclick=()=>fecha(id);g.append(b)}c.append(g)},{larga:'560px'});
+  if(v==='mapa')await verMapa();if(v==='ajustes')await ajustes();if(v==='titulo'){J.salvar();location.reload();return}J.pausado=false;J.travar(false);
 }
 // onde a moto ficou: na rua ou dentro da garagem (aí o mapa marca a porta dela)
 function motoNoMapa(m){const e=estado.moto;if(J.quem!=='rachel'||J.montada||!e)return null;if(e.cena==='garagem')return m.zonas.some(z=>z.id==='c1z1')?{x:64+14.75,z:12}:null;return e.x!==null&&m.zonas.some(z=>z.id===e.cena)?{x:e.x,z:e.z}:null}

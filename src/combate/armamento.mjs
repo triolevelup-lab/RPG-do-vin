@@ -9,7 +9,7 @@ export function armamento(R,equipe){
   function nova(id,cabe){
     const t=tipo(id,cabe);let c=t.copias.find(c=>c.livre);
     if(!c){if(t.copias.length>=t.cabe)return null;c={tipo:t,linha:t.copias.length,item:{x:0,y:0,z:0,g:0,k:1,l0:t.copias.length,pal:0,oculto:true}};t.copias.push(c);t.lista.push(c.item)}
-    c.livre=false;c.item.oculto=true;c.puxa=0;c.comFlecha=false;return c;
+    c.livre=false;c.fora=false;c.item.oculto=true;c.puxa=0;c.comFlecha=false;return c;
   }
   const guardar=c=>{c.livre=true;c.item.oculto=true};
   // matriz (coluna a coluna) vezes um deslocamento no espaço da arma, escrita no osso b da linha

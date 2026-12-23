@@ -10,7 +10,7 @@ const SOBE=.5055;// quanto o fundo da rua vira "para cima" na tela
 const naTela=(dx,dz)=>atan2(-dz*SOBE,dx);// a direção do mundo vista na tela
 
 // ---- cores que não são de ninguém
-const BRANCO=[1,1,1],PO=[.68,.62,.64],PO2=[.45,.41,.47],PEDRA=[.42,.40,.46],PEDRA2=[.62,.60,.66],BREU=[.055,.02,.085],BREU2=[.22,.07,.30],RUBRO=[1,.12,.16],ROSA=[1,.80,.78],SOMBRA=[.03,.02,.06],GELO=[.80,.93,1];
+const BRANCO=[1,1,1],PO=[.68,.62,.64],PO2=[.45,.41,.47],PEDRA=[.42,.40,.46],PEDRA2=[.62,.60,.66],BREU=[.055,.02,.085],BREU2=[.22,.07,.30],RUBRO=[1,.12,.16],ROSA=[1,.80,.78],SOMBRA=[.03,.02,.06],RACHA=[.085,.062,.105],GELO=[.80,.93,1];
 
 // ---- receitas das gotas. modo: 0 de frente para a câmera, 1 risco na direção do voo, 2 deitada no chão
 const G=(forma,luz,o)=>({forma,luz,modo:0,dura:[.3,.5],de:[.1,.1],ate:1,alt:1,ar:0,peso:0,a:1,brilho:.45,duro:0,clima:0,frente:.35,gasta:0,vira:0,estica:0,quica:false,cresce:.12,solto:0,...o});
@@ -437,7 +437,7 @@ export function efeitos(L){
   }
   fx.desenhar=B=>{
     L.destrocos.desenhar(B);
-    for(const m of MARCAS){const q=m.t/m.dura,a=1-suave(.6,1,q);B.chao(m.forma,false,m.x,.012,m.z,m.tam,m.tam,m.g,m.cor,m.a*a,m.cor,0,op(q*.4,.25,0,.012));if(m.quente&&m.t<m.quente){const w=1-m.t/m.quente;B.chao(m.forma,true,m.x,.016,m.z,m.tam*.98,m.tam*.98,m.g,m.luz,w,BRANCO,.45*w,op((1-w)*.5,0,0,.016))}}
+    for(const m of MARCAS){const q=m.t/m.dura,a=1-suave(.6,1,q);const D=m.forma==='rachadura'?1:.25,C=D===1?RACHA:m.cor;B.chao(m.forma,false,m.x,.012,m.z,m.tam,m.tam,m.g,C,m.a*a,C,0,op(q*.4,D,0,.012));if(m.quente&&m.t<m.quente){const w=1-m.t/m.quente;B.chao(m.forma,true,m.x,.016,m.z,m.tam,m.tam,m.g,m.luz,w*(D===1?.55:1),BRANCO,.40*w,op((1-w)*.5,0,0,.016));if(D===1)B.chao(m.forma,true,m.x,.018,m.z,m.tam,m.tam,m.g,m.luz,w,BRANCO,.6*w,op((1-w)*.6,1,0,.018))}}
     avisos(B);for(const c of CENAS)c.fn(B,c.t/c.dura,c.t);fitas(B);voos(B);gotas(B);placas(B);
   };
   // ================================================================ o cenário
