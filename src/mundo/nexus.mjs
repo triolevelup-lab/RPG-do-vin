@@ -1,5 +1,6 @@
-// Cidade 1: Nexus Prime. Cinco zonas roxas e azuis em volta do prédio da Rachel.
+// Cidade 1: Nexus Prime. Seis zonas roxas e azuis em volta do prédio da Rachel.
 import {T,misturar} from '../pecas/obra.mjs';
+import {escrever} from '../pecas/letreiros.mjs';
 import {mapaDaCidade} from './cidade.mjs';
 import {parados,motoParada,bolsaoDeMotos} from './estacionados.mjs';
 const ROXO=[.72,.44,1],AZUL=[.40,.74,1],ROSA=[1,.50,.80],OURO=[1,.76,.40],VERM=[1,.34,.36],MENTA=[.44,1,.78];
@@ -124,4 +125,48 @@ const estacao={id:'c1z5',col:1,lin:1,nome:'Estação Central',via:{x:36,norte:tr
     for(const [x,z] of [[4,33],[12,31.4],[20,31.4],[27.4,33],[27.6,36],[45,29.6],[52,34.6],[60,30],[54,36.4],[46,39.4]])Z.no(x,z,{passeio:true});
     Z.gente(24,30,{molde:'davi',s:61,nome:'Noah',falas:['Eu desenho a cidade todos os dias. Ela nunca fica igual.'],rotina:[[6,[24,33],'parado'],[12,[52.4,36.6],'parado'],[19,[13,33],'telefone']]});
   }};
-export const nexus=mapaDaCidade(1,'Nexus Prime',{...cores,arvores:arv},[eclipse,horizon,vektor,parque,estacao],{inicio:'c1z5',legenda:'A cidade das luzes roxas. Aqui fica a sua casa.'});
+// O distrito de tecnologia: a sede da Bytelab, o estacionamento dela e a pracinha do coração em pixels.
+const CIANO=[.36,.94,.92];
+const distrito={id:'c1z6',col:2,lin:1,nome:'Distrito Bytelab',faixas:[26.8],topo:6.2,arvores:['arvoreAlta','arvore2'],carros:8,motos:3,moldes:['byteF','byteM','sora','gael','mei'],gente:12,
+  monta(Z){
+    const {o,c}=Z;
+    Z.predio(0,11.6,{cor:[.30,.34,.56],neon:AZUL,terreo:'portaria',placa:'nuvem',andares:3,jeito:'reto',fac:1,s:6,tela:2,telaL:5});
+    Z.predio(11.8,30,{zf:9.6,d:9.4,id:'bytelab',cor:[.24,.33,.62],cor2:[.20,.25,.42],neon:CIANO,terreo:'empresa',porta:3.2,andares:8,jeito:'byte',topo:'nada',s:12,para:['bytelab','rua'],nome:'Bytelab',verbo:'Entrar na Bytelab'});
+    Z.predio(42,10.4,{cor:[.66,.62,.82],neon:ROXO,terreo:'portaria',placa:'pixel',andares:4,jeito:'reto',fac:4,s:9,sacada:3});
+    Z.predio(52.4,10,{id:'padaria',placa:'padaria',mostra:'cafe',cor:[.80,.66,.62],neon:OURO,luz:[1,.80,.54],andares:2,jeito:'degrau',fac:0,s:4,toldo:[.96,.66,.36],nome:'Padaria Bit',fechada:'"Voltamos na próxima fornada." O cheiro está aqui, o pão não.'});
+    Z.reservar('n',22.4,31.2);Z.reservar('n',33.4,38.6);Z.bloco(32,-.2,66,.6,{escuro:0});
+    // ---- a frente da Bytelab: piso claro, linhas de luz até a porta, escultura e as motos dos funcionários
+    Z.piso(12,9.65,41.8,14.2,[.74,.77,.90],T.piso,12);
+    o.parte({semSombra:true,semLinha:true},()=>{const y=.134;for(const s of [-1,1]){o.chao(Z.X(26.8+s*2.1)-.04,Z.W(9.8),Z.X(26.8+s*2.1)+.04,Z.W(17.3),y,{cor:CIANO,tipo:T.neon,b:.6});for(let i=0;i<5;i++)o.chao(Z.X(26.8+s*(2.5+i*.5))-.12,Z.W(13.6-i*.42)-.12,Z.X(26.8+s*(2.5+i*.5))+.12,Z.W(13.6-i*.42)+.12,y,{cor:i%2?CIANO:[.92,.94,1],tipo:i%2?T.neon:T.faixa,b:.5})}
+      // rampinha das motos
+      o.chao(Z.X(34.2),Z.W(14.1),Z.X(37.8),Z.W(17.42),.132,{cor:[.36,.35,.47],tipo:T.asfalto});for(const x of [34.24,37.76])o.chao(Z.X(x)-.05,Z.W(14.1),Z.X(x)+.05,Z.W(17.4),.138,{cor:[1,.84,.42],tipo:T.faixa})});
+    Z.por('cuboByte',17.2,12.2,.3);for(const [x,z] of [[13.4,12.6],[21,12.4]])Z.por('canteiro',x,z,0);for(const x of [22.6,31])Z.por('posteParque',x,13.6,0,{luz:[.80,.95,1]});for(const x of [23.7,24.6,29,29.9])Z.por('balizador',x,13.9);
+    bolsaoDeMotos(Z,36,11.9,[['moto',[.30,.52,.92]],['scooter',[.94,.94,1]],[null],['moto',[.36,.80,.78]],['scooter',[.96,.72,.40]]],0,CIANO);c.vagaByte={x:Z.X(36),z:Z.W(11.9)};
+    o.parte({},()=>{for(const s of [-1,1])o.caixa(Z.X(36+s*1.5),.12,Z.W(10.35),.08,1.5,.08,{cor:[.20,.19,.30],tipo:T.metal});o.caixa(Z.X(36),1.22,Z.W(10.35),3.4,.56,.10,{cor:[.10,.13,.27],tipo:T.brilho,ch:.03,sem:''});o.caixa(Z.X(36),1.24,Z.W(10.41),3.2,.025,.02,{cor:CIANO,tipo:T.neon,b:.9});escrever(o,'funcionarios',Z.X(36),1.52,Z.W(10.41),.34);
+      // a vaga dela tem o número da placa no chão
+      o.facetas([{p:[[-.52,0,1.02],[.52,0,1.02],[.52,0,.78],[-.52,0,.78]].map(([a,b,e])=>[Z.X(36)+a,.140+b,Z.W(11.9)+e])}],{cor:ROXO,tipo:T.neon,b:.6,linha:0})});Z.bloco(36,10.35,3.4,.2);
+    c.toque(Z.X(36),Z.W(12.2),1.0,'Olhar a vaga',async J=>{await J.diz(J.quem==='rachel'?'Vaga reservada: RCH 07. A minha moto merece.':'RCH 07. Uma vaga reservada, bem cuidada. Deve ser de alguém importante aqui.')},{quando:()=>!globalThis.HORIZONTE?.montada&&globalThis.HORIZONTE?.estado.moto?.cena!=='c1z6'});
+    // ---- estacionamento no sul: entrada pela rua, vagas dos dois lados e carregadores
+    const ASF=[.35,.335,.45],BR=[.92,.90,.98],tinta=(x0,z0,x1,z1,cor=BR)=>o.chao(Z.X(x0),Z.W(z0),Z.X(x1),Z.W(z1),.137,{cor,tipo:T.faixa});Z.reservar('s',42.6,49.6);
+    o.parte({semSombra:true,semLinha:true},()=>{o.chao(Z.X(36.4),Z.W(28.7),Z.X(63.2),Z.W(43.2),.130,{cor:ASF,tipo:T.asfalto});o.chao(Z.X(43.4),Z.W(24.78),Z.X(48.8),Z.W(28.8),.131,{cor:ASF,tipo:T.asfalto});for(const x of [43.44,48.76])tinta(x-.05,24.8,x+.05,28.8,[1,.84,.42]);
+      for(let i=0;i<=9;i++)tinta(37.2+i*2.8-.05,37.7,37.2+i*2.8+.05,42.7);tinta(37.2,42.62,62.4,42.72);for(let i=0;i<=4;i++)tinta(51.2+i*2.8-.05,29,51.2+i*2.8+.05,33.6);
+      const seta=(x,z,g)=>o.em([Z.X(x),.139,Z.W(z)],g,()=>o.facetas([{p:[[-.09,0,-.9],[-.09,0,.25],[.09,0,.25],[.09,0,-.9]]},{p:[[-.34,0,.2],[0,0,.78],[.34,0,.2]]}],{cor:BR,tipo:T.faixa,linha:0}));seta(44.8,27.4,0);seta(47.4,27.4,Math.PI);seta(41,35.6,-Math.PI/2);seta(55,35.6,Math.PI/2)});
+    parados(c,[['carroSedan',Z.X(38.6),Z.W(40.2),Math.PI,[.90,.91,.98]],['carroMini',Z.X(41.4),Z.W(40),0,[.36,.80,.80]],['carroSuv',Z.X(47),Z.W(40.2),Math.PI,[.24,.32,.60]],['carroSedan',Z.X(49.8),Z.W(40.2),Math.PI,[.86,.40,.48]],['carroMini',Z.X(55.4),Z.W(40),Math.PI,[1,.74,.40]],['carroSuv',Z.X(61),Z.W(40.2),0,[.92,.92,.99]],['carroSedan',Z.X(52.6),Z.W(31.2),0,[.44,.40,.66]],['carroMini',Z.X(58.2),Z.W(31.3),0,[.96,.66,.80]]]);
+    for(let i=0;i<4;i++)Z.por('carregador',38.6+i*5.6,43.0,Math.PI);for(const [x,z] of [[36.1,36],[63.4,36],[50.4,29.4]])Z.por('posteParque',x,z,0,{luz:[.80,.92,1]});Z.fila('cerca',36,43.75,64,43.75);Z.fila('cerca',35.6,29.2,35.6,34.2);Z.fila('cerca',35.6,37.6,35.6,43.6);
+    o.parte({some:0,casa:0},()=>{for(const s of [-1,1])o.caixa(Z.X(46.1+s*3.1),.12,Z.W(29.0),.20,3.0,.20,{cor:[.20,.19,.30],tipo:T.metal,ch:.03});o.caixa(Z.X(46.1),2.72,Z.W(29.0),6.6,.60,.18,{cor:[.10,.13,.27],tipo:T.brilho,ch:.04,sem:''});o.caixa(Z.X(46.1),2.70,Z.W(29.1),6.4,.035,.02,{cor:CIANO,tipo:T.neon,b:.9});escrever(o,'visitantes',Z.X(46.1),3.03,Z.W(29.1),.36)});for(const s of [-1,1])Z.bloco(46.1+s*3.1,29,.3,.3);
+    // ---- pracinha: um coração em pixels no chão, bancos e almoço ao ar livre
+    Z.piso(1,28.7,34.8,43.2,[.62,.63,.80],T.piso,16);const H=['.XX...XX.','XXXX.XXXX','XXXXXXXXX','XXXXXXXXX','.XXXXXXX.','..XXXXX..','...XXX...','....X....'];
+    o.parte({semSombra:true,semLinha:true},()=>H.forEach((l,j)=>[...l].forEach((q,i)=>{if(q!=='X')return;const x=11.2+i*1.42,z=30.6+j*1.5,k=(i+j)/16,b=(i*7+j*5)%4;o.chao(Z.X(x)+.05,Z.W(z)+.05,Z.X(x+1.42)-.05,Z.W(z+1.5)-.05,.136,{cor:misturar(misturar([1,.46,.70],[.62,.44,1],k),[1,1,1],b===0?.28:b*.05),tipo:T.piso,x:20,b:.6})})));
+    Z.luz(17.6,35.6,6,[1,.62,.86],.6);
+    Z.grama(1.4,29.6,7.4,42.8);Z.grama(28.4,29.6,34.4,42.8);for(const [t,x,z] of [['arvoreAlta',3,31.4],['arvoreRosa',5.4,35],['arvoreAlta',3.2,39],['arvoreRosa',5.6,41.8],['arvoreAlta',32.6,31.4],['arvoreRosa',30.2,35.2],['arvoreAlta',32.4,39],['arvoreRosa',30,41.8]])Z.por(t,x,z,x);
+    for(const [x,z,g] of [[8.8,32.6,Math.PI/2],[8.8,38,Math.PI/2],[26.8,32.6,-Math.PI/2],[26.8,38,-Math.PI/2]])Z.por('banco',x,z,g);for(const [x,z] of [[9.4,29.8],[26,29.8],[9.4,42.4],[26,42.4]])Z.por('posteParque',x,z);
+    Z.por('carrinho',11.6,41.8,0);Z.por('mesaCafe',23.6,41.4,0,{cor:[.40,.80,.86]});Z.por('maquina',10.8,29.6,0);Z.por('totem',24.4,29.7);Z.por('bicicletas',30.6,28.4,0);
+    Z.fila('cerca',.2,43.75,35.6,43.75);
+    // ---- gente
+    Z.gente(23.2,11.2,{molde:'guarda',s:5,nome:'Seu Moacir',faz:'parado',fixo:true,falas:['Bom dia! Crachá no peito e sorriso no rosto.','Se a moto estiver na faixa azul, eu mesmo cuido dela.']});
+    Z.conversa(20,14.9,0,{molde:'byteF'},{molde:'byteM'});Z.conversa(23.4,36.6,.2,{molde:'gael'},{molde:'byteF'});Z.gente(31.6,12.2,{faz:'telefone',molde:'byteM',s:18,g:.4});Z.gente(41.2,31.6,{molde:'robo',s:9,faz:'parado',g:.5,falas:['Estacionamento: 62% ocupado. Humor: 100% disponível.']});
+    Z.gente(11.6,40.5,{molde:'mei',s:12,nome:'Dona Mei',faz:'parado',fixo:true,g:0,falas:['Pastel de vento, pastel de queijo e pastel de bug.','O de bug é o mais vendido por aqui. Ninguém sabe por quê.']});
+    for(const [x,z] of [[26.8,12.6],[20.6,14.2],[32.4,14.4],[10,34.6],[25.6,35.4],[17.6,29.6],[17.6,42.6],[39,35.6],[52,35.6],[61,35.6]])Z.no(x,z,{passeio:true});
+    Z.gente(9,31,{molde:'sora',s:37,nome:'Pietra',falas:['A Bytelab está contratando. Eu desenho os ícones deles!','O coração da praça foi ideia minha. Quarenta e seis pixels de amor.'],rotina:[[6,[12.4,30.2],'parado'],[12,[22.6,40.4],'parado'],[18,[28,15.2],'telefone']]});
+  }};
+export const nexus=mapaDaCidade(1,'Nexus Prime',{...cores,arvores:arv},[eclipse,horizon,vektor,parque,estacao,distrito],{inicio:'c1z5',legenda:'A cidade das luzes roxas. Aqui fica a sua casa.'});

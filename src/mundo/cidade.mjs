@@ -8,13 +8,13 @@ export const LARGO=64,FUNDO=44;
 // Faixas de cada zona, do fundo para a frente: prédios, calçada, rua, calçada, praça.
 export const LOTE=14,RUA0=17.6,RUA1=24.6,PRACA=28.2,MEIO=(RUA0+RUA1)/2,CALCADA=.12,MEIA=3.5,LADO=5.2;
 const PEDRA=[.62,.60,.72],ASFALTO=[.30,.285,.39],GUIA=[.76,.74,.85],VERDE=[.40,.62,.43],AREIA=[.93,.84,.70],AZUL=[.42,.74,1],NEON=[.72,.46,1],QUENTE=[1,.80,.52];
-const raio={arvore1:.34,arvore2:.34,arvoreRosa:.34,arvoreRoxa:.34,arvoreOuro:.34,arvoreAlta:.34,palmeira:.30,poste:.16,posteParque:.13,balizador:.10,hidrante:.16,placaOnibus:.09,holograma:.98,fonte:2.6,arbusto:.42,pedra:.36,mesaCafe:.42,estatua:.95,lixeira:.30,cone:.16,semaforo:.12},
+const raio={arvore1:.34,arvore2:.34,arvoreRosa:.34,arvoreRoxa:.34,arvoreOuro:.34,arvoreAlta:.34,palmeira:.30,poste:.16,posteParque:.13,cuboByte:1.0,balizador:.10,hidrante:.16,placaOnibus:.09,holograma:.98,fonte:2.6,arbusto:.42,pedra:.36,mesaCafe:.42,estatua:.95,lixeira:.30,cone:.16,semaforo:.12},
   caixas={banco:[1.7,.6],canteiro:[2,.74],totem:[.8,.34],maquina:[1,.72],carrinho:[2.1,1],bicicletas:[2.2,.7],cerca:[2,.46],grade:[2,.14],gradeZ:[.14,2],quiosque:[2.6,2.2]};
 // o quanto cada peça alta tapa quem passa atrás: meia largura, de que altura até qual altura
-const COBRE={arvore:[1.35,1.7,4.0],arvoreAlta:[.85,.9,4.4],palmeira:[1.35,2.9,4.3],quiosque:[1.7,0,3.6],parada:[2.35,0,2.9],letreiroParque:[2.1,2.4,3.4],letreiroJardim:[2.1,2.4,3.4],carrinho:[1.15,0,2.5],mesaCafe:[1.2,1.8,2.5],guardaSol:[1.2,1.6,2.2],totem:[.42,0,2.1],maquina:[.52,0,2.0],estatua:[1,0,3.6],holograma:[1.3,0,3.2],nome:[3.2,0,1.9]};
+const COBRE={arvore:[1.35,1.7,4.0],arvoreAlta:[.85,.9,4.4],palmeira:[1.35,2.9,4.3],quiosque:[1.7,0,3.6],parada:[2.35,0,2.9],letreiroParque:[2.1,2.4,3.4],letreiroJardim:[2.1,2.4,3.4],carrinho:[1.15,0,2.5],mesaCafe:[1.2,1.8,2.5],guardaSol:[1.2,1.6,2.2],totem:[.42,0,2.1],maquina:[.52,0,2.0],estatua:[1,0,3.6],holograma:[1.3,0,3.2],cuboByte:[1.1,0,3.0],nome:[3.2,0,1.9]};
 export const ehArvore=t=>t.startsWith('arvore')||t==='palmeira';
 export function zona(def,mapa){
-  const ox=def.col*LARGO,oz=def.lin*FUNDO,L={x0:ox,x1:ox+LARGO,z0:oz,z1:oz+FUNDO},viz=mapa.vizinhos(def),c=novaCena(def.id,def.nome,L,{alto:11,porMetro:4,cidade:def.cidade,parte:mapa.nome,topo:def.lin===0?6.2:1.55});
+  const ox=def.col*LARGO,oz=def.lin*FUNDO,L={x0:ox,x1:ox+LARGO,z0:oz,z1:oz+FUNDO},viz=mapa.vizinhos(def),c=novaCena(def.id,def.nome,L,{alto:11,porMetro:4,cidade:def.cidade,parte:mapa.nome,topo:def.topo??(def.lin===0?6.2:1.55)});
   c.zona=def;c.viz=viz;c.arvores=[];c.assentos=[];c.nos=[];c.ligas=[];c.faixas=[];c.gentes=[];c.portas=[];c.vias=def.via;c.reserva=[];
   const o=c.obra,P=def.cores??mapa.cores,X=x=>ox+x,W=z=>oz+z,vx=def.via?.x,N=!!def.via?.norte,S=!!def.via?.sul,Z={c,o,X,W,ox,oz,def,mapa};
   // ---- chão
@@ -71,7 +71,7 @@ export function zona(def,mapa){
     if(op.solto!==true){const r=raio[t],b=caixas[t];if(r)c.redondo(q.x,q.z,r*(op.sx??1),{escuro:r>.3?1:0});else if(b){const v=Math.abs(Math.sin(g))>.7;c.bloco(q.x,q.z,(v?b[1]:b[0])*(op.sx??1),(v?b[0]:b[1])*(op.sx??1),{escuro:.7})}}
     if(COBRE[t]||ehArvore(t)){q.some=0;q.cobre=COBRE[t]??COBRE.arvore;c.arvores.push(q)}
     if(t==='poste')c.luz(q.x+Math.sin(g)*1.0,q.z+Math.cos(g)*1.0,5.6,op.luz??QUENTE,.95);if(t==='posteParque')c.luz(q.x,q.z,4.6,op.luz??[1,.84,.60],.85);
-    if(t==='holograma')c.luz(q.x,q.z,5,[.55,.55,1],.9);if(t==='maquina')c.luz(q.x,q.z+.9,2.4,[.72,.80,1],.8);if(t==='totem')c.luz(q.x,q.z+.7,1.8,AZUL,.7);if(t==='canteiro')c.luz(q.x,q.z+.5,1.5,NEON,.4);if(t==='fonte')c.luz(q.x,q.z,5,AZUL,.7);if(t==='balizador')c.luz(q.x,q.z,1.2,AZUL,.4);if(t==='carrinho')c.luz(q.x,q.z+.8,2.8,QUENTE,.9);
+    if(t==='holograma')c.luz(q.x,q.z,5,[.55,.55,1],.9);if(t==='cuboByte')c.luz(q.x,q.z,3.6,[.36,.90,.95],.5);if(t==='maquina')c.luz(q.x,q.z+.9,2.4,[.72,.80,1],.8);if(t==='totem')c.luz(q.x,q.z+.7,1.8,AZUL,.7);if(t==='canteiro')c.luz(q.x,q.z+.5,1.5,NEON,.4);if(t==='fonte')c.luz(q.x,q.z,5,AZUL,.7);if(t==='balizador')c.luz(q.x,q.z,1.2,AZUL,.4);if(t==='carrinho')c.luz(q.x,q.z+.8,2.8,QUENTE,.9);
     if(t==='banco'){const s=Math.sin(g),k=Math.cos(g);for(const e of [-.42,.42])c.assentos.push({x:q.x+k*e+s*.02,z:q.z-s*e+k*.02,g,y:.39,banco:q});c.toque(q.x+s*.5,q.z+k*.5,.85,'Sentar','sentar',{lugar:{x:q.x+k*.0+s*.02,z:q.z+k*.02,g,y:.39,fundo:.0},icone:'senta',quando:()=>!q.cheio});Z.no(x+s*1.15,z+k*1.15,{passeio:true});}
     if(t==='mesaCafe')Z.no(x,z+1.5,{passeio:true});if(t==='mesaCafe')for(const s of [-1,1])c.assentos.push({x:q.x+Math.cos(g)*s*.80,z:q.z-Math.sin(g)*s*.80,g:g-s*Math.PI/2,y:.39,cafe:true});
     return q;

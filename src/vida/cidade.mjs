@@ -3,6 +3,7 @@
 // calçada, atravessa na faixa, faz o que tinha para fazer e escolhe de novo.
 import {SEN,COS} from '../nucleo/render.mjs';
 import {daRua} from '../gente/npcs.mjs';
+import {SENTADOS} from '../gente/movimentos.mjs';
 import {sairDoPredio} from '../jogo/viagem.mjs';
 const sorteio=L=>L[Math.floor(Math.random()*L.length)],entre=(a,b)=>a+(b-a)*Math.random();
 const enxerga=(c,a,b)=>{const d=Math.hypot(a.x-b.x,a.z-b.z),n=Math.ceil(d/.45);for(let i=0;i<=n;i++){const u=i/Math.max(1,n);if(c.naRua(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u,-.15))return false}return true};
@@ -76,7 +77,7 @@ export function cidadeViva(J,povo){
   const SENTADO=.42;// altura do assento na pose gravada
   v.passo=dt=>{
     if(!c)return;const h=J.h,m=c.colisor.moveis;m.length=0;
-    for(const n of gente){if(n.oculto||n.piloto)continue;if(n.base!=='sentado')m.push({x:n.x,z:n.z,r:.20})}
+    for(const n of gente){if(n.oculto||n.piloto)continue;if(!SENTADOS.has(n.base))m.push({x:n.x,z:n.z,r:.20})}
     if(c.transito)for(const k of [...c.transito.carros,...(c.transito.onibus?[c.transito.onibus]:[])])if(k.r&&Math.abs(k.corpo.x-h.x)<9)m.push(k.corpo);
     povo.passo(dt,ctx);
     for(const p of c.portas??[])if(p.npc>0)p.npc-=dt;

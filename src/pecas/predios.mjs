@@ -66,6 +66,43 @@ function terreoEntrada(o,w,D,p,neon){
   o.caixa(dx,h,.05,l+.52,.24,.24,{cor:GRAF,tipo:T.metal,ch:.02,sem:''});led(o,dx,h+.02,.176,l+.3,.05,.02,neon,.9);
   if(p.placa)escrever(o,p.placa,dx,3.18,.05,.62,{max:Math.min(w*.8,6)});
 }
+// Sede da Bytelab: saguão de vidro alto entre colunas brancas, marquise larga e o nome aceso em cima dela.
+function terreoEmpresa(o,w,D,p,neon){
+  const {porta:l=3.0,dx=0,cor2}=p,BR=[.90,.91,.98],h=TERREO-.30,F=.60;
+  o.caixa(0,0,-D/2-F/2,w,TERREO,D-F,{cor:cor2,tipo:T.fosco,sem:'b'});
+  const a=dx-l/2-.16,b=dx+l/2+.16;
+  for(const [i,j] of [[-w/2+.5,a],[b,w/2-.5]]){const k=j-i,m=(i+j)/2,n=Math.max(1,Math.round(k/2.1));
+    // vidro com o saguão aceso atrás: balcão, plantas e gente em sombra
+    o.placa([i,.16,-F+.02],[j,.16,-F+.02],h-.16,{cor:[.27,.37,.60],tipo:T.noturna,b:.45});
+    for(let q=0;q<n;q++){const X=i+(q+.5)*k/n;if(q%2)o.torno(X,.16,-F+.16,[[0,.16],[.36,.21]],{cor:BR,tipo:T.brilho,lados:12}),moita(o,X,.50,-F+.17,.30,q+3);else o.caixa(X,.16,-F+.14,k/n*.62,.62,.16,{cor:[.34,.44,.72],tipo:T.brilho,ch:.02}),o.placa([X-.42,1.12,-F+.06],[X+.42,1.12,-F+.06],.56,{tipo:T.tela,x:q%4?5:2,s:q*3+1,cor:neon})}
+    for(let q=0;q<=n;q++)o.caixa(i+q*k/n,.10,-.10,.07,h-.10,.12,{cor:GRAF,tipo:T.metal});o.caixa(m,1.98,-.10,k,.06,.10,{cor:GRAF,tipo:T.metal});o.caixa(m,.0,-F/2,k,.16,F,{cor:clarear(BR,.86),tipo:T.marmore,sem:'bn'});led(o,m,.13,.01,k,.03,.02,neon,.8)}
+  // colunas brancas arredondadas na frente do vidro
+  for(const X of [-w/2+.32,a-.02,b+.02,w/2-.32])o.caixa(X,0,-.16,.46,TERREO,.74,{cor:BR,tipo:T.brilho,ch:.06});
+  for(const s of [-1,1])led(o,dx+s*(l/2+.02),.10,.02,.05,h-.2,.05,neon,.95);
+  o.caixa(dx,0,-F+.01,l,h,.012,{cor:[.30,.39,.62],tipo:T.noturna,b:.5});o.caixa(dx,0,-F/2,l,.015,F,{cor:clarear(BR,.9)});
+  o.caixa(0,h,-.20,w,TERREO-h,.90,{cor:BR,tipo:T.brilho,sem:'n',ch:.03});
+  // marquise e o nome
+  const M=l+4.6;o.caixa(dx,2.72,1.02,M,.16,2.1,{cor:BR,tipo:T.brilho,ch:.05,sem:''});for(let i=0;i<4;i++)o.caixa(dx-M/2+.25+(i+.5)*(M-.5)/4,2.875,.86,(M-.5)/4-.12,.02,1.42,{cor:[.42,.58,.92],tipo:T.vidro,sem:'n'});
+  // o nome em pé na beira da marquise: é ele que se vê da rua
+  o.caixa(dx,2.88,1.93,5.5,.98,.10,{cor:[.075,.10,.22],tipo:T.brilho,ch:.04,sem:''});escrever(o,'byte',dx,3.37,1.99,.90,{max:5.1,b:1});led(o,dx,2.92,1.985,5.3,.03,.02,neon,.9);led(o,dx,2.76,2.08,M-.1,.07,.03,neon,1);o.caixa(dx,2.695,1.0,M-.8,.03,.5,{cor:[.90,.97,1],tipo:T.noturna,b:.9,sem:'t'});for(const s of [-1,1])o.caixa(dx+s*(M/2-.30),0,1.78,.16,2.74,.16,{cor:clarear(GRAF,1.1),tipo:T.metal,ch:.03});
+  o.chao(dx-l/2-.1,.05,dx+l/2+.1,2.2,.012,{cor:[.17,.24,.46],tipo:T.tecido});
+}
+// A torre: vidro azul entre lâminas brancas e um canto que se desmancha em cubos, como pixels.
+function torreByte(o,w,D,H0,andares,neon,s){
+  const BR=[.90,.91,.98],AZ=[.24,.33,.62],y=TERREO,h=andares*ANDAR,l=w*.60,x=-w*.10,vidro=(X,Y,Z,a,b,c,f=2,k=AZ,q=0)=>o.caixa(X,Y,Z,a,b,c,{cor:k,tipo:T.fachada,x:f|(q<<4),s:(s*17+q*31)&255,b:.5,sem:'b',topo:{cor:[.40,.40,.56],tipo:T.fosco}});
+  // embasamento largo de um andar, com o nome sobre a porta
+  vidro(0,y,-D/2-.05,w,ANDAR,D-.1,1,[.36,.44,.70],1);for(const q of [0,1])o.caixa(0,y+q*ANDAR-.10,-D/2+.02,w+.22,.24,D+.12,{cor:BR,tipo:T.brilho,ch:.04,sem:''});led(o,0,y+ANDAR-.13,.10,w,.04,.03,neon,.9);
+  o.caixa(0,y+.52,.10,7.6,2.10,.16,{cor:[.075,.10,.22],tipo:T.brilho,ch:.05,sem:''});escrever(o,'bytelab',0,y+1.60,.20,1.86,{max:7.0,b:1});for(const q of [.56,2.56])led(o,0,y+q,.185,7.3,.035,.02,neon,.9);
+  // corpo principal recuado, com lâminas verticais
+  const Y=y+ANDAR,h2=h-ANDAR,z=-1.2;vidro(x,Y,z-(D-1.2)/2,l,h2,D-1.2,2,AZ,2);
+  const n=6;for(let i=0;i<=n;i++)o.caixa(x-l/2+i*l/n,Y,z+.10,i%n?.12:.34,h2+.3,.34,{cor:BR,tipo:T.brilho,ch:.02});for(let f=1;f*2<andares;f++)o.caixa(x,Y+f*2*ANDAR-.09,z+.05,l,.18,.18,{cor:clarear(BR,.95),tipo:T.brilho});
+  for(const e of [-1,1])led(o,x+e*(l/2+.02),Y+.2,z+.29,.06,h2-.2,.04,neon,.9);
+  // ala direita mais baixa, com jardim no terraço
+  const m=w*.30,X=w/2-m/2-.2,a=Math.max(1,andares-4);vidro(X,Y,-D/2-.5,m,a*ANDAR,D-1.4,3,[.62,.66,.86],3);o.caixa(X,Y+a*ANDAR-.06,-D/2-.5,m+.2,.24,D-1.2,{cor:BR,tipo:T.brilho,ch:.03,sem:''});for(let i=0;i<4;i++)moita(o,X-m/2+.7+i*(m-1.2)/3,Y+a*ANDAR+.16,-.75,.38,i+5);
+  // pixels: cubos que saem do canto da torre e vão rareando
+  const r=sorte(41),P=1.02;for(let i=0;i<5;i++)for(let j=0;j<9;j++){const longe=i*.21+Math.abs(j-3.2)*.085;if(r()<longe)continue;const c=r(),k=.82-.10*i+.12*r(),cx=x+l/2+.55+i*P,cy=Y+.7+j*P,cz=z+.05-(i%2)*.35-.25*r();o.caixa(cx,cy,cz,k,k,k,{cor:c<.42?BR:c<.74?AZ:[.46,.88,.96],tipo:c<.74?T.brilho:T.noturna,b:.5,ch:.04,sem:''});if(c>.42&&c<.60)led(o,cx,cy+k-.05,cz+k/2+.005,k*.86,.04,.01,neon,.9)}
+  o.caixa(x,Y+h2,z-(D-1.2)/2,l+.24,.30,D-1.0,{cor:BR,tipo:T.brilho,ch:.04,sem:''});
+}
 const sacadas=(o,w,y,n,andares,neon,s)=>{const r=sorte(s);for(let f=1;f<andares;f++)for(let i=0;i<n;i++){if(r()<.18)continue;const l=w/n*.74,X=-w/2+(i+.5)*w/n,Y=y+f*ANDAR+.10;o.caixa(X,Y,.42,l,.12,.86,{cor:clarear(METAL,1.2),ch:.015,sem:''});o.caixa(X,Y+.12,.82,l,.66,.03,{cor:[.40,.50,.74],tipo:T.vidro,sem:''});for(const q of [-1,1])o.caixa(X+q*l/2,Y+.12,.42,.03,.66,.82,{cor:[.40,.50,.74],tipo:T.vidro,sem:''});o.caixa(X,Y+.78,.82,l+.04,.04,.06,{cor:GRAF,tipo:T.metal,sem:''});if(r()<.6)moita(o,X-l*.3,Y+.12,.62,.20,f*7+i);if(r()<.4)led(o,X,Y+.02,.865,l,.03,.01,neon,.5)}};
 const telhados={
   ar(o,w,D,y,r){for(let i=0;i<Math.min(4,w/2.4);i++){const X=-w/2+1.2+i*2.3,Z=-D*(.3+.4*r());o.caixa(X,y,Z,1.15,.75,.95,{cor:[.72,.72,.82],ch:.04});o.torno(X,y+.75,Z,[[0,.36],[.06,.36]],{cor:GRAF,lados:14});o.torno(X,y+.80,Z,[[0,.10],[.03,.10]],{cor:METAL,tipo:T.metal,lados:8})}o.tubo([[-w*.3,y+.3,-D*.8],[w*.3,y+.3,-D*.8],[w*.3,y+.0,-D*.5]],.13,{cor:METAL,tipo:T.metal,lados:7})},
@@ -84,8 +121,9 @@ export function erguer(o,c,p){
     const corpo=(X,y,Z,l,h,f,k,op={})=>o.caixa(X,y,Z,l,h,f,{cor:k,tipo:T.fachada,x:(op.fac??fac)|((op.n??Math.floor(s*7)%3)<<4),s:s*17&255,b:.5,sem:'b',topo:{cor:misturar(k,[.40,.38,.52],.6),tipo:T.fosco}});
     const beiral=(X,y,Z,l,f,k=p.cor2,h=.24)=>o.caixa(X,y,Z,l+.16,h,f+.16,{cor:clarear(k,1.25),tipo:T.fosco,ch:.03,sem:''});
     o.parte({some:0,casa:1,vol,id:p.id},()=>{
-      ({loja:terreoLoja,portaria:terreoPortaria,garagem:terreoGaragem,entrada:terreoEntrada})[terreo](o,w,D,p,neon);
+      ({loja:terreoLoja,portaria:terreoPortaria,garagem:terreoGaragem,entrada:terreoEntrada,empresa:terreoEmpresa})[terreo](o,w,D,p,neon);
       const y=TERREO,h=andares*ANDAR;let yt=H,wt=w,Dt=D,zt=0;
+      if(jeito==='byte')return torreByte(o,w,D,H,andares,neon,s);
       if(andares>0){
         if(jeito==='reto'){corpo(0,y,-D/2,w,h,D,cor);for(const q of [-1,1])o.caixa(q*(w/2-.13),y,.02,.26,h,.16,{cor:clarear(cor,1.16)});for(let f=1;f<andares;f++)o.caixa(0,y+f*ANDAR-.09,.03,w,.16,.12,{cor:clarear(cor,1.12)})}
         else if(jeito==='degrau'){const a=Math.max(1,Math.ceil(andares*.4));corpo(0,y,-D/2,w,a*ANDAR,D,cor);beiral(0,y+a*ANDAR,-D/2,w,D);for(let i=0;i<w/1.4;i++)moita(o,-w/2+.7+i*1.4,y+a*ANDAR+.2,-.55,.34,i);wt=w*.78;Dt=D-2.2;zt=-2.2;if(andares>a){corpo(0,y+a*ANDAR,-2.2-Dt/2,wt,(andares-a)*ANDAR,Dt,clarear(cor,1.1),{fac:p.fac2??2});led(o,-wt/2+.05,y+a*ANDAR+.2,-2.17,.06,(andares-a)*ANDAR-.4,.04,neon,.8);led(o,wt/2-.05,y+a*ANDAR+.2,-2.17,.06,(andares-a)*ANDAR-.4,.04,neon,.8)}else{yt=y+a*ANDAR;wt=w;Dt=D;zt=0}}
@@ -110,9 +148,9 @@ export function erguer(o,c,p){
   }else
   if(l&&p.para){c.bloco((x0+x+dx-l/2)/2,z-.31,x+dx-l/2-x0,.62);c.bloco((x1+x+dx+l/2)/2,z-.31,x1-x-dx-l/2,.62);c.bloco(x,z-.62-(D-.62)/2,w,D-.62)}else c.bloco(x,z-D/2,w,D);
   // porta de correr e luz da vitrine
-  if(l){const q={id:p.id,x:x+dx,z:z-.2,folha:'portaVidro',folhas:[],para:p.para,trancada:!p.para,chega:[x+dx,z+.75,0],nome:p.nome,larg:l,loja:terreo==='loja'};q.folhas.push(c.por('portaVidro',{x:x+dx,y:Y0,z:z-.42,g:0,sx:l,sy:terreo==='portaria'?1.17:1.11,sz:1,fase:0,porta:q}));(c.portas??=[]).push(q);
+  if(l){const q={id:p.id,x:x+dx,z:z-.2,folha:terreo==='empresa'?'portaClara':'portaVidro',folhas:[],para:p.para,trancada:!p.para,chega:[x+dx,z+.75,0],nome:p.nome,larg:l,loja:terreo==='loja'};q.folhas.push(c.por(q.folha,{x:x+dx,y:Y0,z:z-.42,g:0,sx:l,sy:terreo==='portaria'?1.17:terreo==='empresa'?1.42:1.11,sz:1,fase:0,porta:q}));(c.portas??=[]).push(q);
     if(p.para)c.saida(x+dx-l/2+.1,z-.62,x+dx+l/2-.1,z-.12,p.para,{porta:q,acao:p.acao});else if(p.toque!==false)c.toque(x+dx,z+.35,.8,p.nome??'Porta',J=>J.diz(p.fechada??'Fechado agora. Talvez mais tarde.'),{icone:'porta'});
     if(p.para)c.toque(x+dx,z+.25,.9,p.verbo??'Entrar',(J)=>p.acao?p.acao():J.irPara(...p.para,{modo:'porta'}).then(()=>'segue'),{icone:'porta'});}
-  const lc=terreo==='loja'?misturar(p.luz??QUENTE,neon,.3):neon;for(let i=0,n=Math.max(1,Math.round(w/3.4));i<n;i++)c.luz(x0+(i+.5)*w/n,z+1.1,3.0,lc,terreo==='garagem'?.35:.72,{sz:.9});
+  const lc=terreo==='loja'?misturar(p.luz??QUENTE,neon,.3):neon;for(let i=0,n=Math.max(1,Math.round(w/3.4));i<n;i++)c.luz(x0+(i+.5)*w/n,z+1.1,3.0,lc,terreo==='garagem'?.35:terreo==='empresa'?.26:.72,{sz:.9});
   return {H,x0,x1};
 }

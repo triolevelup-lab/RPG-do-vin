@@ -103,11 +103,11 @@ J.irPara=async(id,chegada,{modo='porta',titulo,antes,depois}={})=>{
     J.travar(true);let L=null;
     if(modo==='porta'){som.tocar('porta');await ui.escuro(1,170)}else{await ui.escuro(1,220);L=ui.carregar(titulo??'');ui.escuro(0,10);await L.vai(.25)}
     await antes?.();await L?.vai(.45);const c=abrirCena(id,{});await L?.vai(.8);
-    const p=c.portas?.find(p=>p.id===chegada),q=p?p.chega:Array.isArray(chegada)?chegada:c.nasce??[0,0,0];h.levar(q[0],q[1],q[2]??0);if(J.montada)moto.parar();for(let i=0;i<12;i++)h.posar(1/40);mirarJa();desenhar();await quadroLivre();
+    const p=c.portas?.find(p=>p.id===chegada),q=p?p.chega:typeof chegada==='function'?chegada(c):Array.isArray(chegada)?chegada:c.nasce??[0,0,0];h.levar(q[0],q[1],q[2]??0);if(J.montada)moto.parar();for(let i=0;i<12;i++)h.posar(1/40);mirarJa();desenhar();await quadroLivre();
     if(L){for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await L.fim()}else ui.escuro(0,240);
     viajando=false;if(depois)await depois();else J.travar(false);
   }
-  const c=J.cena;if(c.nome&&(modo!=='zona'||!c.dentro)&&!h.oculto)ui.lugar(c.nome,c.parte??'');viajando=false;if(!J.travado)J.salvar();
+  const c=J.cena;if(c.nome&&(modo!=='zona'||!c.dentro)&&!h.oculto)ui.lugar(c.nome,c.parte??'');viajando=false;c.entrou?.(J);if(!J.travado)J.salvar();
 };
 // Saídas do mapa: portas, corredores que continuam e a borda da zona.
 function verSaidas(){
@@ -183,7 +183,7 @@ function quadro(agora,manual){
   if(J.montada&&!moto.ocupada){moto.pilotar(en,dt,c.colisor,c.chaoEm);h.passo({},dt,null,c.chaoEm)}else h.passo(en,dt,J.semColisao?null:c.colisor,c.chaoEm);gole.passo(dt);moto.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro;
   if(h.pulou){som.tocar('pulo');O.poeira(h,4,.55)}if(h.pousou){som.tocar('pouso');O.poeira(h,9)}O.passo(dt);
   if(h.pisou)som.tocar(c.dentro?(estado.roupa==='pijama'&&J.quem==='rachel'?'passoMacio':c.passo??'passoMadeira'):'passo');
-  for(const p of c.portas??[]){if(!p.folhas)continue;const d=Math.hypot(h.x-p.x,h.z-p.z),q=p.abrir??(p.npc>0||!p.trancada&&!p.cabine&&p.para&&d<1.45?1:0);p.ab=(p.ab??0)+(q-(p.ab??0))*(1-Math.exp(-dt*9));for(const f of p.folhas)f.fase=p.ab*(p.folha==='elevador'||p.folha==='portaVidro'?.46:.94)}
+  for(const p of c.portas??[]){if(!p.folhas)continue;const d=Math.hypot(h.x-p.x,h.z-p.z),q=p.abrir??(p.npc>0||!p.trancada&&!p.cabine&&p.para&&d<1.45?1:0);p.ab=(p.ab??0)+(q-(p.ab??0))*(1-Math.exp(-dt*9));for(const f of p.folhas)f.fase=p.ab*(p.folha==='elevador'||p.folha==='portaVidro'||p.folha==='portaClara'?.46:.94)}
   viva.passo(dt);moto.barrar();for(const f of c.atualizar)f(dt,J);
   const [x,z,a]=mirar(),k=1-Math.exp(-dt*(J.foco?2.2:7));camX+=(x-camX)*k;camZ+=(z-camZ)*k;camA+=(a-camA)*(1-Math.exp(-dt*(J.foco?2:5)));
   if(J.vivo){verSaidas();escolherToque();relogioPasso+=dt;if(relogioPasso>15){relogioPasso=0;if(!J.travado)J.salvar()}if(!c.dentro){const m=estaNoite()?'noite':'cidade';som.clima(m)}}

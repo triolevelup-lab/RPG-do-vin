@@ -41,11 +41,18 @@ const dizer=(J,L)=>async()=>{for(const t of [].concat(typeof L==='function'?L(J)
 const cabine=J=>J.cena.portas.find(p=>p.cabine);
 export async function descer(J){
   const {h,ui,som}=J;if(J.estado.roupa==='pijama'){await ui.falar(R,'De pijama no elevador? Não, não, não. Primeiro o guarda-roupa.',{aoFalar:h.falar});return}
-  const p=cabine(J);J.travar(true);som.tocar('elevador');await espera(500);p.abrir=1;await espera(650);J.semColisao=true;await J.andarAte(.2,-1.9);await J.andarAte(.2,-3.45);h.livre=false;await J.virarPara(0);p.abrir=0;await espera(850);J.semColisao=false;
-  await J.irPara('c1z1','predio',{modo:'carregar',titulo:'Descendo para a rua',depois:()=>J.viva.sairDoPredio()});return 'segue';
+  await entrarNaCabine(J);await J.irPara('c1z1','predio',{modo:'carregar',titulo:'Descendo para a rua',depois:()=>J.viva.sairDoPredio()});return 'segue';
 }
-export async function subir(J){
-  await J.irPara('elevador',[.2,-3.45,0],{modo:'carregar',titulo:'Subindo para o 12º andar',depois:async()=>{const p=cabine(J);J.semColisao=true;J.som.tocar('elevador');await espera(450);p.abrir=1;await espera(600);await J.andarAte(.2,-1.3);p.abrir=0;J.semColisao=false;J.travar(false)}});return 'segue';
+// De frente para a porta do elevador: ela abre, a pessoa entra, vira e a porta fecha.
+async function entrarNaCabine(J){
+  const {h,som}=J,p=cabine(J);J.travar(true);som.tocar('elevador');await espera(500);p.abrir=1;await espera(650);J.semColisao=true;await J.andarAte(p.x,p.z+.7);await J.andarAte(p.x,p.z-.85);h.livre=false;await J.virarPara(0);p.abrir=0;await espera(850);J.semColisao=false;
+}
+// Chega em outro andar já dentro da cabine e sai andando.
+const viajar=(J,id,titulo)=>J.irPara(id,c=>{const p=c.portas.find(p=>p.cabine);return [p.x,p.z-.85,0]},{modo:'carregar',titulo,depois:async()=>{const p=cabine(J);J.semColisao=true;J.som.tocar('elevador');await espera(450);p.abrir=1;await espera(600);await J.andarAte(p.x,p.z+1.3);p.abrir=0;J.semColisao=false;J.travar(false)}});
+export async function subir(J){await viajar(J,'elevador','Subindo para o 12º andar');return 'segue'}
+// O elevador da Bytelab liga o saguão ao andar dela.
+export async function elevadorByte(J){
+  const sobe=J.cena.id==='bytelabElevador';await entrarNaCabine(J);await viajar(J,sobe?'bytelabAndar':'bytelabElevador',sobe?'Subindo para o 9º andar':'Descendo para o saguão');return 'segue';
 }
 export function acoes(J){
   const diz=(...L)=>dizer(J,L),som=n=>J.som.tocar(n);
@@ -60,7 +67,7 @@ export function acoes(J){
     aquario:diz('Oi, Netuno. Oi, Saturno. Oi... você eu ainda não batizei.','Eles nadam o dia todo e nunca se atrasam para nada.'),estante:diz('Livros de papel. Pesam, ocupam espaço e eu adoro.'),
     telefone:()=>J.telefone(),camaVelha:diz('Minha cama antiga. Desmontei para consertar... há oito meses.'),caixas:diz('"Coisas importantes." A letra é minha, mas não faço ideia do que tem dentro.'),tvVelha:diz('Era da minha avó. Só pega um canal, e ninguém sabe qual é.'),
     trancada:diz('Trancada. Melhor não incomodar os vizinhos.','Dá para ouvir música do outro lado.','Ninguém atende.'),
-    descer:()=>descer(J),subir:()=>subir(J),onibus:()=>pegarOnibus(J),sentar:t=>J.sentar(t)
+    descer:()=>descer(J),subir:()=>subir(J),elevadorByte:()=>elevadorByte(J),onibus:()=>pegarOnibus(J),sentar:t=>J.sentar(t)
   };
 }
 export {trajes};

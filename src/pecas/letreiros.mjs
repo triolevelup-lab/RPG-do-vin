@@ -9,20 +9,24 @@ export const lista=[
   L('onibus','ÔNIBUS','#ffffff'),L('parada','PARADA','#ffffff'),L('taxi','TÁXI','#2a1d00',{fundo:'#ffd34d'}),L('linha7','NEXUS PRIME — NOVA PRIME','#ffd98a'),L('aberto','ABERTO','#a8ffc9'),L('parque','PARQUE DAS ESTRELAS','#d6ffd9'),L('jardim','JARDIM SUSPENSO','#d6ffd9'),
   L('n1201','1201','#d9ccff'),L('n1202','1202','#d9ccff'),L('n1203','1203','#d9ccff'),L('n1204','1204','#ffe2a8'),L('n1205','1205','#d9ccff'),L('n1206','1206','#d9ccff'),L('andar12','12º ANDAR','#d9ccff'),L('elevador','ELEVADOR','#bfe0ff'),
   L('beba','BEBA NÉBULA','#ff9df0',{sub:'SABOR UVA'}),L('voe','VOE NOVA PRIME','#9fe0ff',{sub:'O CÉU É PERTO'}),L('sonhe','SONHE ALTO','#ffd0a0'),L('neo','NEO','#ff8ad8'),L('sync','SYNC','#8ad4ff'),L('orbe','ORBE','#c6a0ff'),L('kaze','KAZE','#ffb38a'),L('sol','SÓL','#ffe28a'),
-  L('placaR','RCH 07','#3a2470'),L('garagem','GARAGEM','#ffe9a8'),L('garagemE','GARAGEM ECLIPSE','#cfe4ff',{sub:'MORADORES'}),L('motos','MOTOS','#e6ccff'),L('devagar','DEVAGAR','#ffd98a'),...['A1','A2','A3','A4','A5','A6'].map(t=>L('v'+t,t,'#dfe6ff')),L('lab','LABORATÓRIO','#a8fff0'),L('escola','ESCOLA CELESTE','#cfe6ff'),L('novaprime','NOVA PRIME','#ffe6b0'),L('nexusprime','NEXUS PRIME','#e8ccff'),L('saida','SAÍDA','#a8ffc9'),L('caixa','CAIXA','#ffe2a8'),L('menu','CARDÁPIO','#ffd59a',{sub:'CAFÉ · CHÁ · TORTA'})
+  L('placaR','RCH 07','#3a2470'),L('garagem','GARAGEM','#ffe9a8'),L('garagemE','GARAGEM ECLIPSE','#cfe4ff',{sub:'MORADORES'}),L('motos','MOTOS','#e6ccff'),L('devagar','DEVAGAR','#ffd98a'),...['A1','A2','A3','A4','A5','A6'].map(t=>L('v'+t,t,'#dfe6ff')),L('lab','LABORATÓRIO','#a8fff0'),L('bytelab','BYTELAB','#bffcff',{sub:'COMPUTAÇÃO E SISTEMAS'}),L('byte','BYTELAB','#c9fbff'),L('refeitorio','REFEITÓRIO','#ffe2b0'),L('recepcao','RECEPÇÃO','#d6fbff'),L('andar9','9º ANDAR','#c9fbff',{sub:'DESENVOLVIMENTO'}),L('funcionarios','FUNCIONÁRIOS','#c9fbff'),L('visitantes','VISITANTES','#e6dcff'),L('nuvem','DATACENTER NUVEM','#a9dcff'),L('pixel','EDIFÍCIO PIXEL','#e2d6ff'),L('hoje','HOJE TEM LASANHA','#ffe2b0',{sub:'SOPA · SALADA · SUCO'}),L('ideias','SALA DE IDEIAS','#d6fbff'),L('padaria','PADARIA BIT','#ffd9a0',{sub:'PÃO QUENTE A CADA HORA'}),L('escola','ESCOLA CELESTE','#cfe6ff'),L('novaprime','NOVA PRIME','#ffe6b0'),L('nexusprime','NEXUS PRIME','#e8ccff'),L('saida','SAÍDA','#a8ffc9'),L('caixa','CAIXA','#ffe2a8'),L('menu','CARDÁPIO','#ffd59a',{sub:'CAFÉ · CHÁ · TORTA'})
 ];
 const lugar=new Map();
 export function pintarLetreiros(){
   const W=2048,H=2048,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');let x=8,y=8,alt=0;
   g.textBaseline='middle';g.textAlign='center';
-  for(const l of lista){
-    const T1=64,f=t=>`800 ${t}px "Avenir Next Condensed","Roboto Condensed","Arial Narrow",Inter,Roboto,Arial,sans-serif`;g.font=f(T1);try{g.letterSpacing='5px'}catch{}
-    const w=Math.ceil(g.measureText(l.texto).width)+40,h=l.sub?112:84;if(x+w>W-8){x=8;y+=alt+8;alt=0}
+  // números de porta e de vaga são pequenos no jogo: ocupam metade. Mesma altura fica junta, sem sobra entre as linhas.
+  const f=t=>`800 ${t}px "Avenir Next Condensed","Roboto Condensed","Arial Narrow",Inter,Roboto,Arial,sans-serif`,letra=(t,e)=>{g.font=f(t);try{g.letterSpacing=e+'px'}catch{}};
+  const medidos=lista.map(l=>{const k=/^(n1|vA|placaR)/.test(l.id)?.5:1;letra(64*k,5*k);let w=g.measureText(l.texto).width;if(l.sub){letra(24*k,6*k);w=Math.max(w,g.measureText(l.sub).width)}return {l,k,w:Math.ceil(w+40*k),h:(l.sub?112:84)*k}}).sort((a,b)=>b.h-a.h||b.w-a.w);
+  while(medidos.length){// em cada linha, encaixa o maior que ainda cabe
+    let i=medidos.findIndex(m=>x+m.w<=W-8);if(i<0){x=8;y+=alt+8;alt=0;i=0}
+    const [{l,k,w,h}]=medidos.splice(i,1);
     if(l.fundo){g.fillStyle=l.fundo;g.fillRect(x,y,w,h)}
-    g.fillStyle=l.cor;g.fillText(l.texto,x+w/2+2,y+44);
-    if(l.sub){g.font=f(24);try{g.letterSpacing='6px'}catch{}g.fillText(l.sub,x+w/2+3,y+92)}
+    letra(64*k,5*k);g.fillStyle=l.cor;g.fillText(l.texto,x+w/2+2*k,y+44*k);
+    if(l.sub){letra(24*k,6*k);g.fillText(l.sub,x+w/2+3*k,y+92*k)}
     lugar.set(l.id,{u0:x/W,u1:(x+w)/W,v0:1-(y+h)/H,v1:1-y/H,asp:w/h});x+=w+8;alt=Math.max(alt,h);
   }
+  pintarLetreiros.usado=(y+alt)/H;
   if(y+alt>H)throw Error('LETREIROS_NAO_CABEM');
   return c;
 }

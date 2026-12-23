@@ -1,6 +1,6 @@
 // A vida das pessoas: quem existe em cada mapa, o que está fazendo e por onde anda.
 import {moldes,daRua,moldar,paletaDe,folhaDePaletas,ehHomem} from '../gente/npcs.mjs';
-import {gravar} from '../gente/movimentos.mjs';
+import {gravar,SENTADOS} from '../gente/movimentos.mjs';
 import {makeRig} from '../laboratorio/skeleton/rig.mjs';
 import {falasDaRua,nomes} from './falas.mjs';
 const curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -41,7 +41,8 @@ export function povo(R){
         else{n.vel=Math.min(q.passo,d*3+.25);virar(n,Math.atan2(dx,dz),dt,12);const v=Math.min(d,n.vel*dt);n.x+=dx/d*v;n.z+=dz/d*v;p.trocar(n,q.anim)}
         animar(n,dt);continue}
       if(n.cena){p.trocar(n,n.gesto??n.base);animar(n,dt);continue}
-      if(n.falando){virar(n,Math.atan2(jog.x-n.x,jog.z-n.z),dt);p.trocar(n,n.base==='sentado'?'sentado':n.falaT>0?'conversa':'parado');animar(n,dt);continue}
+      if(n.falando){// sentado, só vira um pouco; em cadeira de rodinhas, vira com ela
+        const s=SENTADOS.has(n.base);let g=Math.atan2(jog.x-n.x,jog.z-n.z);if(s&&!n.cadeira)g=n.g0+Math.max(-.4,Math.min(.4,curto(g-n.g0)));virar(n,g,dt);if(n.cadeira)n.cadeira.g=n.g;p.trocar(n,s?'sentado':n.falaT>0?'conversa':'parado');animar(n,dt);continue}
       if(n.faz==='rota'||n.faz==='vai')andar(n,dt,ctx);
       else if(n.faz==='conversa'){// par: um fala, outro escuta, e trocam
         const c=n.par;c.t-=dt*.5;if(c.t<=0){c.t=2.5+Math.random()*3.5;c.vez^=1}
@@ -50,9 +51,9 @@ export function povo(R){
         // quem está parado olha de vez em quando para quem chega perto
         if(n.g0===undefined)n.g0=n.g;
         if(n.base==='parado'&&n.dJog<1.7){virar(n,Math.atan2(jog.x-n.x,jog.z-n.z),dt,3)}else virar(n,n.g0,dt,3);
-        p.trocar(n,n.base);
+        if(n.cadeira)n.cadeira.g=n.g;p.trocar(n,n.base);
       }
-      if(ctx.chao&&n.base!=='sentado')n.y=ctx.chao(n.x,n.z);animar(n,dt);
+      if(ctx.chao&&!SENTADOS.has(n.base))n.y=ctx.chao(n.x,n.z);animar(n,dt);
     }
   };
   // Quem pilota moto acompanha a moto: nove inclinações gravadas e uma parada, com o pé no chão.

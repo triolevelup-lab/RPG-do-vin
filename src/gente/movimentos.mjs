@@ -23,6 +23,11 @@ const gestos={
   acena:[1.6,[J({em:0,j:{armR:[0,-34,-96],forearmR:[0,-62,-34],head:[0,-4,4]}}),J({em:.4,j:{armR:[0,-34,-100],forearmR:[0,-62,6],head:[0,-4,5]}}),J({em:.8,j:{armR:[0,-34,-96],forearmR:[0,-62,-34],head:[0,-4,4]}}),J({em:1.2,j:{armR:[0,-34,-100],forearmR:[0,-62,6],head:[0,-4,5]}}),J({em:1.6,j:{armR:[0,-34,-96],forearmR:[0,-62,-34],head:[0,-4,4]}})]],
   sentado:[4,[J({em:0,raiz:[0,-.235,0],j:{thighL:[-5,-86,0],thighR:[5,-86,0],shinL:[0,84,0],shinR:[0,84,0],footL:[0,2,0],footR:[0,2,0],armL:[0,-26,4],armR:[0,-26,-4],forearmL:[-12,-46,0],forearmR:[12,-46,0],spine:[0,4,0]}}),J({em:2,raiz:[0,-.235,0],j:{thighL:[-5,-86,0],thighR:[5,-86,0],shinL:[0,80,0],shinR:[0,84,0],footL:[0,2,0],footR:[0,2,0],armL:[0,-26,4],armR:[0,-28,-4],forearmL:[-12,-46,0],forearmR:[12,-48,0],spine:[0,6,0],head:[9,3,2]}}),J({em:4,raiz:[0,-.235,0],j:{thighL:[-5,-86,0],thighR:[5,-86,0],shinL:[0,84,0],shinR:[0,84,0],footL:[0,2,0],footR:[0,2,0],armL:[0,-26,4],armR:[0,-26,-4],forearmL:[-12,-46,0],forearmR:[12,-46,0],spine:[0,4,0]}})]]
 };
+// Digitando sentado: as mãos alternam no teclado, com uma pausa para ler a tela.
+{const L=[],base=(em,d,e,cab)=>J({em,raiz:[0,-.235,0],j:{thighL:[-6,-86,0],thighR:[6,-86,0],shinL:[0,80,0],shinR:[0,86,0],footL:[0,4,0],footR:[0,2,0],armL:[6,-47,6],armR:[-6,-47,-6],forearmL:[-20,-41+e,0],forearmR:[20,-41+d,0],spine:[0,7,0],head:cab}});
+  for(let i=0;i<=16;i++){const t=i*.25,p=t>2.4&&t<3.3,k=i%2?1:-1;L.push(base(t,i===16?-4:p?1:-4*k,i===16?4:p?1:4*k,i===16||i===0?[0,2,0]:p?[7,-3,2]:[i%5-2,2+(i%3),0]))}gestos.digita=[4,L];
+  const f=(em,c,m)=>J({em,raiz:[0,-.235,0],j:{thighL:[-5,-86,0],thighR:[5,-86,0],shinL:[0,82,0],shinR:[0,86,0],footL:[0,2,0],footR:[0,2,0],armR:[0,-30,2],forearmR:[20,-92+m,0],armL:[0,-22,5],forearmL:[-30,-62,0],spine:[0,8,0],head:c}});gestos.sentaFone=[4,[f(0,[-6,18,0],0),f(1.4,[-8,21,2],-2),f(2.6,[-5,19,-2],2),f(4,[-6,18,0],0)]]}
+export const SENTADOS=new Set(['sentado','digita','sentaFone']);
 // Devolve {dados,linhas,total,trechos}: trechos[nome]={de,n,dura,passo} (passo = metros por ciclo)
 export function gravar(homem){
   const rig=makeRig(),maos={R:handState(),L:handState()};grasp(maos.R,'hold','sword',true);
@@ -50,7 +55,7 @@ export function gravar(homem){
   for(const [nome,[dura,poses]] of Object.entries(gestos)){
     // os gestos partem da pose viva: só as juntas citadas mudam
     const t=novo(),dt=1/24;for(let i=0;i<30;i++)mover(t,dt,0);const n=Math.round(dura*8);trechos[nome]={de:L.length,n,dura,passo:0};
-    for(let i=0;i<n;i++){for(let j=0;j<3;j++)mover(t,dt,0);const p=lerPoses(poses,dura*i/n);aplicarParcial(rig,p,nome==='sentado');fk(rig,trs([0,0,0]));L.push(guardar())}
+    for(let i=0;i<n;i++){for(let j=0;j<3;j++)mover(t,dt,0);const p=lerPoses(poses,dura*i/n);aplicarParcial(rig,p,SENTADOS.has(nome));fk(rig,trs([0,0,0]));L.push(guardar())}
   }
   if(homem){// pilotando moto: da curva para a esquerda à curva para a direita, e parado com o pé no chão
     const t=novo();for(let i=0;i<30;i++)mover(t,1/24,0);trechos.pilota={de:L.length,n:10,dura:1,passo:0};

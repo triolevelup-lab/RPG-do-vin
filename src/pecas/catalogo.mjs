@@ -4,5 +4,6 @@ import {carros} from './carros.mjs';
 import {motos} from './motos.mjs';
 import {rua,opcoesDaRua} from './rua.mjs';
 import {miudezas,opcoesDasMiudezas} from './miudezas.mjs';
-export const catalogo={...portas,...carros,...motos,...rua,...miudezas};
+import {empresa} from './empresa.mjs';
+export const catalogo={...portas,...carros,...motos,...rua,...miudezas,...empresa};
 export const opcoesDoCatalogo={vidroBox:{semSombra:true},...opcoesDaRua,...opcoesDasMiudezas};
