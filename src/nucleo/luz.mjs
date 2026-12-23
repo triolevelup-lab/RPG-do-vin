@@ -11,13 +11,16 @@ const H=[[0,  [.40,.44,.80],[.225,.215,.42],[.045,.040,.140],[.16,.11,.32],1,   
   [18.2, [1.02,.72,.64],[.48,.40,.66],[.26,.22,.54],[1.0,.64,.60],.45, .55,-.90],
   [19.3, [.46,.44,.80],[.26,.235,.46],[.080,.060,.22],[.36,.18,.44],.96, .85,-.60],
   [24,   [.40,.44,.80],[.225,.215,.42],[.045,.040,.140],[.16,.11,.32],1,   .95,-.50]];
+// Por onde o sol passa: os cantos do caminho dele, de dia e de noite, e a luz de teto dos lugares fechados.
+const TETO=[-.36,.86,.37].map((v,i,a)=>v/Math.hypot(...a));
+export const limitesDoSol=(()=>{const a=H.map(h=>h[6]),l=H.map(h=>h[7]),L=[TETO];for(const x of [Math.min(...l),Math.max(...l)])for(const y of [Math.min(...a),Math.max(...a)]){const q=Math.hypot(x,y,.62);L.push([x/q,y/q,.62/q])}return L})();
 export function luzDaHora(h,tempo,dentro=false){
   let i=1;while(H[i][0]<h&&i<H.length-1)i++;
   const a=H[i-1],b=H[i],k=smooth(0,1,(h-a[0])/(b[0]-a[0])),m=n=>a[n].map((v,j)=>mix(v,b[n][j],k)),e=n=>mix(a[n],b[n],k);
   const alto=e(6),lado=e(7),l=Math.hypot(lado,alto,.62),L={solCor:m(1),sombraCor:m(2),ceuAlto:m(3),ceuBaixo:m(4),noite:e(5),solDir:[lado/l,alto/l,.62/l],tempo,vento:1};L.acesa=dentro?mix(.42,1,L.noite):L.noite;
   L.fundo=dentro?[.030,.022,.060]:m(3).map((v,j)=>mix(v,b[4][j],.3)*.6);
   if(dentro){// luz de teto: firme de dia e de noite, com sombra curta
-    const n=L.noite;L.solCor=[mix(.96,.74,n),mix(.92,.68,n),mix(.95,.84,n)];L.sombraCor=[mix(.62,.40,n),mix(.58,.35,n),mix(.80,.60,n)];L.solDir=[-.36,.86,.37];const q=Math.hypot(...L.solDir);L.solDir=L.solDir.map(v=>v/q);
+    const n=L.noite;L.solCor=[mix(.96,.74,n),mix(.92,.68,n),mix(.95,.84,n)];L.sombraCor=[mix(.62,.40,n),mix(.58,.35,n),mix(.80,.60,n)];L.solDir=TETO;
   }
   return L;
 }
