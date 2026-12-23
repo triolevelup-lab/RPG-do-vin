@@ -30,6 +30,7 @@ export function partesDoCorpo(rig,modelo,{hCorpo=.018,hCabeca=.016,olhos=16}={})
 export function compactar(traje,pele,passo=36){
   const n=traje.pontos+pele.reduce((a,p)=>a+p.malha.positions.length/3,0),dados=new ArrayBuffer(n*passo),f=new Float32Array(dados),b=new Int8Array(dados),u=new Uint8Array(dados),idx=[];let v=0;
   const um=(p,i,nn,mat,js,j0,ws,c,fatia,uv)=>{
+    if(typeof c==='function')c=c(uv[i*2],uv[i*2+1]);// cor que muda pela peça (íris de duas cores)
     const k=v*9,q=v*passo;f[k]=p[i*3];f[k+1]=p[i*3+1];f[k+2]=p[i*3+2];
     for(let c=0;c<3;c++)b[q+12+c]=Math.max(-127,Math.min(127,Math.round(nn[i*3+c]*127)));b[q+15]=mat;
     let s=0,maior=0;for(let c=0;c<4;c++){u[q+16+c]=js[j0+c];const w=Math.round(ws[j0+c]*255);u[q+20+c]=w;s+=w;if(ws[j0+c]>ws[j0+maior])maior=c}u[q+20+maior]+=255-s;

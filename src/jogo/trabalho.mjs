@@ -3,6 +3,7 @@
 import {poseDeJuntas} from '../gente/personagem.mjs';
 import {maoEm} from '../corpo/alcance.mjs';
 import {espera} from './interface.mjs';
+import {poseXicara} from './cafe.mjs';
 import {minijogo,pixelar} from './minijogo.mjs';
 const P=poseDeJuntas,D=.56,Y=-.150,PI=Math.PI,suave=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 // Sentada na cadeira de rodinhas: a raiz fica D à frente do quadril.
@@ -15,9 +16,11 @@ const digita=(em,c=[0,0,0])=>nela(em,{giro:[0,3,0],j:{thighL:[-5,-68,0],thighR:[
 const teclado=(L,peso,t)=>['L','R'].map((A,i)=>{const s=i?-1:1,b=Math.max(0,Math.sin(t*(i?15:13)+i*2)),x=s*(.085+.028*Math.sin(t*3.1+i));return {osso:'hand'+A,alvo:[x,.725+.018*b,L],giro:maoEm(A,[-s*.95,.12,.25],[s*-.10,-.30,.95]),polo:[s*.75,-.55,-.30],peso}});
 
 export async function sentarNaMesa(J){
-  const {h,som}=J,c=J.cena,cad=c.cadeiraDela,x=cad.x,z0=cad.z0??=cad.z;J.travar(true);som.tocar('clique');
+  const {h,som}=J,c=J.cena,cad=c.cadeiraDela,x=cad.x,z0=cad.z0??=cad.z,X=J.objetos.cafe;J.travar(true);som.tocar('clique');
   // de lado para a câmera: assim dá para ver a cadeira girar
-  await J.andarAte(x-.95,z0+.42,{max:4,perto:.12});J.semColisao=true;await J.andarAte(x-.47,z0+.26,{max:2,perto:.04});h.livre=false;await J.virarPara(PI/2);J.foco={x:x-.05,z:z0+.12,y:.72,alto:3.5};
+  await J.andarAte(x-.95,z0+.42,{max:4,perto:.12});J.semColisao=true;
+  if(X){X.em=[x-.62,.665,z0-.66];h.segurar(null);som.tocar('louca')}// o café espera em cima da mesa
+  await J.andarAte(x-.47,z0+.26,{max:2,perto:.04});h.livre=false;await J.virarPara(PI/2);J.foco={x:x-.05,z:z0+.12,y:.72,alto:3.5};
   const encosto=g=>{const a=g+PI,r=.262,X=cad.x+Math.sin(a)*r-h.x,Z=cad.z+Math.cos(a)*r-h.z;return [-Z,.83,X]};// no espaço dela, que olha para +X
   const mao=(g,p)=>{h.firmes=[{osso:'handR',alvo:encosto(g),giro:maoEm('R',[.8,.2,.4],[.2,-.35,.95]),polo:[-.8,-.5,-.2],peso:p}]};
   const empurra=em=>P({em,giro:[4,9,0],mao:.6,j:{head:[6,10,0],spine:[2,5,0],armL:[0,8,8],forearmL:[0,-20,0],armR:[0,-30,-4],forearmR:[0,-24,0]}});
@@ -39,6 +42,7 @@ export async function sairDaMesa(J){
   const {h,som}=J,cad=J.cena.cadeiraDela,x=cad.x,z0=cad.z0;h.encenar([digita(0),nela(.4),nela(30)],{entra:.2,segura:true});
   await J.animar(.5,k=>{cad.z=cad.base.z=z0-.20*(1-k);h.por(x,cad.z-D,PI);h.firmes=teclado(-.02,1-k,0)});h.firmes=null;som.tocar('cadeira');h.encenar([nela(0),gira(.25,-1),nela(1.1),nela(30)],{entra:.12,segura:true});
   await J.animar(1.05,k=>{const g=PI+PI/2*k;cad.g=g;h.por(x+Math.sin(g)*D,cad.z+Math.cos(g)*D,g)});await h.soltarPose();J.foco=null;J.semColisao=false;J.animar(.8,k=>{cad.g=PI*1.5-PI/2*k});
+  const X=J.objetos.cafe;if(X){X.em=null;h.segurar(poseXicara);som.tocar('louca')}
 }
 // O jogo em si: fotografa a personagem de lado, transforma em pixels e abre a tela 2D.
 export async function jogarCartas(J,titulo,dica){
@@ -49,7 +53,7 @@ export async function jogarCartas(J,titulo,dica){
 export async function trabalhar(J){
   const {h,ui,som,estado}=J,historia=estado.etapa==='mesa'&&J.quem==='rachel';
   await sentarNaMesa(J);const para=teclando(J);if(historia)await J.diz('Certo. Vinte cartas de dados soltas no sistema. Vamos pegar uma por uma.');else await espera(900);
-  ui.mostrarHud(false);await jogarCartas(J,'Rachel está trabalhando...','Pegue as 20 cartas que estão voando. Se cair, você volta para o último chão.');
+  ui.mostrarHud(false);await jogarCartas(J,J.nome()+' está trabalhando...','Pegue as 20 cartas que estão voando. Se cair, você volta para o último chão.');
   if(historia){estado.hora=20.2;estado.viu.trabalho=true}
   som.clima(J.cena.clima??'loja');J.focoJa();J.quadro(performance.now(),true);await ui.escuro(0,10);
   if(historia){// o dia passou: a janela está escura e ela se espreguiça

@@ -1,10 +1,8 @@
 // Project Horizon: monta tudo, troca de mapa e roda cada quadro.
 import {render,camera,naTela,SEN,COS} from '../nucleo/render.mjs';
 import {luzDaHora} from '../nucleo/luz.mjs';
-import {makeRig} from '../laboratorio/skeleton/rig.mjs';
-import {jogadora,poseDeJuntas} from '../gente/personagem.mjs';
-import {trajeRachel,cabecaRachel,trajes} from '../gente/rachel.mjs';
-import {partesDoCorpo} from '../gente/aparencia.mjs';
+import {poseDeJuntas} from '../gente/personagem.mjs';
+import {trajes} from '../gente/rachel.mjs';
 import {pintarLetreiros} from '../pecas/letreiros.mjs';
 import {catalogo,opcoesDoCatalogo} from '../pecas/catalogo.mjs';
 import {obra,T} from '../pecas/obra.mjs';
@@ -23,7 +21,10 @@ import {objetos} from './objetos.mjs';
 import {beber,poseXicara} from './cafe.mjs';
 import {roteiro} from './roteiro.mjs';
 import {motoDaRachel} from './moto.mjs';
-import {sairDaMesa,jogarCartas} from './trabalho.mjs';
+import {jogarCartas} from './trabalho.mjs';
+import {elenco as montarElenco} from './elenco.mjs';
+import {voz} from './vozes.mjs';
+import {comecoDoMakoto} from './capitulo2.mjs';
 
 const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,Math.min(b,v)),curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);
@@ -42,21 +43,21 @@ let querPular=0;
 function pular(){if(J.travado||J.sentada||ui.ocupada||viajando||J.montada)return;querPular=.14}
 const O=J.objetos=objetos(J),gole=J.beber=beber(J),H=J.historia=roteiro(J);O.alvo=()=>H.alvo();const moto=J.moto=motoDaRachel(J);
 // Quem a gente controla fala com o próprio nome e o próprio jeito.
-Object.defineProperty(J,'quem',{get:()=>estado.quem});J.nome=()=>J.quem==='makoto'?'Makoto':'Rachel';J.diz=t=>ui.falar(J.nome(),t,{aoFalar:J.h.falar});
+const pessoas=J.pessoas=montarElenco(R,estado);
+Object.defineProperty(J,'quem',{get:()=>estado.quem});J.nome=()=>pessoas.atual().nome;J.diz=t=>ui.falar(J.nome(),t,{aoFalar:J.h.falar});
+{const falar=ui.falar;ui.falar=(quem,texto,op)=>falar(quem==='Rachel'?J.nome():quem,voz(texto,J.quem,estado.hora),op)}
 J.travar=v=>{J.travado=v;ctl.travar(v);$('hud').classList.toggle('quieto',v);if(J.h)J.h.livre=!v;if(v)ui.acao('')};
 J.salvar=()=>{const c=J.cena,h=J.h;if(!c||!h||!J.vivo)return;estado.cena=c.id;estado.x=h.x;estado.z=h.z;estado.g=h.giro;estado.montada=!!J.montada;gravar(estado)};
 
-// ---- Rachel
+// ---- quem aparece na tela
 const festa=(a,c)=>poseDeJuntas({em:0,sorri:1,giro:[0,-4,c],j:{armL:[0,-24,a],forearmL:[0,-24,18],armR:[0,-24,-a],forearmR:[0,-24,-18],head:[0,-8,-c],thighL:[0,-6,4],thighR:[0,-6,-4]}}),FESTA=[festa(126,4),festa(108,-4)];
-J.novoCorpo=()=>{const b=jogadora(0,0,0);b.encenarJa=p=>{b.encenar([{...p,em:0},{...p,em:99}],{entra:.05,segura:true})};return b};
-const rig=makeRig();let partes=null,cabeca=null;const roupas=new Map(),retratos=new Map();let ossosH=null;
-function roupa(id){if(!roupas.has(id))roupas.set(id,R.malhaGente(trajeRachel(rig,partes,id)));return roupas.get(id)}
-function vestir(id){estado.roupa=id;const c=J.cena;if(c)c.gente[1].malha=roupa(id)}
-const elenco=()=>[{malha:cabeca,ossos:ossosH,lista:[J.h]},{malha:roupa(estado.roupa),ossos:ossosH,lista:[J.h]}];
+J.novoCorpo=()=>{const b=pessoas.atual().novoCorpo();b.encenarJa=p=>{b.encenar([{...p,em:0},{...p,em:99}],{entra:.05,segura:true})};return b};
+const retratos=new Map(),roupa=id=>pessoas.de('rachel').roupa(id),elenco=()=>pessoas.atual().gente();
+function vestir(id){estado.roupa=id;const c=J.cena;if(c&&J.quem==='rachel')c.gente[1].malha=roupa(id)}
 let estudio=null;
 function retrato(id,w,h,alto,y){// desenha a Rachel sozinha num fundo liso e copia para um canvas
-  if(!estudio){const s=novaCena('estudio','',{x0:-3,x1:3,z0:-3,z1:3},{dentro:true,fundo:[.13,.10,.27]});s.obra.chao(-3,-3,3,3,0,{cor:[.30,.24,.48],tipo:T.fosco});estudio={fixos:[R.malhaMundo(s.obra.pronta())],pecas:[],gente:[],dentro:true,fundo:s.fundo,luz:R.mapaDeLuz(s.lim,[{x:-1,z:1,r:3,cor:[.6,.5,1],f:.4}],[])};estudio.boneca=jogadora(0,0,.12);for(let i=0;i<50;i++){estudio.boneca.passo({},1/60);estudio.boneca.posar(1/60)}estudio.ossos=R.texturaOssos(estudio.boneca.total,1,estudio.boneca.ossos)}
-  const b=estudio.boneca;b.g=b.giro;b.pisca=0;estudio.gente=[{malha:cabeca,ossos:estudio.ossos,lista:[b]},{malha:roupa(id),ossos:estudio.ossos,lista:[b]}];
+  if(!estudio){const s=novaCena('estudio','',{x0:-3,x1:3,z0:-3,z1:3},{dentro:true,fundo:[.13,.10,.27]});s.obra.chao(-3,-3,3,3,0,{cor:[.30,.24,.48],tipo:T.fosco});estudio={fixos:[R.malhaMundo(s.obra.pronta())],pecas:[],gente:[],dentro:true,fundo:s.fundo,luz:R.mapaDeLuz(s.lim,[{x:-1,z:1,r:3,cor:[.6,.5,1],f:.4}],[])};estudio.boneca=pessoas.de('rachel').novoCorpo();estudio.boneca.levar(0,0,.12);for(let i=0;i<50;i++){estudio.boneca.passo({},1/60);estudio.boneca.posar(1/60)}estudio.ossos=R.texturaOssos(estudio.boneca.total,1,estudio.boneca.ossos)}
+  const b=estudio.boneca;b.g=b.giro;b.pisca=0;estudio.gente=[{malha:pessoas.de('rachel').cabeca(),ossos:estudio.ossos,lista:[b]},{malha:roupa(id),ossos:estudio.ossos,lista:[b]}];
   const am=R.Q.sombra;R.Q.sombra=1024;R.medir(w,h);R.quadro(estudio,camera(0,y,0,alto,w/h),luzDaHora(11,1,true),{vinheta:0});
   const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(tela,0,0);R.Q.sombra=am;medir();if(J.cena&&cam)desenhar();return c;
 }
@@ -72,7 +73,7 @@ J.fotosDeLado=async(w,h,alto,aviso)=>{
   passa(1,{...anda,pular:true});passa(11,anda);await foto('pula');passa(7,anda);await foto('pula');passa(12,anda);await foto('cai');passa(60);
   await b.encenarJa(FESTA[0]);passa(30);await foto('festa');await b.encenarJa(FESTA[1]);passa(12);await foto('festa');medir();J.parado=false;return sai;
 };
-J.escolherRoupa=()=>ui.abrir('Guarda-roupa',async(caixa,fecha)=>{
+J.escolherRoupa=async()=>J.quem!=='rachel'?undefined:ui.abrir('Guarda-roupa',async(caixa,fecha)=>{
   const g=ui.el('div','roupas');caixa.append(g);
   for(const t of trajes){
     const b=ui.el('button','roupa'+(t.id===estado.roupa?' usa':'')),d=ui.el('div');let v=ui.el('canvas');v.width=300;v.height=400;d.append(ui.el('b','',t.nome),ui.el('small','',t.texto));b.append(v,d);g.append(b);
@@ -82,7 +83,7 @@ J.escolherRoupa=()=>ui.abrir('Guarda-roupa',async(caixa,fecha)=>{
 });
 J.retratoGrande=async()=>{const j=$('janela'),v=retrato(estado.roupa,560,640,1.35,1.12);v.style.cssText='width:min(300px,42vw);max-height:56vh;border-radius:150px 150px 18px 18px;border:3px solid #9cc0ff;box-shadow:0 0 34px rgba(122,162,255,.7);align-self:start;margin-top:4vh;object-fit:cover';j.textContent='';j.append(v);j.hidden=false;$('fala').style.zIndex=99};
 J.fecharRetrato=()=>{$('janela').hidden=true;$('fala').style.zIndex=''};
-J.telefone=()=>ui.abrir('Mensagens',c=>{const t=ui.el('div');t.style.cssText='margin:0 auto 6px;width:210px;height:min(380px,60vh);border-radius:30px;border:6px solid #1a1338;background:linear-gradient(180deg,#2a1f66,#140e38 60%);box-shadow:0 0 26px rgba(140,110,255,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:18px';const h=ui.el('b','',$('relogio').querySelector('b').textContent);h.style.cssText='font-size:38px;font-weight:300';const m=ui.el('p','','Hoje não tenho nenhuma mensagem.');m.style.cssText='margin:0;padding:12px 14px;border-radius:14px;background:rgba(150,125,255,.22);font-size:15px';t.append(h,ui.el('small','','Rachel Sinclair'),m);c.append(t)},{larga:'320px'}).then(()=>ui.falar('Rachel','Hoje não tenho nenhuma mensagem.',{aoFalar:J.h.falar}));
+J.telefone=()=>ui.abrir('Mensagens',c=>{const t=ui.el('div');t.style.cssText='margin:0 auto 6px;width:210px;height:min(380px,60vh);border-radius:30px;border:6px solid #1a1338;background:linear-gradient(180deg,#2a1f66,#140e38 60%);box-shadow:0 0 26px rgba(140,110,255,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:18px';const h=ui.el('b','',$('relogio').querySelector('b').textContent);h.style.cssText='font-size:38px;font-weight:300';const m=ui.el('p','','Hoje não tenho nenhuma mensagem.');m.style.cssText='margin:0;padding:12px 14px;border-radius:14px;background:rgba(150,125,255,.22);font-size:15px';t.append(h,ui.el('small','',pessoas.atual().completo),m);c.append(t)},{larga:'320px'}).then(()=>J.diz('Hoje não tenho nenhuma mensagem.'));
 
 // ---- pequenos movimentos guiados
 const tarefas=new Set();
@@ -109,7 +110,7 @@ function copiarTela(){const t=$('troca');t.width=tela.width;t.height=tela.height
 function dissolver(ms=420){const t=$('troca');requestAnimationFrame(()=>requestAnimationFrame(()=>{t.style.transition=`opacity ${ms}ms`;t.style.opacity=0}))}
 // modo: 'porta' escurece, 'zona' dissolve sem parar de andar, 'carregar' mostra a tela de espera
 J.irPara=async(id,chegada,{modo='porta',titulo,antes,depois}={})=>{
-  if(viajando)return;viajando=true;const h=J.h;
+  if(viajando)return;viajando=true;let h=J.h;
   if(modo==='zona'){
     copiarTela();const x=h.x,z=h.z,g=h.giro,yaw=h.yaw,v=h.vel;abrirCena(id,{});
     const p=J.cena.portas?.find(p=>p.id===chegada);if(p){const [a,b]=p.chega;h.x=p.lado==='n'||p.lado==='s'?limita(x,p.em-(p.larg??1)/2+.3,p.em+(p.larg??1)/2-.3):a;h.z=p.lado==='n'||p.lado==='s'?b:limita(z,p.em-(p.larg??1)/2+.3,p.em+(p.larg??1)/2-.3)}else if(Array.isArray(chegada)){h.x=chegada[0];h.z=chegada[1]}
@@ -117,7 +118,7 @@ J.irPara=async(id,chegada,{modo='porta',titulo,antes,depois}={})=>{
   }else{
     J.travar(true);let L=null;
     if(modo==='porta'){som.tocar('porta');await ui.escuro(1,170)}else{await ui.escuro(1,220);L=ui.carregar(titulo??'');ui.escuro(0,10);await L.vai(.25)}
-    await antes?.();await L?.vai(.45);const c=abrirCena(id,{});await L?.vai(.8);
+    await antes?.(L);h=J.h;await L?.vai(.45);const c=abrirCena(id,{});await L?.vai(.8);
     const p=c.portas?.find(p=>p.id===chegada),q=p?p.chega:typeof chegada==='function'?chegada(c):Array.isArray(chegada)?chegada:c.nasce??[0,0,0];h.levar(q[0],q[1],q[2]??0);if(J.montada)moto.parar();for(let i=0;i<12;i++)h.posar(1/40);mirarJa();desenhar();await quadroLivre();
     if(L){for(let i=0;i<3;i++){quadro(performance.now(),true);await quadroLivre()}await L.fim()}else ui.escuro(0,240);
     viajando=false;if(depois)await depois();else J.travar(false);
@@ -182,7 +183,7 @@ let avisou=0;function avisarMoto(s){if(s.para&&performance.now()-avisou>6000){av
 let antes=0,media=16,pesado=0,relogioPasso=0;
 function desenhar(){
   const c=J.cena;cam=camera(camX,0,camZ,camA,innerWidth/innerHeight);const L=luzDaHora(estado.hora,J.tempo,c.dentro);viva.antesDeDesenhar?.(cam,L);
-  R.mandarOssos(ossosH,J.h.total,J.h.ossos);R.quadro(c,cam,L);J.cam=cam;
+  R.mandarOssos(pessoas.atual().ossos(),J.h.total,J.h.ossos);R.quadro(c,cam,L);J.cam=cam;
 }
 function quadro(agora,manual){
   if(!manual)requestAnimationFrame(quadro);
@@ -208,7 +209,9 @@ function quadro(agora,manual){
 // ---- menus
 async function pausa(){
   if(!J.vivo||viajando)return;if(ui.fecharJanela())return;if(ui.falando||J.travado)return;
-  J.travar(true);const v=await ui.abrir('Pausa',(c,fecha)=>{const g=ui.el('div','lista');for(const [id,n,f] of [['volta','Continuar',1],['mapa','Mapa da cidade'],['ajustes','Configurações'],['titulo','Salvar e ir para o menu']]){const b=ui.el('button','bt'+(f?' forte':''),n);b.onclick=()=>fecha(id);g.append(b)}c.append(g)},{larga:'380px'});
+  const outro=estado.outro&&!J.sentada?pessoas.de(estado.outro.quem).nome:null;
+  J.travar(true);const v=await ui.abrir('Pausa',(c,fecha)=>{const g=ui.el('div','lista');for(const [id,n,f] of [['volta','Continuar',1],['mapa','Mapa da cidade'],...(outro?[['troca','Jogar com '+(outro==='Rachel'?'a Rachel':'o '+outro)]]:[]),['ajustes','Configurações'],['titulo','Salvar e ir para o menu']]){const b=ui.el('button','bt'+(f?' forte':''),n);b.onclick=()=>fecha(id);g.append(b)}c.append(g)},{larga:'380px'});
+  if(v==='troca'){if(!J.montada){await J.trocarPessoa(estado.outro.quem);return}ui.aviso('Desça da moto antes de trocar.')}
   if(v==='mapa')await verMapa();if(v==='ajustes')await ajustes();if(v==='titulo'){J.salvar();location.reload();return}J.travar(false);
 }
 // onde a moto ficou: na rua ou dentro da garagem (aí o mapa marca a porta dela)
@@ -227,7 +230,7 @@ const creditos=()=>ui.abrir('Créditos',c=>{c.append(ui.el('p','','Project Horiz
 async function abrir(){
   const L=ui.carregar('Preparando a cidade',true);await L.vai(.03);
   try{await document.fonts?.ready}catch{}
-  const etapas=[()=>R.usarLetras(pintarLetreiros()),()=>{partes=partesDoCorpo(rig,'base-01')},()=>{cabeca=R.malhaGente(cabecaRachel(rig,partes))},()=>roupa(estado.comecou?estado.roupa:'pijama'),()=>{J.h=jogadora(0,0,0);ossosH=R.texturaOssos(J.h.total,1,J.h.ossos)},...cenaPovo.etapas()];
+  const etapas=[()=>R.usarLetras(pintarLetreiros()),...pessoas.etapas(estado.quem,estado.comecou?estado.roupa:'pijama'),()=>{J.h=pessoas.atual().h()},...cenaPovo.etapas()];
   for(const [i,e] of etapas.entries()){e();await L.vai(.04+.92*(i+1)/etapas.length)}
   requestAnimationFrame(quadro);await L.fim();
   for(;;){
@@ -236,7 +239,7 @@ async function abrir(){
     if(v==='novo'&&estado.comecou){const s=await ui.abrir('Começar de novo?',(c,f)=>{c.append(ui.el('p','','A partida salva neste aparelho será substituída.'));const g=ui.el('div','grupo');for(const [r,n] of [[1,'Começar de novo'],[0,'Voltar']]){const b=ui.el('button','bt'+(r?' forte':''),n);b.onclick=()=>f(r);g.append(b)}c.append(g)},{larga:'420px'});if(!s)continue}
     som.ligar();
     if(v==='novo'){
-      const s=estado.som,q=estado.qualidade;Object.assign(estado,novo(),{som:s,qualidade:q});await ui.escuro(1,300);await ui.fecharMenu();await ui.cartao('CAPÍTULO 1','Uma nova manhã');
+      const s=estado.som,q=estado.qualidade;Object.assign(estado,novo(),{som:s,qualidade:q});await ui.escuro(1,300);J.h=pessoas.atual().h();await ui.fecharMenu();await ui.cartao('CAPÍTULO 1','Uma nova manhã');
       abrirCena('quarto');vestir('pijama');J.semRelogio=true;J.vivo=true;await acordar(J);J.semRelogio=false;
     }else{
       await ui.escuro(1,300);const L2=ui.carregar('Voltando para a cidade');await L2.vai(.2);await ui.fecharMenu();ui.escuro(0,10);
@@ -245,8 +248,17 @@ async function abrir(){
     break;
   }
 }
-// Fim do dia de trabalho: por enquanto ela só levanta (a história segue com o Makoto).
-J.fimDoExpediente=async()=>{await sairDaMesa(J);H.ir('trem',false);J.travar(false)};
+// Troca quem a gente controla, com tela de carregar. A outra pessoa fica guardada onde estava.
+J.trocarPessoa=async(id,{cena,chegada,titulo,etapa,hora,fica,depois}={})=>{
+  const h=J.h,volta=estado.outro?.quem===id?estado.outro:null,ela={quem:estado.quem,etapa:estado.etapa,cafe:estado.cafe,cena:J.cena.id,x:h.x,z:h.z,g:h.giro,...fica},p=pessoas.de(id);
+  await J.irPara(cena??volta.cena,chegada??(volta&&[volta.x,volta.z,volta.g]),{modo:'carregar',titulo:titulo??'Agora com '+(id==='rachel'?'a Rachel':'o '+p.nome),antes:async L=>{
+    for(const [i,e] of pessoas.etapas(id).entries()){e();await L.vai(.25+.05*i)}
+    pessoas.soltar(h);J.sentada=J.semColisao=false;J.foco=null;O.cafe=null;O.fone=false;O.seguir=null;
+    estado.outro=ela;estado.quem=id;estado.etapa=etapa??volta?.etapa??'livre';estado.cafe=volta?.cafe??null;if(hora!==undefined)estado.hora=hora;
+    J.h=p.h();pessoas.soltar(J.h);if(estado.cafe){O.cafe={...estado.cafe,em:null};J.h.segurar(poseXicara)}
+  },depois});H.mostrar();J.salvar();
+};
+J.fimDoExpediente=()=>comecoDoMakoto(J);
 J.jogarCartas=(t,d)=>jogarCartas(J,t,d);J.pulo=pular;J.quadro=quadro;J.abrirCena=abrirCena;J.vestir=vestir;J.mirarJa=mirarJa;J.levantar=levantar;J.agir=agir;J.carga=C;J.nivel=()=>nivel;
 addEventListener('visibilitychange',()=>{som.pausar(document.hidden);if(document.hidden)J.salvar()});addEventListener('pagehide',()=>J.salvar());
 tela.addEventListener('webglcontextlost',e=>{e.preventDefault();J.salvar();ui.aviso('A imagem reiniciou. Recarregando...');setTimeout(()=>location.reload(),900)});

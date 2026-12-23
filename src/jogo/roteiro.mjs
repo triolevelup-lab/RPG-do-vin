@@ -20,7 +20,7 @@ export function roteiro(J){
     let z=b[1];if(!veio.has(z))return null;while(veio.get(z)&&veio.get(z)[0]!==a[1])z=veio.get(z)[0];return veio.get(z)?.[1]??null;
   }
   r.alvo=()=>{
-    const c=J.cena,h=J.h;if(E.quem==='makoto'||!c)return null;const d=destino[E.etapa];if(!d)return null;
+    const c=J.cena,h=J.h;if(!c)return null;if(E.quem==='makoto')return E.etapa==='trem'&&c.metro?c.guia?.('trem')??null:null;const d=destino[E.etapa];if(!d)return null;
     if(c.guia)return c.guia(E.etapa);
     if(c.id===d[0]){const p=c.portas?.find(p=>p.id===d[1]);return p?{x:p.x,z:p.z}:c[d[1]]??null}
     if(c.loja){const p=c.portas.find(p=>p.id==='rua');return p?{x:p.x,z:p.z+.5}:null}

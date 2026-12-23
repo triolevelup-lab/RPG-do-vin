@@ -125,18 +125,21 @@ export function atelie(rig,cadeias){
 
   // Roupa colada ao corpo: a mesma superfície do modelo, um pouco para fora,
   // cortada na barra. "corta" é positivo onde o tecido existe.
-  function roupa(campo,baixo,alto,h,{corta,desloca,sobra=0,...o}){
+  // "cortes" [[corta,cor],...] reparte a mesma superfície em cores com emenda certinha;
+  // "corta" pode ser uma lista: cada corte age sobre o que sobrou do anterior.
+  function roupa(campo,baixo,alto,h,{corta,desloca,cortes=[[corta]],...o}){
     // A caixa fecha a superfície por dentro: aberta na borda, ela ganharia riscos.
     const fechado=y=>{const f=campo(y),m=h*1.4,ey=Math.max(baixo[1]+m-y,y-alto[1]+m);
       return (x,z)=>Math.max(f(x,z),ey,baixo[0]+m-x,x-alto[0]+m,baixo[2]+m-z,z-alto[2]+m)};
     const s=surface('roupa',fechado,baixo,alto,h),q=[...Array(s.positions.length/3).keys()].map(i=>Array.from(s.positions.subarray(i*3,i*3+3)));
     if(desloca)q.forEach((v,i)=>{const k=desloca(v),m=s.normals;v[0]+=m[i*3]*k;v[1]+=m[i*3+1]*k;v[2]+=m[i*3+2]*k});
-    const {p,t}=cortar(q,s.indices,corta);
-    const guia={positions:new Float32Array(p.flat()),normals:new Float32Array(p.length*3),joints:new Uint16Array(p.length*4),weights:new Float32Array(p.length*4),shapeId:o.modelo};
-    bind(guia,rig);
-    const doCorpo=i=>[0,1,2,3].map(k=>[guia.joints[i*4+k],guia.weights[i*4+k]]);
-    malha({p,t},{...o,aberta:true,peso:(v,u,i)=>o.peso?o.peso(v,doCorpo(i)):doCorpo(i)});
-    return {p,t};
+    for(const [onde,cor=o.cor] of cortes){
+      const {p,t}=[onde].flat().reduce((m,g)=>cortar(m.p,m.t,g),{p:q,t:s.indices});if(!t.length)continue;
+      const guia={positions:new Float32Array(p.flat()),normals:new Float32Array(p.length*3),joints:new Uint16Array(p.length*4),weights:new Float32Array(p.length*4),shapeId:o.modelo};
+      bind(guia,rig);
+      const doCorpo=i=>[0,1,2,3].map(k=>[guia.joints[i*4+k],guia.weights[i*4+k]]);
+      malha({p,t},{...o,cor,aberta:true,peso:(v,u,i)=>o.peso?o.peso(v,doCorpo(i)):doCorpo(i)});
+    }
   }
 
   // Pesos do corpo do modelo em um ponto qualquer da pele.

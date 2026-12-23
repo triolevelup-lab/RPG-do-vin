@@ -50,9 +50,15 @@ async function entrarNaCabine(J){
 }
 // Chega em outro andar já dentro da cabine e sai andando.
 const viajar=(J,id,titulo)=>J.irPara(id,c=>{const p=c.portas.find(p=>p.cabine);return [p.x,p.z-.85,0]},{modo:'carregar',titulo,depois:async()=>{const p=cabine(J);J.semColisao=true;J.som.tocar('elevador');await espera(450);p.abrir=1;await espera(600);await J.andarAte(p.x,p.z+1.3);p.abrir=0;J.semColisao=false;J.travar(false)}});
-export async function subir(J){await viajar(J,'elevador','Subindo para o 12º andar');return 'segue'}
+export async function subir(J){
+  if(J.quem!=='rachel'){// quem não mora aqui lê a placa e volta para a calçada
+    const h=J.h;J.travar(true);await J.diz('Residencial Eclipse. Não conheço ninguém que more aqui.');if(J.cena.zona)await J.andarAte(h.x,h.z+1.1,{max:2});J.travar(false);return;
+  }
+  await viajar(J,'elevador','Subindo para o 12º andar');return 'segue';
+}
 // O elevador da Bytelab liga o saguão ao andar dela.
 export async function elevadorByte(J){
+  if(J.quem!=='rachel'){await J.diz('O elevador só abre com crachá.');return}
   const sobe=J.cena.id==='bytelabElevador';await entrarNaCabine(J);await viajar(J,sobe?'bytelabAndar':'bytelabElevador',sobe?'Subindo para o 9º andar':'Descendo para o saguão');return 'segue';
 }
 export function acoes(J){

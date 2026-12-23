@@ -249,7 +249,8 @@ void main(){
       float ir=length(vec2((p.x+.035)*1.62,p.y*1.18));c=vec3(1.,.965,.95)*mix(1.,.84,smoothstep(.1,.62,p.y));
       if(ir<1.){
         c=mix(iris*.42,iris*1.35+vec3(.10,.07,.0),smoothstep(.35,-.85,p.y));c+=iris*.35*smoothstep(.35,.0,length(p-vec2(.0,-.42)));
-        if(ir>.88)c=iris*.26;if(length(vec2((p.x+.035)*2.7,p.y*2.0))<1.)c=iris*.16;
+        if(dado.z>1.5){float o=length(vec2((p.x+.035)*2.5,(p.y+.06)*1.75));c=mix(c,vec3(1.,.70,.16)*mix(.72,1.12,smoothstep(.35,-.55,p.y)),1.-smoothstep(.62,1.12,o));if(length(vec2((p.x+.035)*5.2,p.y*3.3))<1.)c=vec3(.035,.115,.095);}
+        else if(length(vec2((p.x+.035)*2.7,p.y*2.0))<1.)c=iris*.16;if(ir>.88)c=iris*.26;
         if(length((p-vec2(-.21*sign(base.x),.255))*vec2(.80,1.))<.15||length(p-vec2(.21*sign(base.x),-.36))<.075)c=vec3(1.);
       }
       if((fora>.86&&p.y>-.16)||p.y>.62-.24*p.x*p.x+.08*p.x||fora>1.)c=tinta*.75;
@@ -279,7 +280,7 @@ void main(){
     float fio=sin(uv.x*25.13+pin*3.)*.5+sin(uv.x*50.3+uv.y*4.+pin*5.)*.4,k=l*.95-.06+fio*.24+pin*.20;
     vec3 fundo=c*vec3(.40,.30,.44)+vec3(.012,.0,.024),luz=c*1.20+vec3(.055,.035,.045);
     c=mix(fundo,corF*.88,smoothstep(-.40,.02,k));c=mix(c,luz,smoothstep(.22,.55,k));
-    float faixa=n.y*.86+n.z*.34-.80+fio*.07;c=mix(c,corF*1.35+vec3(.24,.18,.20),smoothstep(.10,.03,abs(faixa))*smoothstep(-.15,.35,l)*.66);c+=corF*.55*beira*smoothstep(-.2,.5,l+.2);
+    float faixa=n.y*.86+n.z*.34-.80+fio*.07;c=mix(c,corF*1.35+mix(vec3(.155,.185,.190),vec3(.24,.18,.20),smoothstep(.0,.03,corF.r-corF.g)),smoothstep(.10,.03,abs(faixa))*smoothstep(-.15,.35,l)*.66);c+=corF*.55*beira*smoothstep(-.2,.5,l+.2);
   }else if(material==${M.metal}){
     float k=n.y*.62-n.x*.36+n.z*.30+pin*.16;c=mix(corF*.26,corF*.72,smoothstep(-.45,-.05,k));c=mix(c,corF*1.18,smoothstep(.25,.42,k));c+=vec3(.62,.62,.66)*smoothstep(.66,.76,k);
   }else if(material==${M.neon}){saida=vec4(mix(corF,vec3(1.),.25)*mix(.85,1.15,noite),.25+.55*noite);return;
