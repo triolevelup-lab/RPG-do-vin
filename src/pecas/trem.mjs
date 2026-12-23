@@ -28,21 +28,28 @@ export const trem={
       for(const [a,b] of vaos){for(const x of [a,b])o.caixa(x,0,1.24,.07,2.12,.16,{cor:PRETO,tipo:T.metal,sem:'b'});o.caixa((a+b)/2,2.09,1.27,b-a+.1,.09,.12,{cor:PRETO,tipo:T.metal,sem:''});neon(a+.1,b-.1,2.11,1.335,MENTA,.03);o.caixa((a+b)/2,-.03,1.27,b-a,.05,.12,{cor:METAL,tipo:T.metal});neon(a+.05,b-.05,-.012,1.335,AZUL,.022)}
       // letreiro de destino, faixa de luz da saia e relevos do teto
       o.caixa(0,2.00,1.312,3.0,.18,.03,{cor:PRETO,tipo:T.brilho});escrever(o,'linha7',0,2.09,1.332,.17,{max:2.8,b:1});neon(A,B,-.10,1.322,AZUL,.035);
-      for(const x of [-3.6,0,3.6])o.macia(x,2.70,0,2.2,.20,1.10,.08,{cor:clarear(CASCO,.90),tipo:T.brilho,n:3});for(const s of [-1,1])corre(o,[[s*.98+.05,2.655],[s*.98+.0,2.672],[s*.98-.05,2.655]].map(([z,y])=>[z,y+(s>0?0:0)]),A+.2,B-.2,{cor:[.46,.76,1],tipo:T.neon,b:.55,linha:0});
+      for(const x of [-3.6,0,3.6]){o.caixa(x,2.70,0,2.2,.20,1.10,{cor:clarear(CASCO,.90),tipo:T.brilho,ch:.06});for(let i=0;i<5;i++)o.caixa(x-.72+i*.36,2.892,.02,.20,.014,.64,{cor:GRAF,tipo:T.metal,linha:.4})}for(const s of [-1,1])corre(o,[[s*.98+.05,2.655],[s*.98+.0,2.672],[s*.98-.05,2.655]].map(([z,y])=>[z,y+(s>0?0:0)]),A+.2,B-.2,{cor:[.46,.76,1],tipo:T.neon,b:.55,linha:0});
       // por dentro: piso, parede do fundo com janelas acesas, bancos e barras
-      o.chao(A,-1.22,B,1.30,.012,{cor:[.17,.16,.26],tipo:T.noturna,b:.8});o.placa([A,.012,-1.20],[B,.012,-1.20],2.3,{cor:[.16,.155,.27],tipo:T.noturna,b:.8});for(const s of [-1,1])o.chao(s*TREM.porta-.62,.55,s*TREM.porta+.62,1.22,.016,{cor:[.80,.66,.32],tipo:T.fosco});
+      const D={tipo:T.noturna,x:1,b:.5};o.chao(A,-1.22,B,1.30,.012,{cor:[.30,.28,.47],...D});o.placa([A,.012,-1.20],[B,.012,-1.20],2.3,{cor:[.30,.29,.46],...D});
+      // o que se vê pela porta aberta: a porta do outro lado, uma trilha de luz, o tapete e a faixa listrada
+      for(const s of [-1,1]){const x=s*TREM.porta;for(const e of [-1,1])o.caixa(x+e*.37,.02,-1.16,.70,1.9,.05,{cor:[.46,.47,.64],...D});o.caixa(x,.24,-1.13,1.44,.13,.02,{cor:[1,1,1],tipo:T.brilho,parte:9});o.caixa(x,.05,-1.125,.03,.62,.02,{cor:MENTA,tipo:T.neon,b:.8});
+        o.chao(x-.77,-.74,x+.77,-.70,.018,{cor:AZUL,tipo:T.neon,b:.6});o.chao(x-.70,-.46,x+.70,1.24,.016,{cor:[.17,.155,.28],...D});for(let i=0;i<6;i++)o.chao(x-.655+i*.24,.92,x-.545+i*.24,1.18,.020,{cor:[1,.80,.34],tipo:T.faixa})}
       for(const [p,q] of janelas){const x=(p+q)/2,w=q-p;o.placa([p+.05,1.05,-1.19],[q-.05,1.05,-1.19],.82,{cor:[.08,.07,.20],tipo:T.brilho});o.caixa(x,.0,-.96,w+.1,.40,.46,{cor:[.36,.30,.52],tipo:T.tecido,ch:.03});o.caixa(x,.40,-1.10,w+.1,.50,.14,{cor:[1,1,1],tipo:T.tecido,parte:9,ch:.03});o.caixa(x,.385,-.92,w+.1,.07,.50,{cor:[1,1,1],tipo:T.tecido,parte:9,ch:.025})}
       for(const y of [2.02,2.14])o.caixa(0,y,-1.17,L-.4,.05,.05,{cor:[.80,.86,1],tipo:T.neon,b:.7});
       for(const s of [-1,1])for(const e of [-1.05,1.05])o.tubo([[s*TREM.porta+e,.01,.10],[s*TREM.porta+e,2.4,.10]],.022,{cor:MENTA,tipo:T.metal,lados:6});
     });
-    for(const s of [-1,1])o.caixa(s*L/2,-.30,0,.20,2.9,2.30,{cor:PRETO,tipo:T.fosco,sem:''});// sanfona entre os carros
+    // sanfona entre os carros: acompanha a curva do teto e tem gomos claros
+    for(const s of [-1,1]){const x=s*L/2,G=[[1.30,-.30],[1.335,.30],[1.34,.93],[1.30,1.96],...TETO.map(([z,y])=>[z*1.01,y+.018])];corre(o,G,x-.17,x+.17,{cor:[.27,.27,.37],tipo:T.fosco});for(const e of [-.12,0,.12])corre(o,G.map(([z,y])=>[z*1.012,y+.016]),x+e-.028,x+e+.028,{cor:[.48,.49,.64],tipo:T.fosco,linha:0})}
     // frente e traseira: bico comprido com visor escuro e faróis
     const perfil=[[.92,-.50],[1.28,-.32],[1.325,.30],[1.33,.93],[1.31,1.96],[1.25,2.32],[.95,2.64],[.34,2.785],[-.34,2.785],[-.95,2.64],[-1.25,2.32],[-1.31,1.96],[-1.33,.93],[-1.325,.30],[-1.28,-.32],[-.92,-.50]];
-    for(const s of [-1,1]){const X=s*(L*1.5-.07),F=(k,f)=>[0,.18,.36,.52,.68,.82,.93,1].map(u=>{const e=Math.sqrt(Math.max(0,1-u*u)),x=X+s*u*2.6;return perfil.map(([z,y])=>[x,.30+(y-.30)*(y>.30?.16+.84*e**1.15:.55+.45*e)*k,z*(.30+.70*e**.8)*f])}),vira=(l)=>s<0?l:l.slice().reverse();
-      o.fatias(vira(F(1,1)).map(f=>f),{...cor});
-      const V=vira([.10,.26,.42,.58,.72,.84].map(u=>{const e=Math.sqrt(1-u*u),x=X+s*u*2.62;return [[1.345,1.02],[1.33,1.60],[1.22,2.02],[.80,2.28],[0,2.36],[-.80,2.28],[-1.22,2.02]].map(([z,y])=>[x+s*.03,.30+(y-.30)*(.16+.84*e**1.15)*1.03,z*(.30+.70*e**.8)*1.02])}));o.fatias(V,{cor:[.10,.09,.20],tipo:T.vidro,volta:false,fecha:false});
-      for(const z of [-.52,.52]){o.bola(X+s*2.42,.36,z*.9,.20,.07,.16,{cor:s>0?[1,.95,.82]:[1,.34,.42],tipo:T.neon,b:1,lados:10,voltas:6});}
-      o.tubo([[X,.86,1.345],[X+s*1.2,.80,1.20],[X+s*2.1,.66,.80],[X+s*2.56,.52,.28]],.022,{cor:AZUL,tipo:T.neon,b:.9,lados:5});
+    // tudo o que vai por cima do bico usa os mesmos pontos da casca, um pouco para fora: assim nada a atravessa
+    const US=[0,.18,.36,.52,.68,.82,.93,1];
+    for(const s of [-1,1]){const X=s*(L*1.5-.07),P=(u,[z,y],k=1)=>{const e=Math.sqrt(Math.max(0,1-u*u));return [X+s*u*2.6,.30+(y-.30)*(y>.30?.16+.84*e**1.15:.55+.45*e)*k,z*(.30+.70*e**.8)*k]},pele=(us,q,k,op)=>{const l=us.map(u=>q.map(p=>P(u,p,k)));o.fatias(s<0?l:l.reverse(),op)},SOLTA={volta:false,fecha:false},ESCURO={cor:[.10,.09,.20],tipo:T.vidro,...SOLTA};
+      pele(US,perfil,1,{...cor});pele(US.slice(3,7),perfil.slice(3,13),1.028,ESCURO);pele(US.slice(1,4),[[1.328,1.06],[1.312,1.88]],1.022,ESCURO);
+      pele([.70,.82,.93,.985],[[1.326,.50],[1.328,.80]],1.035,{cor:s>0?[1,.93,.76]:[.84,.06,.16],tipo:T.neon,b:1,linha:0,...SOLTA});
+      // reflexo do vidro e a faixa colorida dos carros, que segue até o farol
+      const LUZ={cor:[.36,.44,.86],tipo:T.noturna,x:1,b:.35,linha:0,...SOLTA};pele(US.slice(3,6),[[1.25,2.32],[1.04,2.544]],1.034,LUZ);pele(US.slice(3,6),[[.92,2.647],[.80,2.676]],1.034,LUZ);pele(US.slice(1,4),[[1.3165,1.70],[1.3134,1.80]],1.028,LUZ);
+      pele(US.slice(0,5),[[1.3285,.56],[1.3295,.76]],1.022,{...faixa,...SOLTA});
     }
   },
   tremVidro(o){for(const c of [-1,0,1])for(const [a,b] of janelas)vidro(o,c*TREM.carro+a,c*TREM.carro+b,.94,1.95,1.318)},
@@ -72,7 +79,7 @@ export const trem={
     o.caixa(0,.262,.022,1.9,.016,.012,{cor:AZUL,tipo:T.neon,b:.8})
   },
   relogioTrem(o){// painel pendurado: a hora do próximo trem é desenhada na própria tela
-    o.caixa(0,0,0,1.50,.80,.10,{cor:PRETO,tipo:T.brilho,ch:.03,sem:''});o.placa([-.66,.08,.054],[.66,.08,.054],.54,{tipo:T.tela,x:7,cor:[1,.78,.36],linha:0});escrever(o,'proximo',0,.70,.055,.13,{max:1.2,b:1});o.caixa(0,-.012,.03,1.44,.018,.03,{cor:AZUL,tipo:T.neon,b:.9});for(const s of [-1,1])o.caixa(s*.55,.80,0,.035,.9,.035,{cor:GRAF,tipo:T.metal})
+    o.caixa(0,0,0,1.50,.80,.10,{cor:PRETO,tipo:T.brilho,ch:.03,sem:''});o.placa([-.66,.08,.054],[.66,.08,.054],.54,{tipo:T.tela,x:7,cor:[1,.78,.36],linha:0});escrever(o,'proximo',0,.70,.055,.175,{max:1.36,b:1});o.caixa(0,-.012,.03,1.44,.018,.03,{cor:AZUL,tipo:T.neon,b:.9});for(const s of [-1,1])o.caixa(s*.55,.80,0,.035,.9,.035,{cor:GRAF,tipo:T.metal})
   },
   abaCatraca(o){for(const s of [-1,1]){const p=s<0?3:4;o.caixa(s*.19,.34,0,.36,.50,.022,{cor:[.16,.62,.48],tipo:T.noturna,b:.5,parte:p,sem:''});o.caixa(s*.045,.40,.014,.020,.38,.006,{cor:MENTA,tipo:T.neon,b:1,parte:p,sem:''});o.caixa(s*.19,.33,0,.37,.022,.035,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''});o.caixa(s*.19,.83,0,.37,.022,.035,{cor:PEROLA,tipo:T.brilho,parte:p,sem:''})}},
   bilheteria(o){// máquina de bilhetes, com tela inclinada
