@@ -4062,7 +4062,9 @@ const rua={
   semaforo(o){o.torno(0,0,0,[[0,.14],[.06,.14],[.12,.06],[3.0,.05]],{cor:PRETO,tipo:T.metal,lados:9});o.caixa(0,2.24,.03,.30,.84,.17,{cor:PRETO,tipo:T.brilho,ch:.04,sem:''});o.caixa(0,3.07,.12,.34,.03,.30,{cor:PRETO,tipo:T.metal,sem:''});o.caixa(0,1.05,.07,.16,.24,.08,{cor:[.96,.78,.30],tipo:T.brilho,ch:.02,sem:''});o.bola(0,1.17,.12,.04,.04,.02,{cor:AZUL,tipo:T.neon,b:.8,lados:8,voltas:5})},
   lente(o){o.bola(0,0,0,.085,.085,.03,{cor:[1,1,1],tipo:T.neon,b:1,parte:9,lados:10,voltas:6})},
   quiosque(o){o.caixa(0,0,0,2.6,1.0,2.0,{cor:[.46,.32,.62],tipo:T.madeira,ch:.04});o.caixa(0,1.0,.05,2.8,.07,2.3,{cor:BRANCO,tipo:T.brilho,ch:.02});for(const a of [-1,1])for(const b of [-1,1])o.cilindro(a*1.2,1.0,b*.9,.05,1.5,{cor:PRETO,tipo:T.metal,lados:7});o.torno(0,2.45,0,[[0,2.05],[.12,2.1],[.55,.9],[.95,.12],[1.15,.03]],{cor:p=>Math.floor((Math.atan2(p[0],p[2])+3.15)/.785)%2?[.98,.96,1]:[.94,.50,.66],lados:16});o.caixa(0,1.07,-.6,1.8,.62,.4,{cor:QUENTE,tipo:T.noturna,b:.5});for(let i=0;i<6;i++)o.cilindro(-.9+i*.36,1.07,.55,.055,.17,{cor:[[1,.52,.62],[.58,.82,1],[1,.86,.52]][i%3],tipo:T.brilho,lados:8});o.torno(0,2.43,0,[[0,2.08],[.03,2.08]],{cor:QUENTE,tipo:T.neon,b:.6,lados:20,fecha:false})},
-  carregador(o){o.caixa(0,0,0,.44,1.35,.30,{cor:BRANCO,tipo:T.brilho,ch:.06});o.caixa(0,.82,.155,.28,.34,.02,{cor:PRETO});o.caixa(0,.90,.17,.18,.18,.01,{cor:[.42,1,.72],tipo:T.neon,b:.8});o.tubo([[.22,.9,.05],[.36,.6,.10],[.34,.3,.12],[.24,.62,.14]],.022,{cor:PRETO,lados:6})},
+  carregador(o){o.caixa(0,0,0,.44,1.35,.30,{cor:BRANCO,tipo:T.brilho,ch:.06});o.caixa(0,.82,.155,.28,.34,.02,{cor:PRETO});o.caixa(0,.90,.17,.18,.18,.01,{cor:[.42,1,.72],tipo:T.neon,b:.8});
+    // costas: faixa de luz e um raio, para quem vê o carregador por trás
+    o.caixa(0,.16,-.152,.28,1.0,.012,{cor:GRAF,tipo:T.brilho,sem:'s'});o.caixa(0,1.09,-.160,.28,.045,.012,{cor:[.20,.90,.55],tipo:T.neon,b:.7,sem:'s'});o.facetas([{p:[[.05,1.05,-.161],[.02,.80,-.161],[-.09,.80,-.161]]},{p:[[-.05,.54,-.161],[-.02,.79,-.161],[.09,.79,-.161]]}],{cor:[.20,.90,.55],tipo:T.neon,b:.7,linha:0});o.tubo([[.22,.9,.05],[.36,.6,.10],[.34,.3,.12],[.24,.62,.14]],.022,{cor:PRETO,lados:6})},
   ponte(o){for(let i=0;i<14;i++){const u=i/13,y=.42*Math.sin(u*Math.PI);o.caixa(-2.6+i*.4,y,0,.36,.08,1.9,{cor:clarear(MAD,.92+.12*(i%3)),tipo:T.madeira,ch:.012,sem:''})}for(const z of [-.95,.95]){const p=[];for(let i=0;i<=12;i++){const u=i/12;p.push([-2.75+u*5.5,.86+.42*Math.sin(u*Math.PI),z])}o.tubo(p,.05,{cor:[.62,.36,.40],tipo:T.madeira,lados:7});for(let i=0;i<=6;i++){const u=i/6;o.cilindro(-2.7+u*5.4,.42*Math.sin(u*Math.PI)-.1,z,.045,.95,{cor:[.62,.36,.40],tipo:T.madeira,lados:7})}}},
   nenufar(o){for(const [x,z,r] of [[0,0,.34],[.55,.2,.24],[-.35,.42,.22]])o.cilindro(x,.0,z,r,.02,{cor:[.38,.66,.46],lados:12,linha:.6});for(let k=0;k<7;k++){const g=k*TAU/7;o.bola(Math.sin(g)*.08,.08,Math.cos(g)*.08,.07,.05,.07,{cor:[1,.72,.86],lados:6,voltas:4,linha:.4})}},
   guardaSol(o){o.cilindro(0,0,0,.03,2.0,{cor:BRANCO,lados:7});for(let i=0;i<8;i++){const a=i*TAU/8,b=(i+1)*TAU/8,R=1.15;o.facetas([{p:[[0,2.15,0],[Math.sin(a)*R,1.72,Math.cos(a)*R],[Math.sin(b)*R,1.72,Math.cos(b)*R]]}],{cor:[1,1,1],parte:i%2?0:9})}o.macia(1.0,.0,.25,.62,.16,1.5,.05,{cor:[1,1,1],parte:9,n:2});o.em([1.0,.14,-.42],[0,-.9,0],()=>o.macia(0,0,0,.60,.10,.55,.04,{cor:[.96,.94,1],n:2}))},
@@ -4120,11 +4122,11 @@ return {miudezas,opcoesDasMiudezas};
 const M33=(()=>{
 // Peças da Bytelab: a escultura de cubos da entrada e a cadeira de escritório que gira.
 const {T,clarear,sorte}=M1;
-const TAU=Math.PI*2,PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL=[.62,.63,.75],BRANCO=[.92,.93,.99],AZUL=[.24,.34,.66],CIANO=[.36,.94,.92];
+const TAU=Math.PI*2,PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL=[.62,.63,.75],BRANCO=[.92,.93,.99],AZUL=[.24,.34,.66],CIANO=[.36,.94,.92],LUZ=[.10,.74,.80];// LUZ é o ciano que não vira branco à noite
 const empresa={
   cuboByte(o){// um cubo feito de cubinhos, em pé na ponta, girando devagar
-    o.torno(0,0,0,[[0,1.02],[.10,1.06],[.24,.94],[.32,.66],[.36,.62]],{cor:BRANCO,tipo:T.brilho,lados:24});o.torno(0,.255,0,[[0,.93],[.03,.92]],{cor:CIANO,tipo:T.neon,b:.9,lados:24,fecha:false});o.torno(0,.365,0,[[0,.40],[.02,.40]],{cor:CIANO,tipo:T.neon,b:1,lados:20});
-    const r=sorte(23),P=.47,cubo=(x,y,z,k,c)=>o.caixa(x,y-k/2,z,k,k,k,{cor:c<.40?BRANCO:c<.70?AZUL:CIANO,tipo:c<.70?T.brilho:T.noturna,b:.55,ch:.035,sem:'',parte:5});
+    o.torno(0,0,0,[[0,1.02],[.10,1.06],[.24,.94],[.32,.66],[.36,.62]],{cor:BRANCO,tipo:T.brilho,lados:24});o.torno(0,.255,0,[[0,.93],[.03,.92]],{cor:LUZ,tipo:T.neon,b:.8,lados:24,fecha:false});o.torno(0,.365,0,[[0,.40],[.02,.40]],{cor:LUZ,tipo:T.neon,b:.4,lados:20});
+    const r=sorte(23),P=.47,cubo=(x,y,z,k,c)=>o.caixa(x,y-k/2,z,k,k,k,{cor:c<.40?BRANCO:c<.70?AZUL:CIANO,tipo:c<.70?T.brilho:T.noturna,x:1,b:.34,ch:.035,sem:'',parte:5});
     o.em([0,1.86,0],[0,.615,.785],()=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let k=-1;k<2;k++){if(i===1&&j===1&&k>-1||i===1&&k===1&&j===0)continue;if(!i&&!j&&!k)continue;cubo(i*P,j*P,k*P,.44,r())}
       cubo(1.55*P,1.6*P,.5*P,.26,.1);cubo(1.1*P,2.15*P,1.3*P,.20,.9);cubo(2.1*P,1.2*P,1.5*P,.15,.5)});
   },
@@ -5433,13 +5435,13 @@ function terreoEmpresa(o,w,D,p,neon){
   const a=dx-l/2-.16,b=dx+l/2+.16;
   for(const [i,j] of [[-w/2+.5,a],[b,w/2-.5]]){const k=j-i,m=(i+j)/2,n=Math.max(1,Math.round(k/2.1));
     // vidro com o saguão aceso atrás: balcão, plantas e gente em sombra
-    o.placa([i,.16,-F+.02],[j,.16,-F+.02],h-.16,{cor:[.27,.37,.60],tipo:T.noturna,b:.45});
+    o.placa([i,.16,-F+.02],[j,.16,-F+.02],h-.16,{cor:[.27,.37,.60],tipo:T.noturna,x:1,b:.42});
     for(let q=0;q<n;q++){const X=i+(q+.5)*k/n;if(q%2)o.torno(X,.16,-F+.16,[[0,.16],[.36,.21]],{cor:BR,tipo:T.brilho,lados:12}),moita(o,X,.50,-F+.17,.30,q+3);else o.caixa(X,.16,-F+.14,k/n*.62,.62,.16,{cor:[.34,.44,.72],tipo:T.brilho,ch:.02}),o.placa([X-.42,1.12,-F+.06],[X+.42,1.12,-F+.06],.56,{tipo:T.tela,x:q%4?5:2,s:q*3+1,cor:neon})}
     for(let q=0;q<=n;q++)o.caixa(i+q*k/n,.10,-.10,.07,h-.10,.12,{cor:GRAF,tipo:T.metal});o.caixa(m,1.98,-.10,k,.06,.10,{cor:GRAF,tipo:T.metal});o.caixa(m,.0,-F/2,k,.16,F,{cor:clarear(BR,.86),tipo:T.marmore,sem:'bn'});led(o,m,.13,.01,k,.03,.02,neon,.8)}
   // colunas brancas arredondadas na frente do vidro
   for(const X of [-w/2+.32,a-.02,b+.02,w/2-.32])o.caixa(X,0,-.16,.46,TERREO,.74,{cor:BR,tipo:T.brilho,ch:.06});
   for(const s of [-1,1])led(o,dx+s*(l/2+.02),.10,.02,.05,h-.2,.05,neon,.95);
-  o.caixa(dx,0,-F+.01,l,h,.012,{cor:[.30,.39,.62],tipo:T.noturna,b:.5});o.caixa(dx,0,-F/2,l,.015,F,{cor:clarear(BR,.9)});
+  o.caixa(dx,0,-F+.01,l,h,.012,{cor:[.30,.39,.62],tipo:T.noturna,x:1,b:.45});o.caixa(dx,0,-F/2,l,.155,F,{cor:clarear(BR,.86),tipo:T.marmore,sem:'bn'});
   o.caixa(0,h,-.20,w,TERREO-h,.90,{cor:BR,tipo:T.brilho,sem:'n',ch:.03});
   // marquise e o nome
   const M=l+4.6;o.caixa(dx,2.72,1.02,M,.16,2.1,{cor:BR,tipo:T.brilho,ch:.05,sem:''});for(let i=0;i<4;i++)o.caixa(dx-M/2+.25+(i+.5)*(M-.5)/4,2.875,.86,(M-.5)/4-.12,.02,1.42,{cor:[.42,.58,.92],tipo:T.vidro,sem:'n'});
@@ -5984,16 +5986,17 @@ const distrito={id:'c1z6',col:2,lin:1,nome:'Distrito Bytelab',faixas:[26.8],topo
     bolsaoDeMotos(Z,36,11.9,[['moto',[.30,.52,.92]],['scooter',[.94,.94,1]],[null],['moto',[.36,.80,.78]],['scooter',[.96,.72,.40]]],0,CIANO);c.vagaByte={x:Z.X(36),z:Z.W(11.9)};
     o.parte({},()=>{for(const s of [-1,1])o.caixa(Z.X(36+s*1.5),.12,Z.W(10.35),.08,1.5,.08,{cor:[.20,.19,.30],tipo:T.metal});o.caixa(Z.X(36),1.22,Z.W(10.35),3.4,.56,.10,{cor:[.10,.13,.27],tipo:T.brilho,ch:.03,sem:''});o.caixa(Z.X(36),1.24,Z.W(10.41),3.2,.025,.02,{cor:CIANO,tipo:T.neon,b:.9});escrever(o,'funcionarios',Z.X(36),1.52,Z.W(10.41),.34);
       // a vaga dela tem o número da placa no chão
-      o.facetas([{p:[[-.52,0,1.02],[.52,0,1.02],[.52,0,.78],[-.52,0,.78]].map(([a,b,e])=>[Z.X(36)+a,.140+b,Z.W(11.9)+e])}],{cor:ROXO,tipo:T.neon,b:.6,linha:0})});Z.bloco(36,10.35,3.4,.2);
+      const vx=Z.X(36),vz=Z.W(11.9);for(const [a,b,e,f] of [[-.56,.98,.56,1.05],[-.56,-1.04,.56,-.97],[-.56,.62,-.49,1.0],[.49,.62,.56,1.0],[-.56,-1.0,-.49,-.62],[.49,-1.0,.56,-.62]])o.chao(vx+a,vz+b,vx+e,vz+f,.139,{cor:[.52,.22,1],tipo:T.neon,b:.5});
+      o.chao(vx-.46,vz+.46,vx+.46,vz+.88,.139,{cor:[.84,.78,1],tipo:T.faixa});o.em([vx,.141,vz+.67],[0,-Math.PI/2,0],()=>escrever(o,'placaR',0,0,0,.36,{max:.90}))});Z.bloco(36,10.35,3.4,.2);
     c.toque(Z.X(36),Z.W(12.2),1.0,'Olhar a vaga',async J=>{await J.diz(J.quem==='rachel'?'Vaga reservada: RCH 07. A minha moto merece.':'RCH 07. Uma vaga reservada, bem cuidada. Deve ser de alguém importante aqui.')},{quando:()=>!globalThis.HORIZONTE?.montada&&globalThis.HORIZONTE?.estado.moto?.cena!=='c1z6'});
     // ---- estacionamento no sul: entrada pela rua, vagas dos dois lados e carregadores
-    const ASF=[.35,.335,.45],BR=[.92,.90,.98],tinta=(x0,z0,x1,z1,cor=BR)=>o.chao(Z.X(x0),Z.W(z0),Z.X(x1),Z.W(z1),.137,{cor,tipo:T.faixa});Z.reservar('s',42.6,49.6);
+    const ASF=[.35,.335,.45],BR=[.92,.90,.98],tinta=(x0,z0,x1,z1,cor=BR)=>o.chao(Z.X(x0),Z.W(z0),Z.X(x1),Z.W(z1),.137,{cor,tipo:T.faixa}),tacha=(x,z)=>o.chao(Z.X(x)-.09,Z.W(z)-.09,Z.X(x)+.09,Z.W(z)+.09,.138,{cor:CIANO,tipo:T.neon,b:.7});Z.reservar('s',42.6,49.6);
     o.parte({semSombra:true,semLinha:true},()=>{o.chao(Z.X(36.4),Z.W(28.7),Z.X(63.2),Z.W(43.2),.130,{cor:ASF,tipo:T.asfalto});o.chao(Z.X(43.4),Z.W(24.78),Z.X(48.8),Z.W(28.8),.131,{cor:ASF,tipo:T.asfalto});for(const x of [43.44,48.76])tinta(x-.05,24.8,x+.05,28.8,[1,.84,.42]);
-      for(let i=0;i<=9;i++)tinta(37.2+i*2.8-.05,37.7,37.2+i*2.8+.05,42.7);tinta(37.2,42.62,62.4,42.72);for(let i=0;i<=4;i++)tinta(51.2+i*2.8-.05,29,51.2+i*2.8+.05,33.6);
+      for(let i=0;i<=9;i++)tinta(37.2+i*2.8-.05,37.7,37.2+i*2.8+.05,42.7),tacha(37.2+i*2.8,37.6);tinta(37.2,42.62,62.4,42.72);for(let i=0;i<=4;i++)tinta(51.2+i*2.8-.05,29,51.2+i*2.8+.05,33.6),tacha(51.2+i*2.8,33.7);
       const seta=(x,z,g)=>o.em([Z.X(x),.139,Z.W(z)],g,()=>o.facetas([{p:[[-.09,0,-.9],[-.09,0,.25],[.09,0,.25],[.09,0,-.9]]},{p:[[-.34,0,.2],[0,0,.78],[.34,0,.2]]}],{cor:BR,tipo:T.faixa,linha:0}));seta(44.8,27.4,0);seta(47.4,27.4,Math.PI);seta(41,35.6,-Math.PI/2);seta(55,35.6,Math.PI/2)});
     parados(c,[['carroSedan',Z.X(38.6),Z.W(40.2),Math.PI,[.90,.91,.98]],['carroMini',Z.X(41.4),Z.W(40),0,[.36,.80,.80]],['carroSuv',Z.X(47),Z.W(40.2),Math.PI,[.24,.32,.60]],['carroSedan',Z.X(49.8),Z.W(40.2),Math.PI,[.86,.40,.48]],['carroMini',Z.X(55.4),Z.W(40),Math.PI,[1,.74,.40]],['carroSuv',Z.X(61),Z.W(40.2),0,[.92,.92,.99]],['carroSedan',Z.X(52.6),Z.W(31.2),0,[.44,.40,.66]],['carroMini',Z.X(58.2),Z.W(31.3),0,[.96,.66,.80]]]);
-    for(let i=0;i<4;i++)Z.por('carregador',38.6+i*5.6,43.0,Math.PI);for(const [x,z] of [[36.1,36],[63.4,36],[50.4,29.4]])Z.por('posteParque',x,z,0,{luz:[.80,.92,1]});Z.fila('cerca',36,43.75,64,43.75);Z.fila('cerca',35.6,29.2,35.6,34.2);Z.fila('cerca',35.6,37.6,35.6,43.6);
-    o.parte({some:0,casa:0},()=>{for(const s of [-1,1])o.caixa(Z.X(46.1+s*3.1),.12,Z.W(29.0),.20,3.0,.20,{cor:[.20,.19,.30],tipo:T.metal,ch:.03});o.caixa(Z.X(46.1),2.72,Z.W(29.0),6.6,.60,.18,{cor:[.10,.13,.27],tipo:T.brilho,ch:.04,sem:''});o.caixa(Z.X(46.1),2.70,Z.W(29.1),6.4,.035,.02,{cor:CIANO,tipo:T.neon,b:.9});escrever(o,'visitantes',Z.X(46.1),3.03,Z.W(29.1),.36)});for(const s of [-1,1])Z.bloco(46.1+s*3.1,29,.3,.3);
+    for(let i=0;i<4;i++)Z.por('carregador',38.6+i*5.6,43.0,Math.PI),Z.luz(38.6+i*5.6,42.4,1.9,[.36,1,.68],.6);for(const [x,z] of [[36.1,36],[63.4,36],[50.4,29.4],[40,43.1],[48.4,43.1],[56.8,43.1]])Z.por('posteParque',x,z,0,{luz:[.80,.92,1]});Z.fila('cerca',36,43.75,64,43.75);Z.fila('cerca',35.6,29.2,35.6,34.2);Z.fila('cerca',35.6,37.6,35.6,43.6);
+    o.parte({some:0,casa:0},()=>{for(const s of [-1,1])o.caixa(Z.X(46.1+s*3.1),.12,Z.W(29.0),.20,3.0,.20,{cor:[.20,.19,.30],tipo:T.metal,ch:.03});o.caixa(Z.X(46.1),2.72,Z.W(29.0),6.6,.60,.18,{cor:[.10,.13,.27],tipo:T.brilho,ch:.04,sem:''});o.caixa(Z.X(46.1),2.70,Z.W(29.1),6.4,.035,.02,{cor:CIANO,tipo:T.neon,b:.9});escrever(o,'visitantes',Z.X(46.1),3.03,Z.W(29.1),.36)});Z.luz(46.1,30.6,4,CIANO,.5);for(const x of [42,56])Z.luz(x,35.8,6,[.52,.60,1],.42,{sx:1.5});for(const s of [-1,1])Z.bloco(46.1+s*3.1,29,.3,.3);
     // ---- pracinha: um coração em pixels no chão, bancos e almoço ao ar livre
     Z.piso(1,28.7,34.8,43.2,[.62,.63,.80],T.piso,16);const H=['.XX...XX.','XXXX.XXXX','XXXXXXXXX','XXXXXXXXX','.XXXXXXX.','..XXXXX..','...XXX...','....X....'];
     o.parte({semSombra:true,semLinha:true},()=>H.forEach((l,j)=>[...l].forEach((q,i)=>{if(q!=='X')return;const x=11.2+i*1.42,z=30.6+j*1.5,k=(i+j)/16,b=(i*7+j*5)%4;o.chao(Z.X(x)+.05,Z.W(z)+.05,Z.X(x+1.42)-.05,Z.W(z+1.5)-.05,.136,{cor:misturar(misturar([1,.46,.70],[.62,.44,1],k),[1,1,1],b===0?.28:b*.05),tipo:T.piso,x:20,b:.6})})));
@@ -6003,7 +6006,7 @@ const distrito={id:'c1z6',col:2,lin:1,nome:'Distrito Bytelab',faixas:[26.8],topo
     Z.por('carrinho',11.6,41.8,0);Z.por('mesaCafe',23.6,41.4,0,{cor:[.40,.80,.86]});Z.por('maquina',10.8,29.6,0);Z.por('totem',24.4,29.7);Z.por('bicicletas',30.6,28.4,0);
     Z.fila('cerca',.2,43.75,35.6,43.75);
     // ---- gente
-    Z.gente(23.2,11.2,{molde:'guarda',s:5,nome:'Seu Moacir',faz:'parado',fixo:true,falas:['Bom dia! Crachá no peito e sorriso no rosto.','Se a moto estiver na faixa azul, eu mesmo cuido dela.']});
+    Z.gente(24.05,11.2,{molde:'guarda',s:5,nome:'Seu Moacir',faz:'parado',fixo:true,falas:['Bom dia! Crachá no peito e sorriso no rosto.','Se a moto estiver na faixa azul, eu mesmo cuido dela.']});
     Z.conversa(20,14.9,0,{molde:'byteF'},{molde:'byteM'});Z.conversa(23.4,36.6,.2,{molde:'gael'},{molde:'byteF'});Z.gente(31.6,12.2,{faz:'telefone',molde:'byteM',s:18,g:.4});Z.gente(41.2,31.6,{molde:'robo',s:9,faz:'parado',g:.5,falas:['Estacionamento: 62% ocupado. Humor: 100% disponível.']});
     Z.gente(11.6,40.5,{molde:'mei',s:12,nome:'Dona Mei',faz:'parado',fixo:true,g:0,falas:['Pastel de vento, pastel de queijo e pastel de bug.','O de bug é o mais vendido por aqui. Ninguém sabe por quê.']});
     for(const [x,z] of [[26.8,12.6],[20.6,14.2],[32.4,14.4],[10,34.6],[25.6,35.4],[17.6,29.6],[17.6,42.6],[39,35.6],[52,35.6],[61,35.6]])Z.no(x,z,{passeio:true});
