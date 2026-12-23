@@ -30,10 +30,10 @@ export async function acordar(J){
   await ui.falar(R,'Hmm... já é de manhã?',{aoFalar:h.falar});
   h.encenar([deita(0,{fecha:.3}),deita(.6,{fecha:1,giro:[0,-20,88],j:{head:[0,16,-10],thighL:[0,-50,-4],shinL:[0,64,0]}}),deita(30,{fecha:1,giro:[0,-20,88],j:{head:[0,16,-10],thighL:[0,-50,-4],shinL:[0,64,0]}})],{entra:.3,segura:true});
   await ui.falar(R,'*bocejo* Mais cinco minutinhos... não.',{aoFalar:h.falar});
-  // levanta: a coberta escorrega para o pé da cama enquanto ela senta
-  J.animar(1.1,k=>{cob.x=CAMA.x+.44+.30*k;cob.sx=1-.62*k;cob.sy=1-.25*k;h.piso=.44*(1-k)});
-  h.encenar([deita(0,{fecha:.6}),P({em:.75,raiz:[-.10,.02,-.62],giro:[-8,-12,34],fecha:.5,j:{thighL:[-20,-62,0],thighR:[-14,-56,0],shinL:[0,56,0],shinR:[0,50,0],armL:[0,-10,26],forearmL:[0,-30,0],armR:[0,8,-34],forearmR:[0,-14,0],head:[6,6,-10]}}),sentaCama(1.35,{fecha:.4,j:{head:[0,16,0],spine:[0,9,0]}}),sentaCama(40,{fecha:.35,j:{head:[0,14,0],spine:[0,8,0]}})],{entra:.15,segura:true});
-  J.foco={x:base[0]+.3,z:base[1]-.2,alto:4.5};await espera(1500);
+  // levanta: puxa a coberta para o pé da cama e só então tira as pernas de baixo dela
+  J.animar(.85,k=>{const e=1-(1-k)**2.6;cob.x=CAMA.x+.44+.30*e;cob.sx=1-.62*e;cob.sy=1-.25*k});J.animar(1.6,k=>{h.piso=.44*(1-Math.max(0,k*1.45-.45))});
+  h.encenar([deita(0,{fecha:.6}),deita(.45,{fecha:.6,giro:[0,-26,80],j:{armL:[0,-30,-6],forearmL:[0,-34,0],spine:[0,12,-2],head:[0,14,-6]}}),P({em:1.10,raiz:[-.10,.02,-.62],giro:[-8,-12,34],fecha:.5,j:{thighL:[-20,-62,0],thighR:[-14,-56,0],shinL:[0,56,0],shinR:[0,50,0],armL:[0,-10,26],forearmL:[0,-30,0],armR:[0,8,-34],forearmR:[0,-14,0],head:[6,6,-10]}}),sentaCama(1.70,{fecha:.4,j:{head:[0,16,0],spine:[0,9,0]}}),sentaCama(40,{fecha:.35,j:{head:[0,14,0],spine:[0,8,0]}})],{entra:.15,segura:true});
+  J.foco={x:base[0]+.3,z:base[1]-.2,alto:4.5};await espera(1850);
   await ui.falar(R,'Preciso levantar. O dia não vai começar sozinho.',{aoFalar:h.falar});
   // espreguiça
   h.encenar([sentaCama(0,{fecha:.35,j:{head:[0,14,0]}}),sentaCama(.7,{fecha:1,giro:[0,-8,0],j:{armL:[0,-28,118],forearmL:[0,-34,30],armR:[0,-28,-118],forearmR:[0,-34,-30],head:[0,-16,4],spine:[0,-8,0]}}),sentaCama(1.7,{fecha:1,giro:[0,-10,0],j:{armL:[0,-30,126],forearmL:[0,-26,20],armR:[0,-30,-126],forearmR:[0,-26,-20],head:[0,-18,-5],spine:[0,-9,3]}}),sentaCama(2.3,{sorri:.4}),sentaCama(2.5,{sorri:.4})],{entra:.15,segura:true});

@@ -1,6 +1,13 @@
 // Portas e vidros que se mexem. Um metro de largura: a cópia estica até o vão.
 import {T,clarear} from './obra.mjs';
 import {COR as C} from './moveis.mjs';
+// Quanto a coberta sobe em cada ponto: segue quadril, joelhos e pés de quem dorme de lado. Zero é o colchão.
+const degrau=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},borda=t=>Math.sqrt(1-(1-Math.min(1,t/.06))**2);
+const CORPO=[[-.44,.19,.27,.25,.375],[-.16,.27,.24,.20,.365],[.06,.31,.17,.27,.385]];// centro, meio tamanho e altura
+export function alturaCoberta(u,z){
+  let morro=0;for(const [cu,cz,ru,rz,h] of CORPO){const d=Math.hypot(Math.max(0,Math.abs(u-cu)-ru*.55)/(ru*.45),Math.max(0,Math.abs(z-cz)-rz*.55)/(rz*.45)),q=h*(1-degrau(.75,2.15,d));morro=Math.max(morro,q)+.10*Math.min(morro,q)*(1-Math.max(morro,q)/.42)}
+  const dobra=morro/.4*(1-morro/.42)*4;return .085+morro+.010*Math.sin(u*17+z*11)+dobra*.016*Math.sin(u*31-z*13);
+}
 export const portas={
   portaCorrer(o){const c=[.52,.49,.66];
     o.caixa(0,0,0,1,2.12,.05,{cor:c,tipo:T.brilho,sem:'',parte:3,ch:.012});for(const z of [-1,1]){o.caixa(0,.10,z*.028,.86,1.92,.008,{cor:clarear(c,1.18),tipo:T.brilho,parte:3,sem:''});o.caixa(-.30,.18,z*.034,.05,1.76,.008,{cor:C.neon,tipo:T.neon,b:.6,parte:3,sem:''});o.caixa(.34,.92,z*.036,.05,.30,.02,{cor:C.metal,tipo:T.metal,parte:3,sem:''})}},
@@ -12,9 +19,10 @@ export const portas={
   elevador(o){for(const s of [-1,1]){const p=s<0?3:4,x=s*.25;o.caixa(x,0,0,.496,2.22,.05,{cor:[.46,.44,.58],tipo:T.metal,sem:'',parte:p});o.caixa(x,.10,.028,.42,2.02,.01,{cor:[.56,.54,.68],tipo:T.metal,parte:p});
     // aço escovado: dois riscos inclinados de reflexo e o rodapé de proteção
     for(const [k,l] of [[.62,.34],[1.10,.10]])o.facetas([{p:[[x-.205,k,.034],[x+.205,k+.52,.034],[x+.205,k+.52+l,.034],[x-.205,k+l,.034]]}],{cor:[.68,.66,.80],tipo:T.metal,parte:p,linha:0});o.caixa(x,.10,.035,.42,.24,.008,{cor:[.40,.38,.52],tipo:T.metal,parte:p,linha:.5});o.caixa(s*.035,.10,.034,.014,2.02,.01,{cor:C.azul,tipo:T.neon,b:.6,parte:p})}},
-  coberta(o){// edredom com a forma de quem dorme embaixo
-    const f=p=>{const u=p[0],c=Math.exp(-(((p[2]-.16)/.20)**2));return [p[0]+.02*Math.sin(p[2]*9),p[1]*(1+.0*u)+(p[1]>.05?c*(.33-.10*u)+.012*Math.sin(u*17+p[2]*11):0),p[2]]};
-    o.macia(0,.0,0,1.42,.12,1.46,.05,{n:14,cor:[.40,.27,.58],tipo:T.tecido,fn:f});o.macia(-.66,.03,0,.16,.12,1.47,.045,{n:9,cor:[.66,.52,.86],tipo:T.tecido,fn:p=>[p[0],p[1]+Math.exp(-(((p[2]-.16)/.20)**2))*.34,p[2]]})},
+  coberta(o){// edredom com a forma de quem dorme embaixo, caindo um pouco pela beirada da cama
+    const fio=(a,b,n)=>[a,a+.008,a+.028,...Array.from({length:n+1},(_,i)=>a+.07+(b-a-.14)*i/n),b-.028,b-.008,b];
+    const pano=(U,cor,mais)=>o.fatias(U.map(u=>[...fio(-.73,.70,22).map(z=>[u,alturaCoberta(u,z)*borda(Math.min(u-U[0],mais?1:U.at(-1)-u,z+.73))+mais,z]),...[.03,-.05,-.13,-.17].map((y,i)=>[u,y+mais*.4+.012*Math.sin(u*15),.722+.012*Math.sin(u*15)+mais*.4-(i>2?.012:0)])]),{cor,tipo:T.tecido,fecha:false,volta:false});
+    pano(fio(-.70,.71,24),[.40,.27,.58],0);pano(fio(-.75,-.575,5),[.66,.52,.86],.022)},
   nada(o){o.caixa(0,-1,0,.01,.01,.01)},
   vidroBox(o){o.caixa(0,.07,0,1,1,.02,{cor:[.62,.78,.95],tipo:T.vidro,sem:'',linha:.6})}
 };
