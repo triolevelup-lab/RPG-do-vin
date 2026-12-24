@@ -9127,6 +9127,7 @@ function ruinas(){
     c.bloco(X,.6,.4,14,{escuro:0});luz(X,.6,2.6,[1,.34,.18],.55,{sz:2.2});
     o.parte({},()=>{entulho(o,s*19.6,-3.6,1.5,1.3,.8,12,R);for(const z of [-1.2,1.1,3.4])o.em([s*18.9,0,z],[Math.PI/2+(R()-.5)*.3,0,0],()=>{const P=[[-.30,0],[-.30,.09],[-.16,.30],[-.10,.82],[.10,.82],[.16,.30],[.30,.09],[.30,0]];o.fatias([-.9,.9].map(x=>P.map(([z,y])=>[x,y,z])),{cor:[.70,.67,.70],tipo:T.ruina})})})}
   c.bloco(0,CALCADA+.35,40,.7,{escuro:0});c.bloco(0,SUL-.10,40,.6,{escuro:0});
+  c.arena={x0:-17.14,x1:17.14,z0:CALCADA+.91,z1:SUL-.61};// até onde vai o meio do corpo de quem luta, encostado na cerca
   // refletores da equipe: tripé fino, painel de costas para nós
   for(const [x,g] of [[-9.6,Math.PI-.16],[8.4,Math.PI+.14]]){o.parte({},()=>o.em([x,.10,6.75],[g,0,0],()=>{for(let i=0;i<3;i++){const a=i*TAU/3+.5;o.tubo([[0,1.0,0],[Math.sin(a)*.42,0,Math.cos(a)*.42]],.022,{cor:[.24,.22,.29],tipo:T.metal,lados:6})}o.cilindro(0,.95,0,.028,.75,{cor:[.44,.42,.50],tipo:T.metal,lados:7});for(const s of [-1,1])o.em([s*.27,1.55,.05],[0,.42,0],()=>{o.caixa(0,0,0,.48,.36,.12,{cor:[.22,.20,.27],tipo:T.metal,ch:.03,sem:''});o.caixa(0,.02,.062,.42,.32,.02,{cor:[1,.95,.84],tipo:T.neon,b:1,sem:''});for(let i=0;i<3;i++)o.caixa(0,.06+i*.10,-.068,.36,.03,.03,{cor:[.34,.32,.40],tipo:T.metal,sem:''})})}));
     luz(x,3.0,5.6,[1,.93,.80],.62,{sx:1.5});c.por('facho',{x:x+Math.sin(g)*.4,z:6.3,y:0,g,sx:1.9,sz:1.25,cor:[1,.92,.78],a:.40})}
@@ -10867,6 +10868,7 @@ function ler(){
       if(e.quem==='rachel'&&e.outro?.quem==='makoto'){/* dava para voltar para a Rachel no menu; a história já é dele */
         const m=e.outro;e.outro={quem:'rachel',etapa:'livre',cafe:null,cena:e.cena,x:e.x,z:e.z,g:e.g};Object.assign(e,{quem:'makoto',etapa:m.etapa,cafe:m.cafe??null,cena:m.cena,x:m.x,z:m.z,g:m.g,montada:false});
       }
+      if(e.etapa==='luta'&&e.viu.venceu){e.etapa='livre';e.viu.luta=true}/* venceu, e o jogo fechou na conversa do fim */
       if(e.quem==='makoto'&&e.etapa==='livre'){
         if(!e.viu.familia)e.etapa='casa';/* partida de antes de ele ter casa */
         else if(!e.viu.luta){e.etapa='sofa';if(e.hora>=5&&e.hora<18.5)e.hora=20.6}/* e de antes do plantão, que é de noite */
@@ -11929,7 +11931,7 @@ function tutorial(J){
     await close(kasumi,'O alvo nunca escapa.',{g:-.40});await close(reika,'O invisível também protege. E eu sou a prova disso.',{g:.40});
     for(const f of L.herois)f.virar(PI);foco(2.0,-3.0,1.15,6.4);J.focoJa();await pausa(J,.7);await Promise.all([a,b].map((f,i)=>desce(f,...POUSO[i],i*.22)));await pausa(J,.45);
     J.cena.clima='chefes';K.chefes();for(const f of [a,b])f.naLuta=true;comeca();K.dizer('Os dois de uma vez! Saia de cima da marca no chão antes do golpe.',5);
-    await ate(()=>!vivos(true));K.dizer('');J.equipe.trazer(J.punhos.falta()).catch(console.error);J.cena.clima='silencio';som.tocar('venceu');await pausa(J,2.1);
+    await ate(()=>!vivos(true));E.viu.venceu=true;gravar(E);K.dizer('');J.equipe.trazer(J.punhos.falta()).catch(console.error);J.cena.clima='silencio';som.tocar('venceu');await pausa(J,2.1);
     // ---- acabou
     para();for(const f of L.herois)if(f.caido)f.levantar(1);await pausa(J,.4);formar([[.55,1.55,.3],[-.85,1.85,.5],[1.95,1.95,-.4]]);
     await close(crane,'Pronto. Eu disse que resolvia.',{g:.3,alto:2.5});await close(reika,'Nós resolvemos.',{g:.5});
@@ -13967,7 +13969,7 @@ function luta(J){
       f.passo(dt,L.colisor,L.cena.chaoEm);
       if(f.morto&&f.acao?.t>=f.acao?.fim-.02){f.fora=true;f.h.oculto=true}
     }
-    afastar();
+    afastar();dentro();
     for(const p of L.projeteis)if(p.vivo)voar(p,dt);for(let i=L.projeteis.length-1;i>=0;i--)if(!L.projeteis[i].vivo){if(L.projeteis[i].copia)L.armas.guardar(L.projeteis[i].copia);L.projeteis.splice(i,1)}
     passou+=dt;
   };
@@ -13990,6 +13992,8 @@ function luta(J){
       let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);const m=a.raio+b.raio+(a.lado===b.lado?.22:.06);if(d>=m)continue;if(d<1e-3){dx=.01;dz=.01;d=.014}
       const k=(m-d)/d*.35,pa=a===L.eu||a.chefe&&!b.chefe?.15:b===L.eu||b.chefe&&!a.chefe?.85:.5;a.h.x-=dx*k*pa;a.h.z-=dz*k*pa;b.h.x+=dx*k*(1-pa);b.h.z+=dz*k*(1-pa)}
   }
+  // Ninguém sai da rua: um empurrão contra a cerca nunca põe alguém do outro lado, onde a luta não teria fim.
+  function dentro(){const A=L.cena.arena;if(A)for(const f of L.lutadores)if(f.naLuta&&!f.fora&&!f.semColisao){const h=f.h;h.x=Math.max(A.x0,Math.min(A.x1,h.x));h.z=Math.max(A.z0,Math.min(A.z1,h.z))}}
   // O rosto de quem luta: sobrancelha fechada, grito no golpe forte e olhos apertados quando apanha.
   const grita=(f,s)=>{if(f.h.rosto){f.h.rosto.grito=1;f.h.falar(s)}};
   function cara(f,dt){const r=f.h.rosto;if(!r)return;const b=f.calma?.10:f.caido>0?.2:f.foco>0?.85:.52,o=f.caido>0||f.clarao>.14?1:0;r.brava+=(b-r.brava)*(1-Math.exp(-dt*7));r.fecha+=(o-r.fecha)*(1-Math.exp(-dt*(o?40:9)));if(f.calma)r.grito=0}

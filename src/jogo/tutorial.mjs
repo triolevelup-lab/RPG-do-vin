@@ -91,7 +91,7 @@ export function tutorial(J){
     await close(kasumi,'O alvo nunca escapa.',{g:-.40});await close(reika,'O invisível também protege. E eu sou a prova disso.',{g:.40});
     for(const f of L.herois)f.virar(PI);foco(2.0,-3.0,1.15,6.4);J.focoJa();await pausa(J,.7);await Promise.all([a,b].map((f,i)=>desce(f,...POUSO[i],i*.22)));await pausa(J,.45);
     J.cena.clima='chefes';K.chefes();for(const f of [a,b])f.naLuta=true;comeca();K.dizer('Os dois de uma vez! Saia de cima da marca no chão antes do golpe.',5);
-    await ate(()=>!vivos(true));K.dizer('');J.equipe.trazer(J.punhos.falta()).catch(console.error);J.cena.clima='silencio';som.tocar('venceu');await pausa(J,2.1);
+    await ate(()=>!vivos(true));E.viu.venceu=true;gravar(E);K.dizer('');J.equipe.trazer(J.punhos.falta()).catch(console.error);J.cena.clima='silencio';som.tocar('venceu');await pausa(J,2.1);
     // ---- acabou
     para();for(const f of L.herois)if(f.caido)f.levantar(1);await pausa(J,.4);formar([[.55,1.55,.3],[-.85,1.85,.5],[1.95,1.95,-.4]]);
     await close(crane,'Pronto. Eu disse que resolvia.',{g:.3,alto:2.5});await close(reika,'Nós resolvemos.',{g:.5});

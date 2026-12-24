@@ -185,7 +185,7 @@ export function luta(J){
       f.passo(dt,L.colisor,L.cena.chaoEm);
       if(f.morto&&f.acao?.t>=f.acao?.fim-.02){f.fora=true;f.h.oculto=true}
     }
-    afastar();
+    afastar();dentro();
     for(const p of L.projeteis)if(p.vivo)voar(p,dt);for(let i=L.projeteis.length-1;i>=0;i--)if(!L.projeteis[i].vivo){if(L.projeteis[i].copia)L.armas.guardar(L.projeteis[i].copia);L.projeteis.splice(i,1)}
     passou+=dt;
   };
@@ -208,6 +208,8 @@ export function luta(J){
       let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);const m=a.raio+b.raio+(a.lado===b.lado?.22:.06);if(d>=m)continue;if(d<1e-3){dx=.01;dz=.01;d=.014}
       const k=(m-d)/d*.35,pa=a===L.eu||a.chefe&&!b.chefe?.15:b===L.eu||b.chefe&&!a.chefe?.85:.5;a.h.x-=dx*k*pa;a.h.z-=dz*k*pa;b.h.x+=dx*k*(1-pa);b.h.z+=dz*k*(1-pa)}
   }
+  // Ninguém sai da rua: um empurrão contra a cerca nunca põe alguém do outro lado, onde a luta não teria fim.
+  function dentro(){const A=L.cena.arena;if(A)for(const f of L.lutadores)if(f.naLuta&&!f.fora&&!f.semColisao){const h=f.h;h.x=Math.max(A.x0,Math.min(A.x1,h.x));h.z=Math.max(A.z0,Math.min(A.z1,h.z))}}
   // O rosto de quem luta: sobrancelha fechada, grito no golpe forte e olhos apertados quando apanha.
   const grita=(f,s)=>{if(f.h.rosto){f.h.rosto.grito=1;f.h.falar(s)}};
   function cara(f,dt){const r=f.h.rosto;if(!r)return;const b=f.calma?.10:f.caido>0?.2:f.foco>0?.85:.52,o=f.caido>0||f.clarao>.14?1:0;r.brava+=(b-r.brava)*(1-Math.exp(-dt*7));r.fecha+=(o-r.fecha)*(1-Math.exp(-dt*(o?40:9)));if(f.calma)r.grito=0}

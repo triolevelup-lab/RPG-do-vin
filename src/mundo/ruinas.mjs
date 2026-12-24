@@ -150,6 +150,7 @@ export function ruinas(){
     c.bloco(X,.6,.4,14,{escuro:0});luz(X,.6,2.6,[1,.34,.18],.55,{sz:2.2});
     o.parte({},()=>{entulho(o,s*19.6,-3.6,1.5,1.3,.8,12,R);for(const z of [-1.2,1.1,3.4])o.em([s*18.9,0,z],[Math.PI/2+(R()-.5)*.3,0,0],()=>{const P=[[-.30,0],[-.30,.09],[-.16,.30],[-.10,.82],[.10,.82],[.16,.30],[.30,.09],[.30,0]];o.fatias([-.9,.9].map(x=>P.map(([z,y])=>[x,y,z])),{cor:[.70,.67,.70],tipo:T.ruina})})})}
   c.bloco(0,CALCADA+.35,40,.7,{escuro:0});c.bloco(0,SUL-.10,40,.6,{escuro:0});
+  c.arena={x0:-17.14,x1:17.14,z0:CALCADA+.91,z1:SUL-.61};// até onde vai o meio do corpo de quem luta, encostado na cerca
   // refletores da equipe: tripé fino, painel de costas para nós
   for(const [x,g] of [[-9.6,Math.PI-.16],[8.4,Math.PI+.14]]){o.parte({},()=>o.em([x,.10,6.75],[g,0,0],()=>{for(let i=0;i<3;i++){const a=i*TAU/3+.5;o.tubo([[0,1.0,0],[Math.sin(a)*.42,0,Math.cos(a)*.42]],.022,{cor:[.24,.22,.29],tipo:T.metal,lados:6})}o.cilindro(0,.95,0,.028,.75,{cor:[.44,.42,.50],tipo:T.metal,lados:7});for(const s of [-1,1])o.em([s*.27,1.55,.05],[0,.42,0],()=>{o.caixa(0,0,0,.48,.36,.12,{cor:[.22,.20,.27],tipo:T.metal,ch:.03,sem:''});o.caixa(0,.02,.062,.42,.32,.02,{cor:[1,.95,.84],tipo:T.neon,b:1,sem:''});for(let i=0;i<3;i++)o.caixa(0,.06+i*.10,-.068,.36,.03,.03,{cor:[.34,.32,.40],tipo:T.metal,sem:''})})}));
     luz(x,3.0,5.6,[1,.93,.80],.62,{sx:1.5});c.por('facho',{x:x+Math.sin(g)*.4,z:6.3,y:0,g,sx:1.9,sz:1.25,cor:[1,.92,.78],a:.40})}

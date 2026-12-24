@@ -13,6 +13,7 @@ export function ler(){
       if(e.quem==='rachel'&&e.outro?.quem==='makoto'){/* dava para voltar para a Rachel no menu; a história já é dele */
         const m=e.outro;e.outro={quem:'rachel',etapa:'livre',cafe:null,cena:e.cena,x:e.x,z:e.z,g:e.g};Object.assign(e,{quem:'makoto',etapa:m.etapa,cafe:m.cafe??null,cena:m.cena,x:m.x,z:m.z,g:m.g,montada:false});
       }
+      if(e.etapa==='luta'&&e.viu.venceu){e.etapa='livre';e.viu.luta=true}/* venceu, e o jogo fechou na conversa do fim */
       if(e.quem==='makoto'&&e.etapa==='livre'){
         if(!e.viu.familia)e.etapa='casa';/* partida de antes de ele ter casa */
         else if(!e.viu.luta){e.etapa='sofa';if(e.hora>=5&&e.hora<18.5)e.hora=20.6}/* e de antes do plantão, que é de noite */
