@@ -156,7 +156,10 @@ export function luta(J){
   }
   function termina(p,como,o){p.aoFim?.(p,como,o);if(p.volta&&p.fase==='vai'){p.fase='volta';p.t=0;p.feridos.clear();p.k*=.7;p.v=Math.max(p.v,11)}else p.vivo=false}
 
-  // ---------------------------------------------------------------- cada quadro
+  // ---------------------------------------------------------------- cada passo
+  // A conta da luta: movimento, golpe, desvio e projétil, em pedaços de até 1/60 s. Num quadro atrasado ela roda
+  // mais de uma vez, então o golpe acerta igual em qualquer celular. O que aparece fica em L.mostrar.
+  let passou=0;
   L.passo=(dt0,en)=>{
     if(L.lentoAte>0){L.lentoAte-=dt0;if(L.lentoAte<=0)L.lento=1}
     const dt=dt0*L.lento;L.tempo+=dt;L.treme*=Math.exp(-dt0*9);
@@ -184,7 +187,11 @@ export function luta(J){
     }
     afastar();
     for(const p of L.projeteis)if(p.vivo)voar(p,dt);for(let i=L.projeteis.length-1;i>=0;i--)if(!L.projeteis[i].vivo){if(L.projeteis[i].copia)L.armas.guardar(L.projeteis[i].copia);L.projeteis.splice(i,1)}
-    const d2=L.vez=(L.vez??0)+1;
+    passou+=dt;
+  };
+  // ---------------------------------------------------------------- cada quadro
+  L.mostrar=()=>{
+    const dt=passou,eu=L.eu,d2=L.vez=(L.vez??0)+1;passou=0;if(!dt)return;
     for(const f of L.lutadores){if(f.fora)continue;
       // quem está só esperando longe é posado um quadro sim, outro não
       const folga=f!==eu&&!f.acao&&f.lado==='corrompido'&&(d2+f.linha)%2===1&&f.clarao<=0;f.dtGuardado=(f.dtGuardado??0)+dt;if(folga&&f.dtGuardado<.05){f.levarArmas();continue}

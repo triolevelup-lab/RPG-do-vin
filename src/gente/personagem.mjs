@@ -117,14 +117,16 @@ export function jogadora(x,z,giro=0,quem={}){
     const y=chaoEm?chaoEm(h.x,h.z):0;h.chao+=(y-h.chao)*(1-Math.exp(-dt*18));
     return andou;
   };
-  h.posar=(dt,vento=.35)=>{
-    relogio+=dt;let olhar=null;
+  // O corpo e o cabelo andam no máximo 1/20 s por quadro, para as molas não estalarem; a encenação, a fala e o
+  // piscar seguem o relógio de verdade.
+  h.posar=(tempo,vento=.35)=>{
+    const dt=Math.min(tempo,.05);relogio+=tempo;let olhar=null;
     if(h.olhar&&!h.encena&&h.olhar!==h){const a=curto(Math.atan2(h.olhar.x-h.x,h.olhar.z-h.z)-h.giro);if(Math.abs(a)<1.7)olhar=a}
     h.maoW+=((h.mao?1:0)-h.maoW)*(1-Math.exp(-dt*11));if(h.maoW<.004&&!h.mao)h.maoW=0;
     tec.posar(dt,{trilha:h.trilha,quando:h.quando,ar:h.noAr&&!h.trilha,olhar,altura:0,agacha:h.agacha,pega:[Math.max(h.pega[0],h.maoW*(maoVelha?.pega?.[0]??1)),Math.max(h.pega[1],h.maoW*(maoVelha?.pega?.[1]??0))]});
     const e=h.encena;let P=null;
     if(e){
-      e.t+=dt*e.ritmo;P=lerPoses(e.L,Math.min(e.t,e.dura));
+      e.t+=tempo*e.ritmo;P=lerPoses(e.L,Math.min(e.t,e.dura));
       if(e.t>=e.dura&&e.ok){e.ok();e.ok=null}
       const entrou=smooth(0,1,e.entra?e.t/e.entra:1);if(e.de)P=cruzarPoses(e.de.P,P,entrou);
       const w=(e.de?mix(e.de.w,1,entrou):entrou)*(e.segura?1:1-smooth(e.dura,e.dura+e.sai,e.t));h.w=w;ultima=P;
@@ -140,9 +142,9 @@ export function jogadora(x,z,giro=0,quem={}){
     // a cama ou o sofá seguram o cabelo: "piso" sobe junto
     fios.passo(dt,{x:h.x,z:h.z,giro:h.giro,altura:-(h.piso??0),vento,tempo:relogio,arma:null});
     const m=fios.pele;for(let i=0;i<total;i++){const o=i*16,q=i*12;linhas[q]=m[o];linhas[q+1]=m[o+4];linhas[q+2]=m[o+8];linhas[q+3]=m[o+12];linhas[q+4]=m[o+1];linhas[q+5]=m[o+5];linhas[q+6]=m[o+9];linhas[q+7]=m[o+13];linhas[q+8]=m[o+2];linhas[q+9]=m[o+6];linhas[q+10]=m[o+10];linhas[q+11]=m[o+14]}
-    piscar-=dt;if(piscar<-.16)piscar=2+3.2*Math.abs(Math.sin(relogio*3.7));
+    piscar-=tempo;if(piscar<-.16)piscar=2+3.2*Math.abs(Math.sin(relogio*3.7));
     const pi=piscar<0?Math.sin(clamp(-piscar/.16,0,1)*Math.PI):0;h.pisca=Math.max(pi,P?P.fecha*h.w:0,h.rosto?.fecha??0);
-    fala=Math.max(0,fala-dt);const abre=fala>0?.35+.35*Math.sin(relogio*17)*Math.sin(relogio*7.3):0,ira=Math.min(1,h.rosto?.brava??0);
+    fala=Math.max(0,fala-tempo);const abre=fala>0?.35+.35*Math.sin(relogio*17)*Math.sin(relogio*7.3):0,ira=Math.min(1,h.rosto?.brava??0);
     h.sorri=ira>.02?-(Math.round(10*Math.min(1,abre*(.45+.85*(h.rosto.grito??0))))+ira*.98):abre?abre:Math.max(P?P.sorri*h.w:0,h.noAr?.75:0,h.rosto?.sorri??0);
     h.y=h.chao+h.altura;
   };

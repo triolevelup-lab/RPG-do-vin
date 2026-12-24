@@ -2,6 +2,7 @@
 import {render,camera,naTela,SEN,COS} from '../nucleo/render.mjs';
 import {equipe} from '../nucleo/equipe.mjs';
 import {luzDaHora} from '../nucleo/luz.mjs';
+import {ritmo,nitidez} from '../nucleo/ritmo.mjs';
 import {poseDeJuntas} from '../gente/personagem.mjs';
 import {trajes} from '../gente/rachel.mjs';
 import {pintarLetreiros} from '../pecas/letreiros.mjs';
@@ -139,7 +140,7 @@ J.irPara=async(id,chegada,{modo='porta',titulo,cima,dica,antes,arruma,depois,qui
   if(modo==='zona'){
     copiarTela();const x=h.x,z=h.z,g=h.giro,yaw=h.yaw,v=h.vel;abrirCena(id,{});
     const p=J.cena.portas?.find(p=>p.id===chegada);if(p){const [a,b]=p.chega;h.x=p.lado==='n'||p.lado==='s'?limita(x,p.em-(p.larg??1)/2+.3,p.em+(p.larg??1)/2-.3):a;h.z=p.lado==='n'||p.lado==='s'?b:limita(z,p.em-(p.larg??1)/2+.3,p.em+(p.larg??1)/2-.3)}else if(Array.isArray(chegada)){h.x=chegada[0];h.z=chegada[1]}
-    h.giro=g;h.yaw=yaw;h.vel=v;mirarJa();dissolver();
+    h.giro=g;h.yaw=yaw;h.vel=v;mirarJa();dissolver();folga=true;
   }else{
     J.travar(true);let L=null;
     if(modo==='porta'){if(!quieto)som.tocar('porta');await ui.escuro(1,quieto?300:170)}else{await ui.escuro(1,220);L=ui.carregar(titulo??'',false,dica,cima);ui.escuro(0,10);await L.vai(.25)}
@@ -207,34 +208,45 @@ J.conversar=conversar;
 const descer={acao:()=>moto.desmontar(),semGiro:true};
 let avisou=0;function avisarMoto(s){if(s.para&&performance.now()-avisou>6000){avisou=performance.now();ui.aviso('De moto não dá para entrar. Estacione aqui fora primeiro.')}return false}
 // ---- cada quadro
-let antes=0,media=16,pesado=0,relogioPasso=0;const falhou=new Set(),vidaEmVolta=[['cidade',dt=>viva.passo(dt)],['família',dt=>lar.passo(dt)],['moto',()=>moto.barrar()],['mapa',(dt,c)=>{for(const f of c.atualizar)f(dt,J)}],['tutorial',dt=>tutorial.passo(dt)]];
+let antes=0,conta=0,relogioPasso=0,folga=false;const pulso=ritmo(),nitida=nitidez(),VISTA={escala:1},PARADA={x:0,z:0,forca:0},falhou=new Set(),vidaEmVolta=[['cidade',dt=>viva.passo(dt)],['família',dt=>lar.passo(dt)],['moto',()=>moto.barrar()],['mapa',(dt,c)=>{for(const f of c.atualizar)f(dt,J)}],['tutorial',dt=>tutorial.passo(dt)]];
 function desenhar(){
   const c=J.cena,v=luta.ligada?luta.treme:0;cam=camera(camX+Math.sin(J.tempo*71)*v*.42,0,camZ+Math.cos(J.tempo*59)*v*.55,camA,innerWidth/innerHeight);const L=luzDaHora(estado.hora,J.tempo,c.dentro);c.luzPropria?.(L);L.canal=J.canal??0;viva.antesDeDesenhar?.(cam,L);
-  if(luta.ligada)luta.mandar();else pessoas.atual().mandar();for(const n of lar.lista)n.p.mandar();R.quadro(c,cam,L);J.cam=cam;
+  if(luta.ligada)luta.mandar();else pessoas.atual().mandar();for(const n of lar.lista)n.p.mandar();VISTA.escala=estado.qualidade==='auto'?nitida.escala:1;R.quadro(c,cam,L,VISTA);J.cam=cam;
 }
-function quadro(agora,manual){
-  if(!manual)requestAnimationFrame(quadro);
-  let dt=(agora-antes)/1000;antes=agora;if(!J.cena||J.parado||J.pausado)return;// quem manda parar é o navegador: página escondida não recebe quadro nenhum
-  if(!manual&&dt<.5){media+=(dt*1000-media)*.04;if(estado.qualidade==='auto'){pesado=media>25?pesado+dt:Math.max(0,pesado-dt*2);if(pesado>4&&nivel<3){nivel++;pesado=-6;media=16;medir()}}}
-  dt=limita(dt,.001,.05);J.tempo+=dt;const c=J.cena,h=J.h;
-  if(J.vivo&&!J.semRelogio){const calma=H.devagar();if(!calma||estado.hora<23.4||estado.hora>23.6)estado.hora+=dt/60*(calma?.25:1);if(estado.hora>=24){estado.hora-=24;estado.dia++}ui.relogio(estado.hora,estado.dia)}
-  for(const t of tarefas){t.t+=dt;const k=Math.min(1,t.t/t.dura);t.fn(k*k*(3-2*k));if(k>=1){tarefas.delete(t);t.ok()}}
-  let en=ctl.ler();
+// Um passo de até 1/60 s: aqui a pessoa anda, bate, pula e esbarra nas coisas. Todo quadro tem pelo menos um; o
+// que atrasou tem mais, e por isso anda o tempo certo em vez de virar câmera lenta. O dedo é lido em cada um.
+let pulou=false,pousou=false,pisou=false;
+function passo(dt){
+  const c=J.cena,h=J.h;let en=ctl.ler();
   if(guia){const dx=guia.x-h.x,dz=guia.z-h.z,d=Math.hypot(dx,dz);guia.t-=dt;if(d<guia.perto||guia.t<0){const ok=guia.ok;guia=null;en={x:0,z:0};h.livre=!J.travado;ok()}else en={x:dx/d,z:dz/d,forca:guia.correr?.95:limita(d*1.2,.3,.62),correr:guia.correr}}
-  else if(J.travado||ui.ocupada||J.sentada)en={x:0,z:0,forca:0};
+  else if(J.travado||ui.ocupada||J.sentada)en=PARADA;
   if(J.vivo&&!luta.ligada&&!punhos.batendo())vigiar(en,dt);
   if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado&&(luta.ligada?luta.solta():punhos.solta())){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
-  if(luta.ligada){luta.passo(dt,en);combate.passo(dt)}
-  else{if(J.montada&&!moto.ocupada){moto.pilotar(en,dt,c.colisor,c.chaoEm);h.passo({},dt,null,c.chaoEm)}else{const col=J.semColisao?null:c.colisor;punhos.mover(en,dt,col,c.chaoEm)||h.passo(en,dt,col,c.chaoEm)}gole.passo(dt);moto.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro}
+  if(luta.ligada)luta.passo(dt,en);
+  else if(J.montada&&!moto.ocupada){moto.pilotar(en,dt,c.colisor,c.chaoEm);h.passo({},dt,null,c.chaoEm)}
+  else{const col=J.semColisao?null:c.colisor;punhos.mover(en,dt,col,c.chaoEm)||h.passo(en,dt,col,c.chaoEm)}
+  if(h.pulou)pulou=true;if(h.pousou)pousou=true;if(h.pisou)pisou=true;
+}
+function quadro(agora,manual){
+  if(!manual){requestAnimationFrame(quadro);if(!pulso.vale(agora))return}
+  const d=agora-antes;antes=agora;if(!J.cena||J.parado||J.pausado)return;// quem manda parar é o navegador: página escondida não recebe quadro nenhum
+  const inicio=performance.now();if(!manual&&estado.qualidade==='auto'&&nitida.olhar(d,conta)&&nivel<3){nivel++;nitida.zerar();medir()}
+  const dt=folga?1/60:limita(d/1000,.001,.10);folga=false;J.tempo+=dt;const c=J.cena,h=J.h;// folga: a demora de trocar de zona não conta como tempo
+  if(J.vivo&&!J.semRelogio){const calma=H.devagar();if(!calma||estado.hora<23.4||estado.hora>23.6)estado.hora+=dt/60*(calma?.25:1);if(estado.hora>=24){estado.hora-=24;estado.dia++}ui.relogio(estado.hora,estado.dia)}
+  for(const t of tarefas){t.t+=dt;const k=Math.min(1,t.t/t.dura);t.fn(k*k*(3-2*k));if(k>=1){tarefas.delete(t);t.ok()}}
+  pulou=pousou=pisou=false;for(let i=0,n=pulso.passos(dt),q=dt/n;i<n;i++)passo(q);
+  // daqui para baixo é o que aparece: uma vez por quadro
+  if(luta.ligada){luta.mostrar();combate.passo(dt)}else{gole.passo(dt);moto.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro}
   punhos.passo(dt);
-  if(h.pulou){som.tocar('pulo');O.poeira(h,4,.55)}if(h.pousou){som.tocar('pouso');O.poeira(h,9)}O.passo(dt);
-  if(h.pisou)som.tocar(c.dentro?(estado.roupa==='pijama'&&J.quem==='rachel'?'passoMacio':c.passo??'passoMadeira'):'passo');
+  if(pulou){som.tocar('pulo');O.poeira(h,4,.55)}if(pousou){som.tocar('pouso');O.poeira(h,9)}O.passo(dt);
+  if(pisou)som.tocar(c.dentro?(estado.roupa==='pijama'&&J.quem==='rachel'?'passoMacio':c.passo??'passoMadeira'):'passo');
   for(const p of c.portas??[]){if(!p.folhas)continue;const d=Math.hypot(h.x-p.x,h.z-p.z),q=p.abrir??(p.npc>0||!p.trancada&&!p.cabine&&p.para&&d<1.45?1:0);p.ab=(p.ab??0)+(q-(p.ab??0))*(1-Math.exp(-dt*9));for(const f of p.folhas)f.fase=p.ab*(p.folha==='elevador'||p.folha==='portaVidro'||p.folha==='portaClara'?.46:.94)}
   // um enfeite com defeito não pode parar o jogo: o erro é anotado uma vez e o resto segue
-  for(const [n,f] of vidaEmVolta)try{f(dt,c)}catch(e){if(!falhou.has(n)){falhou.add(n);console.error(n,e)}}
+  for(let i=0,k=Math.ceil(dt*20-.02)||1,q=dt/k;i<k;i++)for(const [n,f] of vidaEmVolta)try{f(q,c)}catch(e){if(!falhou.has(n)){falhou.add(n);console.error(n,e)}}
   const [x,z,a]=mirar(),k=1-Math.exp(-dt*(J.foco?2.2:luta.ligada?5.5:7));camX+=(x-camX)*k;camZ+=(z-camZ)*k;camA+=(a-camA)*(1-Math.exp(-dt*(J.foco?2:5)));
   if(J.vivo){if(!luta.ligada){verSaidas();escolherToque()}relogioPasso+=dt;if(relogioPasso>15){relogioPasso=0;if(!J.travado)J.salvar()}if(!c.dentro||c.clima)som.clima(c.clima??(estaNoite()?'noite':'cidade'))}
   if(!viajando||manual)desenhar();
+  if(!manual)conta=performance.now()-inicio;
 }
 
 // ---- menus
@@ -250,7 +262,7 @@ const ajustes=()=>ui.abrir('Configurações',c=>{
   const g=ui.el('div','lista'),linha=(n,e)=>{const l=ui.el('label');l.append(ui.el('span','',n),e);g.append(l)},faixa=(v,fn)=>{const i=ui.el('input');i.type='range';i.min=0;i.max=1;i.step=.05;i.value=v;i.oninput=()=>fn(+i.value);return i};
   linha('Música',faixa(estado.som.m,v=>{estado.som.m=v;som.volume(v,estado.som.e);gravar(estado)}));linha('Efeitos',faixa(estado.som.e,v=>{estado.som.e=v;som.volume(estado.som.m,v);som.tocar('clique');gravar(estado)}));
   const escolha=(ops,atual,fn)=>{const d=ui.el('div','grupo');for(const [v,n] of ops){const b=ui.el('button','bt'+(v===atual?' sel':''),n);b.onclick=e=>{e.preventDefault();d.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');som.tocar('clique');fn(v);gravar(estado)};d.append(b)}return d};
-  linha('Imagem',escolha([['auto','Automática'],[0,'Máxima'],[1,'Alta'],[2,'Leve'],[3,'Bem leve']],estado.qualidade,v=>{estado.qualidade=v;nivel=v==='auto'?(celular?1:0):v;medir()}));
+  linha('Imagem',escolha([['auto','Automática'],[0,'Máxima'],[1,'Alta'],[2,'Leve'],[3,'Bem leve']],estado.qualidade,v=>{estado.qualidade=v;nivel=v==='auto'?(celular?1:0):v;nitida.zerar();medir()}));
   linha('Câmera',escolha([[1,'Perto'],[0,'Normal'],[2,'Longe']],estado.zoom,v=>{estado.zoom=v}));
   linha('Horário',escolha([[7,'Manhã'],[13,'Tarde'],[18,'Entardecer'],[21,'Noite']],-1,v=>{estado.hora=v;ui.relogio(v,estado.dia)}));c.append(g);
 },{larga:'640px'});

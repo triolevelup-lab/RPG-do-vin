@@ -402,11 +402,12 @@ void main(){
 
 // ---------------------------------------------------------------- tela final
 export const telaV='out vec2 uv;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;uv=p;gl_Position=vec4(p*2.-1.,0.,1.);}';
-export const claraoF='in vec2 uv;uniform sampler2D cena;uniform vec2 e;out vec4 s;void main(){vec4 a=vec4(0.);for(int i=0;i<4;i++){vec4 c=texture(cena,uv+e*(vec2(i&1,i>>1)*2.-1.));float k=c.a+max(0.,max(c.r,max(c.g,c.b))-1.02)*.5;a.rgb+=c.rgb*k;}s=vec4(a.rgb*.25,1.);}';
+// corte: quando a cena é desenhada menor, ela ocupa só um canto da tela dela (escala em xy, limite de leitura em zw).
+export const claraoF='in vec2 uv;uniform sampler2D cena;uniform vec2 e;uniform vec4 corte;out vec4 s;void main(){vec4 a=vec4(0.);for(int i=0;i<4;i++){vec4 c=texture(cena,min(uv*corte.xy+e*(vec2(i&1,i>>1)*2.-1.),corte.zw));float k=c.a+max(0.,max(c.r,max(c.g,c.b))-1.02)*.5;a.rgb+=c.rgb*k;}s=vec4(a.rgb*.25,1.);}';
 export const borraF='in vec2 uv;uniform sampler2D cena;uniform vec2 e;out vec4 s;void main(){vec3 c=texture(cena,uv).rgb*.227;c+=(texture(cena,uv+e*1.384).rgb+texture(cena,uv-e*1.384).rgb)*.316;c+=(texture(cena,uv+e*3.230).rgb+texture(cena,uv-e*3.230).rgb)*.0703;s=vec4(c,1.);}';
-export const fimF=`in vec2 uv;uniform sampler2D cena,b1,b2;uniform float forca,vinheta,cinza;out vec4 s;
+export const fimF=`in vec2 uv;uniform sampler2D cena,b1,b2;uniform float forca,vinheta,cinza;uniform vec4 corte;out vec4 s;
 void main(){
-  vec3 c=texture(cena,uv).rgb;if(forca>0.){vec3 b=texture(b1,uv).rgb*.75+texture(b2,uv).rgb*1.0;c=c+b*forca*(1.-.35*c);}
+  vec3 c=texture(cena,min(uv*corte.xy,corte.zw)).rgb;if(forca>0.){vec3 b=texture(b1,uv).rgb*.75+texture(b2,uv).rgb*1.0;c=c+b*forca*(1.-.35*c);}
   vec2 q=uv-.5;c*=1.-vinheta*smoothstep(.32,.85,length(q*vec2(1.05,1.)));
   float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.10);c=mix(c,c*c*(3.-2.*c),.16);
   s=vec4(c,1.);

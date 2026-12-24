@@ -30,7 +30,7 @@ export function render(tela){
   const branca=textura(gl,1,1,{dados:new Uint8Array([0,0,0,255])}),paletaVazia=textura(gl,1,1,{dados:new Uint8Array([255,255,255,255])});
   let letras=branca;
   const Q={sombra:2048,brilho:true,amostras:4,contorno:true};
-  let sombra=null,alvo=null,W=0,H=0;
+  let sombra=null,alvo=null,W=0,H=0,largura=0;
   function telaSombra(){
     if(sombra?.lado===Q.sombra)return;
     if(sombra){gl.deleteTexture(sombra.t);gl.deleteFramebuffer(sombra.f)}
@@ -52,7 +52,7 @@ export function render(tela){
     alvo={tx,fb,rb,ms,cena:lisa(W,H),a:lisa(w4,h4),b:lisa(w4,h4),c:lisa(w8,h8),d:lisa(w8,h8),amostras:Q.amostras};
   }
   function medir(w,h){
-    w=Math.max(16,w|0);h=Math.max(16,h|0);if(w===W&&h===H&&alvo?.amostras===Q.amostras)return;
+    largura=0;w=Math.max(16,w|0);h=Math.max(16,h|0);if(w===W&&h===H&&alvo?.amostras===Q.amostras)return;
     W=tela.width=w;H=tela.height=h;telas();if(quente&&quente!==Q.amostras)aquecer();
   }
   // ---- guardar malhas
@@ -103,7 +103,8 @@ export function render(tela){
   // ---- o quadro. As listas abaixo são reaproveitadas: nada é criado a cada quadro.
   const conta={desenhos:0,tris:0},lotes=[],halos=[],povo=[],cai=[],sumindo=[],cauda=[],UMA=new Float32Array(12),SEM_AURA=new Float32Array(4),ECO=new Float32Array(4);
   const ID=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),ALVOS_MS=[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT];
-  const linhaDe=()=>Math.max(1.15*(W/Math.max(1,tela.clientWidth)),1);
+  // o traço tem a mesma largura na tela em qualquer tamanho de imagem. A largura da tela é lida só quando muda.
+  const linhaDe=w=>{largura||=tela.clientWidth;return Math.max(1.15*(w/Math.max(1,largura)),1)};
   function luzes(p,L,cena){
     gl.uniform3fv(p.u('solDir'),L.solDir);gl.uniform3fv(p.u('solCor'),L.solCor);gl.uniform3fv(p.u('sombraCor'),L.sombraCor);gl.uniform3fv(p.u('ceuAlto'),L.ceuAlto);gl.uniform3fv(p.u('ceuBaixo'),L.ceuBaixo);
     gl.uniform1f(p.u('noite'),L.noite);gl.uniform1f(p.u('tempo'),L.tempo);gl.uniform1f(p.u('dentro'),cena.dentro?1:0);gl.uniform1f(p.u('temSombra'),1);gl.uniform1f(p.u('acesa'),L.acesa);gl.uniform1f(p.u('canal'),L.canal??0);
@@ -172,9 +173,12 @@ export function render(tela){
   function ossosDe(g,vao=g.malha.vao){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.ossos.t??g.ossos);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.paleta??paletaVazia);gl.bindVertexArray(vao)}
   // o que está sumindo: primeiro só a profundidade, depois a cor por cima
   const soFundo=()=>gl.colorMask(false,false,false,false),comCor=()=>{gl.colorMask(true,true,true,true);gl.depthMask(false)};
+  const TODA=new Float32Array([1,1,2,2]),PARTE=new Float32Array(4);// que pedaço da tela da cena está em uso, e até onde se pode ler
   function cheia(q,de,para,ex,ey){gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,para.f);gl.viewport(0,0,para.w,para.h);gl.bindTexture(gl.TEXTURE_2D,de.t);gl.uniform1i(q.u('cena'),0);gl.uniform2f(q.u('e'),ex,ey);gl.drawArrays(gl.TRIANGLES,0,3)}
   function quadro(cena,cam,L,op={}){
     conta.desenhos=conta.tris=0;telaSombra();
+    // Quando a placa não dá conta, a cena usa só um canto das telas e a última passada estica: nada é criado de novo.
+    const esc=op.escala??1,w=esc<1?Math.max(16,Math.round(W*esc)):W,h=esc<1?Math.max(16,Math.round(H*esc)):H;let corte=TODA;if(esc<1){corte=PARTE;PARTE[0]=w/W;PARTE[1]=h/H;PARTE[2]=(w-.5)/W;PARTE[3]=(h-.5)/H}
     // Tudo que muda vai para a placa aqui e na lista de cópias logo abaixo, antes do primeiro desenho. Um envio
     // no meio da cena obriga a placa do celular a guardar e reler a imagem inteira.
     for(const f of folhas)f.enviar();cena.efeitos?.enviar();
@@ -222,11 +226,11 @@ export function render(tela){
       for(const g of povo){if(g.semSombra)continue;ossosDe(g);desenhar(g.malha,g.malha.sombra[0],g.malha.sombra[1],g.n)}gl.enable(gl.CULL_FACE)}
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 3. a cena
-    gl.bindFramebuffer(gl.FRAMEBUFFER,alvo.ms);gl.viewport(0,0,W,H);const f=cena.fundo??L.fundo;gl.clearColor(f[0],f[1],f[2],0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,alvo.ms);gl.viewport(0,0,w,h);const f=cena.fundo??L.fundo;gl.clearColor(f[0],f[1],f[2],0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,sombra.t);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,cena.luz.t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,letras);
     const pm=P.mundo;p=pm;gl.useProgram(p.p);luzes(p,L,cena);gl.uniformMatrix4fv(p.u('vista'),false,cam.vista);gl.uniformMatrix4fv(p.u('projecao'),false,cam.projecao);gl.uniform1i(p.u('letras'),0);gl.uniform3f(p.u('olho'),0,SEN,COS);gl.uniform1f(p.u('vento'),L.vento??1);gl.uniform1i(p.u('soSombra'),0);gl.uniform1f(p.u('some'),0);gl.uniform1f(p.u('linha'),0);
     passarFixos(fixos,1);for(const q of lotes){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,q.n0)}
-    const px=cam.alto/H,tr=linhaDe()*px;
+    const px=cam.alto/h,tr=linhaDe(w)*px;
     if(Q.contorno){gl.cullFace(gl.FRONT);gl.uniform1f(p.u('linha'),tr);passarFixos(fixos,2);for(const q of lotes)if(!q.semLinha){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,q.n0)}gl.cullFace(gl.BACK)}
     if(povo.length){
       p=P.gente;gl.useProgram(p.p);luzes(p,L,cena);gl.uniformMatrix4fv(p.u('vista'),false,cam.vista);gl.uniformMatrix4fv(p.u('projecao'),false,cam.projecao);gl.uniform1i(p.u('ossos'),0);gl.uniform1i(p.u('paleta'),3);gl.uniform1f(p.u('some'),0);
@@ -257,11 +261,11 @@ export function render(tela){
     gl.disable(gl.BLEND);gl.bindVertexArray(vazio);
     // 6. brilho e tela. Copiada a imagem, o que ficou na tela de quatro amostras pode ser jogado fora:
     // sem este aviso a placa do celular grava tudo na memória a cada quadro, à toa.
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,alvo.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,alvo.cena.f);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,ALVOS_MS);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,alvo.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,alvo.cena.f);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,ALVOS_MS);
     gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.activeTexture(gl.TEXTURE0);
     const forca=Q.brilho?(op.brilho??(.62+.45*L.noite)):0;
-    if(forca){const {a,b,c,d,cena:s}=alvo;cheia(P.clarao,s,a,1/s.w,1/s.h);cheia(P.borra,a,b,1/a.w,0);cheia(P.borra,b,a,0,1/a.h);cheia(P.borra,a,c,1/c.w,0);cheia(P.borra,c,d,0,1/c.h);cheia(P.borra,d,c,1.7/c.w,0);cheia(P.borra,c,d,0,1.7/c.h)}
-    const q=P.fim;gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.uniform1i(q.u('cena'),0);gl.uniform1i(q.u('b1'),1);gl.uniform1i(q.u('b2'),2);gl.uniform1f(q.u('forca'),forca);gl.uniform1f(q.u('vinheta'),op.vinheta??.30);
+    if(forca){const {a,b,c,d,cena:s}=alvo;gl.useProgram(P.clarao.p);gl.uniform4fv(P.clarao.u('corte'),corte);cheia(P.clarao,s,a,1/s.w,1/s.h);cheia(P.borra,a,b,1/a.w,0);cheia(P.borra,b,a,0,1/a.h);cheia(P.borra,a,c,1/c.w,0);cheia(P.borra,c,d,0,1/c.h);cheia(P.borra,d,c,1.7/c.w,0);cheia(P.borra,c,d,0,1.7/c.h)}
+    const q=P.fim;gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.uniform1i(q.u('cena'),0);gl.uniform1i(q.u('b1'),1);gl.uniform1i(q.u('b2'),2);gl.uniform1f(q.u('forca'),forca);gl.uniform1f(q.u('vinheta'),op.vinheta??.30);gl.uniform4fv(q.u('corte'),corte);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,alvo.a.t);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,alvo.d.t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,alvo.cena.t);gl.drawArrays(gl.TRIANGLES,0,3);
   }
   // A primeira vez que um programa encontra uma combinação nova de malha, transparência e tela, a placa termina
