@@ -57,10 +57,10 @@ const DIGITO=[0,1,2,3,4,5,6,7,8,9].map(n=>'d'+n);
 export function efeitos(L){
   let agora=0;
   // ================================================================ gotas
-  const GOTAS=Array.from({length:520},()=>({r:FAISCA,viva:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,g:0,vg:0,t:0,dura:1,l:1,cor:BRANCO,nuc:BRANCO,a:1,forma:''}));let vez=0;
+  const GOTAS=Array.from({length:520},()=>({r:FAISCA,viva:false,leve:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,g:0,vg:0,t:0,dura:1,l:1,larg:1,cor:BRANCO,nuc:BRANCO,a:1,forma:''}));let vez=0;
   function gota(r,x,y,z,vx,vy,vz,cor,nuc=cor,k=1,g=null,a=1){
     let p=null;for(let i=0;i<40;i++){const q=GOTAS[vez=(vez+1)%GOTAS.length];if(!q.viva){p=q;break}}p??=GOTAS[vez];
-    p.r=r;p.viva=true;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.t=0;p.dura=acaso(r.dura[0],r.dura[1]);p.l=acaso(r.de[0],r.de[1])*k;p.cor=cor;p.nuc=nuc;p.g=g??(r.vira?R()*TAU:0);p.vg=r.vira?(R()-.5)*2*r.vira:0;p.a=a;
+    p.r=r;p.viva=true;p.leve=false;p.larg=1;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.t=0;p.dura=acaso(r.dura[0],r.dura[1]);p.l=acaso(r.de[0],r.de[1])*k;p.cor=cor;p.nuc=nuc;p.g=g??(r.vira?R()*TAU:0);p.vg=r.vira?(R()-.5)*2*r.vira:0;p.a=a;
     p.forma=r.forma==='fumaca1'&&R()<.5?'fumaca2':r.forma;return p;
   }
   // ================================================================ fitas
@@ -77,8 +77,8 @@ export function efeitos(L){
   const NUM=[];// números de dano
   const RASTROS=[];// golpes que estão desenhando o rastro agora
   const VOOS=[];// projéteis que alguém está seguindo
-  const O={gasto:0,duro:0,clima:0,frente:.02,u0:0,u1:1,a1:undefined,gasto1:undefined};
-  const op=(gasto=0,duro=0,clima=0,frente=.02,a1,gasto1)=>{O.gasto=gasto;O.duro=duro;O.clima=clima;O.frente=frente;O.u0=0;O.u1=1;O.a1=a1;O.gasto1=gasto1;return O};
+  const O={gasto:0,duro:0,clima:0,frente:.02,u0:0,u1:1,a1:NaN,gasto1:NaN};
+  const op=(gasto=0,duro=0,clima=0,frente=.02,a1=NaN,gasto1=NaN)=>{O.gasto=gasto;O.duro=duro;O.clima=clima;O.frente=frente;O.u0=0;O.u1=1;O.a1=a1;O.gasto1=gasto1;return O};
   const P=[0,0,0],Q=[0,0,0],P2=[0,0,0],Q2=[0,0,0];
 
   // ---- pedaços usados por muitos efeitos
@@ -399,8 +399,8 @@ export function efeitos(L){
   fx.limpar=()=>{for(const p of GOTAS)p.viva=false;for(const t of FITAS)t.viva=t.presa=false;CENAS.length=MARCAS.length=NUM.length=RASTROS.length=VOOS.length=0;CORRIDAS.clear()};
   fx.passo=dt=>{
     agora+=dt;
-    for(const p of GOTAS){
-      if(!p.viva)continue;p.t+=dt;if(p.t<0)continue;if(p.t>=p.dura){p.viva=false;p.leve=false;continue}const r=p.r;
+    for(let i=0;i<GOTAS.length;i++){
+      const p=GOTAS[i];if(!p.viva)continue;p.t+=dt;if(p.t<0)continue;if(p.t>=p.dura){p.viva=false;continue}const r=p.r;
       if(r.ar){const k=Math.exp(-r.ar*dt);p.vx*=k;p.vy*=k;p.vz*=k}if(r.peso&&!p.leve)p.vy-=r.peso*dt;
       if(r.solto){p.vx+=sin(p.t*7+p.dura*40)*r.solto*dt;p.vz+=cos(p.t*6+p.dura*30)*r.solto*dt}
       p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.g+=p.vg*dt;
@@ -424,13 +424,12 @@ export function efeitos(L){
 
   // ================================================================ desenhar
   function gotas(B){
-    for(const p of GOTAS){
-      if(!p.viva||p.t<0)continue;const r=p.r,q=p.t/p.dura,nasce=q<r.cresce?q/r.cresce:1,w=p.l*mix(1,r.ate,sai(q))*(.35+.65*nasce),a=p.a*r.a*(r.gasta?1-suave(.75,1,q)*.6:q<.5?1:1-(q-.5)*2);
+    for(let i=0;i<GOTAS.length;i++){
+      const p=GOTAS[i];if(!p.viva||p.t<0)continue;const r=p.r,q=p.t/p.dura,nasce=q<r.cresce?q/r.cresce:1,w=p.l*mix(1,r.ate,sai(q))*(.35+.65*nasce),a=p.a*r.a*(r.gasta?1-suave(.75,1,q)*.6:q<.5?1:1-(q-.5)*2);
       const o=op(r.gasta?q*r.gasta*.98:0,r.duro,r.clima,r.frente);
       if(r.modo===1){const v=hypot(p.vx,p.vy,p.vz)||1,e=r.estica+w/v*1.2;B.fio(p.forma,r.luz,p.x-p.vx*e,p.y-p.vy*e,p.z-p.vz*e,p.x+p.vx*e*.35,p.y+p.vy*e*.35,p.z+p.vz*e*.35,w,w,p.cor,a,p.nuc,r.brilho,o)}
       else if(r.modo===2)B.chao(p.forma,r.luz,p.x,p.y,p.z,w,w,p.g,p.cor,a,p.nuc,r.brilho,o);
-      else B.folha(p.forma,r.luz,p.x,p.y,p.z,w,w*r.alt*(p.larg??1),p.g,p.cor,a,p.nuc,r.brilho,o);
-      if(q>.98)p.larg=undefined;
+      else B.folha(p.forma,r.luz,p.x,p.y,p.z,w,w*r.alt*p.larg,p.g,p.cor,a,p.nuc,r.brilho,o);
     }
   }
   // Curva que passa pelos pontos guardados, para o rastro não sair quebrado. A inclinação em cada ponto

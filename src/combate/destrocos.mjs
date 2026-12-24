@@ -7,13 +7,13 @@ const FEITIO={
   caixote:{vida:3.4,alto:.40,som:'quebraCaixa',cai:[['lasca',7],['chapa',1]]},barril:{vida:3.8,alto:.45,som:'quebraMetal',cai:[['chapa',3]]},barrilX:{vida:1.5,alto:.45,som:'explosao',cai:[['chapa',3]],estoura:2.4},
   barreira:{vida:9,alto:.45,som:'quebraPedra',cai:[['pedrinha',9]]},cavalete:{vida:1.2,alto:.60,som:'quebraCaixa',cai:[['tabua',4]]},pedacao:{vida:5.5,alto:.35,som:'quebraPedra',cai:[['pedrinha',9]]}};
 // Em que altura e em que posição cada peça solta descansa.
-const DEITA={pedrinha:[.055,0,0],lasca:[.016,PI,0],tabua:[.018,PI,0],chapa:[.030,PI,0],coneS:[0,0,0],pneu:[.10,PI,PI/2]};
+const DEITA={};for(const [k,...v] of [['pedrinha',.055,0,0],['lasca',.016,PI,0],['tabua',.018,PI,0],['chapa',.030,PI,0],['coneS',0,0,0],['pneu',.10,PI,PI/2]])DEITA[k]=Float64Array.from(v);
 
 export function destrocos(L,c){
   const vivos=c.quebraveis??[],soltos=[...(c.soltos??[]),...Object.values(c.reserva??{}).flat()],fogos=c.fogos??[],fumacas=c.fumacas??[],faiscas=c.faiscas??[];let t=R()*40;
   for(const n of vivos){n.vida=FEITIO[n.tipo].vida;n.cheia=n.vida;n.treme=0;n.dx=0;n.dz=1;n.fora=false}
   fogos.forEach((f,i)=>{f.s=i*1.7+R();f.sopro=0});fumacas.forEach((f,i)=>f.s=i*.31+R());faiscas.forEach(f=>f.em=acaso(.4,2.5));
-  const O={gasto:0,duro:0,clima:0,frente:.02,u0:0,u1:1,a1:undefined,gasto1:undefined},op=(gasto=0,duro=0,clima=0,frente=.02)=>{O.gasto=gasto;O.duro=duro;O.clima=clima;O.frente=frente;return O};
+  const O={gasto:0,duro:0,clima:0,frente:.02,u0:0,u1:1,a1:NaN,gasto1:NaN},op=(gasto=0,duro=0,clima=0,frente=.02)=>{O.gasto=gasto;O.duro=duro;O.clima=clima;O.frente=frente;return O};
 
   // ---------------------------------------------------------------- quebrar
   function voa(tipo,x,y,z,vx,vy,vz,k=1){
@@ -37,9 +37,9 @@ export function destrocos(L,c){
   // Um golpe naquele círculo. Diz se bateu em alguma coisa dura.
   function golpe(x,z,r,forca=1,visto=null,de=null){
     let bateu=false;
-    for(const n of vivos){if(n.fora||visto?.has(n))continue;let perto=false;for(const q of n.cols)if(hypot(q.x-x,q.z-z)<r+q.r){perto=true;break}if(!perto)continue;visto?.add(n);bateu=true;bater(n,x,z,forca,de)}
+    for(const n of vivos){if(n.fora||visto?.has(n))continue;if(abs(n.x-x)>r+1.6||abs(n.z-z)>r+1.6)continue;let perto=false;for(const q of n.cols)if(hypot(q.x-x,q.z-z)<r+q.r){perto=true;break}if(!perto)continue;visto?.add(n);bateu=true;bater(n,x,z,forca,de)}
     const grande=r>1.05,al=r+(grande?.9:.1);
-    for(const s of soltos){const q=s.q;if(q.oculto||!s.para&&s.vy>.5)continue;const dx=q.x-x,dz=q.z-z,d=hypot(dx,dz);if(d>al)continue;const k=(1-.6*d/al)*(grande?1:.55)*min(1.6,.5+forca*.35),e=max(.12,d);empurra(s,dx/e*4.2*k+acaso(-.6,.6),(grande?4.6:2.6)*k*acaso(.7,1.2),dz/e*4.2*k+acaso(-.6,.6))}
+    for(let i=0;i<soltos.length;i++){const s=soltos[i],q=s.q;if(q.oculto||!s.para&&s.vy>.5)continue;const dx=q.x-x,dz=q.z-z;if(dx>al||dx<-al||dz>al||dz<-al)continue;const d=hypot(dx,dz);if(d>al)continue;const k=(1-.6*d/al)*(grande?1:.55)*min(1.6,.5+forca*.35),e=max(.12,d);empurra(s,dx/e*4.2*k+acaso(-.6,.6),(grande?4.6:2.6)*k*acaso(.7,1.2),dz/e*4.2*k+acaso(-.6,.6))}
     if(grande)for(const f of fogos){const d=hypot(f.x-x,(f.lz??f.z)-z);if(d<r+2.5)f.sopro=1}
     return bateu;
   }
@@ -49,12 +49,12 @@ export function destrocos(L,c){
     t+=dt;
     for(const n of vivos){if(n.fora||n.treme<=0)continue;n.treme=max(0,n.treme-dt*3.4);const q=n.meio&&!n.meio.oculto?n.meio:n.q,s=sin(n.g),k=cos(n.g),v=n.treme*n.treme*.15*cos(n.treme*26);q.a=1-(k*n.dx-s*n.dz)*v;q.fase=(s*n.dx+k*n.dz)*v}
     // quem passa correndo chuta o que está no caminho
-    for(const f of L.lutadores){if(f.fora){continue}const vx=(f.x-(f.xa??f.x))/dt,vz=(f.z-(f.za??f.z))/dt;f.xa=f.x;f.za=f.z;const v=vx*vx+vz*vz;if(v<1.6||v>900||f.h.y>.5)continue;
-      for(const s of soltos){const q=s.q;if(q.oculto||!s.para)continue;const dx=q.x-f.x,dz=q.z-f.z;if(dx*dx+dz*dz<.075&&dx*vx+dz*vz>0){const k=min(1.3,Math.sqrt(v)*.22);empurra(s,vx*.35+dx*4*k,1.5*k+.8,vz*.35+dz*4*k)}}}
-    for(const s of soltos){
-      const q=s.q;if(q.oculto)continue;const [h,meia,vira]=DEITA[s.tipo],chao=h*(q.sy??1);
-      if(s.para){if(s.assenta>0){s.assenta-=dt*5;const m=1-Math.exp(-dt*16);if(meia){const a=vira+round((q.a-1-vira)/meia)*meia,f=round(q.fase/meia)*meia;q.a+=(1+a-q.a)*m;q.fase+=(f-q.fase)*m}
-        if(s.tipo==='coneS'&&(abs(q.a-1)>.01||abs(q.fase)>.01)){const l=hypot(q.a-1,q.fase)||1,al=s.caiu?1.34:0;q.a+=((q.a-1)/l*al+1-q.a)*m;q.fase+=(q.fase/l*al-q.fase)*m;q.y+=((s.caiu?.13:0)-q.y)*m}}continue}
+    for(const f of L.lutadores){if(f.fora){continue}const x=f.x,z=f.z,de=f.deOnde??=new Float64Array([x,z]),vx=(x-de[0])/dt,vz=(z-de[1])/dt;de[0]=x;de[1]=z;const v=vx*vx+vz*vz;if(v<1.6||v>900||f.h.y>.5)continue;
+      for(let i=0;i<soltos.length;i++){const s=soltos[i],q=s.q;if(q.oculto||!s.para)continue;const dx=q.x-x,dz=q.z-z;if(dx*dx+dz*dz<.075&&dx*vx+dz*vz>0){const k=min(1.3,Math.sqrt(v)*.22);empurra(s,vx*.35+dx*4*k,1.5*k+.8,vz*.35+dz*4*k)}}}
+    for(let i=0;i<soltos.length;i++){
+      const s=soltos[i],q=s.q;if(q.oculto||s.para&&!(s.assenta>0))continue;const D=DEITA[s.tipo],h=D[0],meia=D[1],vira=D[2],chao=h*q.sy;
+      if(s.para){s.assenta-=dt*5;const m=1-Math.exp(-dt*16);if(meia){const a=vira+round((q.a-1-vira)/meia)*meia,f=round(q.fase/meia)*meia;q.a+=(1+a-q.a)*m;q.fase+=(f-q.fase)*m}
+        if(s.tipo==='coneS'&&(abs(q.a-1)>.01||abs(q.fase)>.01)){const l=hypot(q.a-1,q.fase)||1,al=s.caiu?1.34:0;q.a+=((q.a-1)/l*al+1-q.a)*m;q.fase+=(q.fase/l*al-q.fase)*m;q.y+=((s.caiu?.13:0)-q.y)*m}continue}
       s.vy-=15*dt;const ar=Math.exp(-dt*.5);s.vx*=ar;s.vz*=ar;q.x+=s.vx*dt;q.y+=s.vy*dt;q.z+=s.vz*dt;q.a+=s.va*dt;q.fase+=s.vf*dt;q.g+=s.vg*dt;
       if(q.x<-17.1||q.x>17.1){q.x=max(-17.1,min(17.1,q.x));s.vx*=-.5}if(q.z<-4.3){q.z=-4.3;s.vz=abs(s.vz)*.5}if(q.z>5.75){q.z=5.75;s.vz=-abs(s.vz)*.5}
       const piso=s.tipo==='coneS'?.13:chao;if(q.y<piso&&s.vy<0){q.y=piso;if(s.vy>-1.3){s.para=true;s.assenta=1;s.vx=s.vy=s.vz=0;if(s.tipo==='coneS'){s.caiu=true;q.a=1+resto(q.a-1+PI,TAU)-PI;q.fase=resto(q.fase+PI,TAU)-PI}}else{if(s.vy<-3.4&&s.tipo!=='pedrinha'&&R()<.5)L.som('tilinta');s.vy*=-.34;s.vx*=.55;s.vz*=.55;s.va*=.5;s.vf*=.5;s.vg*=.5}}

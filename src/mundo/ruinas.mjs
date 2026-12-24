@@ -163,7 +163,7 @@ export function ruinas(){
   luz(12.4,-6.4,3.2,[.45,1,.72],.35);luz(2.4,-6.0,3.6,[.62,.40,1],.45);
 
   // ---------------------------------------------------------------- o que quebra e o que voa
-  c.quebraveis=[];c.soltos=[];
+  c.quebraveis=[];c.soltos=[];const voador=(tipo,q,chao=0)=>({tipo,q,vx:0,vy:0,vz:0,va:0,vf:0,vg:0,chao,assenta:0,k:1,caiu:false,para:true});
   const RAIO={caixote:[[0,.40]],barril:[[0,.27]],barrilX:[[0,.27]],barreira:[[-.62,.27],[0,.27],[.62,.27]],cavalete:[[-.55,.16],[0,.16],[.55,.16]],pedacao:[[0,.48]]};
   const quebra=(tipo,x,z,g=0,op={})=>{const q=c.por(tipo,{x,y:0,z,g,a:1,fase:0,...op}),n={tipo,q,x,z,g,cols:[]};for(const [d,r] of RAIO[tipo]){c.redondo(x+Math.cos(g)*d,z-Math.sin(g)*d,r*(op.sx??1),{escuro:tipo==='cavalete'?0:1});n.cols.push(c.redondos[c.redondos.length-1])}c.quebraveis.push(n);return n};
   quebra('caixote',-13.4,-3.7,.12);quebra('caixote',-12.45,-3.85,-.2);quebra('caixote',13.4,4.7,.3);quebra('caixote',14.35,4.95,-.1);quebra('caixote',.9,4.95,.2);
@@ -174,10 +174,10 @@ export function ruinas(){
   quebra('pedacao',-2.6,4.7,.4);quebra('pedacao',8.3,5.1,1.9);quebra('pedacao',-6.9,-3.0,2.7,{sx:.8,sy:.8});quebra('pedacao',12.9,-3.6,.9,{sx:.9,sy:.9});
   // pedaços intactos da barreira que só aparecem depois da primeira pancada forte
   for(const n of c.quebraveis)if(n.tipo==='barreira')n.meio=c.por('barreira2',{...n.q,oculto:true});
-  const solto=(tipo,x,z,op={})=>{const q=c.por(tipo,{x,y:op.y??0,z,g:R()*TAU,a:1,fase:0,...op});c.soltos.push({tipo,q,vx:0,vy:0,vz:0,va:0,vf:0,vg:0,chao:op.y??0,para:true});return q};
+  const solto=(tipo,x,z,op={})=>{const q=c.por(tipo,{x,y:op.y??0,z,g:R()*TAU,a:1,fase:0,...op});c.soltos.push(voador(tipo,q,op.y??0));return q};
   for(const [x,z] of [[-14.9,-3.1],[-5.6,4.9],[3.4,-3.2],[9.2,4.6],[15.7,4.1],[-.6,5.2]])solto('coneS',x,z);for(const [x,z] of [[-10.0,-4.0],[7.6,-3.4],[12.2,5.0]])solto('pneu',x,z,{y:.10,a:1+Math.PI/2});
   for(let i=0;i<34;i++){const x=-16.6+33.2*(i+R())/34,z=-3.9+9.3*R(),k=.45+.75*R();solto('pedrinha',x,z,{y:.055*k,sx:k,sy:k*(.8+.4*R())})}
   // reserva escondida: aparece quando alguma coisa se parte
-  c.reserva={};for(const [t,n] of [['pedrinha',26],['lasca',18],['tabua',10],['chapa',8]]){c.reserva[t]=[];for(let i=0;i<n;i++){const q=c.por(t,{x:0,y:0,z:0,g:0,a:1,fase:0,sx:1,sy:1,oculto:true});c.reserva[t].push({tipo:t,q,vx:0,vy:0,vz:0,va:0,vf:0,vg:0,chao:0,para:true})}}
+  c.reserva={};for(const [t,n] of [['pedrinha',26],['lasca',18],['tabua',10],['chapa',8]]){c.reserva[t]=[];for(let i=0;i<n;i++){const q=c.por(t,{x:0,y:0,z:0,g:0,a:1,fase:0,sx:1,sy:1,oculto:true});c.reserva[t].push(voador(t,q))}}
   return c;
 }

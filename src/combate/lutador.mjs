@@ -12,7 +12,7 @@ export function lutador(L,{id,nome,lado,h,vida,raio=.27,forca=1,chefe=false,post
   const f={id,nome,lado,h,vida,vidaMax:vida,raio,forca,chefe,cor,nucleo,escuro,postura,combo,alcance,
     acao:null,entrada:PARADO,alvo:null,quer:0,seguida:0,seguidaAte:0,espera:0,pausa:0,lento:1,ritmo:1,
     clarao:0,po:0,aura:0,auraCor:cor,some:0,tremeX:0,
-    fantasma:0,foco:0,absorve:null,preso:0,tonto:0,imune:0,firmeza,equilibrio:firmeza,caido:0,morto:false,fora:false,naLuta:true,
+    fantasma:0,foco:0,absorve:null,preso:0,noChao:0,fundo:0,tonto:0,imune:0,firmeza,equilibrio:firmeza,caido:0,morto:false,fora:false,naLuta:true,
     armas:{longe:null,perto:null},copias:{longe:null,perto:null},naMao:null,recarga:{},feridoHa:9,bateuHa:9,cabeca:null,posa:0};
   const jeito=h.jeito;
   Object.defineProperties(f,{x:{get:()=>h.x},z:{get:()=>h.z},vivo:{get:()=>!f.morto&&!f.fora}});
@@ -107,8 +107,9 @@ export function lutador(L,{id,nome,lado,h,vida,raio=.27,forca=1,chefe=false,post
   f.levantar=(k=.5)=>{f.caido=0;f.vida=Math.max(f.vida,f.vidaMax*k);f.imune=1.6;f.equilibrio=f.firmeza;if(f.acao)f.largar(.22)};
 
   // ---------------------------------------------------------------- cada quadro
+  const cai=(v,dt)=>v>0?Math.max(0,v-dt):v;// relógios que contam para trás
   f.passo=(dt,colisor,chaoEm)=>{
-    for(const n of ['fantasma','foco','preso','noChao','tonto','imune','espera','quer','pausa'])if(f[n]>0)f[n]=Math.max(0,f[n]-dt);
+    f.fantasma=cai(f.fantasma,dt);f.foco=cai(f.foco,dt);f.preso=cai(f.preso,dt);f.noChao=cai(f.noChao,dt);f.tonto=cai(f.tonto,dt);f.imune=cai(f.imune,dt);f.espera=cai(f.espera,dt);f.quer=cai(f.quer,dt);f.pausa=cai(f.pausa,dt);
     for(const n in f.recarga)if(f.recarga[n]>0)f.recarga[n]=Math.max(0,f.recarga[n]-dt);
     f.seguidaAte-=dt;f.feridoHa+=dt;f.bateuHa+=dt;f.clarao=Math.max(0,f.clarao-dt*7.5);if(f.feridoHa>1.6)f.equilibrio=Math.min(f.firmeza,f.equilibrio+dt*f.firmeza*.5);
     if(f.morto)f.po=limita((f.acao?.t??2)/1.55-.22,0,1);
@@ -143,7 +144,7 @@ export function lutador(L,{id,nome,lado,h,vida,raio=.27,forca=1,chefe=false,post
   };
   // Pose, cabelo e arma. Quem está longe ou parado pode ser posado um quadro sim, outro não; a arma,
   // não: ela tem de andar junto com o corpo sempre.
-  f.posar=(dt,vento)=>{h.posar(dt,vento);f.fundo=(f.fundo??0)+((f.noChao>0?.27:0)-(f.fundo??0))*(1-Math.exp(-dt*(f.noChao>0?7:4)));if(f.fundo>.003)h.y-=f.fundo*h.k;f.levarArmas()};
+  f.posar=(dt,vento)=>{h.posar(dt,vento);f.fundo+=((f.noChao>0?.27:0)-f.fundo)*(1-Math.exp(-dt*(f.noChao>0?7:4)));if(f.fundo>.003)h.y-=f.fundo*h.k;f.levarArmas()};
   f.levarArmas=()=>{
     h.g=h.giro;h.l1=f.clarao*.9;h.lm=-(.001+f.po);
     for(const v of ['longe','perto']){const c=f.copias[v];if(!c)continue;const A=ARMAS[f.armas[v]]??f.armas[v];

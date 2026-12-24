@@ -90,7 +90,7 @@ export function cidadeViva(J,povo){
     if(!c.zona)return;
     v.contexto.ausente=v.ausente;v.contexto.raio=J.montada?1:0;c.transito.passo(dt,v.contexto);povo.pilotar(dt);
     for(const n of gente){
-      if(n.falando||n.piloto)continue;n.papo=(n.papo??0)-dt;
+      if(n.falando||n.piloto)continue;n.papo-=dt;
       if(n.oculto){n.volta-=dt;if(n.volta<0){if(n.sai){const p=n.sai,i=c.nos.findIndex(q=>q.abre===p),fim=n=>{n.em=i;pensar(n)};n.sai=null;n.oculto=false;n.vel=0;if(p.escada){const [a,b]=p.escada,d=entre(-.5,.5);n.x=b[0];n.z=b[1]+d;n.g=-Math.PI/2;reto(n,a[0]-.5,a[1]+d,fim)}else{abre(p,2.2);n.x=p.x;n.z=p.z-.15;n.g=0;reto(n,p.x,p.z+.9,fim)}}else chegarDeFora(n)}continue}
       if(n.pensa!==undefined){n.pensa-=dt;if(n.pensa<=0){n.pensa=undefined;pensar(n)}continue}
       if(n.assento){n.fica-=dt;if(n.fica<0)levantar(n);continue}

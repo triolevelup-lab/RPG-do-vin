@@ -103,7 +103,8 @@ export function pincel(R,so,CABE=1500){
   }
   // Os cantos já estão em Q, a força em K[0] e o brilho em K[2].
   function fazer(cor,nucleo,op){
-    const g=op.gasto??0;K[1]=op.a1??K[0];K[3]=g;K[4]=op.gasto1??g;K[5]=op.duro??0;K[6]=op.clima??0;K[7]=op.frente??.02;K[8]=op.u0??0;K[9]=op.u1??1;
+    const g=op.gasto??0,p=op.a1,q=op.gasto1;K[1]=p>-9?p:K[0];K[3]=g;K[4]=q>-9?q:g;// sem número (ou NaN) vale o do primeiro lado
+    K[5]=op.duro??0;K[6]=op.clima??0;K[7]=op.frente??.02;K[8]=op.u0??0;K[9]=op.u1??1;
     canto(0,0,0,cor,nucleo);canto(1,1,0,cor,nucleo);canto(2,0,1,cor,nucleo);canto(3,1,1,cor,nucleo);
   }
   const B={
