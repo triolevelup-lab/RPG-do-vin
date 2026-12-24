@@ -12,10 +12,10 @@
 //    fica sobre os pés; a queda dobra o joelho, sem amassar o corpo.
 // 5. Pés e mãos por cinemática inversa: o quadril desce sozinho para o pé alcançar
 //    o chão, e o ombro acompanha a mão.
-import {axis,qmul,conj,turn,unit,cross,dot,sub,add,mul,len,slerp,mix,smooth,clamp,between,trs,compose,X,Y,Z,identity} from '../laboratorio/core/math/math.mjs';
-import {twoBone} from '../laboratorio/rigging/ik.mjs';
+import {unit,dot,sub,mul,len,mix,smooth,clamp,trsEm,comporEm,X,Y,Z,identity} from '../laboratorio/core/math/math.mjs';
+import {tres,canal3,soma,tira,vezes,cruz,unidade,meio3,tamanho,canal4,unidade4,oposto4,giro,contra,junta,ypr,vira,desliza,entre,dosEixos,moldura,dobrar,girarOsso} from '../laboratorio/core/math/contas.mjs';
 import {fk} from '../laboratorio/skeleton/rig.mjs';
-import {musculo,solto,firmeza,centroDeMassa,inclinar,FICHA} from './fisica.mjs';
+import {musculo,solto,firmeza,partesDe,centroDeMassa,inclinar,FICHA} from './fisica.mjs';
 import {poseHand} from '../laboratorio/animation/grasp.mjs';
 
 const TAU=Math.PI*2;
@@ -35,19 +35,12 @@ export const CANAIS=total;
 const PES=onde.pd,ARMA=onde.a;
 
 // Mão + arma: a arma sai pelo +Z da mão e o fio acompanha os nós dos dedos (-Y).
-export function giroDaArma(direcao,fio){
-  const z=unit(direcao);let y=sub(mul(fio,-1),mul(z,-dot(fio,z)));
-  if(len(y)<.05)y=sub(Y,mul(z,z[1]));
-  y=unit(y);
-  return deEixos(cross(y,z),y,z);
-}
-function deEixos(x,y,z){
-  const m00=x[0],m11=y[1],m22=z[2],t=m00+m11+m22;let q;
-  if(t>0){const s=Math.sqrt(t+1)*2;q=[(y[2]-z[1])/s,(z[0]-x[2])/s,(x[1]-y[0])/s,s/4]}
-  else if(m00>m11&&m00>m22){const s=Math.sqrt(1+m00-m11-m22)*2;q=[s/4,(y[0]+x[1])/s,(z[0]+x[2])/s,(y[2]-z[1])/s]}
-  else if(m11>m22){const s=Math.sqrt(1+m11-m00-m22)*2;q=[(y[0]+x[1])/s,s/4,(z[1]+y[2])/s,(z[0]-x[2])/s]}
-  else{const s=Math.sqrt(1+m22-m00-m11)*2;q=[(z[0]+x[2])/s,(z[1]+y[2])/s,s/4,(x[1]-y[0])/s]}
-  return unit(q);
+export const giroDaArma=(direcao,fio)=>armaPara(direcao,fio).slice();// para guardar
+function armaPara(direcao,fio){// vale só até o fim da conta (contas.mjs)
+  const z=unidade(direcao);let y=tira(vezes(fio,-1),vezes(z,-(fio[0]*z[0]+fio[1]*z[1]+fio[2]*z[2])));
+  if(tamanho(y)<.05)y=tira(Y,vezes(z,z[1]));
+  y=unidade(y);
+  return dosEixos(cruz(y,z),y,z);
 }
 // Uma pose escrita à mão vira a lista de canais. "l" é para onde a arma aponta e
 // "f" para onde vai o fio.
@@ -192,7 +185,7 @@ export function locomover(e,j,saida){
   // Parado: respiração, peso que muda de perna e olhar solto.
   const ar=Math.sin(t*1.75),ar2=Math.sin(t*1.75-.7),troca=e.peso;
   for(let i=0;i<CANAIS;i++)saida[i]=mix(base[i],j.guarda[i],guarda);
-  const G=j.guarda,qa=slerp([base[ARMA],base[ARMA+1],base[ARMA+2],base[ARMA+3]],[G[ARMA],G[ARMA+1],G[ARMA+2],G[ARMA+3]],guarda);
+  const G=j.guarda,qa=desliza(canal4(base,ARMA),canal4(G,ARMA),guarda);
   const O=onde;
   if(parado>0){
     const p=parado*(1-guarda*.55);
@@ -260,10 +253,10 @@ export function locomover(e,j,saida){
       const s=smooth(0,1,k);if(s<=0)continue;
       mao.forEach((x,i)=>{saida[O.D+i]=mix(saida[O.D+i],x,s)});
       saida[O.m]*=1-s;saida[O.w]=mix(saida[O.w],abre,s);saida[O.k]=mix(saida[O.k],.5,s);
-      const q=slerp(qa,giroDaArma(l,fio),s);for(let i=0;i<4;i++)qa[i]=q[i];
+      const q=desliza(qa,armaPara(l,fio),s);for(let i=0;i<4;i++)qa[i]=q[i];
     }
   }
-  saida.set(unit(qa),ARMA);
+  const q=unidade4(qa);for(let i=0;i<4;i++)saida[ARMA+i]=q[i];
   return saida;
 }
 // Pulo: encolhe, estica, recolhe as pernas no alto e abre para cair.
@@ -286,8 +279,10 @@ export function noAr(e,j,saida){
 }
 
 // ---------------------------------------------------------------- o corpo
+// Dedos da mão livre: solta, fechada na corrida e segurando uma coisa leve (xícara, celular, guidão).
+const SOLTA=[.8,.95,1,1.05,.8],CORRE=[.95,.97,.97,.97,.97],SEGURA=[.42,.50,.54,.58,.45],OMBRO=[.202,1.026,0],UM=[1,1,1];
 export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
-  const b=n=>rig.get(n),at=n=>b(n).at,j=jeito,porte=rig.porte,PE=porte?.pe??1,PEITO=at('chest'),doPeito=porte?.doPeito??(p=>sub(p,PEITO));
+  const b=n=>rig.get(n),at=n=>b(n).at,j=jeito,porte=rig.porte,PE=porte?.pe??1,MAO=porte?.mao??1,PEITO=at('chest'),PELVE=at('pelvis')[1],doPeito=porte?.doPeito??(p=>tira(p,PEITO));
   const e={vel:0,fase:0,tempo:j.semente??0,guarda:0,peso:1,alvoPeso:1,trocaPeso:3,vy:0,pe:{calcanhar:1},solto:{}};
   let saida=new Float64Array(CANAIS),fonte=new Float64Array(CANAIS);
   const antes=new Float64Array(CANAIS),ritmo=new Float64Array(CANAIS);
@@ -298,30 +293,30 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
   const F={frente:solto(),lado:solto(),queda:solto(),olha:solto(),bx:solto(),bz:solto(),armaP:solto(),armaY:solto(),recuo:solto(),peito:[solto(),solto(),solto()],esq:[solto(),solto(),solto()],dir:[solto(),solto(),solto()],desvio:[solto(),solto(),solto()],falta:solto()};
   const inerciaTronco=ficha.corpo*.50*.026,fTronco=firmeza(ficha.tronco,inerciaTronco),fArma=firmeza(ficha.braco,ficha.arma.inercia);
   let aF=0,aL=0,giroAntes=0,noChao=true;
-  const apertoR=[...maos.R.amount],fora={arma:null};const rolos={R:{},L:{}};let noCabo=null;const raiz={r:0,y:0,pronta:false};
-  const medida={mao:0,solta:0,desvio:0,com:[0,0,0],apoio:null,fTronco,fArma};
+  const apertoR=[...maos.R.amount],fora={},massas=partesDe(rig),raiz={r:0,y:0,pronta:false};
+  // Onde a bacia está e as matrizes do corpo e do cabo: as listas são sempre as mesmas.
+  const centro=[.5,.5,.5],meioDoPeso=[.5,.5,.5],CHAO=new Float64Array(16),PUNHO=new Float64Array(16),CABO=new Float64Array(16);let noCabo=null;
+  // Giros da bacia, da coluna e do peito e o lugar do peito, valendo só durante a montagem da pose.
+  let Wq=null,We=null,Wp=null,pPeito=null;
 
   const lados=[-1,1].map(s=>{
-    const A=s<0?'R':'L',o={s,A};
+    const A=s<0?'R':'L',o={s,A,mao:maos[A],pisa:s<0?onde.pd:onde.pe,rolo:{},
+      oClav:b('clavicle'+A),oBraco:b('arm'+A),oAnte:b('forearm'+A),oMao:b('hand'+A),oCoxa:b('thigh'+A),oCanela:b('shin'+A),oPe:b('foot'+A),oDedo:b('toes'+A)};
     o.clav=sub(at('clavicle'+A),at('chest'));o.ombro=sub(at('arm'+A),at('clavicle'+A));
     const br=sub(at('forearm'+A),at('arm'+A)),an=sub(at('hand'+A),at('forearm'+A));
-    o.braco=len(br);o.ante=len(an);o.dBraco=unit(br);o.dAnte=unit(an);
-    o.baseBraco=conj(moldura(o.dBraco,X));o.baseAnte=conj(moldura(o.dAnte,X));
+    o.braco=len(br);o.ante=len(an);o.dBraco=unit(br);o.dAnte=unit(an);o.lim=(o.braco+o.ante)*.992;o.doCabo=Math.atan2(o.dAnte[0],-o.dAnte[1]);
+    o.baseBraco=contra(moldura(o.dBraco,X)).slice();o.baseAnte=contra(moldura(o.dAnte,X)).slice();
     o.coxaDe=sub(at('thigh'+A),at('pelvis'));
     const cx=sub(at('shin'+A),at('thigh'+A)),cn=sub(at('foot'+A),at('shin'+A));
-    o.coxa=len(cx);o.canela=len(cn);
-    o.baseCoxa=conj(moldura(unit(cx),X));o.baseCanela=conj(moldura(unit(cn),X));
+    o.coxa=len(cx);o.canela=len(cn);o.perna=(o.coxa+o.canela)*(porte?.995:.985);
+    o.baseCoxa=contra(moldura(unit(cx),X)).slice();o.baseCanela=contra(moldura(unit(cn),X)).slice();
     o.tornozelo=at('foot'+A)[1];
     return o;
   });
-  // Referencial de um osso: -Y ao longo dele, X no eixo da dobra.
-  function moldura(d,eixo){
-    const y=mul(d,-1);let x=sub(eixo,mul(y,dot(eixo,y)));
-    x=unit(len(x)<1e-6?cross(Math.abs(y[1])<.9?Y:Z,y):x);
-    return deEixos(x,y,cross(x,y));
-  }
-  const ypr=(y,p,r)=>qmul(qmul(axis(Y,y),axis(X,p)),axis(Z,r));
-  const local=(osso,pai,mundo)=>{b(osso).currentLocal={...b(osso).restLocal,q:qmul(conj(pai),mundo)}};
+  const oBacia=b('pelvis'),oColuna=b('spine'),oPeito=b('chest'),oPescoco=b('neck'),oCabeca=b('head');
+  // Volta o osso para o lugar de repouso com o giro desta pose. "local" recebe os giros vistos do chão.
+  const posto=(o,q)=>{const c=o.currentLocal,r=o.restLocal;c.t=r.t;c.s=r.s;girarOsso(o,q)};
+  const local=(o,pai,mundo)=>posto(o,junta(contra(pai),mundo));
 
   // Troca de movimento: o que falta para a pose nova vira uma mola que se apaga.
   function trocar(tempo=.07){novo=true;meia=Math.max(.001,tempo)}
@@ -378,173 +373,173 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
   }
 
   function montar(dt,o){
-    const O=onde,v=saida,altura=o.altura??0;
-    const V=(k,n=3)=>{const i=O[k];return n===3?[v[i],v[i+1],v[i+2]]:n===4?[v[i],v[i+1],v[i+2],v[i+3]]:[v[i],v[i+1],v[i+2],v[i+3],v[i+4]]};
-    const queda=clamp(F.queda.x,-.17,0),curva=F.olha.x;
+    const queda=clamp(F.queda.x,-.17,0);
     if(dt>0)equilibrar(dt,o);
+    pernas(dt,o,queda);tronco(dt,o,queda);bracos(dt,o,queda);
+    poseHand(rig,-1,'R',maos.R);poseHand(rig,1,'L',maos.L);
+    // O corpo não estica nem amassa: quem absorve a queda é a perna.
+    raiz.r=saida[onde.r];raiz.y=o.altura??0;raiz.pronta=!!noCabo;
+    trsEm(CHAO,tres(0,raiz.y,0),giro(Y,raiz.r),UM);fk(rig,CHAO);
+    noCabo=comporEm(CABO,CHAO,PUNHO);
+  }
+
+  function pernas(dt,o,queda){
+    const O=onde,v=saida,gy=v[O.g];
     // --- quadril
-    const [gy,gx,gz]=V('g'),q=V('q');
-    const Wq=ypr(gy,gx+F.frente.x*.45-queda*.8,gz+F.lado.x*.6);
+    Wq=ypr(gy,v[O.g+1]+F.frente.x*.45-queda*.8,v[O.g+2]+F.lado.x*.6);
     // perna comprida dobra muito mais o joelho com a mesma descida: o quadril fica mais alto
-    const centro=[q[0]+F.bx.x,at('pelvis')[1]+q[1]+queda+(porte?.012:0),q[2]+F.bz.x+queda*.25];
+    centro[0]=v[O.q]+F.bx.x;centro[1]=PELVE+v[O.q+1]+queda+(porte?.012:0);centro[2]=v[O.q+2]+F.bz.x+queda*.25;
     // --- pés: onde o tornozelo precisa ficar
-    const pes=lados.map(l=>{
-      const [x,y,z,g,p0]=V(l.s<0?'pd':'pe',5),salto=j.salto*(1-smooth(.02,.10,y)*.3);
-      const p=Math.max(p0,-.5)+salto*(p0>=0?1:.4),G=axis(Y,g),R=axis(X,p);
-      const pivo=[0,0,(p>0?.118:-.066)*PE];
-      const torn=add([x,Math.max(0,y),z],turn(G,add(pivo,turn(R,sub([0,l.tornozelo,0],pivo)))));
-      return {l,G,R,p,torn,y,g};
-    });
+    for(const l of lados){
+      const i=l.pisa,y=v[i+1],p0=v[i+4],salto=j.salto*(1-smooth(.02,.10,y)*.3);
+      const p=Math.max(p0,-.5)+salto*(p0>=0?1:.4),G=giro(Y,v[i+3]),R=giro(X,p),pivo=tres(0,0,(p>0?.118:-.066)*PE);
+      l.torn=soma(tres(v[i],Math.max(0,y),v[i+2]),vira(G,soma(pivo,vira(R,tira(tres(0,l.tornozelo,0),pivo)))));
+      l.giroPe=junta(G,R);l.ponta=p;l.alto=y;
+    }
     // O quadril desce até as duas pernas alcançarem o chão, sem esticar de vez.
     let falta=0;
-    for(const f of pes){
-      const h=add(centro,turn(Wq,f.l.coxaDe)),L=(f.l.coxa+f.l.canela)*(porte?.995:.985);
-      const dx=f.torn[0]-h[0],dz=f.torn[2]-h[2],alc=f.torn[1]+Math.sqrt(Math.max(.04,L*L-dx*dx-dz*dz));
+    for(const l of lados){
+      const h=soma(centro,vira(Wq,l.coxaDe)),L=l.perna,T=l.torn;
+      const dx=T[0]-h[0],dz=T[2]-h[2],alc=T[1]+Math.sqrt(Math.max(.04,L*L-dx*dx-dz*dz));
       // Chegando no limite da perna ele já vem baixando, em vez de bater no limite.
       const sobra=alc-h[1],m=porte?.016:.035,baixa=sobra>m?0:sobra<-m?sobra:-((m-sobra)**2)/(4*m);
-      falta=Math.min(falta,baixa*(1-smooth(.03,.12,f.y)*(o.ar?1:.75)));
+      falta=Math.min(falta,baixa*(1-smooth(.03,.12,l.alto)*(o.ar?1:.75)));
     }
     // O peso do corpo não deixa o quadril dar soquinho: ele chega lá em dois quadros.
     if(!F.falta.pronto){F.falta.pronto=true;F.falta.x=falta}
     musculo(F.falta,falta,o.trilha?22:9,Math.max(dt,1e-5));
     centro[1]+=F.falta.x;
-    b('pelvis').currentLocal={...b('pelvis').restLocal,t:centro,q:Wq};
-    for(const f of pes){
-      const {l,G,R}=f,H=add(centro,turn(Wq,l.coxaDe));
-      const g=curto(f.g-gy)*.6+gy,polo=[Math.sin(g)+l.s*.13,.0,Math.cos(g)];
-      const ik=twoBone(H,f.torn,polo,l.coxa,l.canela).pose,dobra=unit(cross(polo,sub(ik[2],H)));
-      const Wc=qmul(moldura(unit(sub(ik[1],ik[0])),dobra),l.baseCoxa),Wn=qmul(moldura(unit(sub(ik[2],ik[1])),dobra),l.baseCanela);
-      local('thigh'+l.A,Wq,Wc);local('shin'+l.A,Wc,Wn);
-      local('foot'+l.A,Wn,qmul(G,R));
-      b('toes'+l.A).currentLocal={...b('toes'+l.A).restLocal,q:axis(X,f.p>0?-Math.min(.78,f.p*.86):.1*f.p)};
+    posto(oBacia,Wq);oBacia.currentLocal.t=centro;
+    for(const l of lados){
+      const H=soma(centro,vira(Wq,l.coxaDe)),g=curto(v[l.pisa+3]-gy)*.6+gy,polo=tres(Math.sin(g)+l.s*.13,.0,Math.cos(g));
+      dobrar(l,H,l.torn,polo,l.coxa,l.canela);const dobra=unidade(cruz(polo,tira(l.fim,H)));
+      const Wc=junta(moldura(unidade(tira(l.meio,H)),dobra),l.baseCoxa),Wn=junta(moldura(unidade(tira(l.fim,l.meio)),dobra),l.baseCanela);
+      local(l.oCoxa,Wq,Wc);local(l.oCanela,Wc,Wn);local(l.oPe,Wn,l.giroPe);
+      posto(l.oDedo,giro(X,l.ponta>0?-Math.min(.78,l.ponta*.86):.1*l.ponta));
     }
+  }
+
+  function tronco(dt,o,queda){
+    const O=onde,v=saida,curva=F.olha.x,c=v[O.c],P=F.peito,f=o.trilha?fTronco*1.6:fTronco,h=Math.max(dt,1e-5);
     // --- coluna: segurada pelo músculo do tronco, chega e para
-    const [ty,tx,tz]=V('t'),c=v[O.c];
-    const alvo=[ty+curva*.35,tx+F.frente.x*.55-queda*1.5+F.recuo.x,tz+F.lado.x*.4],P=F.peito;
-    if(!P.pronto){P.pronto=true;P.forEach((m,i)=>{m.x=alvo[i]})}
-    P.forEach((m,i)=>musculo(m,alvo[i],o.trilha?fTronco*1.6:fTronco,Math.max(dt,1e-5)));
-    const Qe=ypr(alvo[0]*.46,alvo[1]*.48+c,alvo[2]*.5),Qp=ypr(P[0].x-alvo[0]*.46,P[1].x-alvo[1]*.48-c,P[2].x-alvo[2]*.5);
-    const We=qmul(Wq,Qe),Wp=qmul(We,Qp);
-    b('spine').currentLocal={...b('spine').restLocal,q:Qe};
-    b('chest').currentLocal={...b('chest').restLocal,q:Qp};
-    const pEsp=add(centro,turn(Wq,b('spine').restLocal.t)),pPeito=add(pEsp,turn(We,b('chest').restLocal.t));
+    const a0=v[O.t]+curva*.35,a1=v[O.t+1]+F.frente.x*.55-queda*1.5+F.recuo.x,a2=v[O.t+2]+F.lado.x*.4;
+    if(!P.pronto){P.pronto=true;P[0].x=a0;P[1].x=a1;P[2].x=a2}
+    musculo(P[0],a0,f,h);musculo(P[1],a1,f,h);musculo(P[2],a2,f,h);
+    const Qe=ypr(a0*.46,a1*.48+c,a2*.5),Qp=ypr(P[0].x-a0*.46,P[1].x-a1*.48-c,P[2].x-a2*.5);
+    We=junta(Wq,Qe);Wp=junta(We,Qp);posto(oColuna,Qe);posto(oPeito,Qp);
+    pPeito=soma(soma(centro,vira(Wq,oColuna.restLocal.t)),vira(We,oPeito.restLocal.t));
     // --- cabeça: fica no rumo do olhar e o pescoço divide o giro
-    let [hy,hx,hz]=V('h');
+    let hy=v[O.h];
     if(o.olhar!==undefined&&o.olhar!==null)hy=mix(hy,clamp(o.olhar,-1.15,1.15),o.trilha?.35:.75);
     hy+=curva*.8;
-    let rel=qmul(conj(Wp),ypr(hy,hx,hz));
-    if(rel[3]<0)rel=mul(rel,-1);
+    let rel=junta(contra(Wp),ypr(hy,v[O.h+1],v[O.h+2]));
+    if(rel[3]<0)rel=oposto4(rel);
     const ang=2*Math.acos(clamp(rel[3],-1,1));
-    if(ang>1.35)rel=slerp(identity,rel,1.35/ang);
-    const Qn=slerp(identity,rel,.42);
-    b('neck').currentLocal={...b('neck').restLocal,q:Qn};
-    b('head').currentLocal={...b('head').restLocal,q:qmul(conj(Qn),rel)};
-    // --- braços
-    const noPeito=p=>add(pPeito,turn(Wp,doPeito(p)));
-    const D0=V('D');let D=porte?porte.doCorpo(D0):D0,Qa=unit(V('a',4));
+    if(ang>1.35)rel=desliza(identity,rel,1.35/ang);
+    const Qn=desliza(identity,rel,.42);
+    posto(oPescoco,Qn);posto(oCabeca,junta(contra(Qn),rel));
+  }
+
+  const noPeito=p=>soma(pPeito,vira(Wp,doPeito(p)));
+  function bracos(dt,o,queda){
+    const O=onde,v=saida,D0=canal3(v,O.D);let D=porte?porte.doCorpo(D0):D0,Qa=unidade4(canal4(v,O.a));
     const preso=clamp(v[O.k],0,1);
-    if(preso>0){D=lerp3(D,noPeito(D0),preso);Qa=slerp(Qa,qmul(Wp,Qa),preso)}
-    D=[D[0]+F.bx.x*(1-preso),D[1]+queda*.8*(1-preso),D[2]+F.bz.x*(1-preso)];
-    Qa=qmul(ypr(F.armaY.x,F.armaP.x,0),Qa);
+    if(preso>0){D=meio3(D,noPeito(D0),preso);Qa=desliza(Qa,junta(Wp,Qa),preso)}
+    D=tres(D[0]+F.bx.x*(1-preso),D[1]+queda*.8*(1-preso),D[2]+F.bz.x*(1-preso));
+    Qa=junta(ypr(F.armaY.x,F.armaP.x,0),Qa);
     if(saia)Qa=desviar(D,Qa,centro,dt);
-    let E=noPeito(pendurar(F.esq,V('E'),dt,o)),Qe2=null;
+    let E=noPeito(pendurar(F.esq,canal3(v,O.E),dt,o)),Qe2=null;
     // Troca de mão: primeiro as duas fecham no cabo, a arma passa a seguir a
     // esquerda e só então a direita solta. Na volta é o contrário.
     const passa=clamp(v[O.x],0,1),duas=Math.max(clamp(v[O.m],0,1),smooth(0,.3,passa)),daEsquerda=smooth(.3,.5,passa),armado=smooth(0,1,e.armado??1),firme=(1-smooth(.5,1,passa))*armado;
     // Mão livre: solta parado e andando, fechada correndo. Com a luz na palma, abre.
-    const livres=i=>mix(Math.max(.02,v[O.b]*[.8,.95,1,1.05,.8][i]),[.95,.97,.97,.97,.97][i],smooth(.55,.95,v[O.b]));
-    const fechada=[.42,.50,.54,.58,.45];// segurando uma coisa leve: xícara, celular, guidão
-    maos.R.amount=apertoR.map((x,i)=>mix(mix(mix(livres(i),fechada[i],Math.max(armado,o.pega?.[0]??0)),.05,e.palma??0),x,smooth(.25,.8,firme)*(1-(e.palma??0))));
-    const mR=braco(lados[0],firme<1?lerp3(noPeito(pendurar(F.dir,V('G'),dt,o)),D,firme):(F.dir.pronto=false,D),Qa,v[O.w],true,firme,0,o.trilha&&j.fio?.60:Math.PI);
-    Qa=mR.alvo;// a lâmina gira junto com a mão
+    const aberta=v[O.b],corre=smooth(.55,.95,aberta),pegaR=Math.max(armado,o.pega?.[0]??0),pegaL=o.pega?.[1]??0,palma=e.palma??0,noCaboR=smooth(.25,.8,firme)*(1-palma),noCaboL=smooth(.4,.9,duas),mR=maos.R.amount,mL=maos.L.amount;
+    for(let i=0;i<5;i++){
+      const livre=mix(Math.max(.02,aberta*SOLTA[i]),CORRE[i],corre);
+      mR[i]=mix(mix(mix(livre,SEGURA[i],pegaR),.05,palma),apertoR[i],noCaboR);mL[i]=mix(mix(livre,SEGURA[i],pegaL),.78,noCaboL);
+    }
+    const R=lados[0],L=lados[1];if(firme>=1)F.dir.pronto=false;
+    braco(dt,R,firme<1?meio3(noPeito(pendurar(F.dir,canal3(v,O.G),dt,o)),D,firme):D,Qa,v[O.w],firme,0,o.trilha&&j.fio?.60:Math.PI);
+    Qa=R.alvo;// a lâmina gira junto com a mão
     if(duas>.01){
-      const eixo=turn(Qa,Z);E=lerp3(E,add(D,mul(eixo,v[O.s])),duas);
+      const eixo=vira(Qa,Z);E=meio3(E,soma(D,vezes(eixo,v[O.s])),duas);
       // A outra mão pega o cabo pelo lado de dentro.
-      const q=qmul(conj(Qa),giroDaArma(eixo,sub(E,noPeito([.202,1.026,0]))));
+      const q=junta(contra(Qa),armaPara(eixo,tira(E,noPeito(OMBRO))));
       if(duas<.1)aperto.g=undefined;
-      Qe2=qmul(Qa,axis(Z,torcer(aperto,curto(2*Math.atan2(q[2],q[3])),dt,16)));
+      Qe2=junta(Qa,giro(Z,torcer(aperto,curto(2*Math.atan2(q[2],q[3])),dt,16)));
     }
-    maos.L.amount=maos.L.amount.map((x,i)=>mix(mix(livres(i),fechada[i],o.pega?.[1]??0),.78,smooth(.4,.9,duas)));
-    const mL=braco(lados[1],E,Qe2,v[O.o],false,duas,v[O.e]);
+    braco(dt,L,E,Qe2,v[O.o],duas,v[O.e],Math.PI);
     // A arma é rígida na mão que segura: sai da mão de verdade, não do desejo.
-    // O punho tem limite; o resto é o cabo inclinando na palma, até uns 40 graus.
-    // Rodar dentro da mão fechada não conta: é o cabo escorregando nos dedos.
-    const naPalma=q=>{
-      const m=turn(q,Z),z=turn(Qa,Z),g=Math.acos(clamp(dot(m,z),-1,1));
-      return g>.70?qmul(between(z,unit(add(mul(m,Math.sin(g-.70)),mul(z,Math.sin(.70))))),Qa):Qa;
-    };
-    let cabo=mR.palma,Qw=naPalma(mR.arma);
+    let cabo=R.palma,Qw=naPalma(R.arma,Qa);
     if(daEsquerda>0){
-      const q=naPalma(qmul(mL.arma,qmul(conj(mL.alvo),Qa))),p=sub(mL.palma,mul(turn(q,Z),v[O.s]));
-      Qw=slerp(Qw,q,daEsquerda);cabo=lerp3(cabo,p,daEsquerda);
+      const q=naPalma(junta(L.arma,junta(contra(L.alvo),Qa)),Qa),p=tira(L.palma,vezes(vira(q,Z),v[O.s]));
+      Qw=desliza(Qw,q,daEsquerda);cabo=meio3(cabo,p,daEsquerda);
     }
-    medida.solta=duas>.98?len(sub(mL.palma,add(cabo,mul(turn(Qw,Z),v[O.s])))):0;
-    medida.desvio=Math.acos(clamp(dot(turn(Qw,Z),turn(Qa,Z)),-1,1));
-    poseHand(rig,-1,'R',maos.R);poseHand(rig,1,'L',maos.L);
-    // O corpo não estica nem amassa: quem absorve a queda é a perna.
-    const chao=trs([0,altura,0],axis(Y,v[O.r]));
-    fk(rig,chao);Object.assign(raiz,{r:v[O.r],y:altura,pronta:!!noCabo});
-    noCabo=compose(chao,trs(cabo,Qw));
-    fora.arma=compose(noCabo,trs([.34-maos.R.fit.center/1000,-.596,-.01],identity));
+    trsEm(PUNHO,cabo,Qw,UM);
+  }
+  // O punho tem limite; o resto é o cabo inclinando na palma, até uns 40 graus.
+  // Rodar dentro da mão fechada não conta: é o cabo escorregando nos dedos.
+  function naPalma(q,Qa){
+    const m=vira(q,Z),z=vira(Qa,Z),g=Math.acos(clamp(m[0]*z[0]+m[1]*z[1]+m[2]*z[2],-1,1));
+    return g>.70?junta(entre(z,unidade(soma(vezes(m,Math.sin(g-.70)),vezes(z,Math.sin(.70))))),Qa):Qa;
+  }
 
-    function braco(l,alvoMao,Q,aberto,arma,forca=1,pulso=0,gira=Math.PI){
-      const {s,A}=l,clav=add(pPeito,turn(Wp,l.clav)),ombro0=add(clav,turn(Wp,l.ombro));
-      const vai=turn(conj(Wp),sub(alvoMao,ombro0)),d=len(vai)||1;
-      // O ombro sobe e avança com a mão: um terço do movimento do braço é dele.
-      const sobe=.50*smooth(-.75,.95,vai[1]/d),frente=clamp(vai[2]/d*.26-s*vai[0]/d*.24*smooth(-.2,.5,vai[2]/d),-.34,.46);
-      const Wcl=qmul(Wp,qmul(axis(Y,-s*frente),axis(Z,s*sobe))),S=add(clav,turn(Wcl,l.ombro));
-      local('clavicle'+A,Wp,Wcl);
-      // Cotovelo: para baixo e para trás; abre quando a mão sobe ou cruza o peito.
-      const acima=smooth(-.1,.75,vai[1]/d),ab=clamp(aberto+acima*.45,-.3,1.2);
-      const polo=turn(Wp,[s*(.30+.95*ab),-.85+.72*ab,-.52+.12*ab]);
-      const lim=(l.braco+l.ante)*.992;let ik,dobra,L=0,QR=Q,QM=Q,inclina=0,desfaz=identity;
-      const alcancar=q=>{
-        const punho=q?sub(alvoMao,mul(turn(q,pegada(s,maos)),forca)):alvoMao,DS=sub(punho,S);L=len(DS);
-        ik=twoBone(S,L>lim?add(S,mul(DS,lim/L)):punho,polo,l.braco,l.ante,2.52).pose;dobra=unit(cross(sub(ik[2],S),polo));
-      };
-      alcancar(Q);
-      if(Q){
-        // Pegada de aperto de mão: a mão gira no cabo até ficar na linha do
-        // antebraço, e o que ainda falta o cabo faz passando inclinado pela palma.
-        // O punho quase não dobra.
-        const rolo=rolos[A];let giro=0,leva=0;
-        for(let vez=0;vez<2;vez++){
-          const a=turn(conj(Q),unit(sub(ik[2],ik[1]))),r=Math.hypot(a[0],a[1]);
-          giro=rolo.g===undefined||r>.12?curto(Math.atan2(a[0],-a[1])-Math.atan2(l.dAnte[0],-l.dAnte[1])):rolo.g;if(vez)giro=girarAte(rolo,giro,dt,Math.min(gira+1.2,2.6),18);
-          // A arma acompanha até "gira"; daí em diante só a mão escorrega no cabo.
-          leva=clamp(giro,-gira,gira);QR=qmul(Q,axis(Z,leva));inclina=clamp(Math.atan2(a[2],Math.max(r,.05))*.66,-.30,.72);
-          QM=qmul(qmul(Q,axis(Z,giro)),axis(X,-inclina));desfaz=qmul(axis(X,inclina),axis(Z,leva-giro));alcancar(QM);
-        }
+  // Um braço inteiro. Deixa no lado "l" a palma, o giro pedido (alvo) e o da arma. Q null = mão solta.
+  function braco(dt,l,mao,Q,aberto,forca,pulso,gira){
+    const s=l.s,clav=soma(pPeito,vira(Wp,l.clav)),ombro0=soma(clav,vira(Wp,l.ombro));
+    const vai=vira(contra(Wp),tira(mao,ombro0)),d=tamanho(vai)||1;
+    // O ombro sobe e avança com a mão: um terço do movimento do braço é dele.
+    const sobe=.50*smooth(-.75,.95,vai[1]/d),frente=clamp(vai[2]/d*.26-s*vai[0]/d*.24*smooth(-.2,.5,vai[2]/d),-.34,.46);
+    const Wcl=junta(Wp,junta(giro(Y,-s*frente),giro(Z,s*sobe))),S=soma(clav,vira(Wcl,l.ombro));
+    local(l.oClav,Wp,Wcl);
+    // Cotovelo: para baixo e para trás; abre quando a mão sobe ou cruza o peito.
+    const acima=smooth(-.1,.75,vai[1]/d),ab=clamp(aberto+acima*.45,-.3,1.2);
+    l.S=S;l.polo=vira(Wp,tres(s*(.30+.95*ab),-.85+.72*ab,-.52+.12*ab));l.vai=mao;l.forca=forca;
+    let QR=Q,QM=Q,desfaz=identity;
+    levar(l,Q);
+    if(Q){
+      // Pegada de aperto de mão: a mão gira no cabo até ficar na linha do
+      // antebraço, e o que ainda falta o cabo faz passando inclinado pela palma.
+      // O punho quase não dobra.
+      const rolo=l.rolo;
+      for(let vez=0;vez<2;vez++){
+        const a=vira(contra(Q),unidade(tira(l.fim,l.meio))),r=Math.hypot(a[0],a[1]);
+        let g=rolo.g===undefined||r>.12?curto(Math.atan2(a[0],-a[1])-l.doCabo):rolo.g;if(vez)g=girarAte(rolo,g,dt,Math.min(gira+1.2,2.6),18);
+        // A arma acompanha até "gira"; daí em diante só a mão escorrega no cabo.
+        const leva=clamp(g,-gira,gira),inclina=clamp(Math.atan2(a[2],Math.max(r,.05))*.66,-.30,.72);QR=junta(Q,giro(Z,leva));
+        QM=junta(junta(Q,giro(Z,g)),giro(X,-inclina));desfaz=junta(giro(X,inclina),giro(Z,leva-g));levar(l,QM);
       }
-      const Wb=qmul(moldura(unit(sub(ik[1],ik[0])),dobra),l.baseBraco);
-      let Wa=qmul(moldura(unit(sub(ik[2],ik[1])),dobra),l.baseAnte);
-      const solta=qmul(Wa,qmul(axis(X,-.10+pulso),axis(Z,-s*.12)));
-      const Qm=Q?(forca<.999?slerp(solta,QM,smooth(.05,.95,forca)):QM):solta;
-      // Parte do giro do punho é feita pelo antebraço.
-      const rel=qmul(conj(Wa),Qm);let g=2*Math.atan2(dot(rel,[...l.dAnte,0]),rel[3]);
-      g=girarAte(l,curto(g),dt,2.3,26);
-      Wa=qmul(Wa,axis(l.dAnte,g*.58));
-      let mao=qmul(conj(Wa),Qm);if(mao[3]<0)mao=mul(mao,-1);
-      const gm=2*Math.acos(clamp(mao[3],-1,1));
-      if(gm>1.5)mao=slerp(identity,mao,1.5/gm);
-      local('arm'+A,Wcl,Wb);local('forearm'+A,Wb,Wa);
-      b('hand'+A).currentLocal={...b('hand'+A).restLocal,q:mao};
-      if(arma)medida.mao=Math.max(0,L-lim);
-      const q=qmul(Wa,mao);
-      return {q,palma:add(ik[2],turn(q,pegada(s,maos))),alvo:QR,arma:qmul(q,desfaz)};
     }
+    const Wb=junta(moldura(unidade(tira(l.meio,S)),l.dobra),l.baseBraco);
+    let Wa=junta(moldura(unidade(tira(l.fim,l.meio)),l.dobra),l.baseAnte);
+    const solta=junta(Wa,junta(giro(X,-.10+pulso),giro(Z,-s*.12)));
+    const Qm=Q?(forca<.999?desliza(solta,QM,smooth(.05,.95,forca)):QM):solta;
+    // Parte do giro do punho é feita pelo antebraço.
+    const rel=junta(contra(Wa),Qm),u=l.dAnte,g=girarAte(l,curto(2*Math.atan2(rel[0]*u[0]+rel[1]*u[1]+rel[2]*u[2]+rel[3]*0,rel[3])),dt,2.3,26);
+    Wa=junta(Wa,giro(u,g*.58));
+    let q=junta(contra(Wa),Qm);if(q[3]<0)q=oposto4(q);
+    const gm=2*Math.acos(clamp(q[3],-1,1));
+    if(gm>1.5)q=desliza(identity,q,1.5/gm);
+    local(l.oBraco,Wcl,Wb);local(l.oAnte,Wb,Wa);posto(l.oMao,q);
+    q=junta(Wa,q);l.palma=soma(l.fim,vira(q,pegada(l)));l.alvo=QR;l.arma=junta(q,desfaz);
+  }
+  // Dobra o braço até o punho chegar no lugar em que a palma, girada por q, fica na mão pedida.
+  function levar(l,q){
+    const punho=q?tira(l.vai,vezes(vira(q,pegada(l)),l.forca)):l.vai,DS=tira(punho,l.S),L=tamanho(DS);
+    dobrar(l,l.S,L>l.lim?soma(l.S,vezes(DS,l.lim/L)):punho,l.polo,l.braco,l.ante,2.52);l.dobra=unidade(cruz(tira(l.fim,l.S),l.polo));
   }
   // Equilíbrio: leva o quadril até o centro de massa cair dentro do apoio dos
   // pés, adiantado pela aceleração (altura x a/g), como um pêndulo invertido.
   function equilibrar(dt,o){
-    const c=medida.com=centroDeMassa(rig,{...ficha.arma,massa:ficha.arma.massa*(e.armado??1),onde:noCabo});
-    const pe=['R','L'].map(l=>{const f=b('foot'+l).world,d=b('toes'+l).world;return [(f[12]+d[12])/2,(f[14]+d[14])/2,Math.min(f[13],d[13]+.05)]});
-    const baixo=Math.min(pe[0][2],pe[1][2]),em=pe.filter(p=>p[2]<baixo+.045);
-    let ex=0,ez=0;medida.apoio=null;
+    let ex=0,ez=0;
     if(!o.ar&&noChao&&e.vel<.5&&!saida[onde.r]){
-      const folga=.045,x0=Math.min(...em.map(p=>p[0]))-folga,x1=Math.max(...em.map(p=>p[0]))+folga,z0=Math.min(...em.map(p=>p[1]))-.07,z1=Math.max(...em.map(p=>p[1]))+.08;
+      const c=meioDoPeso;centroDeMassa(c,massas,ficha.arma,ficha.arma.massa*(e.armado??1),noCabo);
+      const f=lados[0].oPe.world,d=lados[0].oDedo.world,h=lados[1].oPe.world,i=lados[1].oDedo.world,xR=(f[12]+d[12])/2,zR=(f[14]+d[14])/2,yR=Math.min(f[13],d[13]+.05),xL=(h[12]+i[12])/2,zL=(h[14]+i[14])/2,yL=Math.min(h[13],i[13]+.05);
+      // só o pé que está no chão serve de apoio
+      const baixo=Math.min(yR,yL),R=yR<baixo+.045,L=yL<baixo+.045,folga=.045;
+      const x0=(R?L?Math.min(xR,xL):xR:xL)-folga,x1=(R?L?Math.max(xR,xL):xR:xL)+folga,z0=(R?L?Math.min(zR,zL):zR:zL)-.07,z1=(R?L?Math.max(zR,zL):zR:zL)+.08;
       const px=c[0]-c[1]*clamp(aL/9.81,-.2,.2)*.5,pz=c[2]-c[1]*clamp(aF/9.81,-.2,.2)*.5;
-      ex=clamp(px,x0,x1)-px;ez=clamp(pz,z0,z1)-pz;medida.apoio=[x0,x1,z0,z1];
+      ex=clamp(px,x0,x1)-px;ez=clamp(pz,z0,z1)-pz;
     }
     const lim=.09;
     musculo(F.bx,clamp(F.bx.x+ex*1.25,-lim,lim)*(e.vel<.5?1:0),2.6,dt);
@@ -553,39 +548,37 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
   // Braço livre: um peso pendurado no ombro. Vai para o lugar dele devagar, fica
   // para trás quando o corpo arranca e nunca encosta na barriga nem na saia.
   function pendurar(m,p,dt,o){
-    const alvo=[p[0]+clamp(-aL*.0025,-.03,.03),p[1],p[2]+clamp(-aF*.0035,-.05,.05)];
-    const [a,b]=ficha.barriga,fora=q=>{
-      const n=Math.hypot(q[0],q[2])||1e-4,x=q[0]/n,z=q[2]/n;
-      let r=1/Math.hypot(x/a,z/b);if(saia&&q[1]<saia.topo)r=Math.max(r,saia.repouso(q[1],x,z));
-      r+=.055;if(n<r){q[0]=x*r;q[2]=z*r}return q;
-    };
-    fora(alvo);
-    if(!m.pronto){m.pronto=true;m.forEach((v,i)=>{v.x=alvo[i];v.v=0})}
-    const f=o.trilha?3.0:e.vel>.05?8:4;
-    m.forEach((v,i)=>musculo(v,alvo[i],f,Math.max(dt,1e-5)));
-    return fora(m.map(v=>v.x));
+    const alvo=afastar(tres(p[0]+clamp(-aL*.0025,-.03,.03),p[1],p[2]+clamp(-aF*.0035,-.05,.05)));
+    if(!m.pronto){m.pronto=true;for(let i=0;i<3;i++){m[i].x=alvo[i];m[i].v=0}}
+    const f=o.trilha?3.0:e.vel>.05?8:4,h=Math.max(dt,1e-5);
+    for(let i=0;i<3;i++)musculo(m[i],alvo[i],f,h);
+    return afastar(tres(m[0].x,m[1].x,m[2].x));
+  }
+  function afastar(q){
+    const n=Math.hypot(q[0],q[2])||1e-4,x=q[0]/n,z=q[2]/n;
+    let r=1/Math.hypot(x/ficha.barriga[0],z/ficha.barriga[1]);if(saia&&q[1]<saia.topo)r=Math.max(r,saia.repouso(q[1],x,z));
+    r+=.055;if(n<r){q[0]=x*r;q[2]=z*r}return q;
   }
   // Cajado comprido: gira na mão o necessário para só apertar o vestido. Quem
   // segura é a perna. Usa a posição da saia do quadro anterior.
   const LADO=.30;
   function desviar(D,Q,centro,dt){
-    const l0=turn(Q,Z);let l=l0;const s=Math.sin(raiz.r),c=Math.cos(raiz.r),desce=centro[1]-at('pelvis')[1];
+    const l0=vira(Q,Z);let l=l0;const s=Math.sin(raiz.r),c=Math.cos(raiz.r),desce=centro[1]-PELVE;
     for(let volta=0;volta<3&&raiz.pronta;volta++){
-      let pior=.001,onde=null;
+      let pior=.001,lugar=null;
       for(let u=.10;u<.94;u+=.07){
-        const p=sub(D,mul(l,u)),y=p[1]-desce,px=p[0]-centro[0],dz=p[2]-centro[2],R=Math.hypot(px,dz)||1e-4;
+        const p=tira(D,vezes(l,u)),y=p[1]-desce,px=p[0]-centro[0],dz=p[2]-centro[2],R=Math.hypot(px,dz)||1e-4;
         // Rente ao eixo do corpo, sai pelo lado da mão que segura: não cruza as pernas.
         const dx=px-LADO*(1-smooth(.05,.34,R)),n=Math.hypot(dx,dz)||1e-4,x=dx/n,z=dz/n;
         if(y>saia.topo||y<.10)continue;
         const X=c*x+s*z,W=c*z-s*x,perna=saia.perna(c*centro[0]+s*centro[2],p[1]+raiz.y,c*centro[2]-s*centro[0],X,W)+.040;
         const falta=Math.max(y>saia.barra-.02?saia.repouso(y,x,z)-.020:0,perna)-R;
-        if(falta*u>pior){pior=falta*u;onde=[centro[0]+x*(R+falta),p[1],centro[2]+z*(R+falta)]}
+        if(falta*u>pior){pior=falta*u;lugar=tres(centro[0]+x*(R+falta),p[1],centro[2]+z*(R+falta))}
       }
-      if(!onde)break;l=unit(sub(D,onde));
+      if(!lugar)break;l=unidade(tira(D,lugar));
     }
-    F.desvio.forEach((m,i)=>musculo(m,l[i]-l0[i],34,Math.max(dt,1e-5)));
-    const novo=unit(add(l0,F.desvio.map(m=>m.x)));
-    return qmul(between(l0,novo),Q);
+    for(let i=0;i<3;i++)musculo(F.desvio[i],l[i]-l0[i],34,Math.max(dt,1e-5));
+    return junta(entre(l0,unidade(soma(l0,tres(F.desvio[0].x,F.desvio[1].x,F.desvio[2].x)))),Q);
   }
   // Torção do antebraço e da mão no cabo: um músculo gira rápido, mas não pula.
   const aperto={};
@@ -600,8 +593,8 @@ export function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
     if(l.g===undefined)return l.g=g;
     return l.g+=clamp(curto(g-l.g),-max*dt,max*dt);
   }
-  const lerp3=(a,c,t)=>[mix(a[0],c[0],t),mix(a[1],c[1],t),mix(a[2],c[2],t)];
-  const pegada=(s,m)=>[-s*(m[s<0?'R':'L'].fit?.center??19)/1000,-.084,0].map(v=>v*(porte?.mao??1));
-  Object.assign(fora,{estado:e,mover,posar,trocar,bater,medida,canais:()=>saida,cabo:()=>noCabo});
+  // onde a palma fica, vista do osso da mão
+  const pegada=l=>tres(-l.s*(l.mao.fit?.center??19)/1000*MAO,-.084*MAO,0*MAO);
+  Object.assign(fora,{estado:e,mover,posar,trocar,bater,canais:()=>saida,cabo:()=>noCabo});
   return fora;
 }

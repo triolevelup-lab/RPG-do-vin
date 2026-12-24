@@ -1,5 +1,6 @@
-import {trs,axis,between,conj,identity,mix,qmul,slerp,smooth,X,Z} from '../core/math/math.mjs';
+import {trs,between,conj,identity,mix,qmul,smooth,X,Z} from '../core/math/math.mjs';
 import {digits,digitId,palmAxis,local} from '../skeleton/digits.mjs';
+import {giro,junta,desliza} from '../core/math/contas.mjs';
 
 import {handleFor,fitGrip} from '../geometry/contact.mjs';
 
@@ -59,21 +60,31 @@ function thumbTurns(s,dirs){
   });
 }
 const thumbs=[-1,1].map(s=>[thumbTurns(s,opposition),thumbTurns(s,folded)]);
+// Cada mão guarda os giros dos 15 ossos dos dedos e o pedido que os gerou. Pedido igual ao do quadro anterior: nada é refeito.
+const FECHADO=[1.13,1.56,1.08],MINIMO=[1.13,1.39,1.08];
+function minhaMao(rig,a){
+  const ossos=[];for(const {id} of digits)for(let j=0;j<3;j++)ossos.push(rig.get(digitId(id,j,a)));
+  return {ossos,giros:ossos.map(()=>[.5,.5,.5,.5]),pedido:new Float64Array(9).fill(NaN),fit:undefined,segura:null};
+}
 export function poseHand(rig,s,a,h){
-  const mao=rig.porte?.mao??1;rig.sockets['hand'+a][1]=trs(local(s,[(h.fit?.center??19)*mao,84*mao,0]));
-  const set=(id,j,q)=>{rig.get(digitId(id,j,a)).currentLocal.q=q};
-  digits.forEach(({id,spread},i)=>{
-    const value=h.amount[i],grip=Math.min(1,value/.78),tight=smooth(.78,1,value);
-    if(id==='thumb'){
-      const [base,fist]=thumbs[s<0?0:1];
-      const hold=h.fit?thumbTurns(s,h.fit.opposition):base;
-      for(let j=0;j<3;j++)set(id,j,slerp(slerp(identity,hold[j],grip),fist[j],smooth(.78,.92,value)));
+  const M=(rig.dedos??={})[a]??=minhaMao(rig,a),p=M.pedido,q=h.amount,r=h.reaches,mao=rig.porte?.mao??1;let igual=p[8]===mao;
+  if(M.fit!==h.fit||!igual){M.fit=h.fit;p[8]=mao;igual=false;M.segura=h.fit?thumbTurns(s,h.fit.opposition):thumbs[s<0?0:1][0];rig.sockets['hand'+a][1]=trs(local(s,[(h.fit?.center??19)*mao,84*mao,0]))}
+  for(let i=0;i<5;i++)if(p[i]!==q[i]){p[i]=q[i];igual=false}
+  for(let i=0;i<3;i++)if(p[i+5]!==r[i]){p[i+5]=r[i];igual=false}
+  if(!igual)fecharDedos(M,s,h);
+  for(let i=0;i<15;i++)M.ossos[i].currentLocal.q=M.giros[i];
+}
+function fecharDedos(M,s,h){
+  const por=(k,q)=>{const o=M.giros[k];o[0]=q[0];o[1]=q[1];o[2]=q[2];o[3]=q[3]},r=h.reaches;
+  for(let i=0;i<5;i++){
+    const value=h.amount[i],grip=Math.min(1,value/.78),tight=smooth(.78,1,value),k=i*3;
+    if(i===4){
+      const fist=thumbs[s<0?0:1][1],solta=smooth(.78,.92,value);
+      for(let j=0;j<3;j++)por(k+j,desliza(desliza(identity,M.segura[j],grip),fist[j],solta));
     }else{
-      const angle=(h.fit?.angles[i]??wrap[i]).map((r,j)=>mix(r*grip,[1.13,i===3?1.39:1.56,1.08][j],tight));
-      const fan=spread*(1-smooth(0,.53,value))*(1-.65*h.reaches[0]-.61*h.reaches[1]+.12*h.reaches[2]);
-      set(id,0,qmul(axis(X,-fan),axis(Z,-s*angle[0])));
-      set(id,1,axis(Z,-s*angle[1]));
-      set(id,2,axis(Z,-s*angle[2]));
+      const A=h.fit?.angles[i]??wrap[i],F=i===3?MINIMO:FECHADO,a0=mix(A[0]*grip,F[0],tight),a1=mix(A[1]*grip,F[1],tight),a2=mix(A[2]*grip,F[2],tight);
+      const fan=digits[i].spread*(1-smooth(0,.53,value))*(1-.65*r[0]-.61*r[1]+.12*r[2]);
+      por(k,junta(giro(X,-fan),giro(Z,-s*a0)));por(k+1,giro(Z,-s*a1));por(k+2,giro(Z,-s*a2));
     }
-  });
+  }
 }

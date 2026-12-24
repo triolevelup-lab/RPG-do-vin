@@ -6,7 +6,8 @@
 //   peito, ombro, quadril: largura de um lado ao outro (tronco, juntas do braço, juntas da perna)
 //   pescoco: metros a mais entre a gola e o queixo · abre: quanto a mão solta fica longe do corpo
 //   juba: quanto o cabelo comprido se aproxima do corpo abaixo do queixo
-import {mix,smooth} from '../laboratorio/core/math/math.mjs';
+import {mix,smooth,identity} from '../laboratorio/core/math/math.mjs';
+import {junta,vira,tres,quebrados} from '../laboratorio/core/math/contas.mjs';
 import {description,makeRig} from '../laboratorio/skeleton/rig.mjs';
 export const PORTES={
   mulher:{cabeca:.70,pescoco:.036,tronco:1.04,peito:.90,ombro:.82,quadril:.98,braco:1.08,abre:.70,mao:.80,perna:1.24,pe:.80,juba:.80},
@@ -53,9 +54,9 @@ function montar(P){
       rig.version='humanoid-2-porte';rig.porte=f;return rig;
     },
     // Um alvo de mão, escrito no molde, visto a partir do peito: conta a distância até o ombro daquele lado.
-    doPeito(p){const l=p[0]<0?-1:1,s=l<0?'armR':'armL',a=velho.get(s),b=novo.get(s),c=novo.get('chest'),d=tirar(p,a),fora=d[0]*l;d[0]-=l*(1-P.abre)*Math.max(0,Math.min(fora,.10));return [0,1,2].map(i=>b[i]-c[i]+d[i]*P.braco)},
+    doPeito(p){const l=p[0]<0?-1:1,s=l<0?'armR':'armL',a=velho.get(s),b=novo.get(s),c=novo.get('chest'),fora=(p[0]-a[0])*l,x=p[0]-a[0]-l*(1-P.abre)*Math.max(0,Math.min(fora,.10));return tres(b[0]-c[0]+x*P.braco,b[1]-c[1]+(p[1]-a[1])*P.braco,b[2]-c[2]+(p[2]-a[2])*P.braco)},
     // Um alvo escrito no molde, visto do chão: a mão da arma num golpe não gira junto com o peito.
-    doCorpo:([x,y,z])=>[x*1.04,alto(Math.min(y,NUCA))+Math.max(0,y-NUCA)*P.braco,z*P.braco],
+    doCorpo:p=>tres(p[0]*1.04,alto(Math.min(p[1],NUCA))+Math.max(0,p[1]-NUCA)*P.braco,p[2]*P.braco),
     // Correntes de mola do cabelo e o que elas encostam.
     cadeia:c=>({...c,pontos:c.pontos.map(c.pano?doPano.p:cabelo),raio:(c.raio??0)*(c.pano?1:P.juba),bate:c.bate.map(b=>{const m=batidas.get(b)??batidas.set(b,{...b,p:regras.get(b.o).p(b.p),...(b.p2?{p2:regras.get(b.o2??b.o).p(b.p2)}:{}),r:b.r*(b.o==='head'?P.cabeca:1)}).get(b);return m})}),
     // A malha compacta (36 bytes por ponto, veja aparencia.mjs) passa para o corpo novo no mesmo lugar da memória.
@@ -73,12 +74,14 @@ function montar(P){
 }
 // Quanto subir uma pose para nenhum pé entrar no chão: em pé, a bacia vai para a altura das pernas
 // novas; sentada ou deitada, ela fica onde a cadeira ou a cama está e quem desce são os pés.
-export function apoiar(rig,giros,bacia,turn,qmul){
-  const f=rig.porte;if(!f)return 0;const at=id=>rig.get(id).at,W=giros('pelvis');let baixo=0;
-  for(const l of ['L','R']){
-    const a=qmul(W,giros('thigh'+l)),b=qmul(a,giros('shin'+l)),c=qmul(b,giros('foot'+l)),d=(x,y)=>x.map((v,i)=>v-y[i]);
-    const y=bacia[1]+turn(W,d(at('thigh'+l),at('pelvis')))[1]+turn(a,d(at('shin'+l),at('thigh'+l)))[1]+turn(b,d(at('foot'+l),at('shin'+l)))[1],s=TORNOZELO*f.pe;
-    for(const z of [-.066,.150])baixo=Math.min(baixo,y+turn(c,[0,-s,z*f.pe])[1]);
+// J: os giros da pose, por osso. W: o giro da bacia.
+export function apoiar(rig,J,W,bacia){
+  const f=rig.porte;if(!f)return 0;const at=id=>rig.get(id).at,d=(a,b)=>quebrados([at(a)[0]-at(b)[0],at(a)[1]-at(b)[1],at(a)[2]-at(b)[2]]);let baixo=0;
+  const pernas=rig.pernas??=['L','R'].map(l=>({coxa:'thigh'+l,canela:'shin'+l,pe:'foot'+l,a:d('thigh'+l,'pelvis'),b:d('shin'+l,'thigh'+l),c:d('foot'+l,'shin'+l)}));
+  for(const l of pernas){
+    const a=junta(W,J[l.coxa]??identity),b=junta(a,J[l.canela]??identity),c=junta(b,J[l.pe]??identity);
+    const y=bacia[1]+vira(W,l.a)[1]+vira(a,l.b)[1]+vira(b,l.c)[1],s=TORNOZELO*f.pe;
+    baixo=Math.min(baixo,y+vira(c,tres(0,-s,-.066*f.pe))[1],y+vira(c,tres(0,-s,.150*f.pe))[1]);
   }
   return -baixo;
 }

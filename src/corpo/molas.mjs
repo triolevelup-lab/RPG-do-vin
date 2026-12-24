@@ -2,6 +2,7 @@
 // pontos com peso (freio 1 = para sem quicar): tem inércia, volta para o desenho de repouso, cai com a
 // gravidade e desvia da cabeça, do tronco e das pernas.
 import {unit,sub,dot,len,clamp,cross,axis,X,Y} from '../laboratorio/core/math/math.mjs';
+import {quebrados} from '../laboratorio/core/math/contas.mjs';
 
 // cadeia: {pai, pontos:[repouso], firmeza, solta, freio, peso, bate:[esferas ou cápsulas]}
 export function molas(rig,cadeias,total,saia=null,pontas=null){
@@ -11,21 +12,21 @@ export function molas(rig,cadeias,total,saia=null,pontas=null){
     const pai=rig.get(c.pai),n=c.pontos.length;
     return {...c,osso:pai,n,rep:c.pontos.map((p,i)=>sub(p,i?c.pontos[i-1]:pai.at)),
       comp:c.pontos.map((p,i)=>i?len(sub(p,c.pontos[i-1])):0),
-      x:c.pontos.map(p=>p.slice()),v:c.pontos.map(()=>[0,0,0]),aberto:c.pontos.map(()=>0),q:c.pontos.map(()=>[0,0,0,1])};
+      x:c.pontos.map(quebrados),v:c.pontos.map(()=>quebrados([0,0,0])),aberto:c.pontos.map(()=>0),q:c.pontos.map(()=>quebrados([0,0,0,1]))};
   });
   // Onde o cabelo bate: esfera {o,p,r} ou cápsula {o,p,o2,p2,r}, com pontos em repouso. Várias
   // mechas dividem a mesma forma, então cada uma é levada para a pose uma vez por quadro.
   const formas=new Map();for(const e of estado)e.formas=(e.bate??[]).map(b=>{if(!formas.has(b))formas.set(b,{b,osso:rig.get(b.o),osso2:b.p2?rig.get(b.o2??b.o):null,A:[0,0,0],B:b.p2?[0,0,0]:null,r:b.r,tras:b.tras});return formas.get(b)});
-  const listaFormas=[...formas.values()],alvo=[0,0,0],q=[0,0,0,1];
+  const listaFormas=[...formas.values()],alvo=[.5,.5,.5],q=[.5,.5,.5,.5],q0=[.5,.5,.5,.5];
   let pronto=false,ax=0,az=0,ag=0,ah=0;
-  const giroDe=m=>{// quatérnio do osso a partir da matriz (sem escala)
+  const giroDe=(o,m)=>{// quatérnio do osso a partir da matriz (sem escala), escrito em "o"
     const s=Math.sqrt(m[0]*m[0]+m[1]*m[1]+m[2]*m[2])||1,a=m[0]/s,b=m[1]/s,c=m[2]/s,d=m[4],e=m[5],f=m[6],s2=Math.sqrt(d*d+e*e+f*f)||1,g=m[8],h=m[9],i=m[10],s3=Math.sqrt(g*g+h*h+i*i)||1;
-    const m11=e/s2,m22=i/s3,t=a+m11+m22;let q;
-    if(t>0){const r=Math.sqrt(t+1)*2;q=[(f/s2-h/s3)/r,(g/s3-c)/r,(b-d/s2)/r,r/4]}
-    else if(a>m11&&a>m22){const r=Math.sqrt(1+a-m11-m22)*2;q=[r/4,(d/s2+b)/r,(g/s3+c)/r,(f/s2-h/s3)/r]}
-    else if(m11>m22){const r=Math.sqrt(1+m11-a-m22)*2;q=[(d/s2+b)/r,r/4,(h/s3+f/s2)/r,(g/s3-c)/r]}
-    else{const r=Math.sqrt(1+m22-a-m11)*2;q=[(g/s3+c)/r,(h/s3+f/s2)/r,r/4,(b-d/s2)/r]}
-    return unit(q);
+    const m11=e/s2,m22=i/s3,t=a+m11+m22;let x,y,z,w;
+    if(t>0){const r=Math.sqrt(t+1)*2;x=(f/s2-h/s3)/r;y=(g/s3-c)/r;z=(b-d/s2)/r;w=r/4}
+    else if(a>m11&&a>m22){const r=Math.sqrt(1+a-m11-m22)*2;x=r/4;y=(d/s2+b)/r;z=(g/s3+c)/r;w=(f/s2-h/s3)/r}
+    else if(m11>m22){const r=Math.sqrt(1+m11-a-m22)*2;x=(d/s2+b)/r;y=r/4;z=(h/s3+f/s2)/r;w=(g/s3-c)/r}
+    else{const r=Math.sqrt(1+m22-a-m11)*2;x=(g/s3+c)/r;y=(h/s3+f/s2)/r;z=r/4;w=(b-d/s2)/r}
+    const k=1/(Math.sqrt(x*x+y*y+z*z+w*w)||1);o[0]=x*k;o[1]=y*k;o[2]=z*k;o[3]=w*k;
   };
   const ponto=(o,m,p)=>{const x=p[0],y=p[1],z=p[2];o[0]=m[0]*x+m[4]*y+m[8]*z+m[12];o[1]=m[1]*x+m[5]*y+m[9]*z+m[13];o[2]=m[2]*x+m[6]*y+m[10]*z+m[14];return o};
 
@@ -42,7 +43,7 @@ export function molas(rig,cadeias,total,saia=null,pontas=null){
     const passos=Math.min(4,Math.max(1,Math.ceil(dt*110))),h=dt/passos;
     const fecha=Math.exp(-h*9);
     for(const e of estado){
-      const pele0=e.osso.skin,q0=giroDe(e.osso.world);
+      const pele0=e.osso.skin;giroDe(q0,e.osso.world);
       if(!pronto)for(let i=0;i<e.n;i++)ponto(e.x[i],pele0,e.pontos[i]);
       const segue=e.inercia??.62;
       for(let i=1;i<e.n;i++){// inércia do passeio e do giro
@@ -107,7 +108,7 @@ export function molas(rig,cadeias,total,saia=null,pontas=null){
           const forca=ex*ex+ez*ez,sai=forca>1e-12?(v[0]*ex+v[2]*ez)/forca:0;
           if(sai>0){v[0]-=.8*sai*ex;v[2]-=.8*sai*ez}
           const lim=9,sp=Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);if(sp>lim){v[0]*=lim/sp;v[1]*=lim/sp;v[2]*=lim/sp}
-          girar(p[0]-de[0],p[1]-de[1],p[2]-de[2]);const t=e.q[i];t[0]=q[0];t[1]=q[1];t[2]=q[2];t[3]=q[3];
+          girar(p,de);const t=e.q[i];t[0]=q[0];t[1]=q[1];t[2]=q[2];t[3]=q[3];
         }
       }
     }
@@ -115,9 +116,9 @@ export function molas(rig,cadeias,total,saia=null,pontas=null){
     gravar();
     const m=arma??maoR.skin,o=(total-1)*16;for(let k=0;k<16;k++)pele[o+k]=m[k];
   }
-  // q = (giro que leva "alvo" até (x,y,z)) · q
-  function girar(x,y,z){
-    const la=Math.sqrt(alvo[0]*alvo[0]+alvo[1]*alvo[1]+alvo[2]*alvo[2]),lb=Math.sqrt(x*x+y*y+z*z),ka=1/(la||1),kb=1/(lb||1),a=alvo[0]*ka,b=alvo[1]*ka,c=alvo[2]*ka,d=x*kb,e=y*kb,f=z*kb,co=a*d+b*e+c*f;
+  // q = (giro que leva "alvo" até a direção de "de" para "p") · q
+  function girar(P,de){
+    const x=P[0]-de[0],y=P[1]-de[1],z=P[2]-de[2],la=Math.sqrt(alvo[0]*alvo[0]+alvo[1]*alvo[1]+alvo[2]*alvo[2]),lb=Math.sqrt(x*x+y*y+z*z),ka=1/(la||1),kb=1/(lb||1),a=alvo[0]*ka,b=alvo[1]*ka,c=alvo[2]*ka,d=x*kb,e=y*kb,f=z*kb,co=a*d+b*e+c*f;
     let gx,gy,gz,gw;
     if(co<-.9999999){const r=axis(cross([a,b,c],Math.abs(a)<.8?X:Y),Math.PI);gx=r[0];gy=r[1];gz=r[2];gw=r[3]}
     else{gx=b*f-c*e;gy=c*d-a*f;gz=a*e-b*d;gw=1+co;const k=1/(Math.sqrt(gx*gx+gy*gy+gz*gz+gw*gw)||1);gx*=k;gy*=k;gz*=k;gw*=k}

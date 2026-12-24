@@ -462,10 +462,100 @@ function digitBones(addBone,s,a){
 
 return {digits,palmAxis,gripCenter,wrist,local,handPoint,digitId,digitBones};
 })();
-// src/laboratorio/skeleton/rig.mjs
+// src/laboratorio/core/math/contas.mjs
 const M2=(()=>{
+// As contas do corpo sem criar nada na memória: cada resposta sai de uma roda de listas que já existem.
+// Um corpo faz centenas destas por quadro. Criando uma lista para cada uma, o navegador parava no meio dos
+// golpes para limpar a memória. São as contas de math.mjs, na mesma ordem: o resultado é igual até a última casa.
+// REGRA: o que sai daqui só vale até o fim da conta daquele corpo. Para guardar, copie.
+const {X,Y,Z,clamp}=M0;
+const RODA=512,T3=Array.from({length:RODA},()=>[.5,.5,.5]),T4=Array.from({length:RODA},()=>[.5,.5,.5,.5]);let i3=0,i4=0;
+const novo3=()=>T3[i3=i3+1&RODA-1],novo4=()=>T4[i4=i4+1&RODA-1];
+// Lista só de números quebrados, para guardar: escrever nela nunca cria nada.
+const quebrados=v=>{const o=v.length===4?[.5,.5,.5,.5]:[.5,.5,.5];for(let i=0;i<o.length;i++)o[i]=v[i];return o};
+
+// ---------------------------------------------------------------- pontos
+const tres=(x,y,z)=>{const o=novo3();o[0]=x;o[1]=y;o[2]=z;return o};
+const canal3=(v,i)=>{const o=novo3();o[0]=v[i];o[1]=v[i+1];o[2]=v[i+2];return o};
+const soma=(a,b)=>{const o=novo3();o[0]=a[0]+b[0];o[1]=a[1]+b[1];o[2]=a[2]+b[2];return o};
+const tira=(a,b)=>{const o=novo3();o[0]=a[0]-b[0];o[1]=a[1]-b[1];o[2]=a[2]-b[2];return o};
+const vezes=(a,k)=>{const o=novo3();o[0]=a[0]*k;o[1]=a[1]*k;o[2]=a[2]*k;return o};
+const cruz=(a,b)=>{const o=novo3();o[0]=a[1]*b[2]-a[2]*b[1];o[1]=a[2]*b[0]-a[0]*b[2];o[2]=a[0]*b[1]-a[1]*b[0];return o};
+const unidade=a=>{const o=novo3(),k=1/(Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2])||1);o[0]=a[0]*k;o[1]=a[1]*k;o[2]=a[2]*k;return o};
+const meio3=(a,b,t)=>{const o=novo3();o[0]=a[0]+(b[0]-a[0])*t;o[1]=a[1]+(b[1]-a[1])*t;o[2]=a[2]+(b[2]-a[2])*t;return o};
+const tamanho=a=>Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]);
+
+// ---------------------------------------------------------------- giros
+const canal4=(v,i)=>{const o=novo4();o[0]=v[i];o[1]=v[i+1];o[2]=v[i+2];o[3]=v[i+3];return o};
+const unidade4=a=>{const o=novo4(),k=1/(Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]+a[3]*a[3])||1);o[0]=a[0]*k;o[1]=a[1]*k;o[2]=a[2]*k;o[3]=a[3]*k;return o};
+const oposto4=a=>{const o=novo4();o[0]=a[0]*-1;o[1]=a[1]*-1;o[2]=a[2]*-1;o[3]=a[3]*-1;return o};
+// giro de r radianos em volta de um eixo
+const giro=(a,r)=>{
+  const o=novo4(),s=Math.sin(r/2);o[0]=0;o[1]=0;o[2]=0;o[3]=Math.cos(r/2);
+  if(a===X)o[0]=s;else if(a===Y)o[1]=s;else if(a===Z)o[2]=s;
+  else{const k=1/(Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2])||1);o[0]=a[0]*k*s;o[1]=a[1]*k*s;o[2]=a[2]*k*s}
+  return o;
+};
+const contra=q=>{const o=novo4();o[0]=-q[0];o[1]=-q[1];o[2]=-q[2];o[3]=q[3];return o};
+// primeiro q, depois p
+const junta=(p,q)=>{
+  const x=p[0],y=p[1],z=p[2],w=p[3],a=q[0],b=q[1],c=q[2],d=q[3],e=w*a+x*d+y*c-z*b,f=w*b+y*d+z*a-x*c,g=w*c+z*d+x*b-y*a,h=w*d-x*a-y*b-z*c,k=1/(Math.sqrt(e*e+f*f+g*g+h*h)||1),o=novo4();
+  o[0]=e*k;o[1]=f*k;o[2]=g*k;o[3]=h*k;return o;
+};
+// guinada, frente e lado
+const ypr=(y,p,r)=>junta(junta(giro(Y,y),giro(X,p)),giro(Z,r));
+// o ponto p girado por q
+const vira=(q,p)=>{
+  const x=q[0],y=q[1],z=q[2],w=q[3],a=p[0],b=p[1],c=p[2],e=w*a+y*c-z*b,f=w*b+z*a-x*c,g=w*c+x*b-y*a,h=-x*a-y*b-z*c,o=novo3();
+  o[0]=e*w-h*x-f*z+g*y;o[1]=f*w-h*y-g*x+e*z;o[2]=g*w-h*z-e*y+f*x;return o;
+};
+const desliza=(a,b,t)=>{
+  let c=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],s=1;if(c<0){s=-1;c=-c}
+  const b0=b[0]*s,b1=b[1]*s,b2=b[2]*s,b3=b[3]*s;let x,y,z,w;
+  if(c>.9995){x=a[0]+(b0-a[0])*t;y=a[1]+(b1-a[1])*t;z=a[2]+(b2-a[2])*t;w=a[3]+(b3-a[3])*t}
+  else{const g=Math.acos(c),i=Math.sin((1-t)*g),j=Math.sin(t*g);x=a[0]*i+b0*j;y=a[1]*i+b1*j;z=a[2]*i+b2*j;w=a[3]*i+b3*j}
+  const o=novo4(),k=1/(Math.sqrt(x*x+y*y+z*z+w*w)||1);o[0]=x*k;o[1]=y*k;o[2]=z*k;o[3]=w*k;return o;
+};
+// o giro que leva a direção a até a direção b
+const entre=(a,b)=>{
+  const u=unidade(a),v=unidade(b),d=u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
+  if(d<-.9999999)return giro(cruz(u,Math.abs(u[0])<.8?X:Y),Math.PI);
+  const c=cruz(u,v),o=novo4();o[0]=c[0];o[1]=c[1];o[2]=c[2];o[3]=1+d;return unidade4(o);
+};
+// o giro que tem estes três eixos
+const dosEixos=(x,y,z)=>{
+  const m00=x[0],m11=y[1],m22=z[2],t=m00+m11+m22,o=novo4();
+  if(t>0){const s=Math.sqrt(t+1)*2;o[0]=(y[2]-z[1])/s;o[1]=(z[0]-x[2])/s;o[2]=(x[1]-y[0])/s;o[3]=s/4}
+  else if(m00>m11&&m00>m22){const s=Math.sqrt(1+m00-m11-m22)*2;o[0]=s/4;o[1]=(y[0]+x[1])/s;o[2]=(z[0]+x[2])/s;o[3]=(y[2]-z[1])/s}
+  else if(m11>m22){const s=Math.sqrt(1+m11-m00-m22)*2;o[0]=(y[0]+x[1])/s;o[1]=s/4;o[2]=(z[1]+y[2])/s;o[3]=(z[0]-x[2])/s}
+  else{const s=Math.sqrt(1+m22-m00-m11)*2;o[0]=(z[0]+x[2])/s;o[1]=(z[1]+y[2])/s;o[2]=s/4;o[3]=(x[1]-y[0])/s}
+  return unidade4(o);
+};
+// Referencial de um osso: -Y ao longo dele, X no eixo da dobra.
+const moldura=(d,eixo)=>{
+  const y=vezes(d,-1);let x=tira(eixo,vezes(y,eixo[0]*y[0]+eixo[1]*y[1]+eixo[2]*y[2]));
+  x=unidade(tamanho(x)<1e-6?cruz(Math.abs(y[1])<.9?Y:Z,y):x);return dosEixos(x,y,cruz(x,y));
+};
+// Joelho e cotovelo: do quadril (ou ombro) até a ponta pedida, dobrando para o lado do polo.
+// Deixa em "o" o meio (a dobra) e o fim (até onde a ponta chegou).
+function dobrar(o,raiz,alvo,polo,a,b,abre=Math.PI){
+  const tx=alvo[0]-raiz[0],ty=alvo[1]-raiz[1],tz=alvo[2]-raiz[2],d=Math.sqrt(tx*tx+ty*ty+tz*tz),f=novo3();
+  if(d<1e-9){f[0]=Y[0]*-1;f[1]=Y[1]*-1;f[2]=Y[2]*-1}else{const k=1/(d||1);f[0]=tx*k;f[1]=ty*k;f[2]=tz*k}
+  const n=tira(polo,vezes(f,f[0]*polo[0]+f[1]*polo[1]+f[2]*polo[2])),u=tamanho(n)>1e-8?unidade(n):unidade(cruz(f,Math.abs(f[0])<.85?X:Z));
+  const min=Math.sqrt(Math.max(0,a*a+b*b+2*a*b*Math.cos(abre))),vai=clamp(d,min,a+b),m=vai>1e-9?(a*a+vai*vai-b*b)/(2*vai):0,h=Math.sqrt(Math.max(a*a-m*m,0)),M=novo3(),F=novo3();
+  M[0]=raiz[0]+(f[0]*m+u[0]*h);M[1]=raiz[1]+(f[1]*m+u[1]*h);M[2]=raiz[2]+(f[2]*m+u[2]*h);
+  F[0]=raiz[0]+f[0]*vai;F[1]=raiz[1]+f[1]*vai;F[2]=raiz[2]+f[2]*vai;o.meio=M;o.fim=F;
+}
+// Dá um giro ao osso. A lista é do próprio osso, então nada é criado a cada quadro.
+const girarOsso=(b,q)=>{const m=b.meu;m[0]=q[0];m[1]=q[1];m[2]=q[2];m[3]=q[3];b.currentLocal.q=m};
+
+return {quebrados,tres,canal3,soma,tira,vezes,cruz,unidade,meio3,tamanho,canal4,unidade4,oposto4,giro,contra,junta,ypr,vira,desliza,entre,dosEixos,moldura,dobrar,girarOsso};
+})();
+// src/laboratorio/skeleton/rig.mjs
+const M3=(()=>{
 const {digitBones,local,gripCenter}=M1;
-const {origin,identity,X,Y,Z,axis,trs,trsEm,compose,comporEm,inverse,sub,len,unit,dot}=M0;
+const {origin,identity,X,Y,Z,axis,trs,trsEm,compose,inverse,sub,len,unit,dot}=M0;
+const {quebrados}=M2;
 
 const sides=[-1,1];
 const side=s=>s<0?'R':'L';
@@ -502,10 +592,10 @@ function makeRig(def=description()){
       throw Error('RIG_HIERARCHY '+id);
     const parentIndex=parent?ids.get(parent):-1;
     const t=sub(at,bones[parentIndex]?.at??origin);
-    const restLocal=Object.freeze({t:Object.freeze(t),q:Object.freeze([...identity]),s:Object.freeze([1,1,1])});
+    const restLocal=Object.freeze({t:quebrados(t),q:quebrados(identity),s:quebrados([1,1,1])});// ninguém escreve nestas listas
     ids.set(id,bones.length);
     bones.push({id,parentIndex,at:[...at],tags,jointType:type,hingeAxis,limits:limit,length:len(t),axis:unit(t),restLocal,
-      currentLocal:{...restLocal},inverseBind:new Float64Array(inverse(trs(at))),world:new Float64Array(16),skin:new Float64Array(16)});
+      currentLocal:{...restLocal},meu:quebrados(identity),inverseBind:new Float64Array(inverse(trs(at))),world:new Float64Array(16),skin:new Float64Array(16)});
   }
   const rig={schemaVersion:1,version:'humanoid-2',bones,ids,get:id=>bones[ids.get(id)],
     bindKey:JSON.stringify(bones.map(b=>[b.id,b.parentIndex,b.at])),
@@ -517,13 +607,25 @@ function resetPose(rig){
   for(const b of rig.bones)b.currentLocal={...b.restLocal};
 }
 // "world" e "skin" de cada osso são reescritos no mesmo lugar: quem quiser guardar um quadro copia.
-const LOCAL=new Float64Array(16),PADRAO=new Float64Array(trs());
+// As duas contas são as de math.mjs, só que servem apenas aos ossos: vendo sempre o mesmo tipo de lista, o navegador
+// não cria nada na memória ao ler os números.
+const LOCAL=new Float64Array(16),PADRAO=new Float64Array(trs()),MODELO=new Float64Array(16);
+function doOsso(o,t,q,s){
+  const x=q[0],y=q[1],z=q[2],w=q[3],a=s[0],b=s[1],c=s[2],xx=x*x,yy=y*y,zz=z*z,ww=w*w,xy=x*y,xz=x*z,yz=y*z,wx=w*x,wy=w*y,wz=w*z;
+  o[0]=(ww+xx-zz-yy)*a;o[1]=(wz+xy+wz+xy)*a;o[2]=(xz-wy-wy+xz)*a;o[3]=0;
+  o[4]=(xy-wz-wz+xy)*b;o[5]=(ww+yy-xx-zz)*b;o[6]=(wx+yz+yz+wx)*b;o[7]=0;
+  o[8]=(wy+xz+xz+wy)*c;o[9]=(yz-wx-wx+yz)*c;o[10]=(ww+zz-yy-xx)*c;o[11]=0;
+  o[12]=t[0];o[13]=t[1];o[14]=t[2];o[15]=1;
+}
+function encaixar(o,a,b){
+  const a0=a[0],a1=a[1],a2=a[2],a3=a[3],a4=a[4],a5=a[5],a6=a[6],a7=a[7],a8=a[8],a9=a[9],a10=a[10],a11=a[11],a12=a[12],a13=a[13],a14=a[14],a15=a[15];
+  for(let c=0;c<16;c+=4){const x=b[c],y=b[c+1],z=b[c+2],w=b[c+3];o[c]=a0*x+a4*y+a8*z+a12*w;o[c+1]=a1*x+a5*y+a9*z+a13*w;o[c+2]=a2*x+a6*y+a10*z+a14*w;o[c+3]=a3*x+a7*y+a11*z+a15*w}
+}
 function fk(rig,model=PADRAO){
-  const L=rig.bones;
+  const L=rig.bones;if(!(model instanceof Float64Array)){for(let i=0;i<16;i++)MODELO[i]=model[i];model=MODELO}
   for(let i=0;i<L.length;i++){
-    const b=L[i],c=b.currentLocal;
-    comporEm(b.world,b.parentIndex<0?model:L[b.parentIndex].world,trsEm(LOCAL,c.t,c.q,c.s));
-    comporEm(b.skin,b.world,b.inverseBind);
+    const b=L[i],c=b.currentLocal;doOsso(LOCAL,c.t,c.q,c.s);
+    encaixar(b.world,b.parentIndex<0?model:L[b.parentIndex].world,LOCAL);encaixar(b.skin,b.world,b.inverseBind);
   }
   return rig;
 }
@@ -571,7 +673,7 @@ function animeRig(){
 return {sides,side,description,makeRig,resetPose,fk,socket,limits,animeRig};
 })();
 // src/laboratorio/geometry/mesh.mjs
-const M3=(()=>{
+const M4=(()=>{
 const {clamp,lerp}=M0;
 
 function mesh(id,positions,indices,material=id){
@@ -705,11 +807,11 @@ function surface(id,field,low,high,h,material='skin'){
 return {mesh,normals,checkMesh,profile,union,oval,surface};
 })();
 // src/laboratorio/geometry/hands.mjs
-const M4=(()=>{
+const M5=(()=>{
 const {add,mul,unit,cross,mix,lerp,smooth}=M0;
 const {digits,digitId,palmAxis,handPoint}=M1;
-const {sides,side}=M2;
-const {mesh}=M3;
+const {sides,side}=M3;
+const {mesh}=M4;
 
 const tau=2*Math.PI;
 const range=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
@@ -898,8 +1000,8 @@ function attachHands(body,wide,fine=false){
 return {attachHands};
 })();
 // src/laboratorio/modules/masculine.mjs
-const M5=(()=>{
-const {profile,union,oval}=M3;
+const M6=(()=>{
+const {profile,union,oval}=M4;
 
 // Base 02. Mesmo repouso de humanoid-2. As seções mudam o volume em torno
 // dos pivôs, sem escalar a hierarquia, os comprimentos dos ossos ou a passada.
@@ -952,10 +1054,10 @@ const masculine={
 return {masculine};
 })();
 // src/laboratorio/modules/body.mjs
-const M6=(()=>{
-const {attachHands}=M4;
-const {masculine}=M5;
-const {surface,profile,union,oval}=M3;
+const M7=(()=>{
+const {attachHands}=M5;
+const {masculine}=M6;
+const {surface,profile,union,oval}=M4;
 
 // Perfis [altura, centro X, centro Z, raio X, raio Z] em metros.
 // As duas metades são fundidas antes da extração, incluindo as articulações.
@@ -1041,10 +1143,10 @@ function makeHead(h=.01,base=feminine){
 return {feminine,shape,bodyField,headField,makeBody,makeHead};
 })();
 // src/laboratorio/deformation/skin.mjs
-const M7=(()=>{
+const M8=(()=>{
 const {smooth}=M0;
-const {side}=M2;
-const {normals}=M3;
+const {side}=M3;
+const {normals}=M4;
 
 // Transição do tórax mais largo para o braço. Na parte inferior da axila
 // o antebraço ainda participa. Acima dela, sua influência passa à clavícula.
@@ -1140,11 +1242,11 @@ function lbs(m,rig){
 return {bind,validateBind,selectBone,lbs};
 })();
 // src/corpo/atelie.mjs
-const M8=(()=>{
+const M9=(()=>{
 // Ateliê: junta cabelo, roupa e arma numa malha só por personagem. Cada ponto
 // guarda cor, material e até quatro ossos (do corpo ou das molas do cabelo e da saia).
-const {surface}=M3;
-const {bind}=M7;
+const {surface}=M4;
+const {bind}=M8;
 const {add,sub,mul,unit,cross,dot,len,mix,clamp,X,Y,Z}=M0;
 
 const MAT={pano:0,preto:1,couro:2,cabelo:3,metal:4,gema:5,pelo:6,madeira:7,chama:8,aco:9,cristal:10,pele:11,forro:12,saia:13};
@@ -1342,9 +1444,9 @@ const semente=n=>{let a=n;return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>
 return {MAT,curva,atelie,cortar,peleAVista,semente};
 })();
 // src/corpo/medidas.mjs
-const M9=(()=>{
+const M10=(()=>{
 // Medidas do corpo e da cabeça do modelo, para a roupa e o cabelo assentarem.
-const {bodyField}=M6;
+const {bodyField}=M7;
 const {mix}=M0;
 // Cabeça: altura, raio x, raio z, centro z.
 const cranio=[[1.183,.145,.158,.03],[1.232,.178,.19,.016],[1.29,.188,.208,.002],[1.36,.197,.219,-.006],[1.44,.197,.208,-.012],[1.505,.179,.19,-.012],[1.555,.15,.158,-.013],[1.596,.109,.116,-.014],[1.62,.063,.067,-.014]];
@@ -1364,7 +1466,7 @@ function raioDe(base,ang,y,cx=0,cz=0){
 return {cranio,cranioF,amostra,raioDe};
 })();
 // src/corpo/silhueta.mjs
-const M10=(()=>{
+const M11=(()=>{
 // A forma de cada corpo. Os modelos do laboratório não mudam: aqui entra uma cópia dos pontos
 // deles, levada para mais perto (ou mais longe) do eixo de cada osso. Pele e roupa passam pela
 // mesma conta, então o tecido acompanha. O comprimento dos ossos é assunto do porte.mjs.
@@ -1424,7 +1526,7 @@ function silhueta(rig,medidas=FORMAS.mulher){
 return {FORMAS,silhueta};
 })();
 // src/pecas/obra.mjs
-const M11=(()=>{
+const M12=(()=>{
 // Obra: monta qualquer objeto do mundo (prédio, carro, móvel, poste) com formas simples.
 // Cada ponto guarda cor, material e uma normal própria para o contorno escuro.
 // Medidas em metros: X para a direita, Y para cima, Z para a frente da tela.
@@ -1614,7 +1716,7 @@ function obra(){
 return {T,PASSO,FORMATO,hex,clarear,misturar,sorte,obra};
 })();
 // src/corpo/porte.mjs
-const M12=(()=>{
+const M13=(()=>{
 // O porte de cada corpo: cabeça menor, pernas longas, pescoço à vista, mãos e pés do tamanho certo.
 // O Character Engine modela e posa tudo num corpo de cabeça grande e pernas curtas. Este módulo
 // guarda a outra medida de cada osso e leva a malha, o cabelo e o esqueleto juntos para ela, então
@@ -1623,8 +1725,9 @@ const M12=(()=>{
 //   peito, ombro, quadril: largura de um lado ao outro (tronco, juntas do braço, juntas da perna)
 //   pescoco: metros a mais entre a gola e o queixo · abre: quanto a mão solta fica longe do corpo
 //   juba: quanto o cabelo comprido se aproxima do corpo abaixo do queixo
-const {mix,smooth}=M0;
-const {description,makeRig}=M2;
+const {mix,smooth,identity}=M0;
+const {junta,vira,tres,quebrados}=M2;
+const {description,makeRig}=M3;
 const PORTES={
   mulher:{cabeca:.70,pescoco:.036,tronco:1.04,peito:.90,ombro:.82,quadril:.98,braco:1.08,abre:.70,mao:.80,perna:1.24,pe:.80,juba:.80},
   homem:{cabeca:.68,pescoco:.040,tronco:1.08,peito:.92,ombro:.84,quadril:.96,braco:1.10,abre:.70,mao:.84,perna:1.32,pe:.82,juba:.80}
@@ -1670,9 +1773,9 @@ function montar(P){
       rig.version='humanoid-2-porte';rig.porte=f;return rig;
     },
     // Um alvo de mão, escrito no molde, visto a partir do peito: conta a distância até o ombro daquele lado.
-    doPeito(p){const l=p[0]<0?-1:1,s=l<0?'armR':'armL',a=velho.get(s),b=novo.get(s),c=novo.get('chest'),d=tirar(p,a),fora=d[0]*l;d[0]-=l*(1-P.abre)*Math.max(0,Math.min(fora,.10));return [0,1,2].map(i=>b[i]-c[i]+d[i]*P.braco)},
+    doPeito(p){const l=p[0]<0?-1:1,s=l<0?'armR':'armL',a=velho.get(s),b=novo.get(s),c=novo.get('chest'),fora=(p[0]-a[0])*l,x=p[0]-a[0]-l*(1-P.abre)*Math.max(0,Math.min(fora,.10));return tres(b[0]-c[0]+x*P.braco,b[1]-c[1]+(p[1]-a[1])*P.braco,b[2]-c[2]+(p[2]-a[2])*P.braco)},
     // Um alvo escrito no molde, visto do chão: a mão da arma num golpe não gira junto com o peito.
-    doCorpo:([x,y,z])=>[x*1.04,alto(Math.min(y,NUCA))+Math.max(0,y-NUCA)*P.braco,z*P.braco],
+    doCorpo:p=>tres(p[0]*1.04,alto(Math.min(p[1],NUCA))+Math.max(0,p[1]-NUCA)*P.braco,p[2]*P.braco),
     // Correntes de mola do cabelo e o que elas encostam.
     cadeia:c=>({...c,pontos:c.pontos.map(c.pano?doPano.p:cabelo),raio:(c.raio??0)*(c.pano?1:P.juba),bate:c.bate.map(b=>{const m=batidas.get(b)??batidas.set(b,{...b,p:regras.get(b.o).p(b.p),...(b.p2?{p2:regras.get(b.o2??b.o).p(b.p2)}:{}),r:b.r*(b.o==='head'?P.cabeca:1)}).get(b);return m})}),
     // A malha compacta (36 bytes por ponto, veja aparencia.mjs) passa para o corpo novo no mesmo lugar da memória.
@@ -1690,12 +1793,14 @@ function montar(P){
 }
 // Quanto subir uma pose para nenhum pé entrar no chão: em pé, a bacia vai para a altura das pernas
 // novas; sentada ou deitada, ela fica onde a cadeira ou a cama está e quem desce são os pés.
-function apoiar(rig,giros,bacia,turn,qmul){
-  const f=rig.porte;if(!f)return 0;const at=id=>rig.get(id).at,W=giros('pelvis');let baixo=0;
-  for(const l of ['L','R']){
-    const a=qmul(W,giros('thigh'+l)),b=qmul(a,giros('shin'+l)),c=qmul(b,giros('foot'+l)),d=(x,y)=>x.map((v,i)=>v-y[i]);
-    const y=bacia[1]+turn(W,d(at('thigh'+l),at('pelvis')))[1]+turn(a,d(at('shin'+l),at('thigh'+l)))[1]+turn(b,d(at('foot'+l),at('shin'+l)))[1],s=TORNOZELO*f.pe;
-    for(const z of [-.066,.150])baixo=Math.min(baixo,y+turn(c,[0,-s,z*f.pe])[1]);
+// J: os giros da pose, por osso. W: o giro da bacia.
+function apoiar(rig,J,W,bacia){
+  const f=rig.porte;if(!f)return 0;const at=id=>rig.get(id).at,d=(a,b)=>quebrados([at(a)[0]-at(b)[0],at(a)[1]-at(b)[1],at(a)[2]-at(b)[2]]);let baixo=0;
+  const pernas=rig.pernas??=['L','R'].map(l=>({coxa:'thigh'+l,canela:'shin'+l,pe:'foot'+l,a:d('thigh'+l,'pelvis'),b:d('shin'+l,'thigh'+l),c:d('foot'+l,'shin'+l)}));
+  for(const l of pernas){
+    const a=junta(W,J[l.coxa]??identity),b=junta(a,J[l.canela]??identity),c=junta(b,J[l.pe]??identity);
+    const y=bacia[1]+vira(W,l.a)[1]+vira(a,l.b)[1]+vira(b,l.c)[1],s=TORNOZELO*f.pe;
+    baixo=Math.min(baixo,y+vira(c,tres(0,-s,-.066*f.pe))[1],y+vira(c,tres(0,-s,.150*f.pe))[1]);
   }
   return -baixo;
 }
@@ -1703,12 +1808,12 @@ function apoiar(rig,giros,bacia,turn,qmul){
 return {PORTES,porteDe,apoiar};
 })();
 // src/nucleo/tintas.mjs
-const M13=(()=>{
+const M14=(()=>{
 // As tintas do jogo: como cada material recebe sol, sombra, postes e neon.
 // Regras do modelo: luz da esquerda e da frente, sombra fria e roxa, luz quente,
 // contorno escuro com a cor da própria peça. O canal alfa guarda o quanto brilha.
-const {T}=M11;
-const {porteDe}=M12;
+const {T}=M12;
+const {porteDe}=M13;
 
 const RUIDO=`
 float grao(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -2122,13 +2227,13 @@ void main(){
 return {RUIDO,LUZ,mundoV,sombraF,mundoF,M,genteV,genteF,telaV,claraoF,borraF,fimF};
 })();
 // src/gente/aparencia.mjs
-const M14=(()=>{
+const M15=(()=>{
 // Corpo, cabeça e olhos do Character Engine, prontos para vestir, e a conversão
 // da roupa costurada no ateliê para a malha compacta que o jogo desenha.
-const {feminine,headField,shape,makeBody,makeHead}=M6;
-const {mesh}=M3;
-const {bind}=M7;
-const {M}=M13;
+const {feminine,headField,shape,makeBody,makeHead}=M7;
+const {mesh}=M4;
+const {bind}=M8;
+const {M}=M14;
 
 // Placas curvas dos olhos, coladas na face pelo zero do perfil da cabeça.
 function rosto(rig,base=feminine,n=16){
@@ -2175,7 +2280,7 @@ const peca={corpo:(m,cor,fatia)=>({malha:m,mat:M.pele,cor,fatia}),cabeca:(m,cor,
 return {partesDoCorpo,compactar,peca};
 })();
 // src/gente/fatias.mjs
-const M15=(()=>{
+const M16=(()=>{
 // Lugares da paleta. A cor da malha é um cinza-claro que a paleta pinta por cima.
 const P={pele:1,cabelo:2,cima:3,baixo:4,pe:5,extra:6,olho:7};
 const k=(f,l=1)=>[.8*l,.8*l,.8*l,f];
@@ -2183,15 +2288,15 @@ const k=(f,l=1)=>[.8*l,.8*l,.8*l,f];
 return {P,k};
 })();
 // src/gente/vizinhanca.mjs
-const M16=(()=>{
+const M17=(()=>{
 // Mais gente: moradores para as ruas e o metrô, e a equipe da Bytelab de uniforme.
 // Usa as mesmas ferramentas de npcs.mjs (o "T"); a paleta muda pele, cabelo e roupa.
-const {M}=M13;
-const {curva}=M8;
-const {raioDe}=M9;
-const {headField}=M6;
+const {M}=M14;
+const {curva}=M9;
+const {raioDe}=M10;
+const {headField}=M7;
 const {smooth,mix,clamp}=M0;
-const {P,k}=M15;
+const {P,k}=M16;
 const fixa=(r,g,b)=>[r,g,b,0];
 const TAU=Math.PI*2,H=M.cabelo,CIANO=fixa(.36,.94,.92),BRANCO=fixa(.93,.94,1),MARINHO=fixa(.19,.24,.47),GRAFITE=fixa(.17,.17,.25);
 // ponto do rosto em (x,y), "f" para fora
@@ -2304,20 +2409,20 @@ const maisGente={
 return {fixa,naFace,oculos,linhaFrente,linhaCostas,plaquinha,maisGente};
 })();
 // src/gente/npcs.mjs
-const M17=(()=>{
+const M18=(()=>{
 // O povo da cidade: oito moldes leves sobre as duas bases do Character Engine. Pele,
 // cabelo, roupa e detalhes saem de uma paleta, então cada molde vira dezenas de pessoas.
-const {bodyField,feminine,shape,headField,makeHead}=M6;
-const {surface,mesh}=M3;
-const {bind}=M7;
+const {bodyField,feminine,shape,headField,makeHead}=M7;
+const {surface,mesh}=M4;
+const {bind}=M8;
 const {smooth,mix,clamp}=M0;
-const {curva,atelie,peleAVista,semente}=M8;
-const {raioDe}=M9;
-const {silhueta,FORMAS}=M10;
-const {M}=M13;
-const {compactar}=M14;
-const {P,k}=M15;
-const {maisGente}=M16;
+const {curva,atelie,peleAVista,semente}=M9;
+const {raioDe}=M10;
+const {silhueta,FORMAS}=M11;
+const {M}=M14;
+const {compactar}=M15;
+const {P,k}=M16;
+const {maisGente}=M17;
 
 const TAU=Math.PI*2;
 const daRua=['marina','lia','nina','bia','caio','davi','otto'];
@@ -2470,7 +2575,7 @@ function folhaDePaletas(lista){const d=new Uint8Array(lista.length*32);lista.for
 return {daRua,moldes,ehHomem,olhosLeves,ferramentas,moldar,paletaDe,folhaDePaletas};
 })();
 // src/laboratorio/geometry/contact.mjs
-const M18=(()=>{
+const M19=(()=>{
 // Encaixe em milímetros, independente da malha visual fora da zona de apoio.
 // Eixos U (palma), V (dedos estendidos), W (ao longo do cabo).
 const {digits}=M1;
@@ -2575,11 +2680,12 @@ function handleFor(item){
 return {handles,profiles,handleMesh,section,fitGrip,handleFor};
 })();
 // src/laboratorio/animation/grasp.mjs
-const M19=(()=>{
-const {trs,axis,between,conj,identity,mix,qmul,slerp,smooth,X,Z}=M0;
+const M20=(()=>{
+const {trs,between,conj,identity,mix,qmul,smooth,X,Z}=M0;
 const {digits,digitId,palmAxis,local}=M1;
+const {giro,junta,desliza}=M2;
 
-const {handleFor,fitGrip}=M18;
+const {handleFor,fitGrip}=M19;
 
 const gestures={
   point:[.012,.93,.95,.96,.61],offer:[.085,.115,.166,.225,.16],fan:[.02,.028,.065,.125,.08],
@@ -2637,80 +2743,36 @@ function thumbTurns(s,dirs){
   });
 }
 const thumbs=[-1,1].map(s=>[thumbTurns(s,opposition),thumbTurns(s,folded)]);
+// Cada mão guarda os giros dos 15 ossos dos dedos e o pedido que os gerou. Pedido igual ao do quadro anterior: nada é refeito.
+const FECHADO=[1.13,1.56,1.08],MINIMO=[1.13,1.39,1.08];
+function minhaMao(rig,a){
+  const ossos=[];for(const {id} of digits)for(let j=0;j<3;j++)ossos.push(rig.get(digitId(id,j,a)));
+  return {ossos,giros:ossos.map(()=>[.5,.5,.5,.5]),pedido:new Float64Array(9).fill(NaN),fit:undefined,segura:null};
+}
 function poseHand(rig,s,a,h){
-  const mao=rig.porte?.mao??1;rig.sockets['hand'+a][1]=trs(local(s,[(h.fit?.center??19)*mao,84*mao,0]));
-  const set=(id,j,q)=>{rig.get(digitId(id,j,a)).currentLocal.q=q};
-  digits.forEach(({id,spread},i)=>{
-    const value=h.amount[i],grip=Math.min(1,value/.78),tight=smooth(.78,1,value);
-    if(id==='thumb'){
-      const [base,fist]=thumbs[s<0?0:1];
-      const hold=h.fit?thumbTurns(s,h.fit.opposition):base;
-      for(let j=0;j<3;j++)set(id,j,slerp(slerp(identity,hold[j],grip),fist[j],smooth(.78,.92,value)));
+  const M=(rig.dedos??={})[a]??=minhaMao(rig,a),p=M.pedido,q=h.amount,r=h.reaches,mao=rig.porte?.mao??1;let igual=p[8]===mao;
+  if(M.fit!==h.fit||!igual){M.fit=h.fit;p[8]=mao;igual=false;M.segura=h.fit?thumbTurns(s,h.fit.opposition):thumbs[s<0?0:1][0];rig.sockets['hand'+a][1]=trs(local(s,[(h.fit?.center??19)*mao,84*mao,0]))}
+  for(let i=0;i<5;i++)if(p[i]!==q[i]){p[i]=q[i];igual=false}
+  for(let i=0;i<3;i++)if(p[i+5]!==r[i]){p[i+5]=r[i];igual=false}
+  if(!igual)fecharDedos(M,s,h);
+  for(let i=0;i<15;i++)M.ossos[i].currentLocal.q=M.giros[i];
+}
+function fecharDedos(M,s,h){
+  const por=(k,q)=>{const o=M.giros[k];o[0]=q[0];o[1]=q[1];o[2]=q[2];o[3]=q[3]},r=h.reaches;
+  for(let i=0;i<5;i++){
+    const value=h.amount[i],grip=Math.min(1,value/.78),tight=smooth(.78,1,value),k=i*3;
+    if(i===4){
+      const fist=thumbs[s<0?0:1][1],solta=smooth(.78,.92,value);
+      for(let j=0;j<3;j++)por(k+j,desliza(desliza(identity,M.segura[j],grip),fist[j],solta));
     }else{
-      const angle=(h.fit?.angles[i]??wrap[i]).map((r,j)=>mix(r*grip,[1.13,i===3?1.39:1.56,1.08][j],tight));
-      const fan=spread*(1-smooth(0,.53,value))*(1-.65*h.reaches[0]-.61*h.reaches[1]+.12*h.reaches[2]);
-      set(id,0,qmul(axis(X,-fan),axis(Z,-s*angle[0])));
-      set(id,1,axis(Z,-s*angle[1]));
-      set(id,2,axis(Z,-s*angle[2]));
+      const A=h.fit?.angles[i]??wrap[i],F=i===3?MINIMO:FECHADO,a0=mix(A[0]*grip,F[0],tight),a1=mix(A[1]*grip,F[1],tight),a2=mix(A[2]*grip,F[2],tight);
+      const fan=digits[i].spread*(1-smooth(0,.53,value))*(1-.65*r[0]-.61*r[1]+.12*r[2]);
+      por(k,junta(giro(X,-fan),giro(Z,-s*a0)));por(k+1,giro(Z,-s*a1));por(k+2,giro(Z,-s*a2));
     }
-  });
+  }
 }
 
 return {gestures,handState,grasp,graspMesh,curl,advanceHands,wrapAngles,poseHand};
-})();
-// src/laboratorio/rigging/ik.mjs
-const M20=(()=>{
-const {X,Y,Z,add,sub,mul,dot,len,unit,clamp,cross,between,turn}=M0;
-
-function result(pose,target,iterations,tol,reason=''){
-  const error=len(sub(pose.at(-1),target));
-  return {pose,error,iterations,converged:!reason&&error<=tol,reason:reason||(error<=tol?'':'residual')};
-}
-function twoBone(root,target,pole,a,b,maxAngle=Math.PI,tol=1e-6){
-  if(!(a>1e-8&&b>1e-8))return result([root,root,root],target,0,tol,'degenerate');
-  const d=len(sub(target,root)),f=d<1e-9?mul(Y,-1):unit(sub(target,root));
-  const n=sub(pole,mul(f,dot(f,pole)));
-  const up=len(n)>1e-8?unit(n):unit(cross(f,Math.abs(f[0])<.85?X:Z));
-  const min=Math.sqrt(Math.max(0,a*a+b*b+2*a*b*Math.cos(maxAngle)));
-  const reach=clamp(d,min,a+b);
-  const u=reach>1e-9?(a*a+reach*reach-b*b)/(2*reach):0;
-  const joint=add(root,add(mul(f,u),mul(up,Math.sqrt(Math.max(a*a-u*u,0)))));
-  return result([root,joint,add(root,mul(f,reach))],target,1,tol);
-}
-function solveChain(chain,target,method='fabrik',tol=1e-5,max=36){
-  const p=chain.map(v=>v.slice()),last=p.length-1;
-  if(last<1)throw Error('IK_CHAIN');
-  if(!['fabrik','ccd'].includes(method))throw Error('IK_METHOD');
-  const lengths=p.slice(1).map((v,i)=>len(sub(v,p[i])));
-  if(lengths.some(l=>!(l>1e-8)))return result(p,target,0,tol,'degenerate');
-  const f=unit(sub(target,p[0]));
-  if(len(sub(target,p[0]))>lengths.reduce((s,v)=>s+v,0)){
-    for(let i=0;i<last;i++)p[i+1]=add(p[i],mul(f,lengths[i]));
-    return result(p,target,1,tol,'unreachable');
-  }
-  const fix=(i,j)=>{
-    const delta=sub(p[j],p[i]);
-    p[j]=add(p[i],mul(len(delta)<1e-9?Y:unit(delta),lengths[Math.min(i,j)]));
-  };
-  let iter=0;
-  while(iter<max&&len(sub(target,p[last]))>tol){
-    if(method==='fabrik'){
-      p[last]=target;
-      for(let i=last;i>0;i--)fix(i,i-1);
-      p[0]=chain[0].slice();
-      for(let i=0;i<last;i++)fix(i,i+1);
-    }else{
-      for(let i=last-1;i>=0;i--){
-        const q=between(sub(p[last],p[i]),sub(target,p[i]));
-        for(let j=i+1;j<=last;j++)p[j]=add(p[i],turn(q,sub(p[j],p[i])));
-      }
-    }
-    iter++;
-  }
-  return result(p,target,iter,tol);
-}
-
-return {twoBone,solveChain};
 })();
 // src/corpo/fisica.mjs
 const M21=(()=>{
@@ -2746,17 +2808,18 @@ const firmeza=(k,I)=>Math.sqrt(k/I)/TAU;
 // centro dela, entre o osso e o próximo.
 const partes=[['pelvis','spine',.142,.5],['spine','chest',.139,.5],['chest','neck',.216,.6],['head','head',.081,0],
   ...['R','L'].flatMap(l=>[['arm'+l,'forearm'+l,.028,.44],['forearm'+l,'hand'+l,.022,.55],['thigh'+l,'shin'+l,.100,.43],['shin'+l,'foot'+l,.0465,.43],['foot'+l,'toes'+l,.0145,.5]])];
-function centroDeMassa(rig,arma){
+const partesDe=rig=>partes.map(([a,b,m,k])=>({p:rig.get(a).world,q:rig.get(b).world,m,k}));
+function centroDeMassa(o,partes,arma,massa,onde){
   let x=0,y=0,z=0,s=0;
-  for(const [a,b,m,k] of partes){
-    const p=rig.get(a).world,q=rig.get(b).world;
+  for(let i=0;i<partes.length;i++){
+    const {p,q,m,k}=partes[i];
     x+=m*(p[12]+(q[12]-p[12])*k);y+=m*(p[13]+(q[13]-p[13])*k);z+=m*(p[14]+(q[14]-p[14])*k);s+=m;
   }
-  if(arma?.onde){// a arma também pesa: onde = matriz dela, com o cabo na origem
-    const h=arma.onde,m=arma.massa/arma.corpo;
+  if(onde){// a arma também pesa: onde = matriz dela, com o cabo na origem
+    const h=onde,m=massa/arma.corpo;
     x+=m*(h[12]+h[8]*arma.meio);y+=m*(h[13]+h[9]*arma.meio);z+=m*(h[14]+h[10]*arma.meio);s+=m;
   }
-  return [x/s,y/s,z/s];
+  o[0]=x/s;o[1]=y/s;o[2]=z/s;
 }
 
 // Quem é cada um para a física. meio = distância da mão ao centro da arma.
@@ -2769,8 +2832,7 @@ const FICHA={
 const ATRITO=17,NO_AR=3.2;
 function andarComMassa(v,pedeX,pedeZ,noAr,dt){
   const dx=pedeX-v.x,dz=pedeZ-v.z,d=Math.hypot(dx,dz),max=(noAr?NO_AR:ATRITO)*dt,k=d>max?max/d:1;
-  const ax=dx*k/dt,az=dz*k/dt;v.x+=dx*k;v.z+=dz*k;
-  return [ax,az];
+  v.x+=dx*k;v.z+=dz*k;
 }
 // Inclinação que equilibra uma aceleração, em radianos.
 const inclinar=(a,limite)=>clamp(Math.atan2(a,G)*.42,-limite,limite);
@@ -2779,7 +2841,7 @@ const inclinar=(a,limite)=>clamp(Math.atan2(a,G)*.42,-limite,limite);
 const MASSA_BOING=9;
 const arremesso=(forca,massa=MASSA_BOING)=>19*forca/massa;
 
-return {G,musculo,solto,firmeza,centroDeMassa,FICHA,ATRITO,NO_AR,andarComMassa,inclinar,MASSA_BOING,arremesso};
+return {G,musculo,solto,firmeza,partesDe,centroDeMassa,FICHA,ATRITO,NO_AR,andarComMassa,inclinar,MASSA_BOING,arremesso};
 })();
 // src/corpo/corpo.mjs
 const M22=(()=>{
@@ -2797,11 +2859,11 @@ const M22=(()=>{
 //    fica sobre os pés; a queda dobra o joelho, sem amassar o corpo.
 // 5. Pés e mãos por cinemática inversa: o quadril desce sozinho para o pé alcançar
 //    o chão, e o ombro acompanha a mão.
-const {axis,qmul,conj,turn,unit,cross,dot,sub,add,mul,len,slerp,mix,smooth,clamp,between,trs,compose,X,Y,Z,identity}=M0;
-const {twoBone}=M20;
-const {fk}=M2;
-const {musculo,solto,firmeza,centroDeMassa,inclinar,FICHA}=M21;
-const {poseHand}=M19;
+const {unit,dot,sub,mul,len,mix,smooth,clamp,trsEm,comporEm,X,Y,Z,identity}=M0;
+const {tres,canal3,soma,tira,vezes,cruz,unidade,meio3,tamanho,canal4,unidade4,oposto4,giro,contra,junta,ypr,vira,desliza,entre,dosEixos,moldura,dobrar,girarOsso}=M2;
+const {fk}=M3;
+const {musculo,solto,firmeza,partesDe,centroDeMassa,inclinar,FICHA}=M21;
+const {poseHand}=M20;
 
 const TAU=Math.PI*2;
 const curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -2820,19 +2882,12 @@ const CANAIS=total;
 const PES=onde.pd,ARMA=onde.a;
 
 // Mão + arma: a arma sai pelo +Z da mão e o fio acompanha os nós dos dedos (-Y).
-function giroDaArma(direcao,fio){
-  const z=unit(direcao);let y=sub(mul(fio,-1),mul(z,-dot(fio,z)));
-  if(len(y)<.05)y=sub(Y,mul(z,z[1]));
-  y=unit(y);
-  return deEixos(cross(y,z),y,z);
-}
-function deEixos(x,y,z){
-  const m00=x[0],m11=y[1],m22=z[2],t=m00+m11+m22;let q;
-  if(t>0){const s=Math.sqrt(t+1)*2;q=[(y[2]-z[1])/s,(z[0]-x[2])/s,(x[1]-y[0])/s,s/4]}
-  else if(m00>m11&&m00>m22){const s=Math.sqrt(1+m00-m11-m22)*2;q=[s/4,(y[0]+x[1])/s,(z[0]+x[2])/s,(y[2]-z[1])/s]}
-  else if(m11>m22){const s=Math.sqrt(1+m11-m00-m22)*2;q=[(y[0]+x[1])/s,s/4,(z[1]+y[2])/s,(z[0]-x[2])/s]}
-  else{const s=Math.sqrt(1+m22-m00-m11)*2;q=[(z[0]+x[2])/s,(z[1]+y[2])/s,s/4,(x[1]-y[0])/s]}
-  return unit(q);
+const giroDaArma=(direcao,fio)=>armaPara(direcao,fio).slice();// para guardar
+function armaPara(direcao,fio){// vale só até o fim da conta (contas.mjs)
+  const z=unidade(direcao);let y=tira(vezes(fio,-1),vezes(z,-(fio[0]*z[0]+fio[1]*z[1]+fio[2]*z[2])));
+  if(tamanho(y)<.05)y=tira(Y,vezes(z,z[1]));
+  y=unidade(y);
+  return dosEixos(cruz(y,z),y,z);
 }
 // Uma pose escrita à mão vira a lista de canais. "l" é para onde a arma aponta e
 // "f" para onde vai o fio.
@@ -2977,7 +3032,7 @@ function locomover(e,j,saida){
   // Parado: respiração, peso que muda de perna e olhar solto.
   const ar=Math.sin(t*1.75),ar2=Math.sin(t*1.75-.7),troca=e.peso;
   for(let i=0;i<CANAIS;i++)saida[i]=mix(base[i],j.guarda[i],guarda);
-  const G=j.guarda,qa=slerp([base[ARMA],base[ARMA+1],base[ARMA+2],base[ARMA+3]],[G[ARMA],G[ARMA+1],G[ARMA+2],G[ARMA+3]],guarda);
+  const G=j.guarda,qa=desliza(canal4(base,ARMA),canal4(G,ARMA),guarda);
   const O=onde;
   if(parado>0){
     const p=parado*(1-guarda*.55);
@@ -3045,10 +3100,10 @@ function locomover(e,j,saida){
       const s=smooth(0,1,k);if(s<=0)continue;
       mao.forEach((x,i)=>{saida[O.D+i]=mix(saida[O.D+i],x,s)});
       saida[O.m]*=1-s;saida[O.w]=mix(saida[O.w],abre,s);saida[O.k]=mix(saida[O.k],.5,s);
-      const q=slerp(qa,giroDaArma(l,fio),s);for(let i=0;i<4;i++)qa[i]=q[i];
+      const q=desliza(qa,armaPara(l,fio),s);for(let i=0;i<4;i++)qa[i]=q[i];
     }
   }
-  saida.set(unit(qa),ARMA);
+  const q=unidade4(qa);for(let i=0;i<4;i++)saida[ARMA+i]=q[i];
   return saida;
 }
 // Pulo: encolhe, estica, recolhe as pernas no alto e abre para cair.
@@ -3071,8 +3126,10 @@ function noAr(e,j,saida){
 }
 
 // ---------------------------------------------------------------- o corpo
+// Dedos da mão livre: solta, fechada na corrida e segurando uma coisa leve (xícara, celular, guidão).
+const SOLTA=[.8,.95,1,1.05,.8],CORRE=[.95,.97,.97,.97,.97],SEGURA=[.42,.50,.54,.58,.45],OMBRO=[.202,1.026,0],UM=[1,1,1];
 function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
-  const b=n=>rig.get(n),at=n=>b(n).at,j=jeito,porte=rig.porte,PE=porte?.pe??1,PEITO=at('chest'),doPeito=porte?.doPeito??(p=>sub(p,PEITO));
+  const b=n=>rig.get(n),at=n=>b(n).at,j=jeito,porte=rig.porte,PE=porte?.pe??1,MAO=porte?.mao??1,PEITO=at('chest'),PELVE=at('pelvis')[1],doPeito=porte?.doPeito??(p=>tira(p,PEITO));
   const e={vel:0,fase:0,tempo:j.semente??0,guarda:0,peso:1,alvoPeso:1,trocaPeso:3,vy:0,pe:{calcanhar:1},solto:{}};
   let saida=new Float64Array(CANAIS),fonte=new Float64Array(CANAIS);
   const antes=new Float64Array(CANAIS),ritmo=new Float64Array(CANAIS);
@@ -3083,30 +3140,30 @@ function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
   const F={frente:solto(),lado:solto(),queda:solto(),olha:solto(),bx:solto(),bz:solto(),armaP:solto(),armaY:solto(),recuo:solto(),peito:[solto(),solto(),solto()],esq:[solto(),solto(),solto()],dir:[solto(),solto(),solto()],desvio:[solto(),solto(),solto()],falta:solto()};
   const inerciaTronco=ficha.corpo*.50*.026,fTronco=firmeza(ficha.tronco,inerciaTronco),fArma=firmeza(ficha.braco,ficha.arma.inercia);
   let aF=0,aL=0,giroAntes=0,noChao=true;
-  const apertoR=[...maos.R.amount],fora={arma:null};const rolos={R:{},L:{}};let noCabo=null;const raiz={r:0,y:0,pronta:false};
-  const medida={mao:0,solta:0,desvio:0,com:[0,0,0],apoio:null,fTronco,fArma};
+  const apertoR=[...maos.R.amount],fora={},massas=partesDe(rig),raiz={r:0,y:0,pronta:false};
+  // Onde a bacia está e as matrizes do corpo e do cabo: as listas são sempre as mesmas.
+  const centro=[.5,.5,.5],meioDoPeso=[.5,.5,.5],CHAO=new Float64Array(16),PUNHO=new Float64Array(16),CABO=new Float64Array(16);let noCabo=null;
+  // Giros da bacia, da coluna e do peito e o lugar do peito, valendo só durante a montagem da pose.
+  let Wq=null,We=null,Wp=null,pPeito=null;
 
   const lados=[-1,1].map(s=>{
-    const A=s<0?'R':'L',o={s,A};
+    const A=s<0?'R':'L',o={s,A,mao:maos[A],pisa:s<0?onde.pd:onde.pe,rolo:{},
+      oClav:b('clavicle'+A),oBraco:b('arm'+A),oAnte:b('forearm'+A),oMao:b('hand'+A),oCoxa:b('thigh'+A),oCanela:b('shin'+A),oPe:b('foot'+A),oDedo:b('toes'+A)};
     o.clav=sub(at('clavicle'+A),at('chest'));o.ombro=sub(at('arm'+A),at('clavicle'+A));
     const br=sub(at('forearm'+A),at('arm'+A)),an=sub(at('hand'+A),at('forearm'+A));
-    o.braco=len(br);o.ante=len(an);o.dBraco=unit(br);o.dAnte=unit(an);
-    o.baseBraco=conj(moldura(o.dBraco,X));o.baseAnte=conj(moldura(o.dAnte,X));
+    o.braco=len(br);o.ante=len(an);o.dBraco=unit(br);o.dAnte=unit(an);o.lim=(o.braco+o.ante)*.992;o.doCabo=Math.atan2(o.dAnte[0],-o.dAnte[1]);
+    o.baseBraco=contra(moldura(o.dBraco,X)).slice();o.baseAnte=contra(moldura(o.dAnte,X)).slice();
     o.coxaDe=sub(at('thigh'+A),at('pelvis'));
     const cx=sub(at('shin'+A),at('thigh'+A)),cn=sub(at('foot'+A),at('shin'+A));
-    o.coxa=len(cx);o.canela=len(cn);
-    o.baseCoxa=conj(moldura(unit(cx),X));o.baseCanela=conj(moldura(unit(cn),X));
+    o.coxa=len(cx);o.canela=len(cn);o.perna=(o.coxa+o.canela)*(porte?.995:.985);
+    o.baseCoxa=contra(moldura(unit(cx),X)).slice();o.baseCanela=contra(moldura(unit(cn),X)).slice();
     o.tornozelo=at('foot'+A)[1];
     return o;
   });
-  // Referencial de um osso: -Y ao longo dele, X no eixo da dobra.
-  function moldura(d,eixo){
-    const y=mul(d,-1);let x=sub(eixo,mul(y,dot(eixo,y)));
-    x=unit(len(x)<1e-6?cross(Math.abs(y[1])<.9?Y:Z,y):x);
-    return deEixos(x,y,cross(x,y));
-  }
-  const ypr=(y,p,r)=>qmul(qmul(axis(Y,y),axis(X,p)),axis(Z,r));
-  const local=(osso,pai,mundo)=>{b(osso).currentLocal={...b(osso).restLocal,q:qmul(conj(pai),mundo)}};
+  const oBacia=b('pelvis'),oColuna=b('spine'),oPeito=b('chest'),oPescoco=b('neck'),oCabeca=b('head');
+  // Volta o osso para o lugar de repouso com o giro desta pose. "local" recebe os giros vistos do chão.
+  const posto=(o,q)=>{const c=o.currentLocal,r=o.restLocal;c.t=r.t;c.s=r.s;girarOsso(o,q)};
+  const local=(o,pai,mundo)=>posto(o,junta(contra(pai),mundo));
 
   // Troca de movimento: o que falta para a pose nova vira uma mola que se apaga.
   function trocar(tempo=.07){novo=true;meia=Math.max(.001,tempo)}
@@ -3163,173 +3220,173 @@ function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
   }
 
   function montar(dt,o){
-    const O=onde,v=saida,altura=o.altura??0;
-    const V=(k,n=3)=>{const i=O[k];return n===3?[v[i],v[i+1],v[i+2]]:n===4?[v[i],v[i+1],v[i+2],v[i+3]]:[v[i],v[i+1],v[i+2],v[i+3],v[i+4]]};
-    const queda=clamp(F.queda.x,-.17,0),curva=F.olha.x;
+    const queda=clamp(F.queda.x,-.17,0);
     if(dt>0)equilibrar(dt,o);
+    pernas(dt,o,queda);tronco(dt,o,queda);bracos(dt,o,queda);
+    poseHand(rig,-1,'R',maos.R);poseHand(rig,1,'L',maos.L);
+    // O corpo não estica nem amassa: quem absorve a queda é a perna.
+    raiz.r=saida[onde.r];raiz.y=o.altura??0;raiz.pronta=!!noCabo;
+    trsEm(CHAO,tres(0,raiz.y,0),giro(Y,raiz.r),UM);fk(rig,CHAO);
+    noCabo=comporEm(CABO,CHAO,PUNHO);
+  }
+
+  function pernas(dt,o,queda){
+    const O=onde,v=saida,gy=v[O.g];
     // --- quadril
-    const [gy,gx,gz]=V('g'),q=V('q');
-    const Wq=ypr(gy,gx+F.frente.x*.45-queda*.8,gz+F.lado.x*.6);
+    Wq=ypr(gy,v[O.g+1]+F.frente.x*.45-queda*.8,v[O.g+2]+F.lado.x*.6);
     // perna comprida dobra muito mais o joelho com a mesma descida: o quadril fica mais alto
-    const centro=[q[0]+F.bx.x,at('pelvis')[1]+q[1]+queda+(porte?.012:0),q[2]+F.bz.x+queda*.25];
+    centro[0]=v[O.q]+F.bx.x;centro[1]=PELVE+v[O.q+1]+queda+(porte?.012:0);centro[2]=v[O.q+2]+F.bz.x+queda*.25;
     // --- pés: onde o tornozelo precisa ficar
-    const pes=lados.map(l=>{
-      const [x,y,z,g,p0]=V(l.s<0?'pd':'pe',5),salto=j.salto*(1-smooth(.02,.10,y)*.3);
-      const p=Math.max(p0,-.5)+salto*(p0>=0?1:.4),G=axis(Y,g),R=axis(X,p);
-      const pivo=[0,0,(p>0?.118:-.066)*PE];
-      const torn=add([x,Math.max(0,y),z],turn(G,add(pivo,turn(R,sub([0,l.tornozelo,0],pivo)))));
-      return {l,G,R,p,torn,y,g};
-    });
+    for(const l of lados){
+      const i=l.pisa,y=v[i+1],p0=v[i+4],salto=j.salto*(1-smooth(.02,.10,y)*.3);
+      const p=Math.max(p0,-.5)+salto*(p0>=0?1:.4),G=giro(Y,v[i+3]),R=giro(X,p),pivo=tres(0,0,(p>0?.118:-.066)*PE);
+      l.torn=soma(tres(v[i],Math.max(0,y),v[i+2]),vira(G,soma(pivo,vira(R,tira(tres(0,l.tornozelo,0),pivo)))));
+      l.giroPe=junta(G,R);l.ponta=p;l.alto=y;
+    }
     // O quadril desce até as duas pernas alcançarem o chão, sem esticar de vez.
     let falta=0;
-    for(const f of pes){
-      const h=add(centro,turn(Wq,f.l.coxaDe)),L=(f.l.coxa+f.l.canela)*(porte?.995:.985);
-      const dx=f.torn[0]-h[0],dz=f.torn[2]-h[2],alc=f.torn[1]+Math.sqrt(Math.max(.04,L*L-dx*dx-dz*dz));
+    for(const l of lados){
+      const h=soma(centro,vira(Wq,l.coxaDe)),L=l.perna,T=l.torn;
+      const dx=T[0]-h[0],dz=T[2]-h[2],alc=T[1]+Math.sqrt(Math.max(.04,L*L-dx*dx-dz*dz));
       // Chegando no limite da perna ele já vem baixando, em vez de bater no limite.
       const sobra=alc-h[1],m=porte?.016:.035,baixa=sobra>m?0:sobra<-m?sobra:-((m-sobra)**2)/(4*m);
-      falta=Math.min(falta,baixa*(1-smooth(.03,.12,f.y)*(o.ar?1:.75)));
+      falta=Math.min(falta,baixa*(1-smooth(.03,.12,l.alto)*(o.ar?1:.75)));
     }
     // O peso do corpo não deixa o quadril dar soquinho: ele chega lá em dois quadros.
     if(!F.falta.pronto){F.falta.pronto=true;F.falta.x=falta}
     musculo(F.falta,falta,o.trilha?22:9,Math.max(dt,1e-5));
     centro[1]+=F.falta.x;
-    b('pelvis').currentLocal={...b('pelvis').restLocal,t:centro,q:Wq};
-    for(const f of pes){
-      const {l,G,R}=f,H=add(centro,turn(Wq,l.coxaDe));
-      const g=curto(f.g-gy)*.6+gy,polo=[Math.sin(g)+l.s*.13,.0,Math.cos(g)];
-      const ik=twoBone(H,f.torn,polo,l.coxa,l.canela).pose,dobra=unit(cross(polo,sub(ik[2],H)));
-      const Wc=qmul(moldura(unit(sub(ik[1],ik[0])),dobra),l.baseCoxa),Wn=qmul(moldura(unit(sub(ik[2],ik[1])),dobra),l.baseCanela);
-      local('thigh'+l.A,Wq,Wc);local('shin'+l.A,Wc,Wn);
-      local('foot'+l.A,Wn,qmul(G,R));
-      b('toes'+l.A).currentLocal={...b('toes'+l.A).restLocal,q:axis(X,f.p>0?-Math.min(.78,f.p*.86):.1*f.p)};
+    posto(oBacia,Wq);oBacia.currentLocal.t=centro;
+    for(const l of lados){
+      const H=soma(centro,vira(Wq,l.coxaDe)),g=curto(v[l.pisa+3]-gy)*.6+gy,polo=tres(Math.sin(g)+l.s*.13,.0,Math.cos(g));
+      dobrar(l,H,l.torn,polo,l.coxa,l.canela);const dobra=unidade(cruz(polo,tira(l.fim,H)));
+      const Wc=junta(moldura(unidade(tira(l.meio,H)),dobra),l.baseCoxa),Wn=junta(moldura(unidade(tira(l.fim,l.meio)),dobra),l.baseCanela);
+      local(l.oCoxa,Wq,Wc);local(l.oCanela,Wc,Wn);local(l.oPe,Wn,l.giroPe);
+      posto(l.oDedo,giro(X,l.ponta>0?-Math.min(.78,l.ponta*.86):.1*l.ponta));
     }
+  }
+
+  function tronco(dt,o,queda){
+    const O=onde,v=saida,curva=F.olha.x,c=v[O.c],P=F.peito,f=o.trilha?fTronco*1.6:fTronco,h=Math.max(dt,1e-5);
     // --- coluna: segurada pelo músculo do tronco, chega e para
-    const [ty,tx,tz]=V('t'),c=v[O.c];
-    const alvo=[ty+curva*.35,tx+F.frente.x*.55-queda*1.5+F.recuo.x,tz+F.lado.x*.4],P=F.peito;
-    if(!P.pronto){P.pronto=true;P.forEach((m,i)=>{m.x=alvo[i]})}
-    P.forEach((m,i)=>musculo(m,alvo[i],o.trilha?fTronco*1.6:fTronco,Math.max(dt,1e-5)));
-    const Qe=ypr(alvo[0]*.46,alvo[1]*.48+c,alvo[2]*.5),Qp=ypr(P[0].x-alvo[0]*.46,P[1].x-alvo[1]*.48-c,P[2].x-alvo[2]*.5);
-    const We=qmul(Wq,Qe),Wp=qmul(We,Qp);
-    b('spine').currentLocal={...b('spine').restLocal,q:Qe};
-    b('chest').currentLocal={...b('chest').restLocal,q:Qp};
-    const pEsp=add(centro,turn(Wq,b('spine').restLocal.t)),pPeito=add(pEsp,turn(We,b('chest').restLocal.t));
+    const a0=v[O.t]+curva*.35,a1=v[O.t+1]+F.frente.x*.55-queda*1.5+F.recuo.x,a2=v[O.t+2]+F.lado.x*.4;
+    if(!P.pronto){P.pronto=true;P[0].x=a0;P[1].x=a1;P[2].x=a2}
+    musculo(P[0],a0,f,h);musculo(P[1],a1,f,h);musculo(P[2],a2,f,h);
+    const Qe=ypr(a0*.46,a1*.48+c,a2*.5),Qp=ypr(P[0].x-a0*.46,P[1].x-a1*.48-c,P[2].x-a2*.5);
+    We=junta(Wq,Qe);Wp=junta(We,Qp);posto(oColuna,Qe);posto(oPeito,Qp);
+    pPeito=soma(soma(centro,vira(Wq,oColuna.restLocal.t)),vira(We,oPeito.restLocal.t));
     // --- cabeça: fica no rumo do olhar e o pescoço divide o giro
-    let [hy,hx,hz]=V('h');
+    let hy=v[O.h];
     if(o.olhar!==undefined&&o.olhar!==null)hy=mix(hy,clamp(o.olhar,-1.15,1.15),o.trilha?.35:.75);
     hy+=curva*.8;
-    let rel=qmul(conj(Wp),ypr(hy,hx,hz));
-    if(rel[3]<0)rel=mul(rel,-1);
+    let rel=junta(contra(Wp),ypr(hy,v[O.h+1],v[O.h+2]));
+    if(rel[3]<0)rel=oposto4(rel);
     const ang=2*Math.acos(clamp(rel[3],-1,1));
-    if(ang>1.35)rel=slerp(identity,rel,1.35/ang);
-    const Qn=slerp(identity,rel,.42);
-    b('neck').currentLocal={...b('neck').restLocal,q:Qn};
-    b('head').currentLocal={...b('head').restLocal,q:qmul(conj(Qn),rel)};
-    // --- braços
-    const noPeito=p=>add(pPeito,turn(Wp,doPeito(p)));
-    const D0=V('D');let D=porte?porte.doCorpo(D0):D0,Qa=unit(V('a',4));
+    if(ang>1.35)rel=desliza(identity,rel,1.35/ang);
+    const Qn=desliza(identity,rel,.42);
+    posto(oPescoco,Qn);posto(oCabeca,junta(contra(Qn),rel));
+  }
+
+  const noPeito=p=>soma(pPeito,vira(Wp,doPeito(p)));
+  function bracos(dt,o,queda){
+    const O=onde,v=saida,D0=canal3(v,O.D);let D=porte?porte.doCorpo(D0):D0,Qa=unidade4(canal4(v,O.a));
     const preso=clamp(v[O.k],0,1);
-    if(preso>0){D=lerp3(D,noPeito(D0),preso);Qa=slerp(Qa,qmul(Wp,Qa),preso)}
-    D=[D[0]+F.bx.x*(1-preso),D[1]+queda*.8*(1-preso),D[2]+F.bz.x*(1-preso)];
-    Qa=qmul(ypr(F.armaY.x,F.armaP.x,0),Qa);
+    if(preso>0){D=meio3(D,noPeito(D0),preso);Qa=desliza(Qa,junta(Wp,Qa),preso)}
+    D=tres(D[0]+F.bx.x*(1-preso),D[1]+queda*.8*(1-preso),D[2]+F.bz.x*(1-preso));
+    Qa=junta(ypr(F.armaY.x,F.armaP.x,0),Qa);
     if(saia)Qa=desviar(D,Qa,centro,dt);
-    let E=noPeito(pendurar(F.esq,V('E'),dt,o)),Qe2=null;
+    let E=noPeito(pendurar(F.esq,canal3(v,O.E),dt,o)),Qe2=null;
     // Troca de mão: primeiro as duas fecham no cabo, a arma passa a seguir a
     // esquerda e só então a direita solta. Na volta é o contrário.
     const passa=clamp(v[O.x],0,1),duas=Math.max(clamp(v[O.m],0,1),smooth(0,.3,passa)),daEsquerda=smooth(.3,.5,passa),armado=smooth(0,1,e.armado??1),firme=(1-smooth(.5,1,passa))*armado;
     // Mão livre: solta parado e andando, fechada correndo. Com a luz na palma, abre.
-    const livres=i=>mix(Math.max(.02,v[O.b]*[.8,.95,1,1.05,.8][i]),[.95,.97,.97,.97,.97][i],smooth(.55,.95,v[O.b]));
-    const fechada=[.42,.50,.54,.58,.45];// segurando uma coisa leve: xícara, celular, guidão
-    maos.R.amount=apertoR.map((x,i)=>mix(mix(mix(livres(i),fechada[i],Math.max(armado,o.pega?.[0]??0)),.05,e.palma??0),x,smooth(.25,.8,firme)*(1-(e.palma??0))));
-    const mR=braco(lados[0],firme<1?lerp3(noPeito(pendurar(F.dir,V('G'),dt,o)),D,firme):(F.dir.pronto=false,D),Qa,v[O.w],true,firme,0,o.trilha&&j.fio?.60:Math.PI);
-    Qa=mR.alvo;// a lâmina gira junto com a mão
+    const aberta=v[O.b],corre=smooth(.55,.95,aberta),pegaR=Math.max(armado,o.pega?.[0]??0),pegaL=o.pega?.[1]??0,palma=e.palma??0,noCaboR=smooth(.25,.8,firme)*(1-palma),noCaboL=smooth(.4,.9,duas),mR=maos.R.amount,mL=maos.L.amount;
+    for(let i=0;i<5;i++){
+      const livre=mix(Math.max(.02,aberta*SOLTA[i]),CORRE[i],corre);
+      mR[i]=mix(mix(mix(livre,SEGURA[i],pegaR),.05,palma),apertoR[i],noCaboR);mL[i]=mix(mix(livre,SEGURA[i],pegaL),.78,noCaboL);
+    }
+    const R=lados[0],L=lados[1];if(firme>=1)F.dir.pronto=false;
+    braco(dt,R,firme<1?meio3(noPeito(pendurar(F.dir,canal3(v,O.G),dt,o)),D,firme):D,Qa,v[O.w],firme,0,o.trilha&&j.fio?.60:Math.PI);
+    Qa=R.alvo;// a lâmina gira junto com a mão
     if(duas>.01){
-      const eixo=turn(Qa,Z);E=lerp3(E,add(D,mul(eixo,v[O.s])),duas);
+      const eixo=vira(Qa,Z);E=meio3(E,soma(D,vezes(eixo,v[O.s])),duas);
       // A outra mão pega o cabo pelo lado de dentro.
-      const q=qmul(conj(Qa),giroDaArma(eixo,sub(E,noPeito([.202,1.026,0]))));
+      const q=junta(contra(Qa),armaPara(eixo,tira(E,noPeito(OMBRO))));
       if(duas<.1)aperto.g=undefined;
-      Qe2=qmul(Qa,axis(Z,torcer(aperto,curto(2*Math.atan2(q[2],q[3])),dt,16)));
+      Qe2=junta(Qa,giro(Z,torcer(aperto,curto(2*Math.atan2(q[2],q[3])),dt,16)));
     }
-    maos.L.amount=maos.L.amount.map((x,i)=>mix(mix(livres(i),fechada[i],o.pega?.[1]??0),.78,smooth(.4,.9,duas)));
-    const mL=braco(lados[1],E,Qe2,v[O.o],false,duas,v[O.e]);
+    braco(dt,L,E,Qe2,v[O.o],duas,v[O.e],Math.PI);
     // A arma é rígida na mão que segura: sai da mão de verdade, não do desejo.
-    // O punho tem limite; o resto é o cabo inclinando na palma, até uns 40 graus.
-    // Rodar dentro da mão fechada não conta: é o cabo escorregando nos dedos.
-    const naPalma=q=>{
-      const m=turn(q,Z),z=turn(Qa,Z),g=Math.acos(clamp(dot(m,z),-1,1));
-      return g>.70?qmul(between(z,unit(add(mul(m,Math.sin(g-.70)),mul(z,Math.sin(.70))))),Qa):Qa;
-    };
-    let cabo=mR.palma,Qw=naPalma(mR.arma);
+    let cabo=R.palma,Qw=naPalma(R.arma,Qa);
     if(daEsquerda>0){
-      const q=naPalma(qmul(mL.arma,qmul(conj(mL.alvo),Qa))),p=sub(mL.palma,mul(turn(q,Z),v[O.s]));
-      Qw=slerp(Qw,q,daEsquerda);cabo=lerp3(cabo,p,daEsquerda);
+      const q=naPalma(junta(L.arma,junta(contra(L.alvo),Qa)),Qa),p=tira(L.palma,vezes(vira(q,Z),v[O.s]));
+      Qw=desliza(Qw,q,daEsquerda);cabo=meio3(cabo,p,daEsquerda);
     }
-    medida.solta=duas>.98?len(sub(mL.palma,add(cabo,mul(turn(Qw,Z),v[O.s])))):0;
-    medida.desvio=Math.acos(clamp(dot(turn(Qw,Z),turn(Qa,Z)),-1,1));
-    poseHand(rig,-1,'R',maos.R);poseHand(rig,1,'L',maos.L);
-    // O corpo não estica nem amassa: quem absorve a queda é a perna.
-    const chao=trs([0,altura,0],axis(Y,v[O.r]));
-    fk(rig,chao);Object.assign(raiz,{r:v[O.r],y:altura,pronta:!!noCabo});
-    noCabo=compose(chao,trs(cabo,Qw));
-    fora.arma=compose(noCabo,trs([.34-maos.R.fit.center/1000,-.596,-.01],identity));
+    trsEm(PUNHO,cabo,Qw,UM);
+  }
+  // O punho tem limite; o resto é o cabo inclinando na palma, até uns 40 graus.
+  // Rodar dentro da mão fechada não conta: é o cabo escorregando nos dedos.
+  function naPalma(q,Qa){
+    const m=vira(q,Z),z=vira(Qa,Z),g=Math.acos(clamp(m[0]*z[0]+m[1]*z[1]+m[2]*z[2],-1,1));
+    return g>.70?junta(entre(z,unidade(soma(vezes(m,Math.sin(g-.70)),vezes(z,Math.sin(.70))))),Qa):Qa;
+  }
 
-    function braco(l,alvoMao,Q,aberto,arma,forca=1,pulso=0,gira=Math.PI){
-      const {s,A}=l,clav=add(pPeito,turn(Wp,l.clav)),ombro0=add(clav,turn(Wp,l.ombro));
-      const vai=turn(conj(Wp),sub(alvoMao,ombro0)),d=len(vai)||1;
-      // O ombro sobe e avança com a mão: um terço do movimento do braço é dele.
-      const sobe=.50*smooth(-.75,.95,vai[1]/d),frente=clamp(vai[2]/d*.26-s*vai[0]/d*.24*smooth(-.2,.5,vai[2]/d),-.34,.46);
-      const Wcl=qmul(Wp,qmul(axis(Y,-s*frente),axis(Z,s*sobe))),S=add(clav,turn(Wcl,l.ombro));
-      local('clavicle'+A,Wp,Wcl);
-      // Cotovelo: para baixo e para trás; abre quando a mão sobe ou cruza o peito.
-      const acima=smooth(-.1,.75,vai[1]/d),ab=clamp(aberto+acima*.45,-.3,1.2);
-      const polo=turn(Wp,[s*(.30+.95*ab),-.85+.72*ab,-.52+.12*ab]);
-      const lim=(l.braco+l.ante)*.992;let ik,dobra,L=0,QR=Q,QM=Q,inclina=0,desfaz=identity;
-      const alcancar=q=>{
-        const punho=q?sub(alvoMao,mul(turn(q,pegada(s,maos)),forca)):alvoMao,DS=sub(punho,S);L=len(DS);
-        ik=twoBone(S,L>lim?add(S,mul(DS,lim/L)):punho,polo,l.braco,l.ante,2.52).pose;dobra=unit(cross(sub(ik[2],S),polo));
-      };
-      alcancar(Q);
-      if(Q){
-        // Pegada de aperto de mão: a mão gira no cabo até ficar na linha do
-        // antebraço, e o que ainda falta o cabo faz passando inclinado pela palma.
-        // O punho quase não dobra.
-        const rolo=rolos[A];let giro=0,leva=0;
-        for(let vez=0;vez<2;vez++){
-          const a=turn(conj(Q),unit(sub(ik[2],ik[1]))),r=Math.hypot(a[0],a[1]);
-          giro=rolo.g===undefined||r>.12?curto(Math.atan2(a[0],-a[1])-Math.atan2(l.dAnte[0],-l.dAnte[1])):rolo.g;if(vez)giro=girarAte(rolo,giro,dt,Math.min(gira+1.2,2.6),18);
-          // A arma acompanha até "gira"; daí em diante só a mão escorrega no cabo.
-          leva=clamp(giro,-gira,gira);QR=qmul(Q,axis(Z,leva));inclina=clamp(Math.atan2(a[2],Math.max(r,.05))*.66,-.30,.72);
-          QM=qmul(qmul(Q,axis(Z,giro)),axis(X,-inclina));desfaz=qmul(axis(X,inclina),axis(Z,leva-giro));alcancar(QM);
-        }
+  // Um braço inteiro. Deixa no lado "l" a palma, o giro pedido (alvo) e o da arma. Q null = mão solta.
+  function braco(dt,l,mao,Q,aberto,forca,pulso,gira){
+    const s=l.s,clav=soma(pPeito,vira(Wp,l.clav)),ombro0=soma(clav,vira(Wp,l.ombro));
+    const vai=vira(contra(Wp),tira(mao,ombro0)),d=tamanho(vai)||1;
+    // O ombro sobe e avança com a mão: um terço do movimento do braço é dele.
+    const sobe=.50*smooth(-.75,.95,vai[1]/d),frente=clamp(vai[2]/d*.26-s*vai[0]/d*.24*smooth(-.2,.5,vai[2]/d),-.34,.46);
+    const Wcl=junta(Wp,junta(giro(Y,-s*frente),giro(Z,s*sobe))),S=soma(clav,vira(Wcl,l.ombro));
+    local(l.oClav,Wp,Wcl);
+    // Cotovelo: para baixo e para trás; abre quando a mão sobe ou cruza o peito.
+    const acima=smooth(-.1,.75,vai[1]/d),ab=clamp(aberto+acima*.45,-.3,1.2);
+    l.S=S;l.polo=vira(Wp,tres(s*(.30+.95*ab),-.85+.72*ab,-.52+.12*ab));l.vai=mao;l.forca=forca;
+    let QR=Q,QM=Q,desfaz=identity;
+    levar(l,Q);
+    if(Q){
+      // Pegada de aperto de mão: a mão gira no cabo até ficar na linha do
+      // antebraço, e o que ainda falta o cabo faz passando inclinado pela palma.
+      // O punho quase não dobra.
+      const rolo=l.rolo;
+      for(let vez=0;vez<2;vez++){
+        const a=vira(contra(Q),unidade(tira(l.fim,l.meio))),r=Math.hypot(a[0],a[1]);
+        let g=rolo.g===undefined||r>.12?curto(Math.atan2(a[0],-a[1])-l.doCabo):rolo.g;if(vez)g=girarAte(rolo,g,dt,Math.min(gira+1.2,2.6),18);
+        // A arma acompanha até "gira"; daí em diante só a mão escorrega no cabo.
+        const leva=clamp(g,-gira,gira),inclina=clamp(Math.atan2(a[2],Math.max(r,.05))*.66,-.30,.72);QR=junta(Q,giro(Z,leva));
+        QM=junta(junta(Q,giro(Z,g)),giro(X,-inclina));desfaz=junta(giro(X,inclina),giro(Z,leva-g));levar(l,QM);
       }
-      const Wb=qmul(moldura(unit(sub(ik[1],ik[0])),dobra),l.baseBraco);
-      let Wa=qmul(moldura(unit(sub(ik[2],ik[1])),dobra),l.baseAnte);
-      const solta=qmul(Wa,qmul(axis(X,-.10+pulso),axis(Z,-s*.12)));
-      const Qm=Q?(forca<.999?slerp(solta,QM,smooth(.05,.95,forca)):QM):solta;
-      // Parte do giro do punho é feita pelo antebraço.
-      const rel=qmul(conj(Wa),Qm);let g=2*Math.atan2(dot(rel,[...l.dAnte,0]),rel[3]);
-      g=girarAte(l,curto(g),dt,2.3,26);
-      Wa=qmul(Wa,axis(l.dAnte,g*.58));
-      let mao=qmul(conj(Wa),Qm);if(mao[3]<0)mao=mul(mao,-1);
-      const gm=2*Math.acos(clamp(mao[3],-1,1));
-      if(gm>1.5)mao=slerp(identity,mao,1.5/gm);
-      local('arm'+A,Wcl,Wb);local('forearm'+A,Wb,Wa);
-      b('hand'+A).currentLocal={...b('hand'+A).restLocal,q:mao};
-      if(arma)medida.mao=Math.max(0,L-lim);
-      const q=qmul(Wa,mao);
-      return {q,palma:add(ik[2],turn(q,pegada(s,maos))),alvo:QR,arma:qmul(q,desfaz)};
     }
+    const Wb=junta(moldura(unidade(tira(l.meio,S)),l.dobra),l.baseBraco);
+    let Wa=junta(moldura(unidade(tira(l.fim,l.meio)),l.dobra),l.baseAnte);
+    const solta=junta(Wa,junta(giro(X,-.10+pulso),giro(Z,-s*.12)));
+    const Qm=Q?(forca<.999?desliza(solta,QM,smooth(.05,.95,forca)):QM):solta;
+    // Parte do giro do punho é feita pelo antebraço.
+    const rel=junta(contra(Wa),Qm),u=l.dAnte,g=girarAte(l,curto(2*Math.atan2(rel[0]*u[0]+rel[1]*u[1]+rel[2]*u[2]+rel[3]*0,rel[3])),dt,2.3,26);
+    Wa=junta(Wa,giro(u,g*.58));
+    let q=junta(contra(Wa),Qm);if(q[3]<0)q=oposto4(q);
+    const gm=2*Math.acos(clamp(q[3],-1,1));
+    if(gm>1.5)q=desliza(identity,q,1.5/gm);
+    local(l.oBraco,Wcl,Wb);local(l.oAnte,Wb,Wa);posto(l.oMao,q);
+    q=junta(Wa,q);l.palma=soma(l.fim,vira(q,pegada(l)));l.alvo=QR;l.arma=junta(q,desfaz);
+  }
+  // Dobra o braço até o punho chegar no lugar em que a palma, girada por q, fica na mão pedida.
+  function levar(l,q){
+    const punho=q?tira(l.vai,vezes(vira(q,pegada(l)),l.forca)):l.vai,DS=tira(punho,l.S),L=tamanho(DS);
+    dobrar(l,l.S,L>l.lim?soma(l.S,vezes(DS,l.lim/L)):punho,l.polo,l.braco,l.ante,2.52);l.dobra=unidade(cruz(tira(l.fim,l.S),l.polo));
   }
   // Equilíbrio: leva o quadril até o centro de massa cair dentro do apoio dos
   // pés, adiantado pela aceleração (altura x a/g), como um pêndulo invertido.
   function equilibrar(dt,o){
-    const c=medida.com=centroDeMassa(rig,{...ficha.arma,massa:ficha.arma.massa*(e.armado??1),onde:noCabo});
-    const pe=['R','L'].map(l=>{const f=b('foot'+l).world,d=b('toes'+l).world;return [(f[12]+d[12])/2,(f[14]+d[14])/2,Math.min(f[13],d[13]+.05)]});
-    const baixo=Math.min(pe[0][2],pe[1][2]),em=pe.filter(p=>p[2]<baixo+.045);
-    let ex=0,ez=0;medida.apoio=null;
+    let ex=0,ez=0;
     if(!o.ar&&noChao&&e.vel<.5&&!saida[onde.r]){
-      const folga=.045,x0=Math.min(...em.map(p=>p[0]))-folga,x1=Math.max(...em.map(p=>p[0]))+folga,z0=Math.min(...em.map(p=>p[1]))-.07,z1=Math.max(...em.map(p=>p[1]))+.08;
+      const c=meioDoPeso;centroDeMassa(c,massas,ficha.arma,ficha.arma.massa*(e.armado??1),noCabo);
+      const f=lados[0].oPe.world,d=lados[0].oDedo.world,h=lados[1].oPe.world,i=lados[1].oDedo.world,xR=(f[12]+d[12])/2,zR=(f[14]+d[14])/2,yR=Math.min(f[13],d[13]+.05),xL=(h[12]+i[12])/2,zL=(h[14]+i[14])/2,yL=Math.min(h[13],i[13]+.05);
+      // só o pé que está no chão serve de apoio
+      const baixo=Math.min(yR,yL),R=yR<baixo+.045,L=yL<baixo+.045,folga=.045;
+      const x0=(R?L?Math.min(xR,xL):xR:xL)-folga,x1=(R?L?Math.max(xR,xL):xR:xL)+folga,z0=(R?L?Math.min(zR,zL):zR:zL)-.07,z1=(R?L?Math.max(zR,zL):zR:zL)+.08;
       const px=c[0]-c[1]*clamp(aL/9.81,-.2,.2)*.5,pz=c[2]-c[1]*clamp(aF/9.81,-.2,.2)*.5;
-      ex=clamp(px,x0,x1)-px;ez=clamp(pz,z0,z1)-pz;medida.apoio=[x0,x1,z0,z1];
+      ex=clamp(px,x0,x1)-px;ez=clamp(pz,z0,z1)-pz;
     }
     const lim=.09;
     musculo(F.bx,clamp(F.bx.x+ex*1.25,-lim,lim)*(e.vel<.5?1:0),2.6,dt);
@@ -3338,39 +3395,37 @@ function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
   // Braço livre: um peso pendurado no ombro. Vai para o lugar dele devagar, fica
   // para trás quando o corpo arranca e nunca encosta na barriga nem na saia.
   function pendurar(m,p,dt,o){
-    const alvo=[p[0]+clamp(-aL*.0025,-.03,.03),p[1],p[2]+clamp(-aF*.0035,-.05,.05)];
-    const [a,b]=ficha.barriga,fora=q=>{
-      const n=Math.hypot(q[0],q[2])||1e-4,x=q[0]/n,z=q[2]/n;
-      let r=1/Math.hypot(x/a,z/b);if(saia&&q[1]<saia.topo)r=Math.max(r,saia.repouso(q[1],x,z));
-      r+=.055;if(n<r){q[0]=x*r;q[2]=z*r}return q;
-    };
-    fora(alvo);
-    if(!m.pronto){m.pronto=true;m.forEach((v,i)=>{v.x=alvo[i];v.v=0})}
-    const f=o.trilha?3.0:e.vel>.05?8:4;
-    m.forEach((v,i)=>musculo(v,alvo[i],f,Math.max(dt,1e-5)));
-    return fora(m.map(v=>v.x));
+    const alvo=afastar(tres(p[0]+clamp(-aL*.0025,-.03,.03),p[1],p[2]+clamp(-aF*.0035,-.05,.05)));
+    if(!m.pronto){m.pronto=true;for(let i=0;i<3;i++){m[i].x=alvo[i];m[i].v=0}}
+    const f=o.trilha?3.0:e.vel>.05?8:4,h=Math.max(dt,1e-5);
+    for(let i=0;i<3;i++)musculo(m[i],alvo[i],f,h);
+    return afastar(tres(m[0].x,m[1].x,m[2].x));
+  }
+  function afastar(q){
+    const n=Math.hypot(q[0],q[2])||1e-4,x=q[0]/n,z=q[2]/n;
+    let r=1/Math.hypot(x/ficha.barriga[0],z/ficha.barriga[1]);if(saia&&q[1]<saia.topo)r=Math.max(r,saia.repouso(q[1],x,z));
+    r+=.055;if(n<r){q[0]=x*r;q[2]=z*r}return q;
   }
   // Cajado comprido: gira na mão o necessário para só apertar o vestido. Quem
   // segura é a perna. Usa a posição da saia do quadro anterior.
   const LADO=.30;
   function desviar(D,Q,centro,dt){
-    const l0=turn(Q,Z);let l=l0;const s=Math.sin(raiz.r),c=Math.cos(raiz.r),desce=centro[1]-at('pelvis')[1];
+    const l0=vira(Q,Z);let l=l0;const s=Math.sin(raiz.r),c=Math.cos(raiz.r),desce=centro[1]-PELVE;
     for(let volta=0;volta<3&&raiz.pronta;volta++){
-      let pior=.001,onde=null;
+      let pior=.001,lugar=null;
       for(let u=.10;u<.94;u+=.07){
-        const p=sub(D,mul(l,u)),y=p[1]-desce,px=p[0]-centro[0],dz=p[2]-centro[2],R=Math.hypot(px,dz)||1e-4;
+        const p=tira(D,vezes(l,u)),y=p[1]-desce,px=p[0]-centro[0],dz=p[2]-centro[2],R=Math.hypot(px,dz)||1e-4;
         // Rente ao eixo do corpo, sai pelo lado da mão que segura: não cruza as pernas.
         const dx=px-LADO*(1-smooth(.05,.34,R)),n=Math.hypot(dx,dz)||1e-4,x=dx/n,z=dz/n;
         if(y>saia.topo||y<.10)continue;
         const X=c*x+s*z,W=c*z-s*x,perna=saia.perna(c*centro[0]+s*centro[2],p[1]+raiz.y,c*centro[2]-s*centro[0],X,W)+.040;
         const falta=Math.max(y>saia.barra-.02?saia.repouso(y,x,z)-.020:0,perna)-R;
-        if(falta*u>pior){pior=falta*u;onde=[centro[0]+x*(R+falta),p[1],centro[2]+z*(R+falta)]}
+        if(falta*u>pior){pior=falta*u;lugar=tres(centro[0]+x*(R+falta),p[1],centro[2]+z*(R+falta))}
       }
-      if(!onde)break;l=unit(sub(D,onde));
+      if(!lugar)break;l=unidade(tira(D,lugar));
     }
-    F.desvio.forEach((m,i)=>musculo(m,l[i]-l0[i],34,Math.max(dt,1e-5)));
-    const novo=unit(add(l0,F.desvio.map(m=>m.x)));
-    return qmul(between(l0,novo),Q);
+    for(let i=0;i<3;i++)musculo(F.desvio[i],l[i]-l0[i],34,Math.max(dt,1e-5));
+    return junta(entre(l0,unidade(soma(l0,tres(F.desvio[0].x,F.desvio[1].x,F.desvio[2].x)))),Q);
   }
   // Torção do antebraço e da mão no cabo: um músculo gira rápido, mas não pula.
   const aperto={};
@@ -3385,9 +3440,9 @@ function corpo(rig,jeito,maos,ficha=FICHA.seypher,saia=null){
     if(l.g===undefined)return l.g=g;
     return l.g+=clamp(curto(g-l.g),-max*dt,max*dt);
   }
-  const lerp3=(a,c,t)=>[mix(a[0],c[0],t),mix(a[1],c[1],t),mix(a[2],c[2],t)];
-  const pegada=(s,m)=>[-s*(m[s<0?'R':'L'].fit?.center??19)/1000,-.084,0].map(v=>v*(porte?.mao??1));
-  Object.assign(fora,{estado:e,mover,posar,trocar,bater,medida,canais:()=>saida,cabo:()=>noCabo});
+  // onde a palma fica, vista do osso da mão
+  const pegada=l=>tres(-l.s*(l.mao.fit?.center??19)/1000*MAO,-.084*MAO,0*MAO);
+  Object.assign(fora,{estado:e,mover,posar,trocar,bater,canais:()=>saida,cabo:()=>noCabo});
   return fora;
 }
 
@@ -3399,6 +3454,7 @@ const M23=(()=>{
 // pontos com peso (freio 1 = para sem quicar): tem inércia, volta para o desenho de repouso, cai com a
 // gravidade e desvia da cabeça, do tronco e das pernas.
 const {unit,sub,dot,len,clamp,cross,axis,X,Y}=M0;
+const {quebrados}=M2;
 
 // cadeia: {pai, pontos:[repouso], firmeza, solta, freio, peso, bate:[esferas ou cápsulas]}
 function molas(rig,cadeias,total,saia=null,pontas=null){
@@ -3408,21 +3464,21 @@ function molas(rig,cadeias,total,saia=null,pontas=null){
     const pai=rig.get(c.pai),n=c.pontos.length;
     return {...c,osso:pai,n,rep:c.pontos.map((p,i)=>sub(p,i?c.pontos[i-1]:pai.at)),
       comp:c.pontos.map((p,i)=>i?len(sub(p,c.pontos[i-1])):0),
-      x:c.pontos.map(p=>p.slice()),v:c.pontos.map(()=>[0,0,0]),aberto:c.pontos.map(()=>0),q:c.pontos.map(()=>[0,0,0,1])};
+      x:c.pontos.map(quebrados),v:c.pontos.map(()=>quebrados([0,0,0])),aberto:c.pontos.map(()=>0),q:c.pontos.map(()=>quebrados([0,0,0,1]))};
   });
   // Onde o cabelo bate: esfera {o,p,r} ou cápsula {o,p,o2,p2,r}, com pontos em repouso. Várias
   // mechas dividem a mesma forma, então cada uma é levada para a pose uma vez por quadro.
   const formas=new Map();for(const e of estado)e.formas=(e.bate??[]).map(b=>{if(!formas.has(b))formas.set(b,{b,osso:rig.get(b.o),osso2:b.p2?rig.get(b.o2??b.o):null,A:[0,0,0],B:b.p2?[0,0,0]:null,r:b.r,tras:b.tras});return formas.get(b)});
-  const listaFormas=[...formas.values()],alvo=[0,0,0],q=[0,0,0,1];
+  const listaFormas=[...formas.values()],alvo=[.5,.5,.5],q=[.5,.5,.5,.5],q0=[.5,.5,.5,.5];
   let pronto=false,ax=0,az=0,ag=0,ah=0;
-  const giroDe=m=>{// quatérnio do osso a partir da matriz (sem escala)
+  const giroDe=(o,m)=>{// quatérnio do osso a partir da matriz (sem escala), escrito em "o"
     const s=Math.sqrt(m[0]*m[0]+m[1]*m[1]+m[2]*m[2])||1,a=m[0]/s,b=m[1]/s,c=m[2]/s,d=m[4],e=m[5],f=m[6],s2=Math.sqrt(d*d+e*e+f*f)||1,g=m[8],h=m[9],i=m[10],s3=Math.sqrt(g*g+h*h+i*i)||1;
-    const m11=e/s2,m22=i/s3,t=a+m11+m22;let q;
-    if(t>0){const r=Math.sqrt(t+1)*2;q=[(f/s2-h/s3)/r,(g/s3-c)/r,(b-d/s2)/r,r/4]}
-    else if(a>m11&&a>m22){const r=Math.sqrt(1+a-m11-m22)*2;q=[r/4,(d/s2+b)/r,(g/s3+c)/r,(f/s2-h/s3)/r]}
-    else if(m11>m22){const r=Math.sqrt(1+m11-a-m22)*2;q=[(d/s2+b)/r,r/4,(h/s3+f/s2)/r,(g/s3-c)/r]}
-    else{const r=Math.sqrt(1+m22-a-m11)*2;q=[(g/s3+c)/r,(h/s3+f/s2)/r,r/4,(b-d/s2)/r]}
-    return unit(q);
+    const m11=e/s2,m22=i/s3,t=a+m11+m22;let x,y,z,w;
+    if(t>0){const r=Math.sqrt(t+1)*2;x=(f/s2-h/s3)/r;y=(g/s3-c)/r;z=(b-d/s2)/r;w=r/4}
+    else if(a>m11&&a>m22){const r=Math.sqrt(1+a-m11-m22)*2;x=r/4;y=(d/s2+b)/r;z=(g/s3+c)/r;w=(f/s2-h/s3)/r}
+    else if(m11>m22){const r=Math.sqrt(1+m11-a-m22)*2;x=(d/s2+b)/r;y=r/4;z=(h/s3+f/s2)/r;w=(g/s3-c)/r}
+    else{const r=Math.sqrt(1+m22-a-m11)*2;x=(g/s3+c)/r;y=(h/s3+f/s2)/r;z=r/4;w=(b-d/s2)/r}
+    const k=1/(Math.sqrt(x*x+y*y+z*z+w*w)||1);o[0]=x*k;o[1]=y*k;o[2]=z*k;o[3]=w*k;
   };
   const ponto=(o,m,p)=>{const x=p[0],y=p[1],z=p[2];o[0]=m[0]*x+m[4]*y+m[8]*z+m[12];o[1]=m[1]*x+m[5]*y+m[9]*z+m[13];o[2]=m[2]*x+m[6]*y+m[10]*z+m[14];return o};
 
@@ -3439,7 +3495,7 @@ function molas(rig,cadeias,total,saia=null,pontas=null){
     const passos=Math.min(4,Math.max(1,Math.ceil(dt*110))),h=dt/passos;
     const fecha=Math.exp(-h*9);
     for(const e of estado){
-      const pele0=e.osso.skin,q0=giroDe(e.osso.world);
+      const pele0=e.osso.skin;giroDe(q0,e.osso.world);
       if(!pronto)for(let i=0;i<e.n;i++)ponto(e.x[i],pele0,e.pontos[i]);
       const segue=e.inercia??.62;
       for(let i=1;i<e.n;i++){// inércia do passeio e do giro
@@ -3504,7 +3560,7 @@ function molas(rig,cadeias,total,saia=null,pontas=null){
           const forca=ex*ex+ez*ez,sai=forca>1e-12?(v[0]*ex+v[2]*ez)/forca:0;
           if(sai>0){v[0]-=.8*sai*ex;v[2]-=.8*sai*ez}
           const lim=9,sp=Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);if(sp>lim){v[0]*=lim/sp;v[1]*=lim/sp;v[2]*=lim/sp}
-          girar(p[0]-de[0],p[1]-de[1],p[2]-de[2]);const t=e.q[i];t[0]=q[0];t[1]=q[1];t[2]=q[2];t[3]=q[3];
+          girar(p,de);const t=e.q[i];t[0]=q[0];t[1]=q[1];t[2]=q[2];t[3]=q[3];
         }
       }
     }
@@ -3512,9 +3568,9 @@ function molas(rig,cadeias,total,saia=null,pontas=null){
     gravar();
     const m=arma??maoR.skin,o=(total-1)*16;for(let k=0;k<16;k++)pele[o+k]=m[k];
   }
-  // q = (giro que leva "alvo" até (x,y,z)) · q
-  function girar(x,y,z){
-    const la=Math.sqrt(alvo[0]*alvo[0]+alvo[1]*alvo[1]+alvo[2]*alvo[2]),lb=Math.sqrt(x*x+y*y+z*z),ka=1/(la||1),kb=1/(lb||1),a=alvo[0]*ka,b=alvo[1]*ka,c=alvo[2]*ka,d=x*kb,e=y*kb,f=z*kb,co=a*d+b*e+c*f;
+  // q = (giro que leva "alvo" até a direção de "de" para "p") · q
+  function girar(P,de){
+    const x=P[0]-de[0],y=P[1]-de[1],z=P[2]-de[2],la=Math.sqrt(alvo[0]*alvo[0]+alvo[1]*alvo[1]+alvo[2]*alvo[2]),lb=Math.sqrt(x*x+y*y+z*z),ka=1/(la||1),kb=1/(lb||1),a=alvo[0]*ka,b=alvo[1]*ka,c=alvo[2]*ka,d=x*kb,e=y*kb,f=z*kb,co=a*d+b*e+c*f;
     let gx,gy,gz,gw;
     if(co<-.9999999){const r=axis(cross([a,b,c],Math.abs(a)<.8?X:Y),Math.PI);gx=r[0];gy=r[1];gz=r[2];gw=r[3]}
     else{gx=b*f-c*e;gy=c*d-a*f;gz=a*e-b*d;gw=1+co;const k=1/(Math.sqrt(gx*gx+gy*gy+gz*gz+gw*gw)||1);gx*=k;gy*=k;gz*=k;gw*=k}
@@ -3545,8 +3601,8 @@ return {molas};
 const M24=(()=>{
 // Mão no punho, pé no apoio, dedo no teclado: dobra o braço ou a perna até a ponta chegar no lugar.
 // Vale por cima de qualquer pose, com peso de 0 a 1, no espaço do personagem.
-const {twoBone}=M20;
-const {X,Y,Z,add,sub,mul,dot,len,unit,clamp,cross,conj,qmul,turn,axis,slerp}=M0;
+const {X,sub,mul,dot,unit,clamp,cross}=M0;
+const {tres,canal3,soma,tira,vezes,cruz,unidade,tamanho,giro,contra,junta,vira,desliza,dosEixos,moldura,dobrar,girarOsso}=M2;
 // quatérnio a partir de três eixos (colunas)
 function deEixos(x,y,z){
   const [a,b,c]=x,[d,e,f]=y,[g,h,i]=z,t=a+e+i;let q;
@@ -3556,24 +3612,23 @@ function deEixos(x,y,z){
   else{const s=Math.sqrt(1+i-a-e)*2;q=[(g+c)/s,(h+f)/s,s/4,(b-d)/s]}
   return unit(q);
 }
-const giroDe=m=>deEixos(unit([m[0],m[1],m[2]]),unit([m[4],m[5],m[6]]),unit([m[8],m[9],m[10]])),em=m=>[m[12],m[13],m[14]];
-// −Y ao longo do osso e X no eixo da dobra
-const molde=(d,e)=>{const y=mul(d,-1);let x=sub(e,mul(y,dot(e,y)));x=unit(len(x)<1e-6?cross(Math.abs(y[1])<.9?Y:Z,y):x);return deEixos(x,y,cross(x,y))};
+const giroDe=m=>dosEixos(unidade(canal3(m,0)),unidade(canal3(m,4)),unidade(canal3(m,8)));
 // Mão em volta de um punho: "dentro" aponta para o polegar e "dedos" para onde eles vão.
 function maoEm(lado,dentro,dedos){const z=unit(dentro),f=unit(sub(dedos,mul(z,dot(dedos,z)))),y=mul(f,-1);return deEixos(cross(y,z),y,z)}
-const PALMA=(s,k)=>[-s*.019*k,-.084*k,0];// k: tamanho da mão
+const PALMA=(s,k)=>tres(-s*.019*k,-.084*k,0);// k: tamanho da mão
+const DOBRA={meio:null,fim:null};
 // osso: 'handR', 'handL', 'footR' ou 'footL'. alvo: centro da palma ou o tornozelo. polo: para onde vai o cotovelo ou joelho.
-function alcancar(rig,{osso,alvo,giro=null,polo,peso=1}){
+function alcancar(rig,{osso,alvo,giro:pede=null,polo,peso=1}){
   if(!(peso>.001))return;
   const braco=osso[0]==='h',A=osso.at(-1),s=A==='R'?-1:1,C=rig.get((braco?'arm':'thigh')+A),B=rig.get((braco?'forearm':'shin')+A),P=rig.get(osso);
-  const Wp=giroDe(rig.bones[C.parentIndex].world),S=em(C.world),a=B.length,b=P.length,lim=(a+b)*.995;
-  let T=braco&&giro?sub(alvo,turn(giro,PALMA(s,rig.porte?.mao??1))):alvo;const d=sub(T,S),l=len(d);if(l>lim)T=add(S,mul(d,lim/l));
-  const ik=twoBone(S,T,polo,a,b,2.75).pose,e=cross(sub(ik[2],S),polo),dobra=unit(braco?e:mul(e,-1));
-  const Wc=qmul(molde(unit(sub(ik[1],ik[0])),dobra),conj(molde(B.axis,X)));let Wb=qmul(molde(unit(sub(ik[2],ik[1])),dobra),conj(molde(P.axis,X)));
-  let Q=giro??Wb;
-  if(braco&&giro){const r=qmul(conj(Wb),Q),g=2*Math.atan2(dot(r,[...P.axis,0]),r[3]),k=clamp(Math.atan2(Math.sin(g),Math.cos(g)),-2.3,2.3);Wb=qmul(Wb,axis(P.axis,k*.58))}
-  const por=(o,pai,W)=>{const c=o.currentLocal,q=qmul(conj(pai),W);o.currentLocal={...c,q:peso>=1?q:slerp(c.q,q,peso)}};
-  por(C,Wp,Wc);por(B,Wc,Wb);if(giro)por(P,Wb,Q);
+  const Wp=giroDe(rig.bones[C.parentIndex].world),S=canal3(C.world,12),a=B.length,b=P.length,lim=(a+b)*.995;
+  let T=braco&&pede?tira(alvo,vira(pede,PALMA(s,rig.porte?.mao??1))):alvo;const d=tira(T,S),l=tamanho(d);if(l>lim)T=soma(S,vezes(d,lim/l));
+  dobrar(DOBRA,S,T,polo,a,b,2.75);const {meio,fim}=DOBRA,e=cruz(tira(fim,S),polo),dobra=unidade(braco?e:vezes(e,-1));
+  const Wc=junta(moldura(unidade(tira(meio,S)),dobra),contra(moldura(B.axis,X)));let Wb=junta(moldura(unidade(tira(fim,meio)),dobra),contra(moldura(P.axis,X)));
+  const Q=pede??Wb,u=P.axis;
+  if(braco&&pede){const r=junta(contra(Wb),Q),g=2*Math.atan2(r[0]*u[0]+r[1]*u[1]+r[2]*u[2]+r[3]*0,r[3]),k=clamp(Math.atan2(Math.sin(g),Math.cos(g)),-2.3,2.3);Wb=junta(Wb,giro(u,k*.58))}
+  const por=(o,pai,W)=>{const q=junta(contra(pai),W);girarOsso(o,peso>=1?q:desliza(o.currentLocal.q,q,peso))};
+  por(C,Wp,Wc);por(B,Wc,Wb);if(pede)por(P,Wb,Q);
 }
 
 return {deEixos,maoEm,alcancar};
@@ -3583,13 +3638,13 @@ const M25=(()=>{
 // Rachel Sinclair sobre o Modelo 1 (base feminina) do Character Engine.
 // Cabelo castanho escuro, cacheado e volumoso até o quadril; olhos dourados; brincos
 // e colar de prata. Quatro trajes: Horizonte (o dos sprites), Neon, Moletom e pijama.
-const {bodyField,feminine}=M6;
+const {bodyField,feminine}=M7;
 const {smooth,mix,clamp}=M0;
-const {curva,atelie,peleAVista,semente}=M8;
-const {amostra,raioDe,cranioF : cranio}=M9;
-const {silhueta,FORMAS}=M10;
-const {M}=M13;
-const {compactar,peca}=M14;
+const {curva,atelie,peleAVista,semente}=M9;
+const {amostra,raioDe,cranioF : cranio}=M10;
+const {silhueta,FORMAS}=M11;
+const {M}=M14;
+const {compactar,peca}=M15;
 
 const TAU=Math.PI*2,MODELO='base-01';
 const PELE=[1,.835,.735],OURO=[.84,.53,.15],prata=[.62,.63,.70];
@@ -3791,10 +3846,11 @@ return {trajes,cadeiasRachel,cabeloRachel,trajeRachel,cabecaRachel};
 const M26=(()=>{
 // A jogadora: corpo, técnica de movimento e molas do Character Engine, sem luta.
 // Anda de mãos livres, pula, senta, deita e acorda (encenação por chaves de pose).
-const {fk}=M2;
-const {handState,grasp}=M19;
-const {slerp,mix,clamp,smooth,axis,qmul,turn,trs,X,Y,Z}=M0;
-const {porteDe,apoiar}=M12;
+const {fk}=M3;
+const {handState,grasp}=M20;
+const {slerp,mix,clamp,smooth,axis,qmul,X,Y,Z,identity}=M0;
+const {junta,desliza,ypr,girarOsso}=M2;
+const {porteDe,apoiar}=M13;
 const {corpo,curto,pose,onde,avancoEm}=M22;
 const {andarComMassa,solto,musculo}=M21;
 const {molas}=M23;
@@ -3843,13 +3899,11 @@ const acha=k=>{let a=0,b=1;for(let i=0;i<14;i++){const m=(a+b)/2;if(m*m*(3-2*m)<
 const DEDOS=/^(index|middle|ring|little|pinky|thumb|finger)/;
 // Aplica a pose sobre o esqueleto com peso w (0 = técnica normal, 1 = só a pose). "raiz" conta da
 // bacia do molde (.69): é a altura do assento ou da cama. O chão, quem acerta é "apoiar".
-const PARADO=[0,0,0,1];
 function aplicarPose(rig,P,w){
-  const giros=id=>id==='pelvis'?qmul(P.giro,P.j.pelvis??PARADO):P.j[id]??PARADO,bacia=[P.raiz[0],.69+P.raiz[1],P.raiz[2]];bacia[1]+=apoiar(rig,giros,bacia,turn,qmul);
-  for(const b of rig.bones){
-    if(b.id==='root'||DEDOS.test(b.id))continue;
-    const q=giros(b.id),t=bacia;
-    const c=b.currentLocal;b.currentLocal={...c,q:w>=1?q:slerp(c.q,q,w),t:b.id==='pelvis'?(w>=1?t:c.t.map((v,i)=>mix(v,t[i],w))):c.t};
+  const J=P.j,W=junta(P.giro,J.pelvis??identity),t=rig.bacia??=[.5,.5,.5];t[0]=P.raiz[0];t[1]=.69+P.raiz[1];t[2]=P.raiz[2];t[1]+=apoiar(rig,J,W,t);
+  for(const b of rig.posaveis??=rig.bones.filter(b=>b.id!=='root'&&!DEDOS.test(b.id))){
+    const pelve=b.id==='pelvis',q=pelve?W:J[b.id]??identity,c=b.currentLocal;girarOsso(b,w>=1?q:desliza(c.q,q,w));
+    if(pelve){if(w<1)for(let i=0;i<3;i++)t[i]=mix(c.t[i],t[i],w);c.t=t}
   }
 }
 
@@ -3869,7 +3923,7 @@ function jogadora(x,z,giro=0,quem={}){
   h.mudarRaiz=(a,b,g)=>{fios.mudarRaiz(a,b,g);h.por(a,b,g)};
   // toca uma lista de poses; "fim" recebe o aviso quando acaba. segura = fica na última.
   // Se já havia uma encenação, a nova parte da pose em que o corpo está, sem passar por "em pé".
-  let ultima=null;
+  let ultima=null;const pega=[0,0],corpoVai={armado:0,saca:0,estica:0,palma:0,aFrente:0,aLado:0,ar:false,vel:0,curva:0,vy:0,guarda:false,pousou:false,impacto:0,trilha:false},corpoPosa={trilha:null,quando:0,ar:false,olhar:null,altura:0,agacha:0,pega},fiosVao={x:0,z:0,giro:0,altura:0,vento:0,tempo:0,arma:null};
   h.encenar=(poses,{entra=.25,sai=.45,segura=false,ritmo=1}={})=>new Promise(ok=>{const v=h.encena;h.encena={L:poses,t:0,entra,sai,segura,ritmo,ok,dura:poses.at(-1).em,de:v&&ultima&&h.w>.01?{P:ultima,w:h.w}:null};v?.ok?.();v?.ok2?.()});
   h.soltarPose=()=>new Promise(ok=>{if(!h.encena)return ok();h.encena.segura=false;h.encena.t=Math.max(h.encena.t,h.encena.dura);h.encena.ok2=ok});
   h.falar=t=>{fala=t};
@@ -3903,7 +3957,7 @@ function jogadora(x,z,giro=0,quem={}){
     vira.x=curto(h.giro-h.yaw);musculo(vira,0,h.trilha?7:3.6,dt);h.giro=h.yaw+vira.x;
     curvaS+=(clamp(curto(h.giro-g0)/dt,-7,7)-curvaS)*(1-Math.exp(-dt*14));
     const f0=tec.estado.fase;
-    tec.mover(dt,{armado:h.armado,saca:0,estica:0,palma:0,aFrente:aF,aLado:aL,ar:h.noAr,vel:h.trilha?0:Math.min(h.vel,andou/dt+.2)/tamanho,curva:curvaS,vy:h.vy,guarda:h.guarda,pousou,impacto,trilha:!!h.trilha});
+    const o=corpoVai;o.armado=h.armado;o.aFrente=aF;o.aLado=aL;o.ar=h.noAr;o.vel=h.trilha?0:Math.min(h.vel,andou/dt+.2)/tamanho;o.curva=curvaS;o.vy=h.vy;o.guarda=h.guarda;o.pousou=pousou;o.impacto=impacto;o.trilha=!!h.trilha;tec.mover(dt,o);
     const f1=tec.estado.fase;h.pisou=!h.noAr&&h.vel>.3&&(f1<f0||(f0<.5&&f1>=.5));h.pousou=pousou;
     const y=chaoEm?chaoEm(h.x,h.z):0;h.chao+=(y-h.chao)*(1-Math.exp(-dt*18));
     return andou;
@@ -3914,24 +3968,25 @@ function jogadora(x,z,giro=0,quem={}){
     const dt=Math.min(tempo,.05);relogio+=tempo;let olhar=null;
     if(h.olhar&&!h.encena&&h.olhar!==h){const a=curto(Math.atan2(h.olhar.x-h.x,h.olhar.z-h.z)-h.giro);if(Math.abs(a)<1.7)olhar=a}
     h.maoW+=((h.mao?1:0)-h.maoW)*(1-Math.exp(-dt*11));if(h.maoW<.004&&!h.mao)h.maoW=0;
-    tec.posar(dt,{trilha:h.trilha,quando:h.quando,ar:h.noAr&&!h.trilha,olhar,altura:0,agacha:h.agacha,pega:[Math.max(h.pega[0],h.maoW*(maoVelha?.pega?.[0]??1)),Math.max(h.pega[1],h.maoW*(maoVelha?.pega?.[1]??0))]});
+    const o=corpoPosa;o.trilha=h.trilha;o.quando=h.quando;o.ar=h.noAr&&!h.trilha;o.olhar=olhar;o.agacha=h.agacha;pega[0]=Math.max(h.pega[0],h.maoW*(maoVelha?.pega?.[0]??1));pega[1]=Math.max(h.pega[1],h.maoW*(maoVelha?.pega?.[1]??0));tec.posar(dt,o);
     const e=h.encena;let P=null;
     if(e){
-      e.t+=tempo*e.ritmo;P=lerPoses(e.L,Math.min(e.t,e.dura));
+      // Chegou na última pose: ela é a mesma até o fim, então não é refeita a cada quadro.
+      e.t+=tempo*e.ritmo;P=e.ficou??lerPoses(e.L,Math.min(e.t,e.dura));if(e.t>=e.dura)e.ficou=P;
       if(e.t>=e.dura&&e.ok){e.ok();e.ok=null}
       const entrou=smooth(0,1,e.entra?e.t/e.entra:1);if(e.de)P=cruzarPoses(e.de.P,P,entrou);
       const w=(e.de?mix(e.de.w,1,entrou):entrou)*(e.segura?1:1-smooth(e.dura,e.dura+e.sai,e.t));h.w=w;ultima=P;
       if(w>0)aplicarPose(rig,P,w);
       if(!e.segura&&e.t>e.dura+e.sai){h.encena=null;e.ok2?.()}
     }else{h.w=0;ultima=null}
-    if(h.maoW>0&&maoVelha){const g=smooth(0,1,h.gole),A=maoVelha.j,B=maoVelha.gole??A,id=[0,0,0,1];
-      for(const b of rig.bones){const a=A[b.id],q=B[b.id];if(!a&&!q)continue;const alvo=a&&q?slerp(a,q,g):a?a:slerp(b.currentLocal.q,q,g);b.currentLocal={...b.currentLocal,q:slerp(b.currentLocal.q,alvo??id,h.maoW)}}}
+    if(h.maoW>0&&maoVelha){const g=smooth(0,1,h.gole),A=maoVelha.j,B=maoVelha.gole??A;
+      for(const b of rig.bones){const a=A[b.id],q=B[b.id];if(!a&&!q)continue;const c=b.currentLocal,alvo=a&&q?desliza(a,q,g):a?a:desliza(c.q,q,g);girarOsso(b,desliza(c.q,alvo,h.maoW))}}
     // giros por cima da pose, em graus: cabeça que acompanha alguém, peito que respira, pé que balança
-    const V=h.extra;if(V)for(const id in V){const b=rig.get(id),v=V[id];if(v[0]||v[1]||v[2])b.currentLocal={...b.currentLocal,q:qmul(b.currentLocal.q,ORDEM(v[0],v[1],v[2]))}}
-    const F=h.firmes;if(F){fk(rig,trs([0,0,0]));for(const f of F)alcancar(rig,f)}
-    if(e||F||V||h.maoW>0||h.raiz)fk(rig,h.raiz??trs([0,0,0]));
+    const V=h.extra;if(V)for(const id in V){const b=rig.get(id),v=V[id];if(v[0]||v[1]||v[2])girarOsso(b,junta(b.currentLocal.q,ypr((v[0]??0)*G,(v[1]??0)*G,(v[2]??0)*G)))}
+    const F=h.firmes;if(F){fk(rig);for(const f of F)alcancar(rig,f)}
+    if(e||F||V||h.maoW>0||h.raiz)fk(rig,h.raiz??undefined);
     // a cama ou o sofá seguram o cabelo: "piso" sobe junto
-    fios.passo(dt,{x:h.x,z:h.z,giro:h.giro,altura:-(h.piso??0),vento,tempo:relogio,arma:null});
+    const s=fiosVao;s.x=h.x;s.z=h.z;s.giro=h.giro;s.altura=-(h.piso??0);s.vento=vento;s.tempo=relogio;fios.passo(dt,s);
     const m=fios.pele;for(let i=0;i<total;i++){const o=i*16,q=i*12;linhas[q]=m[o];linhas[q+1]=m[o+4];linhas[q+2]=m[o+8];linhas[q+3]=m[o+12];linhas[q+4]=m[o+1];linhas[q+5]=m[o+5];linhas[q+6]=m[o+9];linhas[q+7]=m[o+13];linhas[q+8]=m[o+2];linhas[q+9]=m[o+6];linhas[q+10]=m[o+10];linhas[q+11]=m[o+14]}
     piscar-=tempo;if(piscar<-.16)piscar=2+3.2*Math.abs(Math.sin(relogio*3.7));
     const pi=piscar<0?Math.sin(clamp(-piscar/.16,0,1)*Math.PI):0;h.pisca=Math.max(pi,P?P.fecha*h.w:0,h.rosto?.fecha??0);
@@ -3947,7 +4002,7 @@ return {jeitoRachel,FICHA,velDe,poseDeJuntas,lerPoses,cruzarPoses,aplicarPose,jo
 // src/pecas/letreiros.mjs
 const M27=(()=>{
 // Todos os letreiros do jogo, escritos uma vez numa folha só, na hora em que abre.
-const {T}=M11;
+const {T}=M12;
 const L=(id,texto,cor='#ffffff',op={})=>({id,texto,cor,...op});
 const lista=[
   L('horizon','PROJECT HORIZON','#e9dcff',{sub:'ECHOES OF TOMORROW'}),L('rachel','RACHEL SINCLAIR','#e6d2ff'),
@@ -3998,7 +4053,7 @@ return {lista,pintarLetreiros,escrever,proporcao};
 const M28=(()=>{
 // Carros de Nexus Prime e Nova Prime. A frente olha para +Z. A lataria (parte 9) recebe a cor de
 // cada cópia; as rodas são outra peça, para girar sem mexer no resto.
-const {T,clarear}=M11;
+const {T,clarear}=M12;
 const {escrever}=M27;
 const TAU=Math.PI*2,PRETO=[.085,.080,.12],VIDRO=[.10,.13,.24],CROMO=[.70,.72,.82];
 // Desenha a carroceria por fatias ao longo do comprimento: cada fatia é um contorno
@@ -4095,7 +4150,7 @@ return {casco,carros,medidasCarro};
 const M29=(()=>{
 // Motos. A frente olha para +Z e o chão é y=0. Partes: 6 inclina com a curva, 7 é a roda girando,
 // 8 é o descanso lateral (some quando a "fase" passa de meio) e 10 recebe a cor de cada cópia.
-const {T}=M11;
+const {T}=M12;
 const {casco}=M28;
 const {escrever}=M27;
 const TAU=Math.PI*2,PRETO=[.085,.080,.12],GRAFITE=[.20,.19,.27],CROMO=[.74,.75,.85],OURO=[.93,.70,.36],COURO=[.17,.14,.22],ROXO=[.42,.165,.70],LILAS=[.60,.28,1],VIDRO=[.16,.12,.30];
@@ -4281,9 +4336,9 @@ return {sentadaNaMoto,pontosDaMoto,LADO,ATRAS,PARADA,naPose,subida,descida,pesos
 const M31=(()=>{
 // Os movimentos do povo, gravados uma vez e tocados pela placa de vídeo: cada linha da
 // textura é um quadro com todos os ossos. Assim uma multidão não pesa no processador.
-const {fk,socket}=M2;
-const {porteDe}=M12;
-const {handState,grasp}=M19;
+const {fk,socket}=M3;
+const {porteDe}=M13;
+const {handState,grasp}=M20;
 const {trs,mix,axis,Z}=M0;
 const {corpo}=M22;
 const {jeitoRachel,poseDeJuntas,lerPoses,aplicarPose}=M26;
@@ -4350,7 +4405,7 @@ function gravar(homem){
 }
 function aplicarParcial(rig,p,tudo,soCitadas){
   if(tudo)return aplicarPose(rig,p,1);
-  const guarda=new Map(rig.bones.map(b=>[b.id,b.currentLocal]));aplicarPose(rig,p,1);
+  const guarda=new Map(rig.bones.map(({id,currentLocal:c})=>[id,{t:c.t.slice(),q:c.q.slice(),s:c.s}]));aplicarPose(rig,p,1);
   for(const b of rig.bones)if(!(b.id in p.j)&&(soCitadas||b.id!=='head'))b.currentLocal=guarda.get(b.id);
 }
 
@@ -4361,15 +4416,15 @@ const M32=(()=>{
 // Makoto sobre o Modelo 2 (base masculina) do Character Engine, sem mudar corpo nem rosto.
 // Cabelo preto curto e bagunçado com fios na frente dos olhos, óculos redondos finos, camiseta
 // larga com faixas verdes, calça cargo preta e tênis branco e verde. Calmo: quase não balança.
-const {bodyField,headField}=M6;
-const {masculine}=M5;
+const {bodyField,headField}=M7;
+const {masculine}=M6;
 const {smooth,mix,clamp}=M0;
-const {curva,atelie,peleAVista,semente}=M8;
-const {amostra,raioDe,cranio}=M9;
-const {silhueta}=M10;
+const {curva,atelie,peleAVista,semente}=M9;
+const {amostra,raioDe,cranio}=M10;
+const {silhueta}=M11;
 const {pose,onde}=M22;
-const {M}=M13;
-const {compactar,peca}=M14;
+const {M}=M14;
+const {compactar,peca}=M15;
 
 const TAU=Math.PI*2,MODELO='base-02';
 const PELE=[1,.850,.765],PRETO=[.118,.116,.130],BRANCO=[.930,.925,.915],ESCURO=[.115,.300,.205],MEDIO=[.330,.560,.265],GRAFITE=[.150,.148,.165];
@@ -4550,14 +4605,14 @@ return {jeitoMakoto,fichaMakoto,cadeiasMakoto,cabecaMakoto,trajeMakoto};
 const M33=(()=>{
 // Costura fina: o cabelo em mechas, os óculos e a roupa sob medida de quem aparece de perto (a família
 // do Makoto, os heróis, os Corrompidos). Cada pessoa escolhe as peças no arquivo dela.
-const {bodyField,headField,shape}=M6;
+const {bodyField,headField,shape}=M7;
 const {smooth,mix,clamp}=M0;
-const {curva,peleAVista,semente}=M8;
-const {amostra,raioDe}=M9;
-const {silhueta}=M10;
-const {M}=M13;
-const {compactar,peca}=M14;
-const {ferramentas}=M17;
+const {curva,peleAVista,semente}=M9;
+const {amostra,raioDe}=M10;
+const {silhueta}=M11;
+const {M}=M14;
+const {compactar,peca}=M15;
+const {ferramentas}=M18;
 const mix3=(a,b,k)=>a.map((v,i)=>mix(v,b[i],k));
 const TAU=Math.PI*2;
 const onda=(x,k)=>Math.sin(x)*k;
@@ -4765,13 +4820,13 @@ return {mix3,TAU,vezes,entre,naCabeca,noTronco,curta,longa,cabeleira,maduro,estr
 const M34=(()=>{
 // A família do Makoto: pai, mãe e as duas irmãs, cada um pela sua folha de referência. São pessoas
 // únicas, com cabelo, roupa e corpo só delas: ficam fora do povo que anda pela cidade.
-const {shape}=M6;
+const {shape}=M7;
 const {smooth,mix,clamp}=M0;
-const {atelie,curva,semente}=M8;
-const {cranio,cranioF}=M9;
-const {FORMAS}=M10;
-const {M}=M13;
-const {compactar,peca}=M14;
+const {atelie,curva,semente}=M9;
+const {cranio,cranioF}=M10;
+const {FORMAS}=M11;
+const {M}=M14;
+const {compactar,peca}=M15;
 const {jeitoMakoto,fichaMakoto}=M32;
 const {jeitoRachel,FICHA : fichaRachel}=M26;
 const {mix3,TAU,vezes,naCabeca,noTronco,curta,longa,cabeleira,maduro,estreito,oculos,ao,deFora,costura,presa}=M33;
@@ -5008,13 +5063,13 @@ return {FAMILIA};
 const M35=(()=>{
 // Os três da A.E.G.I.S.: Crane, Reika Seo-jin e Kasumi Rei, cada um pela sua folha de referência.
 // Adultos de corpo comum e traje de combate bem fechado. As armas ficam em gente/armas.mjs.
-const {shape}=M6;
+const {shape}=M7;
 const {smooth,mix,clamp}=M0;
-const {atelie,curva}=M8;
-const {cranio,cranioF,amostra}=M9;
-const {FORMAS}=M10;
-const {M}=M13;
-const {compactar,peca}=M14;
+const {atelie,curva}=M9;
+const {cranio,cranioF,amostra}=M10;
+const {FORMAS}=M11;
+const {M}=M14;
+const {compactar,peca}=M15;
 const {jeitoMakoto,fichaMakoto}=M32;
 const {jeitoRachel,FICHA : fichaRachel}=M26;
 const {mix3,TAU,vezes,curta,longa,cabeleira,maduro,estreito,ao,deFora,costura,presa,aba}=M33;
@@ -5281,12 +5336,12 @@ return {HEROIS};
 const M36=(()=>{
 // O repórter do plantão: terno azul bem passado, gravata vermelha, bigode aparado e um topete que não
 // sai do lugar nem quando ele perde a paciência com a equipe.
-const {shape}=M6;
+const {shape}=M7;
 const {smooth,mix}=M0;
-const {atelie,curva}=M8;
-const {cranio,amostra}=M9;
-const {M}=M13;
-const {compactar,peca}=M14;
+const {atelie,curva}=M9;
+const {cranio,amostra}=M10;
+const {M}=M14;
+const {compactar,peca}=M15;
 const {jeitoMakoto,fichaMakoto}=M32;
 const {TAU,vezes,curta,cabeleira,maduro,estreito,noRosto,costura,ao}=M33;
 const PELE=[1,.835,.725],AZUL=[.150,.225,.500],BRANCO=[.95,.95,.98],VERMELHO=[.860,.130,.170],OURO=[.93,.74,.34];
@@ -5356,17 +5411,17 @@ const M37=(()=>{
 // Os Corrompidos. Três moldes leves para os comuns (cores e estragos mudam pela paleta) e os dois
 // chefes da folha de referência, costurados com o mesmo cuidado dos heróis. Pele cinza rachada,
 // olhos acesos e o sorriso largo são pintados pelo desenhista de gente (nucleo/tintas.mjs).
-const {bodyField,shape,makeHead}=M6;
-const {surface}=M3;
-const {bind}=M7;
+const {bodyField,shape,makeHead}=M7;
+const {surface}=M4;
+const {bind}=M8;
 const {smooth,mix,clamp}=M0;
-const {atelie,curva,peleAVista}=M8;
-const {cranio,cranioF,raioDe}=M9;
-const {silhueta,FORMAS}=M10;
-const {M}=M13;
-const {compactar,peca}=M14;
-const {ferramentas,olhosLeves}=M17;
-const {P,k}=M15;
+const {atelie,curva,peleAVista}=M9;
+const {cranio,cranioF,raioDe}=M10;
+const {silhueta,FORMAS}=M11;
+const {M}=M14;
+const {compactar,peca}=M15;
+const {ferramentas,olhosLeves}=M18;
+const {P,k}=M16;
 const {jeitoMakoto,fichaMakoto}=M32;
 const {jeitoRachel,FICHA : fichaRachel}=M26;
 const {mix3,TAU,vezes,curta,longa,cabeleira,maduro,estreito,ao,costura,aba}=M33;
@@ -5621,9 +5676,9 @@ const M38=(()=>{
 // onde a arma aponta (sai pelo polegar) e -Y é o lado dos nós dos dedos (o fio, o cano, a frente do arco).
 // Uma arma tem até quatro ossos: base, corda (puxa o arco), flecha (aparece quando está no arco) e lume.
 const {mix}=M0;
-const {atelie,curva}=M8;
-const {M}=M13;
-const {compactar}=M14;
+const {atelie,curva}=M9;
+const {M}=M14;
+const {compactar}=M15;
 const OSSOS_ARMA=['base','corda','flecha','lume'];
 const rigArma={bones:OSSOS_ARMA.map(id=>({id}))};
 const TAU=Math.PI*2,ACO=[.27,.27,.31],FIO=[.70,.71,.78],PRETO=[.115,.112,.130],PRATA=[.76,.77,.83],BRANCO=[.92,.93,.97],LARANJA=[1,.50,.06],GELO=[.42,.80,1],ROXO=[.62,.32,1],RUBRO=[1,.12,.10],MADEIRA=[.26,.16,.12];
@@ -6040,11 +6095,11 @@ const M42=(()=>{
 // A oficina faz o trabalho pesado que não precisa da tela: grava os movimentos do povo e
 // modela as pessoas. Roda em segundo plano (veja nucleo/equipe.mjs) ou, sem isso, aqui mesmo.
 // Só pode usar módulos que não tocam na página: o montador leva este pedaço inteiro para o Worker.
-const {makeRig}=M2;
-const {moldar,ehHomem}=M17;
-const {porteDe}=M12;
+const {makeRig}=M3;
+const {moldar,ehHomem}=M18;
+const {porteDe}=M13;
 const {gravar}=M31;
-const {partesDoCorpo}=M14;
+const {partesDoCorpo}=M15;
 const {trajeRachel,cabecaRachel}=M25;
 const {trajeMakoto,cabecaMakoto}=M32;
 const {FAMILIA}=M34;
@@ -6182,8 +6237,8 @@ const M44=(()=>{
 // Desenha uma cena: sombra do sol, mundo, contornos, pessoas, transparências e brilho.
 // Só a cena atual existe na placa de vídeo; ao trocar de mapa a anterior é solta.
 const {programa,guardarMalha,ligarInstancias,textura,folha}=M43;
-const {mundoV,mundoF,sombraF,genteV,genteF,telaV,claraoF,borraF,fimF}=M13;
-const {FORMATO,PASSO}=M11;
+const {mundoV,mundoF,sombraF,genteV,genteF,telaV,claraoF,borraF,fimF}=M14;
+const {FORMATO,PASSO}=M12;
 const {GENTE_PASSO}=M40;
 
 const INCLINA=.53;// a mesma inclinação de câmera do modelo
@@ -6615,7 +6670,7 @@ return {ritmo,nitidez};
 const M48=(()=>{
 // Móveis do apartamento e das lojas. Cada função desenha na obra "o" e registra na
 // cena "c" a colisão, a luz e o que dá para tocar. A frente do móvel olha para +Z.
-const {T,clarear,misturar,sorte}=M11;
+const {T,clarear,misturar,sorte}=M12;
 const COR={parede:[.800,.785,.875],paredeE:[.330,.300,.450],grafite:[.165,.150,.235],preto:[.110,.100,.160],branco:[.93,.92,.97],roxo:[.42,.27,.62],lilas:[.70,.58,.90],neon:[.74,.44,1],azul:[.42,.66,1],rosa:[1,.46,.80],quente:[1,.76,.46],
   metal:[.60,.60,.70],ouro:[.93,.72,.38],madeira:[.52,.36,.27],madeiraC:[.74,.57,.42],marmore:[.90,.88,.93],marmoreE:[.19,.17,.25],creme:[.93,.89,.84],verde:[.30,.52,.34],vidro:[.55,.68,.85],couro:[.20,.17,.24]};
 const C=COR,TAU=Math.PI*2;
@@ -6761,7 +6816,7 @@ return {COR,led,fita,virar,moita,vaso,tapete,janelaCidade,quadro,cama,abajur,cri
 // src/pecas/portas.mjs
 const M49=(()=>{
 // Portas e vidros que se mexem. Um metro de largura: a cópia estica até o vão.
-const {T,clarear}=M11;
+const {T,clarear}=M12;
 const {COR : C}=M48;
 // Quanto a coberta sobe em cada ponto: segue quadril, joelhos e pés de quem dorme de lado. Zero é o colchão.
 const degrau=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},borda=t=>Math.sqrt(1-(1-Math.min(1,t/.06))**2);
@@ -6794,7 +6849,7 @@ return {alturaCoberta,portas};
 // src/pecas/rua.mjs
 const M50=(()=>{
 // O que mora na calçada e no parque: árvores, postes, bancos, placas e luzes.
-const {T,clarear,misturar,sorte}=M11;
+const {T,clarear,misturar,sorte}=M12;
 const {escrever}=M27;
 const TAU=Math.PI*2,PRETO=[.095,.088,.14],GRAF=[.20,.18,.29],BRANCO=[.92,.92,.98],METAL=[.62,.62,.74],NEON=[.74,.46,1],AZUL=[.42,.74,1],QUENTE=[1,.80,.50],MAD=[.55,.38,.30];
 // Copa: bolotas amassadas, mais claras em cima. O vento balança só as folhas.
@@ -6882,7 +6937,7 @@ return {rua,opcoesDaRua};
 // src/pecas/miudezas.mjs
 const M51=(()=>{
 // Coisas pequenas que acompanham quem a gente controla: xícara, celular, setinha e poeira.
-const {T}=M11;
+const {T}=M12;
 const TAU=Math.PI*2,LOUCA=[.97,.95,1],ROXO=[.62,.40,.92];
 const miudezas={
   poeira(o){o.bola(0,0,0,.075,.065,.075,{cor:[1,1,1],parte:9,lados:9,voltas:6,linha:0})},
@@ -6913,7 +6968,7 @@ return {miudezas,opcoesDasMiudezas};
 // src/pecas/empresa.mjs
 const M52=(()=>{
 // Peças da Bytelab: a escultura de cubos da entrada e a cadeira de escritório que gira.
-const {T,clarear,sorte}=M11;
+const {T,clarear,sorte}=M12;
 const TAU=Math.PI*2,PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL=[.62,.63,.75],BRANCO=[.92,.93,.99],AZUL=[.24,.34,.66],CIANO=[.36,.94,.92],LUZ=[.10,.74,.80];// LUZ é o ciano que não vira branco à noite
 const empresa={
   cuboByte(o){// um cubo feito de cubinhos, em pé na ponta, girando devagar
@@ -6950,7 +7005,7 @@ return {empresa};
 const M53=(()=>{
 // O trem que flutua e as peças do metrô: portas, vidro transparente, bancos, relógio,
 // catraca, máquina de bilhetes e o totem com o M que gira na rua.
-const {T,clarear,misturar}=M11;
+const {T,clarear,misturar}=M12;
 const {escrever}=M27;
 const TAU=Math.PI*2,PRETO=[.095,.088,.14],GRAF=[.20,.19,.30],METAL=[.66,.67,.80],PEROLA=[.70,.72,.86],CASCO=[.58,.60,.76],AZUL=[.42,.72,1],ROXO=[.74,.44,1],MENTA=[.40,1,.76];
 // Medidas do trem: três carros, portas a cada ±2,9 m do meio de cada carro. O piso fica na altura da plataforma.
@@ -7070,7 +7125,7 @@ return {TREM,portasDoTrem,trem,opcoesDoTrem};
 const M54=(()=>{
 // Móveis da casa do Makoto: madeira, verde e luz quente, com um pé na casa japonesa. Mesma regra de
 // moveis.mjs: desenha na obra "o", registra colisão e luz na cena "c", e a frente olha para +Z.
-const {T,clarear,sorte}=M11;
+const {T,clarear,sorte}=M12;
 const {moita,vaso}=M48;
 const {escrever}=M27;
 const LAR={madeira:[.60,.42,.285],clara:[.80,.625,.445],escura:[.315,.205,.150],creme:[.935,.895,.805],papel:[1,.925,.760],verde:[.330,.545,.385],musgo:[.270,.385,.265],ambar:[.965,.660,.250],preto:[.125,.120,.135],branco:[.950,.945,.930],pedra:[.47,.475,.49],azul:[.290,.400,.600],quente:[1,.790,.490],metal:[.62,.62,.66],ouro:[.92,.70,.30],rosa:[.97,.66,.68],barro:[.70,.39,.27]};
@@ -7264,7 +7319,7 @@ const M55=(()=>{
 // O que a família do Makoto segura e os sinais que aparecem em cima da cabeça, como nas fichas.
 // As coisas de mão são desenhadas "dentro da mão": origem no meio do punho, +Z sai pelo polegar e
 // −Y acompanha os dedos. A parte 10 deixa a peça girar para qualquer lado junto com a mão.
-const {T,clarear}=M11;
+const {T,clarear}=M12;
 const {LAR : C}=M54;
 const M={parte:10,sem:''},TAU=Math.PI*2;
 // sinais: chatos, grossinhos e com contorno, de frente para a câmera
@@ -7303,7 +7358,7 @@ return {coisasDeMao,opcoesDeMao};
 const M56=(()=>{
 // Escombros: o que sobra da rua depois do ataque. Primeiro as ferramentas para partir parede, laje,
 // asfalto e carro; no fim, as peças soltas que a luta quebra e joga longe (veja combate/destrocos.mjs).
-const {T,clarear,misturar,sorte}=M11;
+const {T,clarear,misturar,sorte}=M12;
 const TAU=Math.PI*2,lim=(v,a,b)=>Math.max(a,Math.min(b,v));
 const CONCRETO=[.60,.575,.62],CORTE=[.76,.72,.74],FERRO=[.50,.30,.24],FULIGEM=[.15,.13,.17],PRETO=[.10,.09,.13];
 const mancha=(x,y,z)=>.5+.27*Math.sin(x*2.3+y*1.7+1)+.23*Math.sin(z*3.1-x*1.3+y*2.9);
@@ -7439,7 +7494,7 @@ const M58=(()=>{
 // a câmera (não entra na cor), sempre de frente (não entra no contorno, que usa o avesso) ou sempre
 // de costas para o sol (não entra na sombra). A placa já jogava fora esses mesmos triângulos, mas só
 // depois de calcular os pontos deles. O que balança ou se mexe fica em todos os passes.
-const {PASSO,T}=M11;
+const {PASSO,T}=M12;
 const {limitesDoSol}=M46;
 const {SEN : S,COS : C}=M44;
 const QUASE=.02;// de lado para a câmera ou para o sol: na dúvida, fica
@@ -7482,7 +7537,7 @@ return {porPasse};
 const M59=(()=>{
 // Uma cena é um mapa carregado: chão, paredes, móveis, luzes, colisão e o que dá para
 // tocar. Só uma existe por vez. soltar() devolve tudo que ela usou na placa de vídeo.
-const {obra}=M11;
+const {obra}=M12;
 function novaCena(id,nome,lim,op={}){
   const c={id,nome,lim,dentro:false,alto:7.4,fixos:[],pecas:[],gente:[],luzes:[],ocupado:[],paredes:[],redondos:[],toques:[],saidas:[],rotulos:[],atualizar:[],obra:obra(),...op};
   // parede: retângulo que segura quem anda. baixo = também escurece o chão em volta.
@@ -7535,7 +7590,7 @@ return {novaCena,colisor};
 const M60=(()=>{
 // Leva uma cena para a placa de vídeo e tira a anterior. As peças repetidas ficam
 // guardadas enquanto a próxima cena também usar; o resto é solto na troca.
-const {obra}=M11;
+const {obra}=M12;
 const {porPasse}=M58;
 const {colisor}=M59;
 function carga(R,catalogo,opcoes={}){
@@ -7581,7 +7636,7 @@ return {carga};
 const M61=(()=>{
 // Paredes, portas e pisos dos interiores. O teto não existe e a parede da frente é
 // só um degrau, para a câmera enxergar o cômodo inteiro.
-const {T,clarear}=M11;
+const {T,clarear}=M12;
 const {COR : C,led,fita}=M48;
 const {escrever}=M27;
 const {novaCena}=M59;
@@ -7656,7 +7711,7 @@ return {ALTO,comodo,nomeNaPorta};
 // src/mundo/apartamento.mjs
 const M62=(()=>{
 // O apartamento da Rachel, cômodo por cômodo. Cada função monta um mapa inteiro.
-const {T,clarear,sorte}=M11;
+const {T,clarear,sorte}=M12;
 const K=M48;
 const {escrever}=M27;
 const {comodo}=M61;
@@ -7815,7 +7870,7 @@ return {CAMA,quarto,banheiro,corredor1,banheiroVisita,cinema,cozinha,corredor2,s
 const M63=(()=>{
 // Os andares do Residencial Eclipse: o corredor e a zona do elevador. A Rachel mora no 12º e o Makoto
 // no 15º; o prédio é o mesmo, mudam os números, o tapete e quem está passando.
-const {T,clarear}=M11;
+const {T,clarear}=M12;
 const K=M48;
 const {comodo,nomeNaPorta}=M61;
 const C=K.COR,chao={piso:T.marmore,pisoCor:[.40,.37,.50],pisoBrilho:.6,parede:[.62,.59,.72],painel:10,luzCor:[1,.90,.82]};
@@ -7859,7 +7914,7 @@ const M64=(()=>{
 // A casa do Makoto, no 15º andar do mesmo prédio da Rachel. Nada aqui repete a casa dela: a entrada
 // fica embaixo, à esquerda, e já cai na sala; o corredor é deitado, com as cinco portas lado a lado;
 // e cada quarto tem a cara do dono. Madeira, verde e luz quente no lugar do néon.
-const {T,clarear,sorte}=M11;
+const {T,clarear,sorte}=M12;
 const K=M48;
 const L=M54;
 const {comodo}=M61;
@@ -8283,7 +8338,7 @@ return {cafes,poseXicara,servir,voltarAoBalcao,beber,conversaLuna};
 // src/mundo/lojas.mjs
 const M68=(()=>{
 // As lojas por dentro. Cada uma é um mapa próprio: ao entrar, a rua deixa de existir.
-const {T,clarear,misturar,sorte}=M11;
+const {T,clarear,misturar,sorte}=M12;
 const K=M48;
 const {escrever}=M27;
 const {comodo}=M61;
@@ -8418,7 +8473,7 @@ const M69=(()=>{
 // Carros e motos parados: corpo, rodas e colisão de uma vez só.
 const {medidasCarro : MC}=M28;
 const {medidasMoto,medidasScooter}=M29;
-const {T}=M11;
+const {T}=M12;
 // L: [tipo, x, z, giro, cor]. y: altura do chão (na rua é a calçada).
 function parados(c,L,y=.12){
   for(const [t,x,z,g,cor] of L){const m=MC[t],s=Math.sin(g),k=Math.cos(g),v=Math.abs(s)>.7;c.por(t,{x,z,y,g,cor});
@@ -8443,7 +8498,7 @@ return {parados,motoParada,bolsaoDeMotos};
 const M70=(()=>{
 // A garagem do Residencial Eclipse: vagas numeradas, colunas, carregadores, oficina e o
 // canto das motos, onde a moto da Rachel espera por ela.
-const {T,clarear,misturar}=M11;
+const {T,clarear,misturar}=M12;
 const K=M48;
 const {escrever}=M27;
 const {comodo}=M61;
@@ -8510,7 +8565,7 @@ return {garagem};
 const M71=(()=>{
 // A Bytelab por dentro: recepção, refeitório, elevador e o nono andar, com as salinhas
 // de cada funcionário e a mesa da Rachel.
-const {T,clarear,misturar,sorte}=M11;
+const {T,clarear,misturar,sorte}=M12;
 const K=M48;
 const {escrever}=M27;
 const {comodo,nomeNaPorta}=M61;
@@ -8664,7 +8719,7 @@ return {bytelab,bytelabRefeitorio,bytelabElevador,MESA,bytelabAndar};
 const M72=(()=>{
 // O metrô das duas cidades: saguão com catracas, plataforma do trem que flutua, banheiros e o vagão.
 // Uma planta só, com as cores e o nome de cada estação.
-const {T,clarear,misturar,sorte}=M11;
+const {T,clarear,misturar,sorte}=M12;
 const K=M48;
 const {escrever}=M27;
 const {TREM,portasDoTrem}=M53;
@@ -8883,7 +8938,7 @@ const M73=(()=>{
 // atrás, prédios partidos, um ônibus batido, a cratera e o monte onde os chefes esperam; na frente,
 // só coisa baixa. Quem anima fogo, fumaça e o que quebra é combate/destrocos.mjs.
 const {novaCena}=M59;
-const {T,clarear,misturar,sorte}=M11;
+const {T,clarear,misturar,sorte}=M12;
 const {carros,medidasCarro}=M28;
 const {escrever}=M27;
 const {CONCRETO,CORTE,FERRO,FULIGEM,PRETO,queimado,quebrada,muro,pedra,laje,vergalhao,entulho,fenda,raizes,borrao}=M56;
@@ -9070,7 +9125,7 @@ const M74=(()=>{
 // O estúdio de tevê do plantão: bancada em curva, telão com a cidade em chamas, refletores e a equipe
 // atrás das câmeras. Só aparece durante a reportagem; ninguém anda por aqui.
 const {novaCena}=M59;
-const {T,clarear}=M11;
+const {T,clarear}=M12;
 const {led}=M48;
 const {escrever}=M27;
 const TAU=Math.PI*2,AZUL=[.115,.165,.420],NOITE=[.060,.075,.190],VIVO=[1,.17,.22],CIANO=[.30,.66,1],METAL=[.60,.63,.74],PRETO=[.085,.080,.125],BRANCO=[.93,.94,.98];
@@ -9140,7 +9195,7 @@ const M75=(()=>{
 // Prédios: térreo com vitrine ou portaria, andares, sacadas, letreiros e telhado.
 // Cada prédio é uma parte só, para sumir inteiro quando a Rachel passa por trás.
 // Fica no chão apenas o contorno baixo do terreno. Origem: meio da fachada, z cresce para a rua.
-const {T,clarear,misturar,sorte}=M11;
+const {T,clarear,misturar,sorte}=M12;
 const {escrever}=M27;
 const TAU=Math.PI*2,PRETO=[.085,.078,.13],GRAF=[.19,.17,.28],METAL=[.60,.60,.73],BRANCO=[.93,.93,.99],QUENTE=[1,.82,.56],FOLHA=[.32,.58,.42],MAD=[.54,.37,.30];
 const TERREO=3.5,ANDAR=3.2;
@@ -9304,7 +9359,7 @@ const M76=(()=>{
 // A entrada do metrô na rua: um vão de verdade no chão da praça, com escada que desce,
 // parede de azulejo, corrimão de luz, grade de vidro e a cobertura em onda por cima.
 // Desce do oeste para o leste: assim a câmera vê os degraus sumindo embaixo da calçada.
-const {T,clarear,misturar}=M11;
+const {T,clarear,misturar}=M12;
 const {temaDoMetro}=M72;
 const CALCADA=.12,N=15,PISA=.30,SOBE=.17,DESCE=N*PISA;
 const VAO={l:DESCE+1.30,d:2.70};// comprimento e largura do buraco
@@ -9362,7 +9417,7 @@ const M77=(()=>{
 // para na faixa quando alguém quer atravessar.
 const {medidasCarro : MC}=M28;
 const {medidasMoto : MM}=M29;
-const {sorte}=M11;
+const {sorte}=M12;
 const MOTO={f:MM.f,t:MM.t,b:0,r:MM.r,w:MM.w,c:MM.c},lim=(v,a)=>Math.max(-a,Math.min(a,v));
 const CORES=[[.58,.34,.82],[.90,.90,.98],[.28,.36,.58],[.34,.68,.74],[.84,.34,.44],[.22,.20,.28],[.96,.60,.40],[.62,.64,.76],[.42,.46,.86]];
 const CORES_MOTO=[[.86,.30,.40],[.30,.52,.92],[.95,.62,.26],[.24,.22,.30],[.40,.74,.62],[.62,.36,.86]];
@@ -9486,7 +9541,7 @@ return {transito};
 const M78=(()=>{
 // A cidade foi desenhada inteira num plano só e depois cortada em zonas de 64 x 44 m.
 // Por isso a rua, a calçada e o parque continuam no lugar certo quando a zona muda.
-const {T,clarear,misturar,sorte}=M11;
+const {T,clarear,misturar,sorte}=M12;
 const {erguer}=M75;
 const {novaCena}=M59;
 const {vaoDa}=M76;
@@ -9621,7 +9676,7 @@ return {LARGO,FUNDO,LOTE,RUA0,RUA1,PRACA,MEIO,CALCADA,MEIA,LADO,ehArvore,zona,ma
 // src/mundo/nexus.mjs
 const M79=(()=>{
 // Cidade 1: Nexus Prime. Seis zonas roxas e azuis em volta do prédio da Rachel.
-const {T,misturar}=M11;
+const {T,misturar}=M12;
 const {escrever}=M27;
 const {mapaDaCidade}=M78;
 const {escadaDoMetro}=M76;
@@ -9802,7 +9857,7 @@ return {cores,nexus};
 // src/mundo/nova.mjs
 const M80=(()=>{
 // Cidade 2: Nova Prime. Seis zonas claras, com palmeiras e o mar que brilha de noite.
-const {T,misturar,clarear}=M11;
+const {T,misturar,clarear}=M12;
 const {mapaDaCidade}=M78;
 const {escadaDoMetro}=M76;
 const {parados,motoParada,bolsaoDeMotos}=M69;
@@ -10006,7 +10061,7 @@ return {nomes,falasDaRua};
 // src/vida/povo.mjs
 const M84=(()=>{
 // A vida das pessoas: quem existe em cada mapa, o que está fazendo e por onde anda.
-const {moldes,daRua,paletaDe,folhaDePaletas,ehHomem}=M17;
+const {moldes,daRua,paletaDe,folhaDePaletas,ehHomem}=M18;
 const {SENTADOS}=M31;
 const {falasDaRua,nomes}=M83;
 const curto=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -10157,7 +10212,7 @@ const M86=(()=>{
 // Cada morador escolhe um destino (loja, banco, passeio, outra zona), anda até lá pela
 // calçada, atravessa na faixa, faz o que tinha para fazer e escolhe de novo.
 const {SEN,COS}=M44;
-const {daRua}=M17;
+const {daRua}=M18;
 const {SENTADOS}=M31;
 const {sairDoPredio}=M85;
 const sorteio=L=>L[Math.floor(Math.random()*L.length)],entre=(a,b)=>a+(b-a)*Math.random();
@@ -10275,7 +10330,7 @@ return {cidadeViva};
 const M87=(()=>{
 // O que acompanha quem a gente controla: poeira do pulo, xícara, celular e a setinha.
 // As cópias nascem escondidas em cada mapa, então aparecer e sumir não custa nada.
-const {socket}=M2;
+const {socket}=M3;
 const XICARA=1.65;// um pouco maior que a de verdade, senão some na tela do celular
 const FORA={x:0,y:-9,z:0,g:0,oculto:true};
 // Leva um ponto do corpo (de frente para +Z) para o mundo.
@@ -10323,7 +10378,7 @@ const M88=(()=>{
 // ato no meio vira um movimento só. Uma "camada" é uma reação curta por cima do que a pessoa já fazia.
 const {poseDeJuntas}=M26;
 const {maoEm,deEixos}=M24;
-const {socket}=M2;
+const {socket}=M3;
 const {slerp,qmul}=M0;
 const {doCorpo}=M87;
 const {LUGAR}=M64;
@@ -14332,7 +14387,7 @@ const {poseDeJuntas}=M26;
 const {trajes}=M25;
 const {pintarLetreiros}=M27;
 const {catalogo,opcoesDoCatalogo}=M57;
-const {obra,T}=M11;
+const {obra,T}=M12;
 const {carga}=M60;
 const {novaCena}=M59;
 const {lugares,cidades}=M81;

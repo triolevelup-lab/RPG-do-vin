@@ -69,6 +69,6 @@ export function gravar(homem){
 }
 function aplicarParcial(rig,p,tudo,soCitadas){
   if(tudo)return aplicarPose(rig,p,1);
-  const guarda=new Map(rig.bones.map(b=>[b.id,b.currentLocal]));aplicarPose(rig,p,1);
+  const guarda=new Map(rig.bones.map(({id,currentLocal:c})=>[id,{t:c.t.slice(),q:c.q.slice(),s:c.s}]));aplicarPose(rig,p,1);
   for(const b of rig.bones)if(!(b.id in p.j)&&(soCitadas||b.id!=='head'))b.currentLocal=guarda.get(b.id);
 }

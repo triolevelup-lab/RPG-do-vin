@@ -2,7 +2,8 @@
 // Anda de mãos livres, pula, senta, deita e acorda (encenação por chaves de pose).
 import {fk} from '../laboratorio/skeleton/rig.mjs';
 import {handState,grasp} from '../laboratorio/animation/grasp.mjs';
-import {slerp,mix,clamp,smooth,axis,qmul,turn,trs,X,Y,Z} from '../laboratorio/core/math/math.mjs';
+import {slerp,mix,clamp,smooth,axis,qmul,X,Y,Z,identity} from '../laboratorio/core/math/math.mjs';
+import {junta,desliza,ypr,girarOsso} from '../laboratorio/core/math/contas.mjs';
 import {porteDe,apoiar} from '../corpo/porte.mjs';
 import {corpo,curto,pose,onde,avancoEm} from '../corpo/corpo.mjs';
 import {andarComMassa,solto,musculo} from '../corpo/fisica.mjs';
@@ -52,13 +53,11 @@ const acha=k=>{let a=0,b=1;for(let i=0;i<14;i++){const m=(a+b)/2;if(m*m*(3-2*m)<
 const DEDOS=/^(index|middle|ring|little|pinky|thumb|finger)/;
 // Aplica a pose sobre o esqueleto com peso w (0 = técnica normal, 1 = só a pose). "raiz" conta da
 // bacia do molde (.69): é a altura do assento ou da cama. O chão, quem acerta é "apoiar".
-const PARADO=[0,0,0,1];
 export function aplicarPose(rig,P,w){
-  const giros=id=>id==='pelvis'?qmul(P.giro,P.j.pelvis??PARADO):P.j[id]??PARADO,bacia=[P.raiz[0],.69+P.raiz[1],P.raiz[2]];bacia[1]+=apoiar(rig,giros,bacia,turn,qmul);
-  for(const b of rig.bones){
-    if(b.id==='root'||DEDOS.test(b.id))continue;
-    const q=giros(b.id),t=bacia;
-    const c=b.currentLocal;b.currentLocal={...c,q:w>=1?q:slerp(c.q,q,w),t:b.id==='pelvis'?(w>=1?t:c.t.map((v,i)=>mix(v,t[i],w))):c.t};
+  const J=P.j,W=junta(P.giro,J.pelvis??identity),t=rig.bacia??=[.5,.5,.5];t[0]=P.raiz[0];t[1]=.69+P.raiz[1];t[2]=P.raiz[2];t[1]+=apoiar(rig,J,W,t);
+  for(const b of rig.posaveis??=rig.bones.filter(b=>b.id!=='root'&&!DEDOS.test(b.id))){
+    const pelve=b.id==='pelvis',q=pelve?W:J[b.id]??identity,c=b.currentLocal;girarOsso(b,w>=1?q:desliza(c.q,q,w));
+    if(pelve){if(w<1)for(let i=0;i<3;i++)t[i]=mix(c.t[i],t[i],w);c.t=t}
   }
 }
 
@@ -78,7 +77,7 @@ export function jogadora(x,z,giro=0,quem={}){
   h.mudarRaiz=(a,b,g)=>{fios.mudarRaiz(a,b,g);h.por(a,b,g)};
   // toca uma lista de poses; "fim" recebe o aviso quando acaba. segura = fica na última.
   // Se já havia uma encenação, a nova parte da pose em que o corpo está, sem passar por "em pé".
-  let ultima=null;
+  let ultima=null;const pega=[0,0],corpoVai={armado:0,saca:0,estica:0,palma:0,aFrente:0,aLado:0,ar:false,vel:0,curva:0,vy:0,guarda:false,pousou:false,impacto:0,trilha:false},corpoPosa={trilha:null,quando:0,ar:false,olhar:null,altura:0,agacha:0,pega},fiosVao={x:0,z:0,giro:0,altura:0,vento:0,tempo:0,arma:null};
   h.encenar=(poses,{entra=.25,sai=.45,segura=false,ritmo=1}={})=>new Promise(ok=>{const v=h.encena;h.encena={L:poses,t:0,entra,sai,segura,ritmo,ok,dura:poses.at(-1).em,de:v&&ultima&&h.w>.01?{P:ultima,w:h.w}:null};v?.ok?.();v?.ok2?.()});
   h.soltarPose=()=>new Promise(ok=>{if(!h.encena)return ok();h.encena.segura=false;h.encena.t=Math.max(h.encena.t,h.encena.dura);h.encena.ok2=ok});
   h.falar=t=>{fala=t};
@@ -112,7 +111,7 @@ export function jogadora(x,z,giro=0,quem={}){
     vira.x=curto(h.giro-h.yaw);musculo(vira,0,h.trilha?7:3.6,dt);h.giro=h.yaw+vira.x;
     curvaS+=(clamp(curto(h.giro-g0)/dt,-7,7)-curvaS)*(1-Math.exp(-dt*14));
     const f0=tec.estado.fase;
-    tec.mover(dt,{armado:h.armado,saca:0,estica:0,palma:0,aFrente:aF,aLado:aL,ar:h.noAr,vel:h.trilha?0:Math.min(h.vel,andou/dt+.2)/tamanho,curva:curvaS,vy:h.vy,guarda:h.guarda,pousou,impacto,trilha:!!h.trilha});
+    const o=corpoVai;o.armado=h.armado;o.aFrente=aF;o.aLado=aL;o.ar=h.noAr;o.vel=h.trilha?0:Math.min(h.vel,andou/dt+.2)/tamanho;o.curva=curvaS;o.vy=h.vy;o.guarda=h.guarda;o.pousou=pousou;o.impacto=impacto;o.trilha=!!h.trilha;tec.mover(dt,o);
     const f1=tec.estado.fase;h.pisou=!h.noAr&&h.vel>.3&&(f1<f0||(f0<.5&&f1>=.5));h.pousou=pousou;
     const y=chaoEm?chaoEm(h.x,h.z):0;h.chao+=(y-h.chao)*(1-Math.exp(-dt*18));
     return andou;
@@ -123,24 +122,25 @@ export function jogadora(x,z,giro=0,quem={}){
     const dt=Math.min(tempo,.05);relogio+=tempo;let olhar=null;
     if(h.olhar&&!h.encena&&h.olhar!==h){const a=curto(Math.atan2(h.olhar.x-h.x,h.olhar.z-h.z)-h.giro);if(Math.abs(a)<1.7)olhar=a}
     h.maoW+=((h.mao?1:0)-h.maoW)*(1-Math.exp(-dt*11));if(h.maoW<.004&&!h.mao)h.maoW=0;
-    tec.posar(dt,{trilha:h.trilha,quando:h.quando,ar:h.noAr&&!h.trilha,olhar,altura:0,agacha:h.agacha,pega:[Math.max(h.pega[0],h.maoW*(maoVelha?.pega?.[0]??1)),Math.max(h.pega[1],h.maoW*(maoVelha?.pega?.[1]??0))]});
+    const o=corpoPosa;o.trilha=h.trilha;o.quando=h.quando;o.ar=h.noAr&&!h.trilha;o.olhar=olhar;o.agacha=h.agacha;pega[0]=Math.max(h.pega[0],h.maoW*(maoVelha?.pega?.[0]??1));pega[1]=Math.max(h.pega[1],h.maoW*(maoVelha?.pega?.[1]??0));tec.posar(dt,o);
     const e=h.encena;let P=null;
     if(e){
-      e.t+=tempo*e.ritmo;P=lerPoses(e.L,Math.min(e.t,e.dura));
+      // Chegou na última pose: ela é a mesma até o fim, então não é refeita a cada quadro.
+      e.t+=tempo*e.ritmo;P=e.ficou??lerPoses(e.L,Math.min(e.t,e.dura));if(e.t>=e.dura)e.ficou=P;
       if(e.t>=e.dura&&e.ok){e.ok();e.ok=null}
       const entrou=smooth(0,1,e.entra?e.t/e.entra:1);if(e.de)P=cruzarPoses(e.de.P,P,entrou);
       const w=(e.de?mix(e.de.w,1,entrou):entrou)*(e.segura?1:1-smooth(e.dura,e.dura+e.sai,e.t));h.w=w;ultima=P;
       if(w>0)aplicarPose(rig,P,w);
       if(!e.segura&&e.t>e.dura+e.sai){h.encena=null;e.ok2?.()}
     }else{h.w=0;ultima=null}
-    if(h.maoW>0&&maoVelha){const g=smooth(0,1,h.gole),A=maoVelha.j,B=maoVelha.gole??A,id=[0,0,0,1];
-      for(const b of rig.bones){const a=A[b.id],q=B[b.id];if(!a&&!q)continue;const alvo=a&&q?slerp(a,q,g):a?a:slerp(b.currentLocal.q,q,g);b.currentLocal={...b.currentLocal,q:slerp(b.currentLocal.q,alvo??id,h.maoW)}}}
+    if(h.maoW>0&&maoVelha){const g=smooth(0,1,h.gole),A=maoVelha.j,B=maoVelha.gole??A;
+      for(const b of rig.bones){const a=A[b.id],q=B[b.id];if(!a&&!q)continue;const c=b.currentLocal,alvo=a&&q?desliza(a,q,g):a?a:desliza(c.q,q,g);girarOsso(b,desliza(c.q,alvo,h.maoW))}}
     // giros por cima da pose, em graus: cabeça que acompanha alguém, peito que respira, pé que balança
-    const V=h.extra;if(V)for(const id in V){const b=rig.get(id),v=V[id];if(v[0]||v[1]||v[2])b.currentLocal={...b.currentLocal,q:qmul(b.currentLocal.q,ORDEM(v[0],v[1],v[2]))}}
-    const F=h.firmes;if(F){fk(rig,trs([0,0,0]));for(const f of F)alcancar(rig,f)}
-    if(e||F||V||h.maoW>0||h.raiz)fk(rig,h.raiz??trs([0,0,0]));
+    const V=h.extra;if(V)for(const id in V){const b=rig.get(id),v=V[id];if(v[0]||v[1]||v[2])girarOsso(b,junta(b.currentLocal.q,ypr((v[0]??0)*G,(v[1]??0)*G,(v[2]??0)*G)))}
+    const F=h.firmes;if(F){fk(rig);for(const f of F)alcancar(rig,f)}
+    if(e||F||V||h.maoW>0||h.raiz)fk(rig,h.raiz??undefined);
     // a cama ou o sofá seguram o cabelo: "piso" sobe junto
-    fios.passo(dt,{x:h.x,z:h.z,giro:h.giro,altura:-(h.piso??0),vento,tempo:relogio,arma:null});
+    const s=fiosVao;s.x=h.x;s.z=h.z;s.giro=h.giro;s.altura=-(h.piso??0);s.vento=vento;s.tempo=relogio;fios.passo(dt,s);
     const m=fios.pele;for(let i=0;i<total;i++){const o=i*16,q=i*12;linhas[q]=m[o];linhas[q+1]=m[o+4];linhas[q+2]=m[o+8];linhas[q+3]=m[o+12];linhas[q+4]=m[o+1];linhas[q+5]=m[o+5];linhas[q+6]=m[o+9];linhas[q+7]=m[o+13];linhas[q+8]=m[o+2];linhas[q+9]=m[o+6];linhas[q+10]=m[o+10];linhas[q+11]=m[o+14]}
     piscar-=tempo;if(piscar<-.16)piscar=2+3.2*Math.abs(Math.sin(relogio*3.7));
     const pi=piscar<0?Math.sin(clamp(-piscar/.16,0,1)*Math.PI):0;h.pisca=Math.max(pi,P?P.fecha*h.w:0,h.rosto?.fecha??0);

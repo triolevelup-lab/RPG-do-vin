@@ -1,5 +1,6 @@
 import {digitBones,local,gripCenter} from './digits.mjs';
-import {origin,identity,X,Y,Z,axis,trs,trsEm,compose,comporEm,inverse,sub,len,unit,dot} from '../core/math/math.mjs';
+import {origin,identity,X,Y,Z,axis,trs,trsEm,compose,inverse,sub,len,unit,dot} from '../core/math/math.mjs';
+import {quebrados} from '../core/math/contas.mjs';
 
 export const sides=[-1,1];
 export const side=s=>s<0?'R':'L';
@@ -36,10 +37,10 @@ export function makeRig(def=description()){
       throw Error('RIG_HIERARCHY '+id);
     const parentIndex=parent?ids.get(parent):-1;
     const t=sub(at,bones[parentIndex]?.at??origin);
-    const restLocal=Object.freeze({t:Object.freeze(t),q:Object.freeze([...identity]),s:Object.freeze([1,1,1])});
+    const restLocal=Object.freeze({t:quebrados(t),q:quebrados(identity),s:quebrados([1,1,1])});// ninguém escreve nestas listas
     ids.set(id,bones.length);
     bones.push({id,parentIndex,at:[...at],tags,jointType:type,hingeAxis,limits:limit,length:len(t),axis:unit(t),restLocal,
-      currentLocal:{...restLocal},inverseBind:new Float64Array(inverse(trs(at))),world:new Float64Array(16),skin:new Float64Array(16)});
+      currentLocal:{...restLocal},meu:quebrados(identity),inverseBind:new Float64Array(inverse(trs(at))),world:new Float64Array(16),skin:new Float64Array(16)});
   }
   const rig={schemaVersion:1,version:'humanoid-2',bones,ids,get:id=>bones[ids.get(id)],
     bindKey:JSON.stringify(bones.map(b=>[b.id,b.parentIndex,b.at])),
@@ -51,13 +52,25 @@ export function resetPose(rig){
   for(const b of rig.bones)b.currentLocal={...b.restLocal};
 }
 // "world" e "skin" de cada osso são reescritos no mesmo lugar: quem quiser guardar um quadro copia.
-const LOCAL=new Float64Array(16),PADRAO=new Float64Array(trs());
+// As duas contas são as de math.mjs, só que servem apenas aos ossos: vendo sempre o mesmo tipo de lista, o navegador
+// não cria nada na memória ao ler os números.
+const LOCAL=new Float64Array(16),PADRAO=new Float64Array(trs()),MODELO=new Float64Array(16);
+function doOsso(o,t,q,s){
+  const x=q[0],y=q[1],z=q[2],w=q[3],a=s[0],b=s[1],c=s[2],xx=x*x,yy=y*y,zz=z*z,ww=w*w,xy=x*y,xz=x*z,yz=y*z,wx=w*x,wy=w*y,wz=w*z;
+  o[0]=(ww+xx-zz-yy)*a;o[1]=(wz+xy+wz+xy)*a;o[2]=(xz-wy-wy+xz)*a;o[3]=0;
+  o[4]=(xy-wz-wz+xy)*b;o[5]=(ww+yy-xx-zz)*b;o[6]=(wx+yz+yz+wx)*b;o[7]=0;
+  o[8]=(wy+xz+xz+wy)*c;o[9]=(yz-wx-wx+yz)*c;o[10]=(ww+zz-yy-xx)*c;o[11]=0;
+  o[12]=t[0];o[13]=t[1];o[14]=t[2];o[15]=1;
+}
+function encaixar(o,a,b){
+  const a0=a[0],a1=a[1],a2=a[2],a3=a[3],a4=a[4],a5=a[5],a6=a[6],a7=a[7],a8=a[8],a9=a[9],a10=a[10],a11=a[11],a12=a[12],a13=a[13],a14=a[14],a15=a[15];
+  for(let c=0;c<16;c+=4){const x=b[c],y=b[c+1],z=b[c+2],w=b[c+3];o[c]=a0*x+a4*y+a8*z+a12*w;o[c+1]=a1*x+a5*y+a9*z+a13*w;o[c+2]=a2*x+a6*y+a10*z+a14*w;o[c+3]=a3*x+a7*y+a11*z+a15*w}
+}
 export function fk(rig,model=PADRAO){
-  const L=rig.bones;
+  const L=rig.bones;if(!(model instanceof Float64Array)){for(let i=0;i<16;i++)MODELO[i]=model[i];model=MODELO}
   for(let i=0;i<L.length;i++){
-    const b=L[i],c=b.currentLocal;
-    comporEm(b.world,b.parentIndex<0?model:L[b.parentIndex].world,trsEm(LOCAL,c.t,c.q,c.s));
-    comporEm(b.skin,b.world,b.inverseBind);
+    const b=L[i],c=b.currentLocal;doOsso(LOCAL,c.t,c.q,c.s);
+    encaixar(b.world,b.parentIndex<0?model:L[b.parentIndex].world,LOCAL);encaixar(b.skin,b.world,b.inverseBind);
   }
   return rig;
 }
