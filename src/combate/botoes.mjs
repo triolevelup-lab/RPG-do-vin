@@ -4,8 +4,9 @@ import {ICONES} from './icones.mjs';
 export const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 export const limita=(v,a,b)=>v<a?a:v>b?b:v;
 export const desenho=(e,icone)=>{if(e.dataset.ic!==icone){e.dataset.ic=icone;e.style.setProperty('--ic',ICONES[icone])}};
-// Recomeça uma animação do estilo, mesmo que ela ainda esteja passando.
-export const reanima=(b,classe)=>{b.classList.remove(classe);void b.offsetWidth;b.classList.add(classe)};
+// Recomeça uma animação do estilo, mesmo que ela ainda esteja passando. Cada uma tem dois nomes no estilo e a
+// classe "vez" alterna entre eles: assim o navegador não precisa medir a página no meio do golpe.
+export const reanima=(b,classe)=>{const c=b.classList;if(b._gesto&&b._gesto!==classe)c.remove(b._gesto);b._gesto=classe;c.add(classe);c.toggle('vez')};
 // Os desenhos são pintados de verdade atrás da tela de carregar, no tamanho certo: assim nenhum botão pisca um
 // quadrado branco na primeira troca de ícone.
 let gaveta=null;

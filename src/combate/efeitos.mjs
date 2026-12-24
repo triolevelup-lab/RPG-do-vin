@@ -435,7 +435,7 @@ export function efeitos(L){
   }
   // Curva que passa pelos pontos guardados, para o rastro não sair quebrado. A inclinação em cada ponto
   // acompanha a distância até os vizinhos: com pontos juntos demais, a curva comum faria um laço.
-  const A=new Float32Array(6),D=new Float32Array(6);let pa=0,pb=0,ia=0,ib=0,ic=0,ie=0;
+  const A=new Float32Array(6),D=new Float32Array(6),M=new Float64Array(4),medidas=(a,br,k0,k1)=>{M[0]=a;M[1]=br;M[2]=k0;M[3]=k1;return M};let pa=0,pb=0,ia=0,ib=0,ic=0,ie=0;
   const vao=(d,i,j)=>hypot(d[i]-d[j],d[i+1]-d[j+1],d[i+2]-d[j+2])+hypot(d[i+3]-d[j+3],d[i+4]-d[j+4],d[i+5]-d[j+5]);
   function trecho(t,i){const d=t.d,n=t.n;ia=max(0,i-1)*7;ib=i*7;ic=min(n-1,i+1)*7;ie=min(n-1,i+2)*7;const m=vao(d,ib,ic)||1e-6;pa=m/(m+vao(d,ia,ib));pb=m/(m+vao(d,ic,ie))}
   function lugarNaFita(t,s,o,q){const d=t.d,s2=s*s,s3=s2*s,h1=2*s3-3*s2+1,h2=s3-2*s2+s,h3=3*s2-2*s3,h4=s3-s2;for(let k=0;k<6;k++)o[k]=h1*d[ib+k]+h2*pa*(d[ic+k]-d[ia+k])+h3*d[ic+k]+h4*pb*(d[ie+k]-d[ib+k]);if(t.afina){const m=(o[1]+o[4])/2,w=1-t.afina*q;o[1]=m+(o[1]-m)*w;o[4]=m+(o[4]-m)*w}}
@@ -449,13 +449,13 @@ export function efeitos(L){
         const k=(i*sub+s)/tot,h0=d[i*7+6],h1=d[(i+1)*7+6],q1=lim((agora-mix(h0,h1,s/sub))/t.dura);lugarNaFita(t,s/sub,D,q1);
         const a0=(1-q0)*t.a*min(1,(i*sub+s-1)/tot*4.5),a1=(1-q1)*t.a*min(1,k*4.5),u0=.08+.84*(i*sub+s-1)/tot,u1=.08+.84*k;
         if(t.larg){const l0=t.larg*(1-q0)**.75,l1=t.larg*(1-q1)**.75;
-          if(t.fundo){const o=op(q0*.5,0,0,t.frente*.6,a1*t.fundo,q1*.5);o.u0=u0;o.u1=u1;B.fio('faixa',false,A[0],A[1],A[2],D[0],D[1],D[2],l0*1.55,l1*1.55,t.esc,a0*t.fundo,t.esc,0,o)}
-          const o=op(q0*.6,0,0,t.frente,a1,q1*.6);o.u0=u0;o.u1=u1;B.fio(t.forma,true,A[0],A[1],A[2],D[0],D[1],D[2],l0,l1,t.cor,a0,t.nuc,t.brilho,o);
+          if(t.fundo){const o=op(q0*.5,0,0,t.frente*.6,a1*t.fundo,q1*.5);o.u0=u0;o.u1=u1;B.rastro('faixa',false,A,D,medidas(a0*t.fundo,0,l0*1.55,l1*1.55),t.esc,t.esc,o)}
+          const o=op(q0*.6,0,0,t.frente,a1,q1*.6);o.u0=u0;o.u1=u1;B.rastro(t.forma,true,A,D,medidas(a0,t.brilho,l0,l1),t.cor,t.nuc,o);
         }else{// lâmina: três camadas entre o cabo e a ponta; o miolo claro fica perto da ponta
-          const f0=-.06,f1=1.10,m0=t.miolo,m1=1.02,z=(j,k)=>mix(j[k],j[k+3],0);
-          if(t.fundo){const o=op(q0*.62,.15,0,t.frente*.6,a1*t.fundo,q1*.62);o.u0=u0;o.u1=u1;B.quad('faixa',false,mix(A[0],A[3],f0),mix(A[1],A[4],f0),mix(A[2],A[5],f0),mix(D[0],D[3],f0),mix(D[1],D[4],f0),mix(D[2],D[5],f0),mix(A[0],A[3],f1),mix(A[1],A[4],f1),mix(A[2],A[5],f1),mix(D[0],D[3],f1),mix(D[1],D[4],f1),mix(D[2],D[5],f1),t.esc,a0*t.fundo,t.esc,0,o)}
-          let o=op(q0*.72,0,0,t.frente,a1,q1*.72);o.u0=u0;o.u1=u1;B.quad('faixa',true,A[0],A[1],A[2],D[0],D[1],D[2],A[3],A[4],A[5],D[3],D[4],D[5],t.cor,a0*.9,t.cor,t.brilho*.6,o);
-          o=op(q0*.5,0,0,t.frente+.02,a1*a1,q1*.5);o.u0=u0;o.u1=u1;B.quad('faixa',true,mix(A[0],A[3],m0),mix(A[1],A[4],m0),mix(A[2],A[5],m0),mix(D[0],D[3],m0),mix(D[1],D[4],m0),mix(D[2],D[5],m0),mix(A[0],A[3],m1),mix(A[1],A[4],m1),mix(A[2],A[5],m1),mix(D[0],D[3],m1),mix(D[1],D[4],m1),mix(D[2],D[5],m1),t.cor,a0*a0,t.nuc,t.brilho+.2,o);
+          
+          if(t.fundo){const o=op(q0*.62,.15,0,t.frente*.6,a1*t.fundo,q1*.62);o.u0=u0;o.u1=u1;B.lamina('faixa',false,A,D,medidas(a0*t.fundo,0,-.06,1.10),t.esc,t.esc,o)}
+          let o=op(q0*.72,0,0,t.frente,a1,q1*.72);o.u0=u0;o.u1=u1;B.lamina('faixa',true,A,D,medidas(a0*.9,t.brilho*.6,0,1),t.cor,t.cor,o);
+          o=op(q0*.5,0,0,t.frente+.02,a1*a1,q1*.5);o.u0=u0;o.u1=u1;B.lamina('faixa',true,A,D,medidas(a0*a0,t.brilho+.2,t.miolo,1.02),t.cor,t.nuc,o);
         }
         A.set(D);q0=q1;
       }}

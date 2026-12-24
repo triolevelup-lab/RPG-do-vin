@@ -59,11 +59,11 @@ export function telaDeCombate(J){
   T.icone=n=>{const i=el('i','ic');desenho(i,n);return i};
   // Acende um botão para o tutorial mostrar onde tocar.
   T.mostrar=(...nomes)=>{const q={bater:[bate],poderes,mais:[mais],time:[...casas.values()].map(c=>c.b),pulo:[pulo]};for(const k in q)for(const b of q[k])b.classList.toggle('olha',nomes.includes(k))};
-  let n=0,nT=0;
+  let n=0,nT=0,mudou=false;const doeu=new Set();// o que mudou nos golpes é escrito uma vez só por quadro
   const ouvir=(nome,d)=>{
     if(nome==='trocou')T.trocou();
-    if(nome==='feriu'&&d.de&&d.de===L.eu&&d.f.lado!=='heroi'){n++;nT=2.4;if(n>=3){combo.hidden=false;combo.firstChild.textContent=n;reanima(combo,'pula')}}
-    if(nome==='feriu'&&d.f.lado==='heroi'){const c=casas.get(d.f);if(c)reanima(c.b,'doi')}
+    if(nome==='feriu'&&d.de&&d.de===L.eu&&d.f.lado!=='heroi'){n++;nT=2.4;mudou=true}
+    if(nome==='feriu'&&d.f.lado==='heroi')doeu.add(d.f);
     if(nome==='caiu'&&d===L.eu){n=0;nT=0;combo.hidden=true}
   };
   T.trocou=()=>{const f=L.eu;if(!f)return;raiz.style.setProperty('--cor',f.ficha.css);for(const [q,c] of casas)c.b.classList.toggle('eu',q===f);
@@ -71,7 +71,7 @@ export function telaDeCombate(J){
 
   // ---------------------------------------------------------------- abrir, fechar e cada quadro
   T.abrir=()=>{document.body.classList.add('lutando');raiz.hidden=false;montarTime();T.trocou();L.ouvintes.add(ouvir);pedido=null;n=nT=0;combo.hidden=dica.hidden=true};
-  T.fechar=()=>{raiz.hidden=true;document.body.classList.remove('lutando');batendo=false;L.ouvintes.delete(ouvir);T.mostrar();time.textContent=inimigos.textContent='';casas.clear();pintas=[];barras=[]};
+  T.fechar=()=>{raiz.hidden=true;document.body.classList.remove('lutando');batendo=false;L.ouvintes.delete(ouvir);T.mostrar();time.textContent=inimigos.textContent='';casas.clear();doeu.clear();mudou=false;pintas=[];barras=[]};
   T.soltar=()=>{T.fechar();F.soltar();T.cabecas=null;T.base.soltar()};
   T.passo=dt=>{
     if(raiz.hidden)return;const f=L.eu;if(!f)return;
@@ -87,6 +87,8 @@ export function telaDeCombate(J){
     for(const [o,i] of pintas)if(muda(i,'v',o.vivo))i.classList.toggle('fora',!o.vivo);
     for(const b of barras){const k=b.o.vida/b.o.vidaMax,q=Math.round(k*250)/250;b.atras+=(k-b.atras)*(1-Math.exp(-dt*(b.atras-k>.002?2.4:9)));if(muda(b.i,'k',q))b.i.style.transform=`scaleX(${q})`;const a=Math.round(b.atras*250)/250;if(muda(b.r,'k',a))b.r.style.transform=`scaleX(${a})`;if(muda(b.d,'m',!b.o.vivo))b.d.classList.toggle('fora',!b.o.vivo);if(muda(b.d,'f',!!b.o.cabeca?.furia))b.d.classList.toggle('furia',!!b.o.cabeca?.furia)}
     const p=f.caido?0:limita((.34-f.vida/f.vidaMax)/.34,0,1);if(muda(perigo,'p',Math.round(p*20)))perigo.style.opacity=(p*.85).toFixed(2);
+    if(mudou){mudou=false;if(n>=3){combo.hidden=false;combo.firstChild.textContent=n;reanima(combo,'pula')}}
+    if(doeu.size){for(const q of doeu){const c=casas.get(q);if(c)reanima(c.b,'doi')}doeu.clear()}
     if(nT>0&&(nT-=dt)<=0){n=0;combo.hidden=true}
     if(dicaT>0&&(dicaT-=dt)<=0)dica.hidden=true;
   };

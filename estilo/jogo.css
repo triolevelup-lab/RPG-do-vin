@@ -36,7 +36,7 @@ button:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
 #objetivo::before{content:"";position:absolute;left:12px;top:12px;width:9px;height:9px;border-radius:2px;transform:rotate(45deg);background:#ffd76a;box-shadow:0 0 8px #ffd76a}
 #hud.quieto #objetivo{opacity:0}
 #hud:is(.quieto,.montada,.falando) #bPulo,#hud.falando #bAcao{opacity:0;pointer-events:none}
-#manche{position:fixed;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(214,196,255,.40);background:rgba(20,14,52,.30);opacity:0;pointer-events:none;transition:opacity .15s}
+#manche{position:fixed;left:0;top:0;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(214,196,255,.40);background:rgba(20,14,52,.30);opacity:0;pointer-events:none;transition:opacity .15s}
 #manche.vivo{opacity:1}
 #manche i{position:absolute;left:34px;top:34px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#cbb6ff,#6e52c4);box-shadow:0 2px 10px rgba(8,4,30,.6)}
 #fala{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,calc(100vw - 32px));padding:16px 20px 14px;border-radius:16px;background:var(--painel);border:1.5px solid var(--borda);box-shadow:0 8px 34px rgba(6,3,24,.55);animation:sobe .22s;cursor:pointer}
@@ -168,8 +168,9 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
 /* os botões de luta. A mesma tela serve dentro da luta (#combate) e na vida normal depois do tutorial (#livre).
    --u é o tamanho, contado em combate/botoes.mjs; --pe é a folga embaixo com o celular em pé. */
 #hud{--u:1;--pe:0px;--baixo:calc(env(safe-area-inset-bottom) + var(--pe));--lado:env(safe-area-inset-right);--esq:max(14px,env(safe-area-inset-left));--topo:max(10px,env(safe-area-inset-top))}
-body.lutando #relogio,body.lutando #objetivo,body.lutando #bAcao,body.lutando #bBeber{display:none}
-body:has(#combate:not([hidden])) #lugar{display:none}
+body.lutando :is(#relogio,#objetivo,#lugar,#bAcao,#bBeber){display:none}
+/* cada botão é uma peça à parte para a placa de vídeo: apertar, brilhar ou contar o tempo de um não pinta a tela de novo */
+.luta :is(.bate,.pod,.mais,.combo b,.vida i,.chefe s,.chefe i),#bPulo,#manche,#manche i{will-change:transform}.luta .perigo{will-change:opacity}
 .luta{position:absolute;inset:0;--cor:#ff8a2a;transition:opacity .25s}
 #hud:is(.quieto,.falando) .luta{opacity:0}#hud:is(.quieto,.falando) .luta button{pointer-events:none}
 .luta button{pointer-events:auto;touch-action:none}
@@ -196,38 +197,39 @@ body:is(.lutando,.livre) #bPulo{right:calc(var(--lado) + 30px*var(--u));bottom:c
 .luta .pod span:empty{display:none}
 .luta .pod.vazio{border-style:dashed;opacity:.72}.luta .pod.falta{filter:grayscale(.85) brightness(.75)}
 .luta .pod.usa{box-shadow:0 0 0 calc(3px*var(--u)) color-mix(in srgb,var(--cor) 70%,#fff),0 0 20px var(--cor);animation:pisca .7s ease-in-out infinite alternate}
-.luta .pod.foi{animation:solta .32s}.luta .nao{animation:nega .26s}
+.luta .pod.foi{animation:solta .32s}.luta .nao{animation:nega .26s}.luta .pod.foi.vez{animation-name:solta2}.luta .nao.vez{animation-name:nega2}
 .luta .mais{position:absolute;left:var(--esq);top:calc(var(--topo) + 76px*var(--u));width:calc(42px*var(--u));height:calc(42px*var(--u));border-radius:calc(13px*var(--u));border:2px solid color-mix(in srgb,var(--cor) 60%,#fff);background:linear-gradient(150deg,color-mix(in srgb,var(--cor) 46%,#1a1230),#120c26 80%);box-shadow:0 3px 12px rgba(6,3,20,.6)}
 .luta .mais i{position:absolute;inset:22%;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 .luta .mais:active{transform:scale(.92)}
 .luta .time{position:absolute;left:var(--esq);top:var(--topo);display:flex;gap:calc(7px*var(--u));align-items:flex-start}
 .luta .heroi{position:relative;width:calc(44px*var(--u));padding:0;text-align:center;opacity:.86;transition:transform .15s,opacity .15s}
 .luta .heroi canvas{display:block;width:100%;aspect-ratio:1;border-radius:calc(10px*var(--u));border:calc(2px*var(--u)) solid color-mix(in srgb,var(--cor) 55%,#241c40);background:#1b1436;box-shadow:0 2px 9px rgba(6,3,20,.55)}
-.luta .heroi .vida{position:absolute;left:calc(4px*var(--u));right:calc(4px*var(--u));top:calc(44px*var(--u) - 9px);height:5px;border-radius:3px;background:rgba(8,4,22,.85);overflow:hidden}
-.luta .heroi .vida i{display:block;height:100%;transform-origin:0 50%;background:linear-gradient(90deg,#4fe39a,#a8ffb8);transition:transform .15s}
-.luta .heroi b{display:block;margin-top:2px;font-size:calc(10.5px*var(--u));font-weight:700;line-height:1.15;text-shadow:0 1px 4px #0a0820,0 0 3px #0a0820}
+.luta .heroi .vida{position:absolute;left:calc(4px*var(--u));right:calc(4px*var(--u));top:calc(44px*var(--u) - 9px);height:5px;border-radius:3px;background:rgba(8,4,22,.85)}
+.luta .heroi .vida i{display:block;height:100%;border-radius:3px;transform-origin:0 50%;background:linear-gradient(90deg,#4fe39a,#a8ffb8);transition:transform .15s}
+.luta .heroi b{position:relative;display:block;margin-top:2px;font-size:calc(10.5px*var(--u));font-weight:700;line-height:1.15;text-shadow:0 1px 4px #0a0820,0 0 3px #0a0820}
 .luta .heroi s{position:absolute;left:0;right:0;top:0;height:calc(44px*var(--u));display:grid;place-content:center;text-decoration:none;font-size:calc(19px*var(--u));font-weight:800;text-shadow:0 1px 5px #000}
 .luta .heroi.eu{opacity:1;transform:translateY(1px) scale(1.07);z-index:1}.luta .heroi.eu canvas{border-color:#fff;box-shadow:0 0 0 calc(2px*var(--u)) var(--cor),0 0 14px var(--cor)}
 .luta .heroi.fraco .vida i{background:linear-gradient(90deg,#ff3a4a,#ff9a5a)}
-.luta .heroi.caiu canvas{filter:grayscale(1) brightness(.45)}.luta .heroi.doi canvas{animation:doi .28s}
+.luta .heroi.caiu canvas{filter:grayscale(1) brightness(.45)}.luta .heroi.doi canvas{animation:doi .28s}.luta .heroi.doi.vez canvas{animation-name:doi2}
 .luta .inimigos{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);margin-left:calc(46px*var(--u));display:flex;gap:calc(10px*var(--u))}
 .luta .conta{display:flex;align-items:center;gap:6px;height:calc(28px*var(--u));padding:0 calc(12px*var(--u));border-radius:9px;background:rgba(16,9,26,.80);border:1px solid rgba(255,90,110,.40);font-size:calc(12px*var(--u));font-weight:650}
 .luta .conta i{width:calc(9px*var(--u));height:calc(9px*var(--u));transform:rotate(45deg);border-radius:2px;background:#ff3148;box-shadow:0 0 7px #ff3148;transition:.3s}.luta .conta span+i{margin-left:4px}.luta .conta i.fora{background:#3a3044;box-shadow:none;transform:rotate(45deg) scale(.7)}
 .luta .chefe{display:flex;align-items:center;gap:calc(6px*var(--u));width:calc(min(176px,27vw)*var(--u))}
 .luta .chefe canvas{width:calc(30px*var(--u));height:calc(30px*var(--u));flex:none;border-radius:8px;border:2px solid var(--cor);box-shadow:0 0 8px color-mix(in srgb,var(--cor) 60%,transparent)}
 .luta .chefe div{flex:1;min-width:0}.luta .chefe b{display:block;font-size:calc(11.5px*var(--u));font-weight:700;line-height:1.2;text-shadow:0 1px 4px #0a0820,0 0 3px #0a0820}
-.luta .chefe u{position:relative;display:block;height:calc(9px*var(--u));margin-top:2px;border-radius:3px;background:rgba(10,4,16,.88);border:1px solid rgba(255,255,255,.28);overflow:hidden}
-.luta .chefe u *{position:absolute;inset:0;transform-origin:0 50%}.luta .chefe s{background:#fff3d6}.luta .chefe i{background:linear-gradient(180deg,color-mix(in srgb,var(--cor) 60%,#fff),var(--cor) 55%,color-mix(in srgb,var(--cor) 60%,#000))}
+.luta .chefe u{position:relative;display:block;height:calc(9px*var(--u));margin-top:2px;border-radius:3px;background:rgba(10,4,16,.88);border:1px solid rgba(255,255,255,.28)}
+.luta .chefe u *{position:absolute;inset:0;border-radius:2px;transform-origin:0 50%}.luta .chefe s{background:#fff3d6}.luta .chefe i{background:linear-gradient(180deg,color-mix(in srgb,var(--cor) 60%,#fff),var(--cor) 55%,color-mix(in srgb,var(--cor) 60%,#000))}
 .luta .chefe.furia u{border-color:#fff;box-shadow:0 0 10px var(--cor)}.luta .chefe.fora{opacity:.35;filter:grayscale(1)}
 .luta .combo{position:absolute;right:calc(20px*var(--u) + env(safe-area-inset-right));top:calc(60px*var(--u));text-align:right;text-shadow:0 2px 6px #0a0820,0 0 3px #0a0820;color:#fff}
 .luta .combo b{font-size:calc(30px*var(--u));font-weight:850;font-style:italic;line-height:1;color:color-mix(in srgb,var(--cor) 45%,#fff)}.luta .combo span{margin-left:5px;font-size:calc(12px*var(--u));font-weight:700}
-.luta .combo.pula b{display:inline-block;animation:salta .16s}
+.luta .combo b{display:inline-block}.luta .combo.pula b{animation:salta .16s}.luta .combo.pula.vez b{animation-name:salta2}
 .luta .dica{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(46vw,440px);padding:8px 14px;border-radius:12px;background:rgba(16,10,34,.90);border:1.5px solid color-mix(in srgb,var(--cor) 60%,transparent);font-size:calc(13.5px*var(--u));font-weight:600;line-height:1.32;text-align:center}
-.luta .dica.entra{animation:sobe .22s}
+.luta .dica.entra{animation:sobe .22s}.luta .dica.entra.vez{animation-name:sobe2}
 .luta .dica .ic{display:inline-block;width:1.25em;height:1.25em;margin:0 .22em;vertical-align:-.28em;background:color-mix(in srgb,var(--cor) 55%,#fff);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 #gaveta{position:fixed;left:0;bottom:0;opacity:.01;pointer-events:none}#gaveta i{position:absolute;left:0;bottom:0;width:44px;height:44px;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;background:#fff}
-.luta .olha,#bPulo.olha{animation:olha .8s ease-in-out infinite alternate}
-.luta .heroi.olha{animation:none}.luta .heroi.olha canvas{animation:olha .8s ease-in-out infinite alternate}
+/* o brilho que chama o dedo é um anel já pintado em volta do botão: só aparece e some */
+.luta .olha::before,#bPulo.olha::before{content:"";position:absolute;inset:-1.5px;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 6.5px rgba(255,255,255,.85),0 0 22px 8.5px var(--cor,#fff);animation:olha .8s ease-in-out infinite alternate}
+.luta .bate.olha::before{inset:calc(.6px - 2.5px*var(--u))}.luta .pod.olha::before{inset:calc(.5px - 2px*var(--u))}.luta .heroi.olha::before{inset:.5px .5px auto;height:calc(44px*var(--u) - 1px);border-radius:calc(10px*var(--u))}
 /* quem ainda está trancado: foto apagada e um cadeadinho no canto */
 .luta .tranca{opacity:1}.luta .tranca canvas{filter:grayscale(.35) brightness(.72);border-color:#8f86ad}.luta .tranca b{color:#e6ddfa}
 .luta .cad{position:absolute;right:calc(-5px*var(--u));top:calc(-3px*var(--u));width:calc(20px*var(--u));height:calc(20px*var(--u));border-radius:50%;background:#140c2e;box-shadow:0 0 0 calc(1.5px*var(--u)) #d8cdf2,0 2px 6px rgba(4,2,16,.7)}
@@ -242,12 +244,14 @@ body.livre #lugar{left:calc(var(--esq) + 112px*var(--u))}
 body.livre #objetivo{left:calc(var(--esq) + 52px*var(--u));top:calc(var(--topo) + 80px*var(--u));max-width:min(38vw,300px)}
 @media (orientation:landscape) and (max-height:560px){body.livre #aviso{left:auto;right:calc(var(--lado) + 248px*var(--u));transform:none;max-width:max(236px,calc(100vw - 248px*var(--u) - 176px))}}
 @media (orientation:portrait){body.livre #lugar{left:calc(var(--esq) + 54px*var(--u));top:calc(var(--topo) + 78px*var(--u))}body.livre #objetivo{left:var(--esq);top:calc(var(--topo) + 128px*var(--u));max-width:70vw}body.livre #aviso{top:calc(var(--topo) + 132px*var(--u))}}
-@keyframes olha{to{box-shadow:0 0 0 6px rgba(255,255,255,.85),0 0 22px 8px var(--cor,#fff)}}
+@keyframes olha{0%{opacity:0;transform:scale(.90)}}
 @keyframes roda{to{transform:rotate(1turn)}}
 @keyframes pisca{to{filter:brightness(1.35)}}
 @keyframes solta{0%{transform:scale(.86)}45%{transform:scale(1.16);filter:brightness(1.7)}}
 @keyframes nega{25%{translate:-4px 0}75%{translate:4px 0}}
 @keyframes doi{0%{filter:brightness(2.2) saturate(.4)}60%{filter:hue-rotate(-20deg) brightness(1.3)}}
+/* iguais às de cima com outro nome: trocar de nome recomeça a animação sem o navegador medir a página */
+@keyframes solta2{0%{transform:scale(.86)}45%{transform:scale(1.16);filter:brightness(1.7)}}@keyframes nega2{25%{translate:-4px 0}75%{translate:4px 0}}@keyframes doi2{0%{filter:brightness(2.2) saturate(.4)}60%{filter:hue-rotate(-20deg) brightness(1.3)}}@keyframes salta2{40%{scale:1.16}}@keyframes sobe2{from{opacity:0;translate:0 12px}}
 
 /* a base de poderes: a janela do "+" */
 #base{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:rgba(5,3,16,.62);animation:apa .16s;--cor:#ff8a2a;--claro2:color-mix(in srgb,var(--cor) 60%,#fff)}

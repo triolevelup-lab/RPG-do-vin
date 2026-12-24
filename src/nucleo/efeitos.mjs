@@ -92,12 +92,19 @@ export function pincel(R,so,CABE=1500){
   const t=textura(gl,LADO,LADO,{dados:pintar(so)});gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // o que cobre entra pela frente da lista; o que soma luz, por trás: cada um sai num desenho
   let cobre=0,soma=CABE,S=.5055,C=.8628,vez=0,nc=0,ns=0,novo=false;
-  // Nada é criado aqui dentro: estas contas rodam centenas de vezes por quadro.
-  const NADA={},b8=x=>x<=0?0:x>=1?255:x*255|0,BORDA=MARGEM-.5,MIOLO=CASA-2*BORDA,U=65535/LADO;let ox=0,oy=0,vai=0;
-  function abrir(forma,luz){if(cobre>=soma){B.falta++;return false}const c=CASA_DE[forma];if(c===undefined)throw Error('FORMA '+forma);ox=(c%CASAS)*CASA+BORDA;oy=(c/CASAS|0)*CASA+BORDA;vai=(luz?--soma:cobre++)*4*PASSO;return true}
-  function canto(x,y,z,u,v,cor,a,n,brilho,gasto,duro,clima,frente){
-    const q=vai,o=q>>2,w=(q+12)>>1;vai+=PASSO;f[o]=x;f[o+1]=y;f[o+2]=z;u16[w]=(ox+u*MIOLO)*U;u16[w+1]=(oy+v*MIOLO)*U;
-    u8[q+16]=b8(cor[0]);u8[q+17]=b8(cor[1]);u8[q+18]=b8(cor[2]);u8[q+19]=b8(a);u8[q+20]=b8(n[0]);u8[q+21]=b8(n[1]);u8[q+22]=b8(n[2]);u8[q+23]=b8(brilho);u8[q+24]=b8(gasto);u8[q+25]=b8(duro);u8[q+26]=b8(clima);u8[q+27]=b8(frente/2.55);
+  // Nada é criado aqui dentro: estas contas rodam centenas de vezes por quadro. Número quebrado passado de uma função
+  // para outra também cria lixo, por isso os quatro cantos (Q) e as medidas (K) vão por estas duas tabelinhas.
+  const NADA={},b8=x=>x<=0?0:x>=1?255:x*255|0,BORDA=MARGEM-.5,MIOLO=CASA-2*BORDA,U=65535/LADO,Q=new Float64Array(12),K=new Float64Array(12);let vai=0;
+  // K: 0 força · 1 força do outro lado · 2 brilho · 3 gasto · 4 gasto do outro lado · 5 dureza · 6 clima · 7 para a frente · 8 e 9 pedaço da forma · 10 e 11 casa da forma
+  function abrir(forma,luz){if(cobre>=soma){B.falta++;return false}const c=CASA_DE[forma];if(c===undefined)throw Error('FORMA '+forma);K[10]=(c%CASAS)*CASA+BORDA;K[11]=(c/CASAS|0)*CASA+BORDA;vai=(luz?--soma:cobre++)*4*PASSO;return true}
+  function canto(i,lado,v,cor,n){
+    const q=vai,o=q>>2,w=(q+12)>>1,j=i*3;vai+=PASSO;f[o]=Q[j];f[o+1]=Q[j+1];f[o+2]=Q[j+2];u16[w]=(K[10]+K[8+lado]*MIOLO)*U;u16[w+1]=(K[11]+v*MIOLO)*U;
+    u8[q+16]=b8(cor[0]);u8[q+17]=b8(cor[1]);u8[q+18]=b8(cor[2]);u8[q+19]=b8(K[lado]);u8[q+20]=b8(n[0]);u8[q+21]=b8(n[1]);u8[q+22]=b8(n[2]);u8[q+23]=b8(K[2]);u8[q+24]=b8(K[3+lado]);u8[q+25]=b8(K[5]);u8[q+26]=b8(K[6]);u8[q+27]=b8(K[7]/2.55);
+  }
+  // Os cantos já estão em Q, a força em K[0] e o brilho em K[2].
+  function fazer(cor,nucleo,op){
+    const g=op.gasto??0;K[1]=op.a1??K[0];K[3]=g;K[4]=op.gasto1??g;K[5]=op.duro??0;K[6]=op.clima??0;K[7]=op.frente??.02;K[8]=op.u0??0;K[9]=op.u1??1;
+    canto(0,0,0,cor,nucleo);canto(1,1,0,cor,nucleo);canto(2,0,1,cor,nucleo);canto(3,1,1,cor,nucleo);
   }
   const B={
     n:0,falta:0,
@@ -105,33 +112,43 @@ export function pincel(R,so,CABE=1500){
     limpar(){cobre=0;soma=CABE;novo=true},
     // Quatro cantos quaisquer. Ordem: embaixo à esquerda, embaixo à direita, em cima à esquerda, em cima à direita.
     quad(forma,luz,x0,y0,z0,x1,y1,z1,x2,y2,z2,x3,y3,z3,cor,a,nucleo=cor,brilho=.5,op=NADA){
-      if(!abrir(forma,luz))return;const g=op.gasto??0,g1=op.gasto1??g,a1=op.a1??a,d=op.duro??0,c=op.clima??0,t=op.frente??.02,u0=op.u0??0,u1=op.u1??1;
-      canto(x0,y0,z0,u0,0,cor,a,nucleo,brilho,g,d,c,t);canto(x1,y1,z1,u1,0,cor,a1,nucleo,brilho,g1,d,c,t);canto(x2,y2,z2,u0,1,cor,a,nucleo,brilho,g,d,c,t);canto(x3,y3,z3,u1,1,cor,a1,nucleo,brilho,g1,d,c,t);
+      if(!abrir(forma,luz))return;Q[0]=x0;Q[1]=y0;Q[2]=z0;Q[3]=x1;Q[4]=y1;Q[5]=z1;Q[6]=x2;Q[7]=y2;Q[8]=z2;Q[9]=x3;Q[10]=y3;Q[11]=z3;K[0]=a;K[2]=brilho;fazer(cor,nucleo,op);
     },
     // Folha virada para a câmera: larg e alt são o tamanho inteiro; g gira no plano da tela.
-    folha(forma,luz,x,y,z,larg,alt,g,cor,a,nucleo,brilho,op){
-      const c=Math.cos(g)*.5,s=Math.sin(g)*.5,ax=c*larg,ay=s*larg,bx=-s*alt,by=c*alt,e=-ay-by,h=ay-by;
-      B.quad(forma,luz,x-ax-bx,y+e*C,z-e*S,x+ax-bx,y+h*C,z-h*S,x-ax+bx,y-h*C,z+h*S,x+ax+bx,y-e*C,z+e*S,cor,a,nucleo,brilho,op);
+    folha(forma,luz,x,y,z,larg,alt,g,cor,a,nucleo=cor,brilho=.5,op=NADA){
+      if(!abrir(forma,luz))return;const c=Math.cos(g)*.5,s=Math.sin(g)*.5,ax=c*larg,ay=s*larg,bx=-s*alt,by=c*alt,e=-ay-by,h=ay-by;
+      Q[0]=x-ax-bx;Q[1]=y+e*C;Q[2]=z-e*S;Q[3]=x+ax-bx;Q[4]=y+h*C;Q[5]=z-h*S;Q[6]=x-ax+bx;Q[7]=y-h*C;Q[8]=z+h*S;Q[9]=x+ax+bx;Q[10]=y-e*C;Q[11]=z+e*S;K[0]=a;K[2]=brilho;fazer(cor,nucleo,op);
     },
     // Folha deitada no chão; g gira em volta da vertical.
-    chao(forma,luz,x,y,z,larg,fundo,g,cor,a,nucleo,brilho,op){
-      const c=Math.cos(g)*.5,s=Math.sin(g)*.5,ax=c*larg,az=-s*larg,bx=-s*fundo,bz=-c*fundo;
-      B.quad(forma,luz,x-ax-bx,y,z-az-bz,x+ax-bx,y,z+az-bz,x-ax+bx,y,z-az+bz,x+ax+bx,y,z+az+bz,cor,a,nucleo,brilho,op);
+    chao(forma,luz,x,y,z,larg,fundo,g,cor,a,nucleo=cor,brilho=.5,op=NADA){
+      if(!abrir(forma,luz))return;const c=Math.cos(g)*.5,s=Math.sin(g)*.5,ax=c*larg,az=-s*larg,bx=-s*fundo,bz=-c*fundo;
+      Q[0]=x-ax-bx;Q[2]=z-az-bz;Q[3]=x+ax-bx;Q[5]=z+az-bz;Q[6]=x-ax+bx;Q[8]=z-az+bz;Q[9]=x+ax+bx;Q[11]=z+az+bz;Q[1]=Q[4]=Q[7]=Q[10]=y;K[0]=a;K[2]=brilho;fazer(cor,nucleo,op);
     },
     // Roda em pé, virada para a direção g do mundo. Nunca fica fina demais, mesmo vista de lado.
     roda(forma,luz,x,y,z,tam,g,cor,a,nucleo,brilho,op){
       const sx=Math.sin(g),sy=-Math.cos(g)*S;B.folha(forma,luz,x,y,z,tam*Math.max(.36,C*Math.abs(Math.cos(g))),tam,Math.atan2(sy,sx),cor,a,nucleo,brilho,op);
     },
     // Fita entre dois pontos, de largura l0 e l1, sempre de frente para a câmera.
-    fio(forma,luz,x0,y0,z0,x1,y1,z1,l0,l1,cor,a,nucleo,brilho,op){
-      const dx=x1-x0,dy=(y1-y0)*C-(z1-z0)*S,n=Math.hypot(dx,dy)||1,px=-dy/n,py=dx/n;
-      const A=l0/2,D=l1/2;B.quad(forma,luz,x0-px*A,y0-py*A*C,z0+py*A*S,x1-px*D,y1-py*D*C,z1+py*D*S,x0+px*A,y0+py*A*C,z0-py*A*S,x1+px*D,y1+py*D*C,z1-py*D*S,cor,a,nucleo,brilho,op);
+    fio(forma,luz,x0,y0,z0,x1,y1,z1,l0,l1,cor,a,nucleo=cor,brilho=.5,op=NADA){
+      if(!abrir(forma,luz))return;const dx=x1-x0,dy=(y1-y0)*C-(z1-z0)*S,n=Math.hypot(dx,dy)||1,px=-dy/n,py=dx/n;
+      const A=l0/2,D=l1/2;Q[0]=x0-px*A;Q[1]=y0-py*A*C;Q[2]=z0+py*A*S;Q[3]=x1-px*D;Q[4]=y1-py*D*C;Q[5]=z1+py*D*S;Q[6]=x0+px*A;Q[7]=y0+py*A*C;Q[8]=z0-py*A*S;Q[9]=x1+px*D;Q[10]=y1+py*D*C;Q[11]=z1-py*D*S;K[0]=a;K[2]=brilho;fazer(cor,nucleo,op);
+    },
+    // Dois pedaços de rastro, para quem já tem as pontas numa lista: E é a beira de trás e F a da frente, cada uma com
+    // dois pontos (0 a 2 e 3 a 5). "rastro" é um fio entre o primeiro ponto delas; "lamina" cobre de um ponto ao outro,
+    // de k0 a k1 do caminho. A força a e o brilho vão em m: [força, brilho, largura ou k0, largura ou k1].
+    rastro(forma,luz,E,F,m,cor,nucleo,op){
+      if(!abrir(forma,luz))return;const x0=E[0],y0=E[1],z0=E[2],x1=F[0],y1=F[1],z1=F[2],dx=x1-x0,dy=(y1-y0)*C-(z1-z0)*S,n=Math.hypot(dx,dy)||1,px=-dy/n,py=dx/n;
+      const A=m[2]/2,D=m[3]/2;Q[0]=x0-px*A;Q[1]=y0-py*A*C;Q[2]=z0+py*A*S;Q[3]=x1-px*D;Q[4]=y1-py*D*C;Q[5]=z1+py*D*S;Q[6]=x0+px*A;Q[7]=y0+py*A*C;Q[8]=z0-py*A*S;Q[9]=x1+px*D;Q[10]=y1+py*D*C;Q[11]=z1-py*D*S;K[0]=m[0];K[2]=m[1];fazer(cor,nucleo,op);
+    },
+    lamina(forma,luz,E,F,m,cor,nucleo,op){
+      if(!abrir(forma,luz))return;const k0=m[2],k1=m[3];for(let i=0;i<3;i++){const e=E[i],h=F[i],de=E[i+3]-e,dh=F[i+3]-h;Q[i]=e+de*k0;Q[i+3]=h+dh*k0;Q[i+6]=e+de*k1;Q[i+9]=h+dh*k1}
+      K[0]=m[0];K[2]=m[1];fazer(cor,nucleo,op);
     },
     // Anel no chão feito de pedaços: fica nítido em qualquer tamanho e só pinta onde há anel. O desenho vai e volta
     // ao longo da volta (4 vezes), para não aparecer emenda: por isso n é sempre múltiplo de 4.
-    aro(luz,x,y,z,r0,r1,cor,a,nucleo,brilho,op,n=r1<.5?12:r1<1?20:r1<1.9?28:r1<3.2?36:44,forma='faixa'){
+    aro(luz,x,y,z,r0,r1,cor,a,nucleo=cor,brilho=.5,op=NADA,n=r1<.5?12:r1<1?20:r1<1.9?28:r1<3.2?36:44,forma='faixa'){
       let s0=0,c0=1,u=.08;for(let i=1;i<=n;i++){const g=Math.PI*2*i/n,s1=Math.sin(g),c1=Math.cos(g),v=i/n*4%2,w=.08+.84*(v>1?2-v:v);op.u0=u;op.u1=w;u=w;
-        B.quad(forma,luz,x+s0*r0,y,z+c0*r0,x+s1*r0,y,z+c1*r0,x+s0*r1,y,z+c0*r1,x+s1*r1,y,z+c1*r1,cor,a,nucleo,brilho,op);s0=s1;c0=c1}op.u0=0;op.u1=1;
+        if(abrir(forma,luz)){Q[0]=x+s0*r0;Q[2]=z+c0*r0;Q[3]=x+s1*r0;Q[5]=z+c1*r0;Q[6]=x+s0*r1;Q[8]=z+c0*r1;Q[9]=x+s1*r1;Q[11]=z+c1*r1;Q[1]=Q[4]=Q[7]=Q[10]=y;K[0]=a;K[2]=brilho;fazer(cor,nucleo,op)}s0=s1;c0=c1}op.u0=0;op.u1=1;
     },
     // Manda a lista para a placa. O render chama isto antes do primeiro desenho do quadro.
     enviar(){

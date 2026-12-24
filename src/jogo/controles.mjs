@@ -23,7 +23,7 @@ export function controles(area,{acao,pulo,menu,zoom}){
   const e={x:0,z:0,forca:0,correr:false,ligado:true,toque:false},teclas=new Set();
   const manche=document.getElementById('manche'),pino=manche.firstElementChild,R=58;let dedo=null,cx=0,cy=0,abre=0;const dedos=new Map();
   const soltar=()=>{dedo=null;manche.classList.remove('vivo');pino.style.transform='';e.x=e.z=e.forca=0;e.correr=false};
-  const nascer=(id,d)=>{dedo=id;cx=d.x;cy=d.y;manche.style.left=cx+'px';manche.style.top=cy+'px';pino.style.transform='';manche.classList.add('vivo')};
+  const por=()=>{manche.style.transform=`translate(${cx}px,${cy}px)`},nascer=(id,d)=>{dedo=id;cx=d.x;cy=d.y;por();pino.style.transform='';manche.classList.add('vivo')};
   // o primeiro dedo do lado esquerdo que ainda está na tela vira o analógico
   const adotar=()=>{if(!e.ligado||dedo!==null)return;for(const [id,d] of dedos)if(d.anda){nascer(id,d);return}};
   function desce(id,x,y,toque,alvo){
@@ -36,7 +36,7 @@ export function controles(area,{acao,pulo,menu,zoom}){
     const q=dedos.get(id);if(!q)return;q.x=x;q.y=y;
     if(dedos.size===2&&dedo===null){const [a,b]=[...dedos.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(Math.abs(d-abre)>46){zoom(d>abre?-1:1);abre=d}}
     if(id!==dedo)return;
-    let dx=x-cx,dy=y-cy,l=Math.hypot(dx,dy);if(l>R*1.5){const k=(l-R*1.5)/l;cx+=dx*k;cy+=dy*k;manche.style.left=cx+'px';manche.style.top=cy+'px';dx=x-cx;dy=y-cy;l=Math.hypot(dx,dy)}
+    let dx=x-cx,dy=y-cy,l=Math.hypot(dx,dy);if(l>R*1.5){const k=(l-R*1.5)/l;cx+=dx*k;cy+=dy*k;por();dx=x-cx;dy=y-cy;l=Math.hypot(dx,dy)}
     const f=Math.min(1,l/R);pino.style.transform=`translate(${dx/l*Math.min(l,R)||0}px,${dy/l*Math.min(l,R)||0}px)`;
     if(f<.12){e.x=e.z=e.forca=0}else{e.x=dx/l;e.z=dy/l;e.forca=f}
     e.correr=e.correr?f>.82:f>.95;
