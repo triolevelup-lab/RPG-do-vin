@@ -62,7 +62,7 @@ export function render(tela){
   const malhaPeca=m=>{const g=malhaMundo(m);g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*64);return g};
   const malhaGente=m=>{// m vem de prepararGente: cor, sombra e contorno na mesma lista
     const g=guardarMalha(gl,{dados:m.dados,indices:m.indices,passo:GENTE_PASSO,formato:[[0,3,gl.FLOAT,false,false,0],[1,4,gl.BYTE,true,false,12],[2,4,gl.UNSIGNED_BYTE,false,true,16],[3,4,gl.UNSIGNED_BYTE,true,false,20],[4,4,gl.UNSIGNED_BYTE,true,false,24],[5,2,gl.FLOAT,false,false,28]]});
-    g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*16);g.n=m.n;g.sombra=m.sombra;g.linha=m.linha;g.tris=m.n/3;return g;
+    g.inst=ligarInstancias(gl,g,6,[4,4,4]);g.dados=new Float32Array(12*16);g.n=m.n;g.sombra=m.sombra;g.linha=m.linha;g.dentro=m.dentro;g.tris=m.n/3;return g;
   };
   const texturaOssos=(ossos,linhas,dados=null)=>textura(gl,ossos*3,linhas,{interno:gl.RGBA32F,formato:gl.RGBA,tipo:gl.FLOAT,filtro:gl.NEAREST,dados});
   function mandarOssos(t,ossos,dados,linha=0,linhas=1){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,linha,ossos*3,linhas,gl.RGBA,gl.FLOAT,dados)}
@@ -185,15 +185,15 @@ export function render(tela){
       if(n){mandar(m,p.n,mudou);(p.halo?halos:lotes).push(p)}
     }
     for(const g of cena.gente){
-      const m=g.malha,lista=g.lista;if(!m)continue;const D=espaco(m,lista.length,2);let n=0,mudou=false;cauda.length=0;
+      const m=g.malha,lista=g.lista;if(!m)continue;const D=espaco(m,lista.length,2);let n=0,mudou=false,viraPo=false;cauda.length=0;
       for(let i=0;i<lista.length;i++){
         const o=lista[i];if(o.oculto)continue;
         // braços abertos, pernas esticadas no banco; quem a gente controla também deita
         const r=o.rig?2.4:.95,y=o.y??0;
         if(o.x+r<cx0||o.x-r>cx1||C*(y+2.2)-S*(o.z-r)<cy0||C*(y-.3)-S*(o.z+r)>cy1){vulto[0]=o.x-r;vulto[1]=o.x+r;vulto[2]=o.z-r;vulto[3]=o.z+r;vulto[4]=y-.3;vulto[5]=y+2.2;if(fazSombra())cauda.push(o);continue}
-        if(pessoa(D,n,o))mudou=true;n+=12;
+        if(pessoa(D,n,o))mudou=true;n+=12;if(o.lm<-.002)viraPo=true;
       }
-      g.n0=n/12;for(let i=0;i<cauda.length;i++){if(pessoa(D,n,cauda[i]))mudou=true;n+=12}g.n=n/12;
+      g.n0=n/12;g.viraPo=viraPo;for(let i=0;i<cauda.length;i++){if(pessoa(D,n,cauda[i]))mudou=true;n+=12}g.n=n/12;
       if(n){mandar(m,g.n,mudou);povo.push(g)}
     }
     const fixos=cena.fixos;
@@ -221,7 +221,7 @@ export function render(tela){
       for(const g of povo){
         if(!g.n0||g.some>.01)continue;ossosDe(g);gl.uniform4fv(p.u('aura'),g.aura??SEM_AURA);
         if(Q.contorno){gl.cullFace(gl.FRONT);gl.uniform1f(p.u('linha'),tr);desenhar(g.malha,g.malha.linha[0],g.malha.linha[1],g.n0);gl.cullFace(gl.BACK)}
-        gl.disable(gl.CULL_FACE);gl.uniform1f(p.u('linha'),0);desenhar(g.malha,0,g.malha.n,g.n0);gl.enable(gl.CULL_FACE);
+        gl.disable(gl.CULL_FACE);gl.uniform1f(p.u('linha'),0);desenhar(g.malha,0,g.malha.n,g.n0);if(g.viraPo&&g.malha.dentro?.[1])desenhar(g.malha,g.malha.dentro[0],g.malha.dentro[1],g.n0);gl.enable(gl.CULL_FACE);
       }
     }
     // 4. o que está sumindo na frente da jogadora: primeiro a profundidade, depois a cor

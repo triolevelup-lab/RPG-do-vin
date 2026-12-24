@@ -6,9 +6,12 @@
 //   Rachel e Makoto: o motor de movimento de verdade (andar, correr, pular, sentar, pilotar) e poses
 //   sorteadas mais abertas que as do jogo, vistas de QUALQUER direção, porque elas deitam e têm retrato.
 //   Só a cabeça e o cabelo são enxugados; a roupa quase não tem o que esconder e entra para tampar.
+//   Heróis e corrompidos: as posturas, os golpes, os poderes, o tranco e as quedas de combate/poses.mjs,
+//   emendados no meio como na luta, na câmera do jogo e na das fotos. A roupa deles tem camada sobre
+//   camada e é enxugada junto.
 // Por segurança também ficam os vizinhos de tudo que aparece raramente. Se a malha mudar, a marca
 // não confere e o jogo usa a malha inteira: fica mais pesado, nunca errado.
-// Uso: node ferramentas/escondidos.mjs            refaz só o que mudou (1 min por morador, 15 por roupa)
+// Uso: node ferramentas/escondidos.mjs            refaz só o que mudou (1 min por morador, 5 por lutador, 15 por roupa)
 //      node ferramentas/escondidos.mjs --check    só confere se está em dia e se vale em qualquer processador
 //      node ferramentas/escondidos.mjs --prova    mede o erro com vistas novas, sem gravar nada
 //      node ferramentas/escondidos.mjs --somar --semente=5 "rachel neon"   olha mais, sem tirar nada do que já fica
@@ -24,14 +27,19 @@ import {sentadaNaMoto,naPose,subida,descida} from '../src/gente/piloto.mjs';
 import {sentar,passarPerna,giraNoBanco} from '../src/jogo/historia.mjs';
 import {poseXicara} from '../src/jogo/cafe.mjs';
 import {gravar} from '../src/gente/movimentos.mjs';
+import {HEROIS} from '../src/gente/herois.mjs';
+import {CORROMPIDOS} from '../src/gente/corrompidos.mjs';
+import {POSTURAS,COMBOS,GESTOS,ATAQUES,REACOES} from '../src/combate/poses.mjs';
+import {avancoEm} from '../src/corpo/corpo.mjs';
 import {inteira} from '../src/gente/oficina.mjs';
 import {marcaDaMalha,abrirVistos} from '../src/gente/leve.mjs';
 import {VISTOS} from '../src/gente/vistos.mjs';
 const INCLINA=.53,PASSO=.004,RARO=60;// PASSO: metros por ponto, bem mais fino que a tela. RARO: em 4800 vistas
-const OLHO=15,FORRO=12,NEON=7,CABELO=3,METAL=4,CORPOS={rachel:{},makoto:{jeito:jeitoMakoto,ficha:fichaMakoto,cadeias:cadeiasMakoto,homem:2}};
+const LINHAS=[.013,.030,.046];// grossura do contorno, em metros: do plano fechado à rua vista no celular
+const OLHO=15,FORRO=12,NEON=7,CABELO=3,METAL=4,LUTA={...HEROIS,...CORROMPIDOS},CORPOS={rachel:{},makoto:{jeito:jeitoMakoto,ficha:fichaMakoto,cadeias:cadeiasMakoto,homem:2}};
 // cada trabalho é um conjunto de malhas desenhadas juntas; uma tampa a outra
-const TRABALHOS=new Map([...moldes.map(m=>[m,[['molde',m]]]),...[...trajes.map(t=>['rachel',t.id]),['makoto','unica']].map(([q,t])=>[q+' '+t,[['cabeca',q],['roupa',q,t]]])]);
-const responde=p=>p[0]!=='roupa',chave=p=>p.join(' '),malhas=new Map(),malha=p=>{const k=chave(p);if(!malhas.has(k))malhas.set(k,inteira(...p));return malhas.get(k)};
+const TRABALHOS=new Map([...moldes.map(m=>[m,[['molde',m]]]),...[...trajes.map(t=>['rachel',t.id]),['makoto','unica']].map(([q,t])=>[q+' '+t,[['cabeca',q],['roupa',q,t]]]),...Object.keys(HEROIS).map(q=>[q,[['cabeca',q],['roupa',q,'unica']]]),...Object.keys(CORROMPIDOS).map(q=>[q,[['corrompido',q]]])]);
+const responde=p=>p[0]!=='roupa'||!!LUTA[p[1]],chave=p=>p.join(' '),malhas=new Map(),malha=p=>{const k=chave(p);if(!malhas.has(k))malhas.set(k,inteira(...p));return malhas.get(k)};
 
 // ---- o quadro: o mais perto ganha, e cada ponto guarda o número do triângulo
 const LADO=700,fundo=new Float32Array(LADO*LADO).fill(-1e9),dono=new Int32Array(LADO*LADO).fill(-1);let x0=LADO,x1=0,y0=LADO,y1=0;
@@ -112,17 +120,33 @@ function controlada(quem,r){
       return h.ossos},
     olha:()=>r()<.5?INCLINA:Math.asin(entre(-1,1)),sol:()=>r()<.5?.45+r()*.58:Math.asin(entre(-1,1))};
 }
+// Quem luta: as posturas, os golpes e os poderes dele, os trancos e as quedas de todos, pegos no meio e
+// emendados no que vinha antes. As quedas têm lugar garantido: é nelas que a manga e a barra se abrem.
+const trilhas=(...L)=>L.flatMap(m=>Object.values(m)).map(g=>g.trilha),QUEDAS=trilhas(REACOES),GOLPES={heroi:trilhas(COMBOS,GESTOS),corrompido:trilhas(ATAQUES,{x:COMBOS.lancador})},ehDele=quem=>HEROIS[quem]?n=>!/^chefe|^morto/.test(n):quem.startsWith('chefe')?n=>n.startsWith('chefe'):n=>n==='morto';
+function lutadora(quem,r){
+  const D=LUTA[quem],jeito={...D.jeito},h=jogadora(0,0,0,{jeito,ficha:D.ficha,cadeias:D.cadeias,homem:D.homem}),entre=(a,b)=>a+(b-a)*r(),sorte=L=>L[Math.floor(r()*L.length)],foto=!quem.startsWith('comum'),GUARDAS=Object.keys(POSTURAS).filter(ehDele(quem)).map(n=>POSTURAS[n]),DELE=GOLPES[HEROIS[quem]?'heroi':'corrompido'];
+  const quadros=(n,en,cada)=>{for(let i=0;i<n;i++){cada?.();h.passo(i===2?en:{...en,pular:false},1/60,null,null);h.posar(1/60,.25)}};
+  return {
+    pose(){
+      if(r()<.5){const P=sorte(GUARDAS);jeito.guarda=P.guarda;jeito.carregar=P.carregar??(()=>{});h.armado=P.armado}
+      h.guarda=r()<.85;h.extra=r()<.1?{neck:[0,-5,0],head:[0,-9,0]}:null;h.trilha=null;h.tec.trocar(.12);
+      if(r()<.2){const a=r()*6.3,v=entre(1,5.5);h.impulso={x:Math.sin(a)*v,z:Math.cos(a)*v,freio:7}}
+      if(r()<.6){const T=sorte(r()<.35?QUEDAS:DELE),passa=entre(.6,2);let t=r()*T.fim;h.trilha=T;h.tec.trocar(.09);quadros(3+Math.floor(r()*14),{},()=>{const de=t;t=Math.min(T.fim,t+entre(.6,1.4)/60);h.quando=t;h.avanca+=(avancoEm(T,t)-avancoEm(T,de))*passa})}
+      else{const a=r()*6.3,en=r()<.35?{x:0,z:0}:{x:Math.sin(a),z:Math.cos(a),forca:entre(.2,1),correr:r()<.45};quadros(6+Math.floor(r()*18),{...en,pular:r()<.15})}
+      return h.ossos},
+    olha:()=>foto&&r()<.15?entre(.10,INCLINA):INCLINA,sol:()=>.45+r()*.58};
+}
 function estudar(nome,semente){
   const r=sorteio(semente),[quem,traje]=nome.split(' '),L=[];let total=0;for(const p of TRABALHOS.get(nome)){const q=preparar(malha(p),total);L.push(q);total+=q.NT}
-  const v=traje?controlada(quem,r):morador(nome,r);limpar();
+  const v=LUTA[quem]?lutadora(quem,r):traje?controlada(quem,r):morador(nome,r);limpar();
   return {L,total,r,pose(){const o=v.pose();for(const q of L)vestir(q,o)},
-    vista(giro,ver){const d=[giro,v.olha()],x=r(),y=r(),l=r()<.5?.030:.013;for(const q of L){projetar(q,d,x,y,l);desenhar(q,q.m.linha,true,q.pula)}for(const q of L){projetar(q,d,x,y,0);desenhar(q,[0,q.m.n],false,q.pula)}return cadaDono(ver)},
+    vista(giro,ver){const d=[giro,v.olha()],x=r(),y=r(),l=LINHAS[Math.floor(r()*LINHAS.length)];for(const q of L){projetar(q,d,x,y,l);desenhar(q,q.m.linha,true,q.pula)}for(const q of L){projetar(q,d,x,y,0);desenhar(q,[0,q.m.n],false,q.pula)}return cadaDono(ver)},
     sol(giro,ver){const d=[giro,v.sol()],x=r(),y=r(),e=1.6*.005*7**r()/PASSO;for(const q of L){projetar(q,d,x,y,0);desenhar(q,q.m.sombra,false,null,e)}return cadaDono(ver)}};
 }
 // quantas vezes cada triângulo ficou na frente
-const VISTAS=4800;
+const VISTAS=4800,quantas=nome=>VISTAS*(nome.includes(' ')||LUTA[nome]?3:1);
 function procurar(nome,semente){
-  const g=estudar(nome,semente+1013*[...TRABALHOS.keys()].indexOf(nome)),vezes=new Uint32Array(g.total),marca=i=>{vezes[i]++},vistas=VISTAS*(nome.includes(' ')?3:1);
+  const g=estudar(nome,semente+1013*[...TRABALHOS.keys()].indexOf(nome)),vezes=new Uint32Array(g.total),marca=i=>{vezes[i]++},vistas=quantas(nome);
   for(let i=0;i<vistas;i++){const k=i%8;if(!k)g.pose();const giro=(k+g.r())/8*Math.PI*2;g.vista(giro,marca);if(i%2)g.sol(giro,marca)}
   return {contas:g.L.map(q=>vezes.slice(q.base,q.base+q.NT))};
 }
@@ -160,7 +184,7 @@ else{
   else{
     // a cabeça serve para todas as roupas: só fecha a conta com todas elas
     if(!prova&&fila.some(n=>n.startsWith('rachel ')))fila=[...new Set([...fila,...trajes.map(t=>'rachel '+t.id)])];
-    const novo={...VISTOS},somas=new Map(),falta=new Map(),t0=performance.now(),quantos=Math.min(fila.length,valor('linhas',2));for(const n of fila)for(const p of TRABALHOS.get(n).filter(responde))falta.set(chave(p),(falta.get(chave(p))??0)+1);
+    const novo={...VISTOS},somas=new Map(),olhadas=new Map(),falta=new Map(),t0=performance.now(),quantos=Math.min(fila.length,valor('linhas',2));for(const n of fila)for(const p of TRABALHOS.get(n).filter(responde))falta.set(chave(p),(falta.get(chave(p))??0)+1);
     const ordem=[...new Set([...TRABALHOS.values()].flat().filter(responde).map(chave))],gravarTudo=()=>writeFile(fileURLToPath(new URL('../src/gente/vistos.mjs',import.meta.url)),`
 // Feito por ferramentas/escondidos.mjs: quais triângulos de cada pessoa podem aparecer na tela.
 // Marca da malha e, em seguida, trechos que ficam e que saem, alternados. Não edite à mão.
@@ -170,8 +194,8 @@ ${ordem.filter(k=>novo[k]).map(k=>"'"+k+"':'"+novo[k]+"'").join(',\n')}
 `);
     const guardar=async r=>{const s=((performance.now()-t0)/1000).toFixed(0)+' s';
       if(prova)return console.log(r.nome.padEnd(17),`tela: ${r.erro} de ${(r.pontos/1e6).toFixed(1)} milhões de pontos · sombra: ${r.buraco} de ${(r.sombra/1e6).toFixed(1)} milhões`,s);
-      for(const [i,p] of TRABALHOS.get(r.nome).entries()){if(!responde(p))continue;const k=chave(p),soma=somas.get(k);if(soma)r.contas[i].forEach((v,j)=>soma[j]+=v);else somas.set(k,r.contas[i]);falta.set(k,falta.get(k)-1);
-        if(!falta.get(k)){const vezes=k.startsWith('cabeca')?3*(k==='cabeca rachel'?trajes.length:1):1,q=fechar(p,somas.get(k),vezes*VISTAS,somar?abrirVistos(VISTOS[k],malha(p)):null);novo[k]=q.texto;await gravarTudo();console.log(k.padEnd(24),q.NT,'->',q.fica,'triângulos ('+Math.round(100*q.fica/q.NT)+'%)',(q.texto.length/1024).toFixed(1)+' KB',s)}}};
+      for(const [i,p] of TRABALHOS.get(r.nome).entries()){if(!responde(p))continue;const k=chave(p),soma=somas.get(k);if(soma)r.contas[i].forEach((v,j)=>soma[j]+=v);else somas.set(k,r.contas[i]);falta.set(k,falta.get(k)-1);olhadas.set(k,(olhadas.get(k)??0)+quantas(r.nome));
+        if(!falta.get(k)){const q=fechar(p,somas.get(k),olhadas.get(k),somar?abrirVistos(VISTOS[k],malha(p)):null);novo[k]=q.texto;await gravarTudo();console.log(k.padEnd(24),q.NT,'->',q.fica,'triângulos ('+Math.round(100*q.fica/q.NT)+'%)',(q.texto.length/1024).toFixed(1)+' KB',s)}}};
     await Promise.all(Array.from({length:quantos},()=>new Promise((ok,ruim)=>{
       const w=new Worker(new URL(import.meta.url),{workerData:{prova,semente:valor('semente',11)}}),dar=()=>{const n=fila.shift();if(n)w.postMessage(n);else{w.terminate();ok()}};w.on('error',ruim);w.on('message',async r=>{await guardar(r);dar()});dar();
     })));
