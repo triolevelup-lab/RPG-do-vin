@@ -39,11 +39,13 @@ export function ferramentas(rig,base,{cadeias=[],fino=1}={}){
     cor:v=>{const x=Math.abs(v[0]);return punho&&x>.24&&v[1]<manga+.022?punho:barraCor&&x<.24&&v[1]<barra+.035?barraCor:typeof cor==='function'?cor(v):cor},
     corta:v=>Math.min(v[1]-(Math.abs(v[0])>.228?manga:barra),gola-v[1],limite?limite(v):1),desloca:v=>franze*Math.sin(v[1]*74+v[2]*22+v[0]*18)*smooth(1.02,.9,v[1])});
   T.calca=({cor=k(P.baixo),folga=.012,boca=.012,barra=.08,topo=.778,mat=M.pano,h=.029*fino})=>a.roupa(y=>{const f=bodyField(Math.max(y,.10),base),e=folga+boca*smooth(.38,.12,y);return (x,z)=>y<.575?Math.max(f(x,z)-e,.014-Math.abs(x)):f(x,z)-e},[-.26,.02,-.20],[.26,.83,.20],h,{modelo:base.id,mat,peso:umaPerna,cor,corta:v=>Math.min(v[1]-barra,topo-v[1],.224-Math.abs(v[0])),desloca:v=>.004*Math.sin(v[1]*62+v[0]*30)});
-  // Saia, casaco comprido: tecido que cai do quadril e acompanha as pernas.
-  T.pano=({de,ate,abre=.10,cor,mat=M.pano,pregas=0,folga=.03,abertura=0,lados=30,anel=5})=>a.folha(lados,anel,(u,v,c)=>{
+  // Saia, casaco comprido: tecido que cai do quadril e acompanha as pernas. "colo":[atrás,na frente] diz
+  // quanto a saia segue as coxas: com ele o pano fica por cima do colo quando a pessoa senta.
+  T.pano=({de,ate,abre=.10,cor,mat=M.pano,pregas=0,folga=.03,abertura=0,lados=30,anel=5,colo})=>a.folha(lados,anel,(u,v,c)=>{
     const g=mix(abertura,TAU-abertura,u),y=mix(de,ate,v),r0=raioDe(base,g,clamp(y,.70,1.0)),q=raioDe(base,g,.72),f=Math.max(r0,mix(r0,q,smooth(0,.3,v)))+folga+abre*v**1.2+(pregas?.012*v*Math.sin(g*pregas):.008*v*Math.sin(g*5))-(c?.008:0);
     return [Math.sin(g)*f,y,Math.cos(g)*f*.96];
-  },{mat,cor,peso:(v,q)=>{const y=v[1],b=smooth(.72,.40,y)*.62,s=smooth(-.09,.09,v[0]),t=smooth(.74,.92,y);return [['pelvis',(1-b)*(1-t)],['spine',t*.5],['chest',t*.5],['thighL',b*s],['thighR',b*(1-s)]]}});
+  },{mat,cor,peso:(v,q)=>{const y=v[1],s=smooth(-.09,.09,v[0]),t=smooth(.74,.92,y);if(!colo){const b=smooth(.72,.40,y)*.62;return [['pelvis',(1-b)*(1-t)],['spine',t*.5],['chest',t*.5],['thighL',b*s],['thighR',b*(1-s)]]}
+    const f=smooth(-.45,.45,Math.cos(mix(abertura,TAU-abertura,q[0]))),b=smooth(.750,.625,y)*mix(colo[0],colo[1],f),c=smooth(.66,ate,y)*f*smooth(0,.10,Math.abs(v[0]))*(colo[2]??0),l=v[0]<0?'R':'L',m=v[0]<0?'L':'R',w=v[0]<0?1-s:s;return c>.01?[['pelvis',1-b],['thigh'+l,(b-c)*w],['thigh'+m,(b-c)*(1-w)],['shin'+l,c]]:[['pelvis',(1-b)*(1-t)],['spine',t],['thighL',b*s],['thighR',b*(1-s)]]}});
   // Um pé de cada vez: juntos, a malha larga costurava um calcanhar no outro.
   T.sapato=({alto=.125,cor=k(P.pe),sola=k(0,1.15),f=.006,h=.0265*fino,mat=M.couro})=>{
     for(const s of [-1,1])a.roupa(y=>{const l=bodyField(Math.max(.05,y),base);return (x,z)=>{const u=x*s-.106-.09*z,o=(b,c,A,B,C)=>(Math.sqrt((u/A)**2+((y-b)/B)**2+((z-c)/C)**2)-1)*Math.min(A,B,C);return Math.max(-y-.004,Math.min(o(.050,.0,.080,.085,.085),o(.040,.075,.088,.062,.128),o(.034,.150,.082,.050,.090),y>.08?Math.max(l(x,z)-.016,-x*s):9)-f,.006-x*s)}},[s<0?-.24:-.03,-.03,-.13],[s<0?.03:.24,alto+.04,.30],h,{modelo:base.id,mat,cor:v=>v[1]<.022?sola:cor,corta:v=>alto-v[1],peso:v=>{const l=s<0?'R':'L',q=smooth(.095,.15,v[2]),c=smooth(.10,.16,v[1]);return [['foot'+l,(1-q)*(1-c)],['toes'+l,q*(1-c)],['shin'+l,c]]}});

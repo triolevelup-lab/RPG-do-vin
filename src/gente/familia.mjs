@@ -187,7 +187,7 @@ function trajeVelha(rig,partes){
 }
 
 // ---- mais nova: rabo de cavalo curto com argola dourada, óculos de meio aro, olhos cor de âmbar,
-// blusa de gola alta, jaqueta com capuz de forro branco, saia no joelho e meia-calça escura.
+// blusa de gola alta, jaqueta com capuz de forro branco, saia de pregas até o meio da coxa e tênis de cano alto.
 const castanho=k=>[mix(.088,.310,k),mix(.060,.208,k),mix(.062,.190,k)],AMBAR=[.900,.480,.090];
 const NOVA_NO=[.078,1.584,-.186];
 const cadeiasNova=()=>[
@@ -214,11 +214,11 @@ function trajeNova(rig,partes){
   const C=costura(rig,{modelo:'base-01',forma:FORMAS.menina,cadeias:cadeiasNova()}),{a,T}=C,PRETO=[.140,.134,.152],SAIA=[.150,.142,.160],BR=[.930,.925,.950];
   C.regata({cor:PRETO,barra:.745,folga:.012});
   a.aneis([[1.092,.096],[1.102,.102],[1.130,.101],[1.158,.100],[1.164,.092]],{lados:26,fecha:false,aberta:true,mat:M.preto,cor:vezes(PRETO,1.15),peso:[['neck',.75],['chest',.25]],fn:(q,g)=>[q[0],q[1]-.012*Math.cos(g),q[2]+.004]});
-  C.calca({cor:[.165,.155,.180],folga:.005,boca:.001,joelho:.0015,junta:.0010,barra:.085});
+  C.calca({cor:[.130,.122,.142],folga:.004,boca:0,joelho:0,junta:0,barra:.542});// só o short por baixo da saia
   C.afinar();
   // os dois triângulos do peito: um cinza, um dourado
   for(const [s,cor] of [[-1,[.55,.55,.60]],[1,DOURADO]]){const q=(x,y)=>[...C.frente(s*x,y,.020),.0044];a.tubo([q(.020,.992),q(.052,.992),q(.038,1.014),q(.020,.992)],{lados:4,mat:M.pano,cor,peso:v=>C.peso(v)})}
-  T.pano({de:.775,ate:.405,abre:.092,pregas:16,cor:(v,q)=>q[1]>.80&&q[1]<.89?DOURADO:vezes(SAIA,1+.20*Math.cos(q[0]*TAU*16)),mat:M.pano,folga:.020,lados:80,anel:18});
+  T.pano({de:.775,ate:.500,abre:.092,pregas:16,cor:(v,q)=>q[1]>.80&&q[1]<.90?DOURADO:vezes(SAIA,1+.20*Math.cos(q[0]*TAU*16)),mat:M.pano,folga:.020,lados:80,anel:20,colo:[.58,.77,.20]});
   const abre=y=>.078+.030*smooth(1.0,1.10,y),risco=v=>C.naManga(v[0],v[1])?Math.min(deFora(v[0],v[1]),.0105-Math.abs(v[2]+.004)):-1,borda=v=>v[2]>0&&!C.naManga(v[0],v[1])?Math.abs(v[0])-abre(v[1]):9;
   C.blusa({barra:v=>.730+.006*Math.cos(v[0]*9),punho:.350,abre,gola:1.098,tronco:(x,y)=>.034+.014*Math.exp(-(((y-.755)/.03)**2)),braco:s=>.028+.014*Math.exp(-(((s-.14)/.08)**2))+.022*Math.exp(-(((s-.29)/.040)**2)),dobra:1.35,cortes:[[[risco],DOURADO],[[v=>-risco(v),v=>.0135-borda(v)],BR],[[v=>-risco(v),v=>borda(v)-.0135,v=>.0255-borda(v)],DOURADO],[[v=>-risco(v),v=>borda(v)-.0255],PRETO]]});
   C.afinar();
@@ -227,7 +227,7 @@ function trajeNova(rig,partes){
   C.cinto(.748,.032,[.120,.114,.132],{f:.030,fivela:{cor:[.80,.80,.86],pino:DOURADO,tam:[.028,.021]}});
   // tênis de cano alto, grosso, com tira dourada
   C.tenis({alto:.205,f:.014,s:.014,cano:.022,cortes:[[v=>.036-v[1],BR],[[v=>v[1]-.036,v=>Math.min(.074-v[1]+(.10-v[2])*.10,.20-v[2])],BR],[[v=>v[1]-.036,v=>-Math.min(.074-v[1]+(.10-v[2])*.10,.20-v[2]),v=>.0095-Math.abs(v[1]-.172)],DOURADO],[[v=>v[1]-.036,v=>-Math.min(.074-v[1]+(.10-v[2])*.10,.20-v[2]),v=>Math.abs(v[1]-.172)-.0095],PRETO]]});C.cadarco(DOURADO,{n:4});
-  return C.pronta(partes,PELE_IRMA,(x,y)=>y>1.10||Math.abs(x)>.27&&y<.706);
+  return C.pronta(partes,PELE_IRMA,(x,y)=>y>1.10||Math.abs(x)>.27&&y<.706||Math.abs(x)<.27&&y>.150&&y<(Math.abs(x)<.030?.505:.572));
 }
 
 export const FAMILIA={
