@@ -93,6 +93,8 @@ export function luta(J){
   // O desenho do botão grande: punho perto, arma longe. Quem não tem arma de longe só tem o punho.
   let modo='perto';
   L.modo=()=>{const f=L.eu,a=f?.alvo,d=vale(f,a)?f.distancia(a):99,tem=!!f?.armas.longe;modo=!tem?'perto':d<PERTO-(modo==='longe'?.25:0)?'perto':'longe';return modo};
+  // O pulo espera o golpe chegar na parte que dá para interromper.
+  L.solta=()=>{const f=L.eu,a=f?.acao;if(!f||f.caido||f.morto||f.tonto>0||f.preso>0||a&&(a.segura||a.t<a.livre))return false;if(a){f.quer=0;f.largar(.08)}return true};
   L.atacar=()=>{const f=L.eu;if(!f||L.parada||f.caido||f.morto)return;if(L.modo()==='longe')f.querTiro=.35;else f.golpear()};
   // Um ataque de corrompido por nome: serve para ver cada um sozinho, sem esperar a vez dele.
   L.investir=(f,nome,...r)=>INVESTIR[nome](L,f,...r);
@@ -158,9 +160,10 @@ export function luta(J){
     if(L.lentoAte>0){L.lentoAte-=dt0;if(L.lentoAte<=0)L.lento=1}
     const dt=dt0*L.lento;L.tempo+=dt;L.treme*=Math.exp(-dt0*9);
     for(let i=marcados.length-1;i>=0;i--){const m=marcados[i];if((m.t-=dt)<=0){marcados.splice(i,1);m.fn()}}
+    // quem a gente controla caiu: depois de um instante o controle passa para quem está de pé, a não ser que a pessoa já tenha escolhido
+    if(L.trocaEm>0)L.trocaEm-=dt0;else if(L.eu?.caido>0)L.controlar(L.herois.find(f=>!f.caido));
     const eu=L.eu;
     for(let i=L.perigos.length-1;i>=0;i--){const q=L.perigos[i];q.t+=dt;if(q.t>q.dura||!q.de.vivo)L.perigos.splice(i,1)}
-    if(L.trocaEm>0){L.trocaEm-=dt0;if(L.trocaEm<=0)L.controlar(L.herois.find(f=>!f.caido))}
     // o jogador
     if(eu){
       eu.entrada=eu.guiado??(L.parada||J.travado?{x:0,z:0,forca:0}:{x:en.x,z:en.z,forca:en.forca,correr:en.correr||en.forca>.9,pular:en.pular});

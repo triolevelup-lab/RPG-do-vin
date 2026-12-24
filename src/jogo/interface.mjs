@@ -19,11 +19,11 @@ export function interface_(som){
   let ultimaAcao='';ui.acao=(nome,icone='mao')=>{const k=nome?nome+icone:'';if(k===ultimaAcao)return;ultimaAcao=k;const b=$('bAcao');if(!nome){b.hidden=true;return}b.querySelector('span').textContent=nome;b.querySelector('i').style.setProperty('--ic',icones[icone]??icones.mao);b.hidden=false;b.setAttribute('aria-label',nome)};
   // Fala: letra por letra; um toque completa, outro continua.
   ui.falar=(quem,texto,{opcoes,aoFalar,solta=false}={})=>new Promise(ok=>{
-    const f=$('fala'),p=f.querySelector('p'),op=f.querySelector('.opcoes'),em=f.querySelector('em');f.querySelector('b').textContent=quem??'';p.textContent='';op.textContent='';f.hidden=false;em.hidden=!!opcoes||solta;
+    const f=$('fala'),p=f.querySelector('p'),op=f.querySelector('.opcoes'),em=f.querySelector('em');f.querySelector('b').textContent=quem??'';p.textContent='';op.textContent='';f.hidden=false;hud.classList.add('falando');em.hidden=!!opcoes||solta;
     let i=0,feito=false;const T=[...texto];aoFalar?.(T.length*.032);
     const fim=()=>{feito=true;clearInterval(t);p.textContent=texto;if(opcoes)for(const [n,o] of opcoes.entries()){const b=el('button','bt'+(n?'':' forte'),o);tocavel(b,e=>{e.stopPropagation();som.tocar('clique');sair(n)});op.append(b);if(!n)b.focus({preventScroll:true})}};
     const t=setInterval(()=>{i++;p.textContent=T.slice(0,i).join('');if(i%3===0&&T[i-1]!==' ')som.tocar('fala');if(i>=T.length)fim()},26);
-    const sair=v=>{clearInterval(t);falando=null;ui.fechou=performance.now();f.hidden=true;ok(v)};
+    const sair=v=>{clearInterval(t);falando=null;ui.fechou=performance.now();f.hidden=true;hud.classList.remove('falando');ok(v)};
     falando={avanca(){if(!feito)fim();else if(!opcoes){som.tocar('clique');sair(0)}},fecha:()=>sair(-1),em:performance.now()};
   });
   tocavel($('fala'),()=>falando?.avanca());

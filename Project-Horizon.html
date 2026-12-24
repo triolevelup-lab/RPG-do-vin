@@ -44,7 +44,7 @@ button:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
 #objetivo{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(64px,calc(env(safe-area-inset-top) + 52px));max-width:min(46vw,330px);padding:7px 12px 7px 30px;border-radius:12px;background:var(--painel);border:1px solid var(--borda);font-size:14px;font-weight:600;line-height:1.3;transition:opacity .3s}
 #objetivo::before{content:"";position:absolute;left:12px;top:12px;width:9px;height:9px;border-radius:2px;transform:rotate(45deg);background:#ffd76a;box-shadow:0 0 8px #ffd76a}
 #hud.quieto #objetivo{opacity:0}
-#hud.quieto #bPulo,#hud.montada #bPulo{opacity:0;pointer-events:none}
+#hud:is(.quieto,.montada,.falando) #bPulo,#hud.falando #bAcao{opacity:0;pointer-events:none}
 #manche{position:fixed;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(214,196,255,.40);background:rgba(20,14,52,.30);opacity:0;pointer-events:none;transition:opacity .15s}
 #manche.vivo{opacity:1}
 #manche i{position:absolute;left:34px;top:34px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#cbb6ff,#6e52c4);box-shadow:0 2px 10px rgba(8,4,30,.6)}
@@ -180,7 +180,7 @@ input[type=range]{width:100%;accent-color:#a780ff;height:34px}
 body.lutando #relogio,body.lutando #objetivo,body.lutando #bAcao,body.lutando #bBeber{display:none}
 body:has(#combate:not([hidden])) #lugar{display:none}
 .luta{position:absolute;inset:0;--cor:#ff8a2a;transition:opacity .25s}
-#hud.quieto .luta{opacity:0}#hud.quieto .luta button{pointer-events:none}
+#hud:is(.quieto,.falando) .luta{opacity:0}#hud:is(.quieto,.falando) .luta button{pointer-events:none}
 .luta button{pointer-events:auto;touch-action:none}
 /* o de bater fica no canto, o pulo em cima dele e os três poderes em arco do lado do polegar */
 .luta .bate{right:calc(var(--lado) + 16px*var(--u));bottom:calc(var(--baixo) + 22px*var(--u));width:calc(82px*var(--u));height:calc(82px*var(--u))}
@@ -2341,8 +2341,9 @@ function ferramentas(rig,base,{cadeias=[],fino=1}={}){
     cor:v=>{const x=Math.abs(v[0]);return punho&&x>.24&&v[1]<manga+.022?punho:barraCor&&x<.24&&v[1]<barra+.035?barraCor:typeof cor==='function'?cor(v):cor},
     corta:v=>Math.min(v[1]-(Math.abs(v[0])>.228?manga:barra),gola-v[1],limite?limite(v):1),desloca:v=>franze*Math.sin(v[1]*74+v[2]*22+v[0]*18)*smooth(1.02,.9,v[1])});
   T.calca=({cor=k(P.baixo),folga=.012,boca=.012,barra=.08,topo=.778,mat=M.pano,h=.029*fino})=>a.roupa(y=>{const f=bodyField(Math.max(y,.10),base),e=folga+boca*smooth(.38,.12,y);return (x,z)=>y<.575?Math.max(f(x,z)-e,.014-Math.abs(x)):f(x,z)-e},[-.26,.02,-.20],[.26,.83,.20],h,{modelo:base.id,mat,peso:umaPerna,cor,corta:v=>Math.min(v[1]-barra,topo-v[1],.224-Math.abs(v[0])),desloca:v=>.004*Math.sin(v[1]*62+v[0]*30)});
-  // Saia, casaco comprido: tecido que cai do quadril e acompanha as pernas. "colo":[atrás,na frente] diz
-  // quanto a saia segue as coxas: com ele o pano fica por cima do colo quando a pessoa senta.
+  // Saia, casaco comprido: tecido que cai do quadril e acompanha as pernas. "colo":[atrás,na frente,canela]
+  // diz quanto a saia segue as coxas: com ele o pano fica por cima do colo quando a pessoa senta. O terceiro
+  // número é quanto a barra da frente cai junto da canela; no meio ele some, para não abrir uma fenda.
   T.pano=({de,ate,abre=.10,cor,mat=M.pano,pregas=0,folga=.03,abertura=0,lados=30,anel=5,colo})=>a.folha(lados,anel,(u,v,c)=>{
     const g=mix(abertura,TAU-abertura,u),y=mix(de,ate,v),r0=raioDe(base,g,clamp(y,.70,1.0)),q=raioDe(base,g,.72),f=Math.max(r0,mix(r0,q,smooth(0,.3,v)))+folga+abre*v**1.2+(pregas?.012*v*Math.sin(g*pregas):.008*v*Math.sin(g*5))-(c?.008:0);
     return [Math.sin(g)*f,y,Math.cos(g)*f*.96];
@@ -7938,11 +7939,18 @@ const M64=(()=>{
 const OCUPA='button,input,a,#fala,#janela,#menu,#cartao,#carga,#mini,#quadro,#base';
 // Botão que responde na hora a qualquer dedo, mesmo com outro dedo parado no analógico (o "click" do
 // navegador não vem nesse caso). Mouse e teclado continuam pelo click.
+const naHora=new WeakSet();
 function tocavel(b,fn,soltou){
-  const outro=e=>{const q=e.target.closest?.('button,input');return q&&q!==b};
-  b.addEventListener('touchstart',e=>{if(!outro(e))e.preventDefault()},{passive:false});
+  const outro=e=>{const q=e.target.closest?.('button,input');return q&&q!==b};naHora.add(b);
+  b.addEventListener('touchstart',e=>{if(!outro(e)&&e.cancelable)e.preventDefault()},{passive:false});
   b.addEventListener('pointerdown',e=>{if(outro(e))return;if(e.pointerType==='mouse'&&!soltou)return;if(e.button>0)return;e.preventDefault();if(soltou)try{b.setPointerCapture(e.pointerId)}catch{}fn(e)});
-  if(soltou)for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,soltou);
+  if(soltou){
+    for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,soltou);
+    // Dedo que saiu sem o navegador contar (um aviso do celular por cima, a tela que apagou): solta também.
+    addEventListener('blur',soltou);addEventListener('visibilitychange',soltou);
+    addEventListener('touchstart',e=>{if(e.touches.length===1&&!b.contains(e.target))soltou(e)},{passive:true});
+    for(const n of ['touchend','touchcancel'])addEventListener(n,e=>{if(!e.touches.length)soltou(e)});
+  }
   b.addEventListener('click',e=>{if(outro(e)||e.pointerType==='touch'||soltou&&e.detail)return;fn(e);soltou?.(e)});
 }
 function controles(area,{acao,pulo,menu,zoom}){
@@ -7982,6 +7990,11 @@ function controles(area,{acao,pulo,menu,zoom}){
   },{passive:false});
   addEventListener('touchmove',ev=>{if(nossos(ev)&&ev.cancelable)ev.preventDefault();for(const t of ev.changedTouches)move('t'+t.identifier,t.clientX,t.clientY)},{passive:false});
   for(const n of ['touchend','touchcancel'])addEventListener(n,ev=>{for(const t of ev.changedTouches)sobe('t'+t.identifier);if(!ev.touches.length){for(const k of [...dedos.keys()])dedos.delete(k);if(dedo!==null)soltar()}});
+  // Com um dedo parado na tela, o navegador não transforma em "click" o toque de outro dedo. Nos botões das
+  // janelas e do menu quem faz isso é o jogo, quando o segundo dedo sai de cima do botão.
+  const outros=new Map();
+  addEventListener('pointerdown',p=>{const b=p.pointerType==='touch'&&!p.isPrimary&&p.target.closest?.('button');if(b&&!naHora.has(b))outros.set(p.pointerId,b)},true);
+  for(const n of ['pointerup','pointercancel'])addEventListener(n,p=>{const b=outros.get(p.pointerId);if(!b)return;outros.delete(p.pointerId);if(n==='pointerup'&&b.contains(document.elementFromPoint(p.clientX,p.clientY)))b.click()},true);
   addEventListener('contextmenu',ev=>ev.preventDefault());
   area.addEventListener('wheel',p=>{p.preventDefault();zoom(p.deltaY>0?1:-1)},{passive:false});
   const mapa={KeyW:'c',ArrowUp:'c',KeyS:'b',ArrowDown:'b',KeyA:'e',ArrowLeft:'e',KeyD:'d',ArrowRight:'d'};
@@ -8028,11 +8041,11 @@ function interface_(som){
   let ultimaAcao='';ui.acao=(nome,icone='mao')=>{const k=nome?nome+icone:'';if(k===ultimaAcao)return;ultimaAcao=k;const b=$('bAcao');if(!nome){b.hidden=true;return}b.querySelector('span').textContent=nome;b.querySelector('i').style.setProperty('--ic',icones[icone]??icones.mao);b.hidden=false;b.setAttribute('aria-label',nome)};
   // Fala: letra por letra; um toque completa, outro continua.
   ui.falar=(quem,texto,{opcoes,aoFalar,solta=false}={})=>new Promise(ok=>{
-    const f=$('fala'),p=f.querySelector('p'),op=f.querySelector('.opcoes'),em=f.querySelector('em');f.querySelector('b').textContent=quem??'';p.textContent='';op.textContent='';f.hidden=false;em.hidden=!!opcoes||solta;
+    const f=$('fala'),p=f.querySelector('p'),op=f.querySelector('.opcoes'),em=f.querySelector('em');f.querySelector('b').textContent=quem??'';p.textContent='';op.textContent='';f.hidden=false;hud.classList.add('falando');em.hidden=!!opcoes||solta;
     let i=0,feito=false;const T=[...texto];aoFalar?.(T.length*.032);
     const fim=()=>{feito=true;clearInterval(t);p.textContent=texto;if(opcoes)for(const [n,o] of opcoes.entries()){const b=el('button','bt'+(n?'':' forte'),o);tocavel(b,e=>{e.stopPropagation();som.tocar('clique');sair(n)});op.append(b);if(!n)b.focus({preventScroll:true})}};
     const t=setInterval(()=>{i++;p.textContent=T.slice(0,i).join('');if(i%3===0&&T[i-1]!==' ')som.tocar('fala');if(i>=T.length)fim()},26);
-    const sair=v=>{clearInterval(t);falando=null;ui.fechou=performance.now();f.hidden=true;ok(v)};
+    const sair=v=>{clearInterval(t);falando=null;ui.fechou=performance.now();f.hidden=true;hud.classList.remove('falando');ok(v)};
     falando={avanca(){if(!feito)fim();else if(!opcoes){som.tocar('clique');sair(0)}},fecha:()=>sair(-1),em:performance.now()};
   });
   tocavel($('fala'),()=>falando?.avanca());
@@ -13607,6 +13620,8 @@ function luta(J){
   // O desenho do botão grande: punho perto, arma longe. Quem não tem arma de longe só tem o punho.
   let modo='perto';
   L.modo=()=>{const f=L.eu,a=f?.alvo,d=vale(f,a)?f.distancia(a):99,tem=!!f?.armas.longe;modo=!tem?'perto':d<PERTO-(modo==='longe'?.25:0)?'perto':'longe';return modo};
+  // O pulo espera o golpe chegar na parte que dá para interromper.
+  L.solta=()=>{const f=L.eu,a=f?.acao;if(!f||f.caido||f.morto||f.tonto>0||f.preso>0||a&&(a.segura||a.t<a.livre))return false;if(a){f.quer=0;f.largar(.08)}return true};
   L.atacar=()=>{const f=L.eu;if(!f||L.parada||f.caido||f.morto)return;if(L.modo()==='longe')f.querTiro=.35;else f.golpear()};
   // Um ataque de corrompido por nome: serve para ver cada um sozinho, sem esperar a vez dele.
   L.investir=(f,nome,...r)=>INVESTIR[nome](L,f,...r);
@@ -13672,9 +13687,10 @@ function luta(J){
     if(L.lentoAte>0){L.lentoAte-=dt0;if(L.lentoAte<=0)L.lento=1}
     const dt=dt0*L.lento;L.tempo+=dt;L.treme*=Math.exp(-dt0*9);
     for(let i=marcados.length-1;i>=0;i--){const m=marcados[i];if((m.t-=dt)<=0){marcados.splice(i,1);m.fn()}}
+    // quem a gente controla caiu: depois de um instante o controle passa para quem está de pé, a não ser que a pessoa já tenha escolhido
+    if(L.trocaEm>0)L.trocaEm-=dt0;else if(L.eu?.caido>0)L.controlar(L.herois.find(f=>!f.caido));
     const eu=L.eu;
     for(let i=L.perigos.length-1;i>=0;i--){const q=L.perigos[i];q.t+=dt;if(q.t>q.dura||!q.de.vivo)L.perigos.splice(i,1)}
-    if(L.trocaEm>0){L.trocaEm-=dt0;if(L.trocaEm<=0)L.controlar(L.herois.find(f=>!f.caido))}
     // o jogador
     if(eu){
       eu.entrada=eu.guiado??(L.parada||J.travado?{x:0,z:0,forca:0}:{x:en.x,z:en.z,forca:en.forca,correr:en.correr||en.forca>.9,pular:en.pular});
@@ -13905,15 +13921,17 @@ function base(J,T){
   function retrato(){const e=raiz.querySelector('aside canvas'),c=T.fotos.pessoa(f.id,{w:360,h:480,...(RETRATO[f.id]??{alto:1.72,y:.98}),giro:.38,armas:f.armas,fundo:f.ficha.escuro.map((v,i)=>.06+v*.55+f.ficha.cor[i]*.05)});T.fotos.fim();e.replaceWith(c)}
 
   // ---------------------------------------------------------------- poderes
+  // O que fica dentro da lista responde quando o dedo sai: assim dá para arrastar a lista com o dedo em cima dele.
+  const naLista=(b,fn)=>{b.onclick=fn};
   const onde=id=>f.poderes.indexOf(id);
   function colocar(id,i){const j=onde(id);if(j===i)return;if(j>=0)f.poderes[j]=f.poderes[i];f.poderes[i]=id;J.som.tocar('encaixa');T.trocou();desenhar()}
   function tirar(i){f.poderes[i]=null;J.som.tocar('volta');T.trocou();desenhar()}
   function poderes(lista,det){
     sel=f.ficha.poderes.includes(sel)?sel:f.poderes.find(Boolean)??f.ficha.poderes[0];
     const vagas=el('div','vagas');vagas.append(el('span','','Seus botões'));
-    f.poderes.forEach((id,i)=>{const P=PODERES[id],b=el('button',P?id===sel?'sel':'':'vazio');b.append(ic(P?.icone??'mais'),el('em','',i+1));b.setAttribute('aria-label','Botão '+(i+1)+': '+(P?.nome??'vazio'));tocavel(b,()=>{clique();if(P){sel=id;desenhar()}});vagas.append(b)});lista.append(vagas);
+    f.poderes.forEach((id,i)=>{const P=PODERES[id],b=el('button',P?id===sel?'sel':'':'vazio');b.append(ic(P?.icone??'mais'),el('em','',i+1));b.setAttribute('aria-label','Botão '+(i+1)+': '+(P?.nome??'vazio'));naLista(b,()=>{clique();if(P){sel=id;desenhar()}});vagas.append(b)});lista.append(vagas);
     const g=el('div','cartas');for(const id of f.ficha.poderes){
-      const P=PODERES[id],b=el('button',(id===sel?'sel ':'')+(P.trancado?'tranca ':'')+(onde(id)>=0?'usa':'')),d=el('div');d.append(el('b','',P.nome),el('small','',P.trancado?'Trancado':`Recarga ${P.recarga} s`));b.append(ic(P.icone),d);if(onde(id)>=0)b.append(el('em','',onde(id)+1));tocavel(b,()=>{clique();sel=id;desenhar()});g.append(b)}
+      const P=PODERES[id],b=el('button',(id===sel?'sel ':'')+(P.trancado?'tranca ':'')+(onde(id)>=0?'usa':'')),d=el('div');d.append(el('b','',P.nome),el('small','',P.trancado?'Trancado':`Recarga ${P.recarga} s`));b.append(ic(P.icone),d);if(onde(id)>=0)b.append(el('em','',onde(id)+1));naLista(b,()=>{clique();sel=id;desenhar()});g.append(b)}
     lista.append(g);
     const P=PODERES[sel],h=el('div','topo');h.append(ic(P.icone),el('h4','',P.nome));det[0].append(h,el('p','',P.trancado?`Este ainda está trancado: é só o tutorial. ${f.nome.split(' ')[0]} aprende mais para a frente na história.`:P.texto));
     if(P.trancado)return;
@@ -13924,8 +13942,8 @@ function base(J,T){
   // Quem ainda não tem habilidades decididas: a mesma tela, com tudo no lugar e nada revelado.
   function segredos(lista,det){
     sel=typeof sel==='number'?sel:0;const vagas=el('div','vagas');vagas.append(el('span','','Seus botões'));
-    f.poderes.forEach((_,i)=>{const b=el('button');b.append(ic('segredo'),el('em','',i+1));b.setAttribute('aria-label','Botão '+(i+1)+': ainda não se sabe');tocavel(b,()=>{clique();sel=i;desenhar()});vagas.append(b)});
-    const g=el('div','cartas segredo');for(let i=0;i<f.ficha.segredo;i++){const b=el('button',i===sel?'sel':''),d=el('div');d.append(el('b','','???'),el('small','','Recarga ???'));b.append(ic('segredo'),d);tocavel(b,()=>{clique();sel=i;desenhar()});g.append(b)}
+    f.poderes.forEach((_,i)=>{const b=el('button');b.append(ic('segredo'),el('em','',i+1));b.setAttribute('aria-label','Botão '+(i+1)+': ainda não se sabe');naLista(b,()=>{clique();sel=i;desenhar()});vagas.append(b)});
+    const g=el('div','cartas segredo');for(let i=0;i<f.ficha.segredo;i++){const b=el('button',i===sel?'sel':''),d=el('div');d.append(el('b','','???'),el('small','','Recarga ???'));b.append(ic('segredo'),d);naLista(b,()=>{clique();sel=i;desenhar()});g.append(b)}
     lista.append(vagas,g);const h=el('div','topo'),n=el('div','notas');h.append(ic('segredo'),el('h4','','???'));for(const a of ['Recarga','Alcance']){const q=el('span');q.append(el('small','',a),el('b','','???'));n.append(q)}det[0].append(h,el('p','','???'),n);
   }
 
@@ -13936,7 +13954,7 @@ function base(J,T){
     const todas=[...f.ficha.armas.longe,...f.ficha.armas.perto];
     if(!todas.length){const [falta,maos]=f.ficha.semArmas,h=el('div','topo');lista.append(el('p','nada',falta));h.append(ic('punho'),el('h4','','Mãos livres'));det[0].append(h,el('p','',maos));return}
     sel=todas.includes(sel)?sel:f.armas.longe??f.armas.perto??todas[0];
-    const g=el('div','cartas armas');for(const id of todas){const A=ARMAS[id],usa=f.tem(id),b=el('button',(id===sel?'sel ':'')+(A.trancado?'tranca ':'')+(usa?'usa':'')),d=el('div');d.append(el('b','',A.nome),el('small','',A.trancado?'Trancada':usa?'Equipada':vagaDe(id)==='longe'?'De longe':'De perto'));b.append(copia(fotoDaArma(id)),d);if(A.trancado)b.append(ic('cadeado','tr'));else if(usa)b.append(el('em','','✓'));tocavel(b,()=>{clique();sel=id;desenhar()});g.append(b)}
+    const g=el('div','cartas armas');for(const id of todas){const A=ARMAS[id],usa=f.tem(id),b=el('button',(id===sel?'sel ':'')+(A.trancado?'tranca ':'')+(usa?'usa':'')),d=el('div');d.append(el('b','',A.nome),el('small','',A.trancado?'Trancada':usa?'Equipada':vagaDe(id)==='longe'?'De longe':'De perto'));b.append(copia(fotoDaArma(id)),d);if(A.trancado)b.append(ic('cadeado','tr'));else if(usa)b.append(el('em','','✓'));naLista(b,()=>{clique();sel=id;desenhar()});g.append(b)}
     lista.append(g,el('p','resumo',`Longe: ${f.armas.longe?ARMAS[f.armas.longe].nome:'nada, só o punho'} · Perto: ${f.armas.perto?ARMAS[f.armas.perto].nome:f.armas.longe==='lancador'?'Lançador':'socos e chutes'}`));
     const A=ARMAS[sel],h=el('div','topo');h.append(el('h4','',A.completo));det[0].append(h,el('small','tipo',A.tipo));
     const q=el('div','barras');['Dano','Alcance','Rapidez'].forEach((n,i)=>{const d=el('div'),u=el('u'),v=el('i');v.style.width=NOTAS[sel][i]*100+'%';u.append(v);d.append(el('span','',n),u);q.append(d)});
@@ -14204,7 +14222,7 @@ const ctl=controles(area,{acao:()=>agir(),pulo:()=>ui.falando||J.sentada?agir():
 tocavel($('bAcao'),()=>agir());tocavel($('bMenu'),()=>pausa());tocavel($('bPulo'),()=>J.sentada?agir():pular());
 // ---- pulo: vale andando, correndo ou parada
 let querPular=0;
-function pular(){if(J.travado||J.sentada||J.pausado||ui.ocupada||viajando||J.montada)return;querPular=luta.ligada||punhos.batendo()?.30:.14}
+function pular(){if(J.travado||J.sentada||J.pausado||ui.ocupada||viajando||J.montada)return;querPular=luta.ligada||punhos.batendo()?.50:.14}
 const O=J.objetos=objetos(J),gole=J.beber=beber(J),H=J.historia=roteiro(J);O.alvo=()=>H.alvo();J.trem=relogioDoTrem(J);const moto=J.moto=motoDaRachel(J);
 // Quem a gente controla fala com o próprio nome e o próprio jeito.
 const E=J.equipe=equipe(),pessoas=J.pessoas=montarElenco(R,estado,E),luta=J.luta=fazerLuta(J),combate=J.combate=telaDeCombate(J),punhos=J.punhos=fazerPunhos(J,combate);
@@ -14377,7 +14395,7 @@ function quadro(agora,manual){
   if(guia){const dx=guia.x-h.x,dz=guia.z-h.z,d=Math.hypot(dx,dz);guia.t-=dt;if(d<guia.perto||guia.t<0){const ok=guia.ok;guia=null;en={x:0,z:0};h.livre=!J.travado;ok()}else en={x:dx/d,z:dz/d,forca:guia.correr?.95:limita(d*1.2,.3,.62),correr:guia.correr}}
   else if(J.travado||ui.ocupada||J.sentada)en={x:0,z:0,forca:0};
   if(J.vivo&&!luta.ligada&&!punhos.batendo())vigiar(en,dt);
-  if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado&&punhos.solta()){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
+  if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado&&(luta.ligada?luta.solta():punhos.solta())){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
   if(luta.ligada){luta.passo(dt,en);combate.passo(dt)}
   else{if(J.montada&&!moto.ocupada){moto.pilotar(en,dt,c.colisor,c.chaoEm);h.passo({},dt,null,c.chaoEm)}else{const col=J.semColisao?null:c.colisor;punhos.mover(en,dt,col,c.chaoEm)||h.passo(en,dt,col,c.chaoEm)}gole.passo(dt);moto.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro}
   punhos.passo(dt);

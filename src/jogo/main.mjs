@@ -50,7 +50,7 @@ const ctl=controles(area,{acao:()=>agir(),pulo:()=>ui.falando||J.sentada?agir():
 tocavel($('bAcao'),()=>agir());tocavel($('bMenu'),()=>pausa());tocavel($('bPulo'),()=>J.sentada?agir():pular());
 // ---- pulo: vale andando, correndo ou parada
 let querPular=0;
-function pular(){if(J.travado||J.sentada||J.pausado||ui.ocupada||viajando||J.montada)return;querPular=luta.ligada||punhos.batendo()?.30:.14}
+function pular(){if(J.travado||J.sentada||J.pausado||ui.ocupada||viajando||J.montada)return;querPular=luta.ligada||punhos.batendo()?.50:.14}
 const O=J.objetos=objetos(J),gole=J.beber=beber(J),H=J.historia=roteiro(J);O.alvo=()=>H.alvo();J.trem=relogioDoTrem(J);const moto=J.moto=motoDaRachel(J);
 // Quem a gente controla fala com o próprio nome e o próprio jeito.
 const E=J.equipe=equipe(),pessoas=J.pessoas=montarElenco(R,estado,E),luta=J.luta=fazerLuta(J),combate=J.combate=telaDeCombate(J),punhos=J.punhos=fazerPunhos(J,combate);
@@ -223,7 +223,7 @@ function quadro(agora,manual){
   if(guia){const dx=guia.x-h.x,dz=guia.z-h.z,d=Math.hypot(dx,dz);guia.t-=dt;if(d<guia.perto||guia.t<0){const ok=guia.ok;guia=null;en={x:0,z:0};h.livre=!J.travado;ok()}else en={x:dx/d,z:dz/d,forca:guia.correr?.95:limita(d*1.2,.3,.62),correr:guia.correr}}
   else if(J.travado||ui.ocupada||J.sentada)en={x:0,z:0,forca:0};
   if(J.vivo&&!luta.ligada&&!punhos.batendo())vigiar(en,dt);
-  if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado&&punhos.solta()){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
+  if(querPular>0){querPular-=dt;if(!h.noAr&&!J.travado&&(luta.ligada?luta.solta():punhos.solta())){en={x:en.x,z:en.z,forca:en.forca,correr:en.correr,pular:true};querPular=0}}
   if(luta.ligada){luta.passo(dt,en);combate.passo(dt)}
   else{if(J.montada&&!moto.ocupada){moto.pilotar(en,dt,c.colisor,c.chaoEm);h.passo({},dt,null,c.chaoEm)}else{const col=J.semColisao?null:c.colisor;punhos.mover(en,dt,col,c.chaoEm)||h.passo(en,dt,col,c.chaoEm)}gole.passo(dt);moto.passo(dt);h.posar(dt,c.dentro?.06:.5);h.g=h.giro}
   punhos.passo(dt);

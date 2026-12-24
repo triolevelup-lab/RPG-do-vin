@@ -5,11 +5,18 @@
 const OCUPA='button,input,a,#fala,#janela,#menu,#cartao,#carga,#mini,#quadro,#base';
 // Botão que responde na hora a qualquer dedo, mesmo com outro dedo parado no analógico (o "click" do
 // navegador não vem nesse caso). Mouse e teclado continuam pelo click.
+const naHora=new WeakSet();
 export function tocavel(b,fn,soltou){
-  const outro=e=>{const q=e.target.closest?.('button,input');return q&&q!==b};
-  b.addEventListener('touchstart',e=>{if(!outro(e))e.preventDefault()},{passive:false});
+  const outro=e=>{const q=e.target.closest?.('button,input');return q&&q!==b};naHora.add(b);
+  b.addEventListener('touchstart',e=>{if(!outro(e)&&e.cancelable)e.preventDefault()},{passive:false});
   b.addEventListener('pointerdown',e=>{if(outro(e))return;if(e.pointerType==='mouse'&&!soltou)return;if(e.button>0)return;e.preventDefault();if(soltou)try{b.setPointerCapture(e.pointerId)}catch{}fn(e)});
-  if(soltou)for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,soltou);
+  if(soltou){
+    for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,soltou);
+    // Dedo que saiu sem o navegador contar (um aviso do celular por cima, a tela que apagou): solta também.
+    addEventListener('blur',soltou);addEventListener('visibilitychange',soltou);
+    addEventListener('touchstart',e=>{if(e.touches.length===1&&!b.contains(e.target))soltou(e)},{passive:true});
+    for(const n of ['touchend','touchcancel'])addEventListener(n,e=>{if(!e.touches.length)soltou(e)});
+  }
   b.addEventListener('click',e=>{if(outro(e)||e.pointerType==='touch'||soltou&&e.detail)return;fn(e);soltou?.(e)});
 }
 export function controles(area,{acao,pulo,menu,zoom}){
@@ -49,6 +56,11 @@ export function controles(area,{acao,pulo,menu,zoom}){
   },{passive:false});
   addEventListener('touchmove',ev=>{if(nossos(ev)&&ev.cancelable)ev.preventDefault();for(const t of ev.changedTouches)move('t'+t.identifier,t.clientX,t.clientY)},{passive:false});
   for(const n of ['touchend','touchcancel'])addEventListener(n,ev=>{for(const t of ev.changedTouches)sobe('t'+t.identifier);if(!ev.touches.length){for(const k of [...dedos.keys()])dedos.delete(k);if(dedo!==null)soltar()}});
+  // Com um dedo parado na tela, o navegador não transforma em "click" o toque de outro dedo. Nos botões das
+  // janelas e do menu quem faz isso é o jogo, quando o segundo dedo sai de cima do botão.
+  const outros=new Map();
+  addEventListener('pointerdown',p=>{const b=p.pointerType==='touch'&&!p.isPrimary&&p.target.closest?.('button');if(b&&!naHora.has(b))outros.set(p.pointerId,b)},true);
+  for(const n of ['pointerup','pointercancel'])addEventListener(n,p=>{const b=outros.get(p.pointerId);if(!b)return;outros.delete(p.pointerId);if(n==='pointerup'&&b.contains(document.elementFromPoint(p.clientX,p.clientY)))b.click()},true);
   addEventListener('contextmenu',ev=>ev.preventDefault());
   area.addEventListener('wheel',p=>{p.preventDefault();zoom(p.deltaY>0?1:-1)},{passive:false});
   const mapa={KeyW:'c',ArrowUp:'c',KeyS:'b',ArrowDown:'b',KeyA:'e',ArrowLeft:'e',KeyD:'d',ArrowRight:'d'};

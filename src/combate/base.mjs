@@ -28,15 +28,17 @@ export function base(J,T){
   function retrato(){const e=raiz.querySelector('aside canvas'),c=T.fotos.pessoa(f.id,{w:360,h:480,...(RETRATO[f.id]??{alto:1.72,y:.98}),giro:.38,armas:f.armas,fundo:f.ficha.escuro.map((v,i)=>.06+v*.55+f.ficha.cor[i]*.05)});T.fotos.fim();e.replaceWith(c)}
 
   // ---------------------------------------------------------------- poderes
+  // O que fica dentro da lista responde quando o dedo sai: assim dá para arrastar a lista com o dedo em cima dele.
+  const naLista=(b,fn)=>{b.onclick=fn};
   const onde=id=>f.poderes.indexOf(id);
   function colocar(id,i){const j=onde(id);if(j===i)return;if(j>=0)f.poderes[j]=f.poderes[i];f.poderes[i]=id;J.som.tocar('encaixa');T.trocou();desenhar()}
   function tirar(i){f.poderes[i]=null;J.som.tocar('volta');T.trocou();desenhar()}
   function poderes(lista,det){
     sel=f.ficha.poderes.includes(sel)?sel:f.poderes.find(Boolean)??f.ficha.poderes[0];
     const vagas=el('div','vagas');vagas.append(el('span','','Seus botões'));
-    f.poderes.forEach((id,i)=>{const P=PODERES[id],b=el('button',P?id===sel?'sel':'':'vazio');b.append(ic(P?.icone??'mais'),el('em','',i+1));b.setAttribute('aria-label','Botão '+(i+1)+': '+(P?.nome??'vazio'));tocavel(b,()=>{clique();if(P){sel=id;desenhar()}});vagas.append(b)});lista.append(vagas);
+    f.poderes.forEach((id,i)=>{const P=PODERES[id],b=el('button',P?id===sel?'sel':'':'vazio');b.append(ic(P?.icone??'mais'),el('em','',i+1));b.setAttribute('aria-label','Botão '+(i+1)+': '+(P?.nome??'vazio'));naLista(b,()=>{clique();if(P){sel=id;desenhar()}});vagas.append(b)});lista.append(vagas);
     const g=el('div','cartas');for(const id of f.ficha.poderes){
-      const P=PODERES[id],b=el('button',(id===sel?'sel ':'')+(P.trancado?'tranca ':'')+(onde(id)>=0?'usa':'')),d=el('div');d.append(el('b','',P.nome),el('small','',P.trancado?'Trancado':`Recarga ${P.recarga} s`));b.append(ic(P.icone),d);if(onde(id)>=0)b.append(el('em','',onde(id)+1));tocavel(b,()=>{clique();sel=id;desenhar()});g.append(b)}
+      const P=PODERES[id],b=el('button',(id===sel?'sel ':'')+(P.trancado?'tranca ':'')+(onde(id)>=0?'usa':'')),d=el('div');d.append(el('b','',P.nome),el('small','',P.trancado?'Trancado':`Recarga ${P.recarga} s`));b.append(ic(P.icone),d);if(onde(id)>=0)b.append(el('em','',onde(id)+1));naLista(b,()=>{clique();sel=id;desenhar()});g.append(b)}
     lista.append(g);
     const P=PODERES[sel],h=el('div','topo');h.append(ic(P.icone),el('h4','',P.nome));det[0].append(h,el('p','',P.trancado?`Este ainda está trancado: é só o tutorial. ${f.nome.split(' ')[0]} aprende mais para a frente na história.`:P.texto));
     if(P.trancado)return;
@@ -47,8 +49,8 @@ export function base(J,T){
   // Quem ainda não tem habilidades decididas: a mesma tela, com tudo no lugar e nada revelado.
   function segredos(lista,det){
     sel=typeof sel==='number'?sel:0;const vagas=el('div','vagas');vagas.append(el('span','','Seus botões'));
-    f.poderes.forEach((_,i)=>{const b=el('button');b.append(ic('segredo'),el('em','',i+1));b.setAttribute('aria-label','Botão '+(i+1)+': ainda não se sabe');tocavel(b,()=>{clique();sel=i;desenhar()});vagas.append(b)});
-    const g=el('div','cartas segredo');for(let i=0;i<f.ficha.segredo;i++){const b=el('button',i===sel?'sel':''),d=el('div');d.append(el('b','','???'),el('small','','Recarga ???'));b.append(ic('segredo'),d);tocavel(b,()=>{clique();sel=i;desenhar()});g.append(b)}
+    f.poderes.forEach((_,i)=>{const b=el('button');b.append(ic('segredo'),el('em','',i+1));b.setAttribute('aria-label','Botão '+(i+1)+': ainda não se sabe');naLista(b,()=>{clique();sel=i;desenhar()});vagas.append(b)});
+    const g=el('div','cartas segredo');for(let i=0;i<f.ficha.segredo;i++){const b=el('button',i===sel?'sel':''),d=el('div');d.append(el('b','','???'),el('small','','Recarga ???'));b.append(ic('segredo'),d);naLista(b,()=>{clique();sel=i;desenhar()});g.append(b)}
     lista.append(vagas,g);const h=el('div','topo'),n=el('div','notas');h.append(ic('segredo'),el('h4','','???'));for(const a of ['Recarga','Alcance']){const q=el('span');q.append(el('small','',a),el('b','','???'));n.append(q)}det[0].append(h,el('p','','???'),n);
   }
 
@@ -59,7 +61,7 @@ export function base(J,T){
     const todas=[...f.ficha.armas.longe,...f.ficha.armas.perto];
     if(!todas.length){const [falta,maos]=f.ficha.semArmas,h=el('div','topo');lista.append(el('p','nada',falta));h.append(ic('punho'),el('h4','','Mãos livres'));det[0].append(h,el('p','',maos));return}
     sel=todas.includes(sel)?sel:f.armas.longe??f.armas.perto??todas[0];
-    const g=el('div','cartas armas');for(const id of todas){const A=ARMAS[id],usa=f.tem(id),b=el('button',(id===sel?'sel ':'')+(A.trancado?'tranca ':'')+(usa?'usa':'')),d=el('div');d.append(el('b','',A.nome),el('small','',A.trancado?'Trancada':usa?'Equipada':vagaDe(id)==='longe'?'De longe':'De perto'));b.append(copia(fotoDaArma(id)),d);if(A.trancado)b.append(ic('cadeado','tr'));else if(usa)b.append(el('em','','✓'));tocavel(b,()=>{clique();sel=id;desenhar()});g.append(b)}
+    const g=el('div','cartas armas');for(const id of todas){const A=ARMAS[id],usa=f.tem(id),b=el('button',(id===sel?'sel ':'')+(A.trancado?'tranca ':'')+(usa?'usa':'')),d=el('div');d.append(el('b','',A.nome),el('small','',A.trancado?'Trancada':usa?'Equipada':vagaDe(id)==='longe'?'De longe':'De perto'));b.append(copia(fotoDaArma(id)),d);if(A.trancado)b.append(ic('cadeado','tr'));else if(usa)b.append(el('em','','✓'));naLista(b,()=>{clique();sel=id;desenhar()});g.append(b)}
     lista.append(g,el('p','resumo',`Longe: ${f.armas.longe?ARMAS[f.armas.longe].nome:'nada, só o punho'} · Perto: ${f.armas.perto?ARMAS[f.armas.perto].nome:f.armas.longe==='lancador'?'Lançador':'socos e chutes'}`));
     const A=ARMAS[sel],h=el('div','topo');h.append(el('h4','',A.completo));det[0].append(h,el('small','tipo',A.tipo));
     const q=el('div','barras');['Dano','Alcance','Rapidez'].forEach((n,i)=>{const d=el('div'),u=el('u'),v=el('i');v.style.width=NOTAS[sel][i]*100+'%';u.append(v);d.append(el('span','',n),u);q.append(d)});
