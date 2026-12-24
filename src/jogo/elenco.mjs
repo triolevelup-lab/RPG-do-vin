@@ -25,9 +25,11 @@ export function elenco(R,estado,equipe){
       // cada corpo tem o seu jeito: quem luta troca de postura sem mudar a dos outros
       novoCorpo:()=>jogadora(0,0,0,{...f.corpo,jeito:{...f.corpo.jeito}}),
       h:()=>h??=p.novoCorpo(),
-      ossos:()=>ossos??=R.texturaOssos(p.h().total,1,p.h().ossos),
+      // a linha desta pessoa na folha de ossos; "mandar" anota a pose do quadro, e o render envia tudo junto
+      ossos:()=>{if(!ossos){const h=p.h();ossos=R.vaga(h.total);h.l0=ossos.linha;ossos.por(h.ossos)}return ossos},
+      mandar(){p.ossos().por(h.ossos)},
       gente:()=>[{malha:p.cabeca(),ossos:p.ossos(),lista:[p.h()]},{malha:p.roupa(),ossos:p.ossos(),lista:[p.h()]}],
-      soltar(){cabeca?.soltar();for(const m of roupas.values())m.soltar();if(ossos)R.soltarTextura(ossos);cabeca=h=ossos=null;roupas.clear()}
+      soltar(){cabeca?.soltar();for(const m of roupas.values())m.soltar();ossos?.soltar();cabeca=h=ossos=null;roupas.clear()}
     };
     prontos.set(id,p);return p;
   }

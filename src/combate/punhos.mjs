@@ -22,7 +22,7 @@ export function punhos(J,K){
     prepararIcones();if(fotos)return;await J.equipe.trazer(P.falta(),{urgente:true,aviso});
     // quem não está em cena só vem para a foto e vai embora
     const F=K.fotos;fotos=new Map(DUPLA.map(id=>[id,F.pessoa(id,{w:132,h:132,giro:.26,...ROSTO[id]})]));F.fim();for(const id of DUPLA){F.largar(id);if(id!==E.quem)J.pessoas.largar(id)}
-    if(!tinta){tinta=pincel(R,['faixa']);tinta.conferir();fx=efeitos(L)}de=null;
+    if(!tinta){tinta=pincel(R,['faixa'],400);R.aquecer(tinta);fx=efeitos(L)}de=null;
     ui.novaDica('Segure o punho para emendar dois socos e um chute.');ui.novaDica('O botão + abre o inventário de quem você controla.');
   };
 

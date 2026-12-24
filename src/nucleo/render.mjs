@@ -1,6 +1,6 @@
 // Desenha uma cena: sombra do sol, mundo, contornos, pessoas, transparências e brilho.
 // Só a cena atual existe na placa de vídeo; ao trocar de mapa a anterior é solta.
-import {programa,guardarMalha,ligarInstancias,textura} from './gl.mjs';
+import {programa,guardarMalha,ligarInstancias,textura,folha} from './gl.mjs';
 import {mundoV,mundoF,sombraF,genteV,genteF,telaV,claraoF,borraF,fimF} from './tintas.mjs';
 import {FORMATO,PASSO} from '../pecas/obra.mjs';
 import {GENTE_PASSO} from '../gente/leve.mjs';
@@ -25,7 +25,7 @@ export function render(tela){
   const P={mundo:programa(gl,mundoV,mundoF,'mundo'),mundoS:programa(gl,mundoV,sombraF,'mundoS'),gente:programa(gl,genteV,genteF,'gente'),genteS:programa(gl,genteV,sombraF,'genteS'),
     clarao:programa(gl,telaV,claraoF,'clarao'),borra:programa(gl,telaV,borraF,'borra'),fim:programa(gl,telaV,fimF,'fim')};
   // Espera os programas sem parar a página (quando o navegador sabe avisar) e confere cada um.
-  let conferidos=null;const pronto=()=>conferidos??=(async()=>{const L=Object.values(P),fim=performance.now()+12000;if(emParalelo)while(!gl.isContextLost()&&performance.now()<fim&&!L.every(p=>p.acabou(emParalelo)))await new Promise(r=>setTimeout(r,8));for(const p of L)p.conferir()})();
+  let conferidos=null;const pronto=()=>conferidos??=(async()=>{const L=Object.values(P),fim=performance.now()+12000;if(emParalelo)while(!gl.isContextLost()&&performance.now()<fim&&!L.every(p=>p.acabou(emParalelo)))await new Promise(r=>setTimeout(r,8));for(const p of L)p.conferir();aquecer()})();
   const vazio=gl.createVertexArray();
   const branca=textura(gl,1,1,{dados:new Uint8Array([0,0,0,255])}),paletaVazia=textura(gl,1,1,{dados:new Uint8Array([255,255,255,255])});
   let letras=branca;
@@ -53,7 +53,7 @@ export function render(tela){
   }
   function medir(w,h){
     w=Math.max(16,w|0);h=Math.max(16,h|0);if(w===W&&h===H&&alvo?.amostras===Q.amostras)return;
-    W=tela.width=w;H=tela.height=h;telas();
+    W=tela.width=w;H=tela.height=h;telas();if(quente&&quente!==Q.amostras)aquecer();
   }
   // ---- guardar malhas
   const malhaMundo=m=>{const g=guardarMalha(gl,{dados:m.dados,indices:m.indices,formato:FORMATO(gl),passo:PASSO});g.faixas=m.faixas;g.caixa=m.caixa;
@@ -66,6 +66,13 @@ export function render(tela){
   };
   const texturaOssos=(ossos,linhas,dados=null)=>textura(gl,ossos*3,linhas,{interno:gl.RGBA32F,formato:gl.RGBA,tipo:gl.FLOAT,filtro:gl.NEAREST,dados});
   function mandarOssos(t,ossos,dados,linha=0,linhas=1){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,linha,ossos*3,linhas,gl.RGBA,gl.FLOAT,dados)}
+  // Quem se mexe todo quadro guarda os ossos numa folha só, em rodízio (veja gl.mjs): uma linha para cada corpo.
+  // Corpo cabe em 128 ossos; arma tem 4, então mora numa folha estreita. Se faltar linha, nasce outra folha.
+  const folhas=[];
+  function vaga(ossos,n=1,fundo=false){
+    const larg=ossos<=4?12:384;for(const f of folhas)if(f.larg===larg){const v=f.vaga(n,fundo);if(v)return v}
+    const f=folha(gl,larg,larg===12?128:48);folhas.push(f);return f.vaga(n,fundo);
+  }
   const texturaPaleta=(n,dados)=>textura(gl,8,n,{filtro:gl.NEAREST,dados});
   function usarLetras(canvas){
     letras=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,letras);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
@@ -144,6 +151,8 @@ export function render(tela){
   function mandar(m,n,mudou){if(mudou||m.valem!==n){m.inst.encher(m.dados,n);m.valem=n}}
   function espaco(m,quantos,folga){if(m.dados.length<quantos*12){m.dados=new Float32Array(quantos*12+folga*12);m.valem=-1}return m.dados}
   function desenhar(m,i0,n,k){if(k===0)return;if(k)gl.drawElementsInstanced(gl.TRIANGLES,n,m.tipo,i0*m.bytes,k);else gl.drawElements(gl.TRIANGLES,n,m.tipo,i0*m.bytes);conta.desenhos++;conta.tris+=n/3*(k||1)}
+  // Uma cópia só, com os números passados direto: nada é enviado no meio do desenho.
+  const UMAS=[0,4,8].map(i=>UMA.subarray(i,i+4)),sozinha=()=>{for(let i=0;i<3;i++)gl.vertexAttrib4fv(6+i,UMAS[i])};
   const padrao=()=>{gl.vertexAttrib4f(6,0,0,0,0);gl.vertexAttrib4f(7,1,1,1,0);gl.vertexAttrib4f(8,1,1,1,1)};
   // Malha fixa. Faixas seguidas viram um desenho só, e um trecho pequeno que está fora da tela vai
   // junto: custa menos do que mais uma chamada. passe: 0 sombra, 1 cor, 2 contorno.
@@ -160,12 +169,15 @@ export function render(tela){
       if(i0>=0)desenhar(m,i0,fim-i0);
     }
   }
-  function ossosDe(g){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.ossos);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.paleta??paletaVazia);gl.bindVertexArray(g.malha.vao)}
+  function ossosDe(g,vao=g.malha.vao){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.ossos.t??g.ossos);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.paleta??paletaVazia);gl.bindVertexArray(vao)}
   // o que está sumindo: primeiro só a profundidade, depois a cor por cima
   const soFundo=()=>gl.colorMask(false,false,false,false),comCor=()=>{gl.colorMask(true,true,true,true);gl.depthMask(false)};
   function cheia(q,de,para,ex,ey){gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,para.f);gl.viewport(0,0,para.w,para.h);gl.bindTexture(gl.TEXTURE_2D,de.t);gl.uniform1i(q.u('cena'),0);gl.uniform2f(q.u('e'),ex,ey);gl.drawArrays(gl.TRIANGLES,0,3)}
   function quadro(cena,cam,L,op={}){
     conta.desenhos=conta.tris=0;telaSombra();
+    // Tudo que muda vai para a placa aqui e na lista de cópias logo abaixo, antes do primeiro desenho. Um envio
+    // no meio da cena obriga a placa do celular a guardar e reler a imagem inteira.
+    for(const f of folhas)f.enviar();cena.efeitos?.enviar();
     S=cam.S;C=cam.C;const meiaX=cam.larg/2+.15,meiaY=cam.alto/2+.15;cx0=cam.x-meiaX;cx1=cam.x+meiaX;cy0=cam.y*C-cam.z*S-meiaY;cy1=cam.y*C-cam.z*S+meiaY;
     matrizSombra(cam,L,cena.baixo??0);
     // 1. quem aparece. Cada peça repetida vira uma lista curta de cópias: primeiro as que estão na
@@ -228,7 +240,7 @@ export function render(tela){
     p=pm;gl.useProgram(p.p);gl.uniform1f(p.u('linha'),0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,letras);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
     if(cai.length)padrao();
     for(let i=0;i<cai.length;i+=2){const m=cai[i],q=cai[i+1],a=q.de[1],n=q.tem[1];gl.uniform1f(p.u('some'),q.some);gl.bindVertexArray(m.vao);soFundo();desenhar(m,a,n);comCor();desenhar(m,a,n);gl.depthMask(true)}
-    for(let i=0;i<sumindo.length;i+=2){const m=sumindo[i].malha,o=sumindo[i+1];peca(UMA,0,o);UMA[11]=1;m.inst.encher(UMA,1);m.valem=-1;gl.uniform1f(p.u('some'),o.some);gl.bindVertexArray(m.vao);soFundo();desenhar(m,0,m.n,1);comCor();desenhar(m,0,m.n,1);gl.depthMask(true)}
+    for(let i=0;i<sumindo.length;i+=2){const m=sumindo[i].malha,o=sumindo[i+1];peca(UMA,0,o);UMA[11]=1;sozinha();gl.uniform1f(p.u('some'),o.some);gl.bindVertexArray(m.so);soFundo();desenhar(m,0,m.n);comCor();desenhar(m,0,m.n);gl.depthMask(true)}
     // corpo intangível: a gente vê o cenário através dele e só a beira acende
     {let ha=false;for(const g of povo)if(g.n0&&g.some>.01){
       if(!ha){ha=true;p=P.gente;gl.useProgram(p.p);gl.disable(gl.CULL_FACE);gl.uniform1f(p.u('linha'),0)}
@@ -236,7 +248,7 @@ export function render(tela){
       // imagens que o corpo deixou para trás: a mesma malha com os ossos guardados em outra linha
       for(const g of povo)if(g.ecos?.length){
         if(!ha){ha=true;p=P.gente;gl.useProgram(p.p);gl.disable(gl.CULL_FACE);gl.uniform1f(p.u('linha'),0)}
-        ossosDe(g);for(const e of g.ecos){const q=e.t/e.dura;if(q>=1)continue;pessoa(UMA,0,e.item);g.malha.inst.encher(UMA,1);g.malha.valem=-1;ECO[0]=g.aura[0];ECO[1]=g.aura[1];ECO[2]=g.aura[2];ECO[3]=1.1*e.forca;gl.uniform4fv(p.u('aura'),ECO);gl.uniform1f(p.u('some'),1-(1-q)*(1-q)*.55*e.forca);soFundo();desenhar(g.malha,0,g.malha.n,1);comCor();desenhar(g.malha,0,g.malha.n,1);gl.depthMask(true)}}
+        ossosDe(g,g.malha.so);for(const e of g.ecos){const q=e.t/e.dura;if(q>=1)continue;pessoa(UMA,0,e.item);sozinha();ECO[0]=g.aura[0];ECO[1]=g.aura[1];ECO[2]=g.aura[2];ECO[3]=1.1*e.forca;gl.uniform4fv(p.u('aura'),ECO);gl.uniform1f(p.u('some'),1-(1-q)*(1-q)*.55*e.forca);soFundo();desenhar(g.malha,0,g.malha.n);comCor();desenhar(g.malha,0,g.malha.n);gl.depthMask(true)}}
       if(ha){gl.uniform1f(p.u('some'),0);gl.enable(gl.CULL_FACE);p=pm;gl.useProgram(p.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,letras)}}
     // 5. luz que só soma: poças, faróis e hologramas
     if(halos.length){gl.uniform1f(p.u('some'),0);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);for(const q of halos){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,q.n0)}gl.enable(gl.CULL_FACE);gl.depthMask(true)}
@@ -252,5 +264,17 @@ export function render(tela){
     const q=P.fim;gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.uniform1i(q.u('cena'),0);gl.uniform1i(q.u('b1'),1);gl.uniform1i(q.u('b2'),2);gl.uniform1f(q.u('forca'),forca);gl.uniform1f(q.u('vinheta'),op.vinheta??.30);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,alvo.a.t);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,alvo.d.t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,alvo.cena.t);gl.drawArrays(gl.TRIANGLES,0,3);
   }
-  return {gl,Q,pronto,perdida:()=>gl.isContextLost(),medir,quadro,malhaMundo,malhaPeca,malhaGente,texturaOssos,mandarOssos,texturaPaleta,usarLetras,mapaDeLuz,conta,soltarTextura:t=>gl.deleteTexture(t),get largura(){return W},get altura(){return H}};
+  // A primeira vez que um programa encontra uma combinação nova de malha, transparência e tela, a placa termina
+  // de montar o desenho na hora: um engasgo bem no meio do golpe. Aqui uma cena de brinquedo, de triângulos sem
+  // tamanho, passa por todas elas de uma vez, atrás da tela de carregar.
+  let quente=0;const FRACA={solDir:[.3,.8,.5],solCor:[1,1,1],sombraCor:[1,1,1],ceuAlto:[1,1,1],ceuBaixo:[1,1,1],fundo:[.05,.04,.09],noite:.5,tempo:0,acesa:1};
+  function aquecer(efeitos=null){
+    quente=Q.amostras;const caixa={x0:-1,x1:1,y0:0,y1:1,z0:-1,z1:1},m=(passo,o)=>({dados:new ArrayBuffer(passo*3),indices:new Uint16Array(3),caixa,...o}),faixa={i0:0,n:3,caixa},aqui={x:0,z:0,g:0},
+      F=malhaMundo(m(PASSO,{faixas:[{...faixa},{...faixa,some:.5}]})),A=malhaPeca(m(PASSO,{faixas:[]})),B=malhaPeca(m(PASSO,{faixas:[]})),pele={n:3,sombra:[0,3],linha:[0,3],dentro:[0,3]},G=malhaGente(m(GENTE_PASSO,pele)),I=malhaGente(m(GENTE_PASSO,pele)),
+      ossos=texturaOssos(4,1),luz=mapaDeLuz({x0:-1,x1:1,z0:-1,z1:1},[],[]),peca={raio:1,alto:1,baixo:0};
+    if(efeitos){efeitos.conferir();efeitos.limpar();for(const soma of [false,true])efeitos.quad('faixa',soma,0,0,0,0,0,0,0,0,0,0,0,0,[1,1,1],1)}
+    quadro({fixos:[F],pecas:[{...peca,malha:A,lista:[aqui,{...aqui,some:.5}]},{...peca,malha:B,halo:true,lista:[aqui]}],gente:[{malha:G,ossos,lista:[aqui]},{malha:I,ossos,some:.5,aura:SEM_AURA,lista:[aqui],ecos:[{t:0,dura:1,forca:1,item:aqui}]}],luz,efeitos},camera(0,0,0,4,1),FRACA);
+    efeitos?.limpar();for(const x of [F,A,B,G,I])x.soltar();gl.deleteTexture(ossos);gl.deleteTexture(luz.t);
+  }
+  return {gl,Q,pronto,aquecer,perdida:()=>gl.isContextLost(),medir,quadro,malhaMundo,malhaPeca,malhaGente,texturaOssos,mandarOssos,vaga,texturaPaleta,usarLetras,mapaDeLuz,conta,soltarTextura:t=>gl.deleteTexture(t),get largura(){return W},get altura(){return H}};
 }

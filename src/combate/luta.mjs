@@ -13,7 +13,7 @@ import {CORROMPIDOS,PALETA_CORROMPIDA} from '../gente/corrompidos.mjs';
 import {jogadora} from '../gente/personagem.mjs';
 import {pincel} from '../nucleo/efeitos.mjs';
 
-const ECOS=3,PERTO=2.35,PARADO={x:0,z:0,forca:0};// linhas a mais na textura de ossos de cada herói: as imagens que ficam para trás
+const ECOS=3,PERTO=2.35,PARADO={x:0,z:0,forca:0};// linhas a mais na folha de ossos para cada herói: as imagens que ficam para trás
 // Quanto cada tipo aguenta e bate. "firmeza" é quantos golpes ele leva antes de balançar.
 export const NUMEROS={
   heroi:{dano:17,arma:23,aliado:.60},
@@ -22,7 +22,7 @@ export const NUMEROS={
 };
 export function luta(J){
   const {R,som}=J,L={J,lutadores:[],herois:[],corrompidos:[],eu:null,armas:armamento(R,J.equipe),projeteis:[],perigos:[],tempo:0,lento:1,lentoAte:0,treme:0,fase:'nada',ligada:false,parada:false,fx:null,destrocos:null,grupos:[],colisor:null,cena:null,aoVencer:null,ouvintes:new Set()};
-  const texturas=[],moldes=new Map();
+  const vagas=[],moldes=new Map();
   L.som=n=>som.tocar(n);
   L.avisar=(nome,dado)=>{for(const f of L.ouvintes)f(nome,dado)};
   const marcados=[];L.depois=(t,fn)=>marcados.push({t,fn});
@@ -36,12 +36,13 @@ export function luta(J){
     ...[...comuns,...chefes].filter(id=>!moldes.get(id)).map(id=>[['corrompido',id],m=>{if(!moldes.get(id))moldes.set(id,R.malhaGente(m))}]),
     ...L.armas.falta(['lancador','arco','flecha','lamina','pistola','cano','fuzil','pistolaB','machadinhaA','machadinhaB'])];
   L.molde=id=>moldes.get(id);
-  function textura(h,linhas=1){const d=new Float32Array(h.total*12*linhas);for(let i=0;i<linhas;i++)d.set(h.ossos,i*h.total*12);const t=R.texturaOssos(h.total,linhas,d);texturas.push(t);return t}
+  // As linhas de cada um na folha de ossos. As imagens que ficam para trás moram no fundo dela: quase nunca mudam.
+  function vaga(h,n=1,fundo=false){const v=R.vaga(h.total,n,fundo);for(let i=0;i<n;i++)v.por(h.ossos,i);vagas.push(v);return v}
   function heroi(id,x,z,g){
-    const p=J.pessoas.de(id),h=p.h(),D=LUTA[id];h.levar(x,z,g);h.l0=0;h.livre=true;
+    const p=J.pessoas.de(id),h=p.h(),D=LUTA[id];h.levar(x,z,g);h.livre=true;
     h.rosto={fecha:0,sorri:0,brava:0,grito:0};
     const f=lutador(L,{id,nome:p.nome,lado:'heroi',h,vida:D.vida,raio:.25,forca:NUMEROS.heroi.dano,postura:D.postura,combo:D.combo,cor:D.cor,nucleo:D.nucleo,escuro:D.escuro,firmeza:3.2});
-    f.ficha=D;f.poderes=[...D.comeca.poderes];f.ossos=textura(h,1+ECOS);f.ecos=[];
+    f.ficha=D;f.poderes=[...D.comeca.poderes];f.ossos=vaga(h);h.l0=f.ossos.linha;f.sombras=vaga(h,ECOS,true);f.ecos=[];
     const g1={malha:p.cabeca(),ossos:f.ossos,lista:[h],aura:new Float32Array(4)},g2={malha:p.roupa(),ossos:f.ossos,lista:[h],aura:g1.aura,ecos:f.ecos};
     f.grupos=[g1,g2];L.grupos.push(g1,g2);L.herois.push(f);L.lutadores.push(f);
     if(D.comeca.perto)f.equipar('perto',D.comeca.perto);if(D.comeca.longe)f.equipar('longe',D.comeca.longe);f.empunhar(f.armas.longe?'longe':null,0);
@@ -49,28 +50,28 @@ export function luta(J){
   }
   // A cor da corrupção: vermelha em todos e violeta nela, como na folha dos dois chefes.
   const CORES_ESCURAS={todos:{cor:[.92,.10,.20],nucleo:[1,.86,.80],escuro:[.09,.02,.13]},chefeB:{cor:[.66,.20,1],nucleo:[1,.90,1],escuro:[.06,.01,.14]}};
-  // Corrompidos do mesmo molde dividem a malha e a textura de ossos: uma linha para cada um.
+  // Corrompidos do mesmo molde dividem a malha: uma linha da folha de ossos para cada um.
   L.corrompido=(id,x,z,g,pal=0,k=0)=>{
     const D=CORROMPIDOS[id],N=NUMEROS[D.tipo],h=jogadora(x,z,g,{jeito:{...D.jeito},ficha:D.ficha,cadeias:D.cadeias,homem:D.homem,k:(D.k??1)*(1+k)});
     h.homem=D.homem?3:-1;h.pal=pal;h.levar(x,z,g);h.livre=true;
     const f=lutador(L,{id,nome:D.nome,lado:'corrompido',h,vida:N.vida,raio:D.chefe?.30:.27,forca:N.dano,chefe:!!D.chefe,postura:D.postura,...(CORES_ESCURAS[id]??CORES_ESCURAS.todos),firmeza:N.firmeza,alcance:1});
     f.ficha=D;f.numeros=N;f.tipo=D.tipo;f.anda=N.anda;f.corre=N.corre;f.pal=pal;
-    const t=L.grupos.find(q=>q.molde===id)??(()=>{const q={molde:id,malha:moldes.get(id),ossos:textura(h,D.chefe?1+ECOS:2),lista:[],aura:new Float32Array(4),paleta:D.chefe?null:L.paleta()};L.grupos.push(q);return q})();
-    h.l0=t.lista.length;t.lista.push(h);f.linha=h.l0;f.ossos=t.ossos;f.grupo=t;
+    const t=L.grupos.find(q=>q.molde===id)??(()=>{const q={molde:id,malha:moldes.get(id),ossos:null,lista:[],aura:new Float32Array(4),paleta:D.chefe?null:L.paleta()};L.grupos.push(q);return q})();
+    f.ossos=vaga(h);t.ossos??=f.ossos;h.l0=f.ossos.linha;f.linha=t.lista.length;t.lista.push(h);f.grupo=t;
     for(const [vaga,a] of Object.entries(D.armas??{}))f.equiparInimigo(vaga,a);
     L.corrompidos.push(f);L.lutadores.push(f);return f;
   };
   let paleta=null;L.paleta=()=>paleta??=R.texturaPaleta(PALETA_CORROMPIDA.length,new Uint8Array(PALETA_CORROMPIDA.flatMap(p=>p.flatMap(c=>[...c.map(v=>Math.round(limita(v,0,1)*255)),255]))));
 
   L.montar=(c,{herois,comuns=[],chefes=[]})=>{
-    L.cena=c;L.colisor=c.colisor;L.pincel??=pincel(R);c.efeitos=L.pincel;L.fx=efeitos(L,L.pincel);L.destrocos=destrocos(L,c);
+    L.cena=c;L.colisor=c.colisor;if(!L.pincel){L.pincel=pincel(R);R.aquecer(L.pincel)}c.efeitos=L.pincel;L.fx=efeitos(L,L.pincel);L.destrocos=destrocos(L,c);
     herois.forEach(([id,x,z,g])=>heroi(id,x,z,g));comuns.forEach(a=>L.corrompido(...a));chefes.forEach(a=>L.corrompido(...a));
     L.controlar(L.herois[0],true);c.gente=[...L.grupos,...L.armas.gente(['lancador','arco','flecha','lamina','pistola','cano','fuzil','pistolaB','machadinhaA','machadinhaB'])];
     for(let i=0;i<30;i++)for(const f of L.lutadores){f.h.passo({},1/60);f.h.posar(1/60)}for(const f of L.lutadores)f.posar(1/60,0);
     L.ligada=true;
   };
   L.soltar=()=>{
-    L.ligada=false;L.fx?.limpar();L.armas.soltar();for(const t of texturas)R.soltarTextura(t);texturas.length=0;if(paleta){R.soltarTextura(paleta);paleta=null}
+    L.ligada=false;L.fx?.limpar();L.armas.soltar();for(const v of vagas)v.soltar();vagas.length=0;if(paleta){R.soltarTextura(paleta);paleta=null}
     for(const m of moldes.values())m.soltar();moldes.clear();L.pincel?.soltar();L.pincel=null;for(const id of TIME)J.pessoas.largar(id);
     L.lutadores.length=L.herois.length=L.corrompidos.length=L.grupos.length=L.projeteis.length=marcados.length=L.perigos.length=0;L.ouvintes.clear();if(L.cena)L.cena.efeitos=null;
   };
@@ -214,10 +215,10 @@ export function luta(J){
   }
   // Deixa uma imagem do corpo parada onde ele está agora.
   let vezEco=0;
-  L.eco=(f,dura=.45,forca=.75)=>{if(!f.ecos)return;const l=1+(vezEco++%ECOS);for(let i=f.ecos.length-1;i>=0;i--)if(f.ecos[i].l===l)f.ecos.splice(i,1);
-    R.mandarOssos(f.ossos,f.h.total,f.h.ossos,l,1);const h=f.h;f.ecos.push({l,t:0,dura,forca,item:{x:h.x,y:h.y,z:h.z,g:h.giro,k:h.k,l0:l,lm:-.001,l1:0,homem:h.homem,pisca:0,sorri:0}})};
-  // Manda para a placa os ossos de quem mudou. Chamado antes de desenhar.
-  L.mandar=()=>{for(const f of L.lutadores)if(!f.fora&&f.mudou!==false){R.mandarOssos(f.ossos,f.h.total,f.h.ossos,f.linha??0,1);f.mudou=false}L.armas.mandar();L.pincel.limpar();L.fx.desenhar(L.pincel)};
+  L.eco=(f,dura=.45,forca=.75)=>{if(!f.ecos)return;const l=vezEco++%ECOS;for(let i=f.ecos.length-1;i>=0;i--)if(f.ecos[i].l===l)f.ecos.splice(i,1);
+    f.sombras.por(f.h.ossos,l);const h=f.h;f.ecos.push({l,t:0,dura,forca,item:{x:h.x,y:h.y,z:h.z,g:h.giro,k:h.k,l0:f.sombras.linha+l,lm:-.001,l1:0,homem:h.homem,pisca:0,sorri:0}})};
+  // Anota a pose de quem mudou e monta a lista dos efeitos. O render manda tudo junto antes de desenhar.
+  L.mandar=()=>{for(const f of L.lutadores)if(!f.fora&&f.mudou!==false){f.ossos.por(f.h.ossos);f.mudou=false}L.pincel.limpar();L.fx.desenhar(L.pincel)};
 
   // ---------------------------------------------------------------- câmera
   // Acompanha quem luta e puxa um pouco para o alvo; abre quando o grupo se espalha.

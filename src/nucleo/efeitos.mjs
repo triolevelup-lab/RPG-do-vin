@@ -1,8 +1,8 @@
 // O pincel dos efeitos 2D do combate: folhas chatas com formas desenhadas por conta, sem imagem nenhuma.
 // Tudo vai numa lista só e sai em dois desenhos: o que cobre (fumaça, corpo colorido, pedra) e o que soma luz.
 // A câmera nunca gira, então cada folha já nasce virada para ela aqui mesmo, com quatro cantos no mundo.
-import {programa,textura} from './gl.mjs';
-const LADO=1024,CASAS=8,CASA=LADO/CASAS,MARGEM=5,PASSO=28,CABE=1500;
+import {programa,textura,VOLTAS} from './gl.mjs';
+const LADO=1024,CASAS=8,CASA=LADO/CASAS,MARGEM=5,PASSO=28;
 
 // ---------------------------------------------------------------- formas
 // Cada forma é uma conta em u,v (-1 a 1, v para cima): [máscara, miolo, gasto]. Máscara .5 é a beira;
@@ -78,17 +78,20 @@ void main(){
   s=vec4(c*a,soma>.5?nuc.a*a:a);
 }`;
 
-// so: quando só algumas formas vão ser usadas, as outras nem são pintadas.
-export function pincel(R,so){
-  const {gl}=R,p=programa(gl,V,F,'efeitos'),vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer(),dados=new ArrayBuffer(CABE*4*PASSO),f=new Float32Array(dados),u8=new Uint8Array(dados),u16=new Uint16Array(dados);
-  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,dados.byteLength,gl.DYNAMIC_DRAW);
-  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,PASSO,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.UNSIGNED_SHORT,true,PASSO,12);
-  for(let i=0;i<3;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.UNSIGNED_BYTE,true,PASSO,16+i*4)}
+// so: quando só algumas formas vão ser usadas, as outras nem são pintadas. CABE: quantas folhas por quadro.
+export function pincel(R,so,CABE=1500){
+  const {gl}=R,p=programa(gl,V,F,'efeitos'),ib=gl.createBuffer(),dados=new ArrayBuffer(CABE*4*PASSO),f=new Float32Array(dados),u8=new Uint8Array(dados),u16=new Uint16Array(dados);
   const I=new Uint16Array(CABE*6);for(let i=0;i<CABE;i++)I.set([i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3],i*6);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);gl.bindVertexArray(null);
+  // a lista de folhas tem três lugares na placa, em rodízio (veja gl.mjs)
+  const vagas=Array.from({length:VOLTAS},(_,k)=>{
+    const vao=gl.createVertexArray(),vb=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,dados.byteLength,gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,PASSO,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.UNSIGNED_SHORT,true,PASSO,12);
+    for(let i=0;i<3;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.UNSIGNED_BYTE,true,PASSO,16+i*4)}
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);if(!k)gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);gl.bindVertexArray(null);return {vao,vb};
+  });
   const t=textura(gl,LADO,LADO,{dados:pintar(so)});gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // o que cobre entra pela frente da lista; o que soma luz, por trás: cada um sai num desenho
-  let cobre=0,soma=CABE,S=.5055,C=.8628;
+  let cobre=0,soma=CABE,S=.5055,C=.8628,vez=0,nc=0,ns=0,novo=false;
   // Nada é criado aqui dentro: estas contas rodam centenas de vezes por quadro.
   const NADA={},b8=x=>x<=0?0:x>=1?255:x*255|0,BORDA=MARGEM-.5,MIOLO=CASA-2*BORDA,U=65535/LADO;let ox=0,oy=0,vai=0;
   function abrir(forma,luz){if(cobre>=soma){B.falta++;return false}const c=CASA_DE[forma];if(c===undefined)throw Error('FORMA '+forma);ox=(c%CASAS)*CASA+BORDA;oy=(c/CASAS|0)*CASA+BORDA;vai=(luz?--soma:cobre++)*4*PASSO;return true}
@@ -99,7 +102,7 @@ export function pincel(R,so){
   const B={
     n:0,falta:0,
     get usados(){return cobre+CABE-soma},
-    limpar(){cobre=0;soma=CABE},
+    limpar(){cobre=0;soma=CABE;novo=true},
     // Quatro cantos quaisquer. Ordem: embaixo à esquerda, embaixo à direita, em cima à esquerda, em cima à direita.
     quad(forma,luz,x0,y0,z0,x1,y1,z1,x2,y2,z2,x3,y3,z3,cor,a,nucleo=cor,brilho=.5,op=NADA){
       if(!abrir(forma,luz))return;const g=op.gasto??0,g1=op.gasto1??g,a1=op.a1??a,d=op.duro??0,c=op.clima??0,t=op.frente??.02,u0=op.u0??0,u1=op.u1??1;
@@ -130,19 +133,23 @@ export function pincel(R,so){
       let s0=0,c0=1,u=.08;for(let i=1;i<=n;i++){const g=Math.PI*2*i/n,s1=Math.sin(g),c1=Math.cos(g),v=i/n*4%2,w=.08+.84*(v>1?2-v:v);op.u0=u;op.u1=w;u=w;
         B.quad(forma,luz,x+s0*r0,y,z+c0*r0,x+s1*r0,y,z+c1*r0,x+s0*r1,y,z+c0*r1,x+s1*r1,y,z+c1*r1,cor,a,nucleo,brilho,op);s0=s1;c0=c1}op.u0=0;op.u1=1;
     },
-    desenhar(cam,L){
-      const nc=cobre,ns=CABE-soma;B.n=nc+ns;if(!B.n)return 0;S=cam.S;C=cam.C;
-      gl.useProgram(p.p);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+    // Manda a lista para a placa. O render chama isto antes do primeiro desenho do quadro.
+    enviar(){
+      if(!novo)return;novo=false;nc=cobre;ns=CABE-soma;B.n=nc+ns;if(!B.n)return;
+      vez=(vez+1)%VOLTAS;gl.bindBuffer(gl.ARRAY_BUFFER,vagas[vez].vb);
       if(nc)gl.bufferSubData(gl.ARRAY_BUFFER,0,u8,0,nc*4*PASSO);if(ns)gl.bufferSubData(gl.ARRAY_BUFFER,soma*4*PASSO,u8,soma*4*PASSO,ns*4*PASSO);
+    },
+    desenhar(cam,L){
+      if(!B.n)return 0;S=cam.S;C=cam.C;gl.useProgram(p.p);gl.bindVertexArray(vagas[vez].vao);
       gl.uniformMatrix4fv(p.u('vista'),false,cam.vista);gl.uniformMatrix4fv(p.u('projecao'),false,cam.projecao);gl.uniform1i(p.u('formas'),0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);
       const k=L.noite,e=(i)=>Math.min(1.1,L.sombraCor[i]*.55+L.solCor[i]*.55+.10*k);gl.uniform3f(p.u('clima'),e(0),e(1),e(2));
       gl.enable(gl.BLEND);gl.depthMask(false);gl.disable(gl.CULL_FACE);
       if(nc){gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(p.u('soma'),0);gl.drawElements(gl.TRIANGLES,nc*6,gl.UNSIGNED_SHORT,0)}
-      if(ns){gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE);gl.uniform1f(p.u('soma'),1);gl.drawElements(gl.TRIANGLES,ns*6,gl.UNSIGNED_SHORT,soma*6*2)}
+      if(ns){gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE);gl.uniform1f(p.u('soma'),1);gl.drawElements(gl.TRIANGLES,ns*6,gl.UNSIGNED_SHORT,(CABE-ns)*6*2)}
       gl.depthMask(true);gl.enable(gl.CULL_FACE);return (nc?1:0)+(ns?1:0);
     },
     conferir:()=>p.conferir(),
-    soltar(){gl.deleteTexture(t);gl.deleteBuffer(vb);gl.deleteBuffer(ib);gl.deleteVertexArray(vao);gl.deleteProgram(p.p)}
+    soltar(){gl.deleteTexture(t);for(const v of vagas){gl.deleteBuffer(v.vb);gl.deleteVertexArray(v.vao)}gl.deleteBuffer(ib);gl.deleteProgram(p.p)}
   };
   return B;
 }

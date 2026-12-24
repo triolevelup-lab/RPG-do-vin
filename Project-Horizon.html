@@ -6100,30 +6100,40 @@ function programa(gl,v,f,nome=''){
       while(partes.length)gl.deleteShader(partes.pop());
     }};
 }
+// O que muda a cada quadro tem três lugares na placa, usados em rodízio. Escrever por cima do que o quadro
+// anterior ainda está lendo faz a placa do celular parar e esperar: é uma das causas de engasgo no golpe.
+const VOLTAS=3;
 // Malha intercalada. formato: [[lugar,quantos,tipo,normaliza,inteiro,deslocamento]...]
+// "vao" é a malha pronta para desenhar com as cópias da vez; "so" é ela sozinha, sem lista de cópias.
 function guardarMalha(gl,{dados,indices,formato,passo}){
-  const vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer();
-  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,dados,gl.STATIC_DRAW);
-  for(const [i,n,tipo,norm,int,des] of formato){
-    gl.enableVertexAttribArray(i);
-    if(int)gl.vertexAttribIPointer(i,n,tipo,passo,des);else gl.vertexAttribPointer(i,n,tipo,norm,passo,des);
+  const vb=gl.createBuffer(),ib=gl.createBuffer(),vaos=[];
+  function novoVao(){
+    const v=gl.createVertexArray();vaos.push(v);gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
+    for(const [i,n,tipo,norm,int,des] of formato){
+      gl.enableVertexAttribArray(i);
+      if(int)gl.vertexAttribIPointer(i,n,tipo,passo,des);else gl.vertexAttribPointer(i,n,tipo,norm,passo,des);
+    }
+    return v;
   }
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+  const vao=novoVao();gl.bufferData(gl.ARRAY_BUFFER,dados,gl.STATIC_DRAW);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
   gl.bindVertexArray(null);
   const curto=indices instanceof Uint16Array;
-  return {vao,vb,ib,n:indices.length,tipo:curto?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,bytes:curto?2:4,tamanho:dados.byteLength+indices.byteLength,
-    soltar(){gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteBuffer(ib)}};
+  return {vao,so:vao,novoVao,n:indices.length,tipo:curto?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,bytes:curto?2:4,tamanho:dados.byteLength+indices.byteLength,
+    soltar(){for(const v of vaos)gl.deleteVertexArray(v);gl.deleteBuffer(vb);gl.deleteBuffer(ib)}};
 }
-// Liga um buffer de instâncias (só floats) a uma malha já guardada.
+// Liga uma lista de cópias (só floats) a uma malha já guardada. O segundo e o terceiro lugar do rodízio só
+// nascem quando a lista muda: poste e banco, que ficam parados, têm um só.
 function ligarInstancias(gl,m,primeiro,grupos){
-  const b=gl.createBuffer(),passo=grupos.reduce((a,n)=>a+n,0);let cabe=0;
-  gl.bindVertexArray(m.vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);
-  let des=0;grupos.forEach((n,i)=>{const l=primeiro+i;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,passo*4,des*4);gl.vertexAttribDivisor(l,1);des+=n});
-  gl.bindVertexArray(null);
-  const velho=m.soltar;m.soltar=()=>{velho();gl.deleteBuffer(b)};
+  const passo=grupos.reduce((a,n)=>a+n,0),vagas=[];let vez=-1;
+  function nova(){
+    const vao=m.novoVao(),b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+    let des=0;grupos.forEach((n,i)=>{const l=primeiro+i;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,passo*4,des*4);gl.vertexAttribDivisor(l,1);des+=n});
+    gl.bindVertexArray(null);return {vao,b,cabe:0};
+  }
+  const velho=m.soltar;m.soltar=()=>{velho();for(const v of vagas)gl.deleteBuffer(v.b)};
   return {passo,encher(dados,n){
-    gl.bindBuffer(gl.ARRAY_BUFFER,b);
-    if(n>cabe){cabe=Math.max(8,Math.ceil(n*1.5));gl.bufferData(gl.ARRAY_BUFFER,cabe*passo*4,gl.DYNAMIC_DRAW)}
+    vez=(vez+1)%VOLTAS;const v=vagas[vez]??=nova();m.vao=v.vao;gl.bindBuffer(gl.ARRAY_BUFFER,v.b);
+    if(n>v.cabe){v.cabe=Math.max(8,Math.ceil(n*1.5));gl.bufferData(gl.ARRAY_BUFFER,v.cabe*passo*4,gl.DYNAMIC_DRAW)}
     gl.bufferSubData(gl.ARRAY_BUFFER,0,dados,0,n*passo);
   }};
 }
@@ -6135,14 +6145,36 @@ function textura(gl,w,h,{interno=gl.RGBA8,formato=gl.RGBA,tipo=gl.UNSIGNED_BYTE,
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,borda);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,borda);
   return t;
 }
+// Folha de linhas: uma textura de números que muda todo quadro (os ossos de cada corpo, a posição de cada
+// arma). Cada dono tem as suas linhas. "enviar" manda de uma vez só o que mudou, sempre antes de desenhar.
+function folha(gl,larg,linhas){
+  const F=larg*4,dados=new Float32Array(F*linhas),vale=new Uint32Array(linhas),usada=new Uint8Array(linhas),tem=[],ts=[];let vez=0,sujo=false,donos=0;
+  const nova=()=>{ts.push(textura(gl,larg,linhas,{interno:gl.RGBA32F,formato:gl.RGBA,tipo:gl.FLOAT,filtro:gl.NEAREST,dados}));tem.push(vale.slice())};nova();
+  return {larg,linhas,dados,get t(){return ts[vez]},get vazia(){return !donos},
+    // n linhas seguidas; "fundo" procura do fim para o começo (o que quase nunca muda fica longe do que muda sempre)
+    vaga(n,fundo){
+      let c=-1;for(let k=0;k<=linhas-n&&c<0;k++){const i=fundo?linhas-n-k:k;let livre=true;for(let j=0;j<n;j++)if(usada[i+j]){livre=false;break}if(livre)c=i}
+      if(c<0)return null;for(let j=0;j<n;j++)usada[c+j]=1;donos++;
+      const eu=this,meus=dados.subarray(c*F,(c+n)*F);let vivo=true;
+      return {linha:c,n,dados:meus,get t(){return ts[vez]},mudou(i=0,q=1){for(let j=0;j<q;j++)vale[c+i+j]++;sujo=true},por(d,i=0){meus.set(d,i*F);vale[c+i]++;sujo=true},
+        soltar(){if(!vivo)return;vivo=false;for(let j=0;j<n;j++)usada[c+j]=0;donos--},folha:eu};
+    },
+    enviar(){
+      if(!sujo)return;sujo=false;vez=(vez+1)%VOLTAS;if(vez===ts.length){nova();return}
+      const T=tem[vez];gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ts[vez]);
+      // linhas seguidas (ou quase) vão no mesmo envio
+      for(let i=0;i<linhas;){if(T[i]===vale[i]){i++;continue}let f=i;for(let j=i;j<linhas&&j-f<4;j++)if(T[j]!==vale[j]){f=j;T[j]=vale[j]}gl.texSubImage2D(gl.TEXTURE_2D,0,0,i,larg,f-i+1,gl.RGBA,gl.FLOAT,dados,i*F);i=f+1}
+    },
+    soltar(){for(const t of ts)gl.deleteTexture(t)}};
+}
 
-return {TOPO,programa,guardarMalha,ligarInstancias,textura};
+return {TOPO,programa,VOLTAS,guardarMalha,ligarInstancias,textura,folha};
 })();
 // src/nucleo/render.mjs
 const M44=(()=>{
 // Desenha uma cena: sombra do sol, mundo, contornos, pessoas, transparências e brilho.
 // Só a cena atual existe na placa de vídeo; ao trocar de mapa a anterior é solta.
-const {programa,guardarMalha,ligarInstancias,textura}=M43;
+const {programa,guardarMalha,ligarInstancias,textura,folha}=M43;
 const {mundoV,mundoF,sombraF,genteV,genteF,telaV,claraoF,borraF,fimF}=M13;
 const {FORMATO,PASSO}=M11;
 const {GENTE_PASSO}=M40;
@@ -6167,7 +6199,7 @@ function render(tela){
   const P={mundo:programa(gl,mundoV,mundoF,'mundo'),mundoS:programa(gl,mundoV,sombraF,'mundoS'),gente:programa(gl,genteV,genteF,'gente'),genteS:programa(gl,genteV,sombraF,'genteS'),
     clarao:programa(gl,telaV,claraoF,'clarao'),borra:programa(gl,telaV,borraF,'borra'),fim:programa(gl,telaV,fimF,'fim')};
   // Espera os programas sem parar a página (quando o navegador sabe avisar) e confere cada um.
-  let conferidos=null;const pronto=()=>conferidos??=(async()=>{const L=Object.values(P),fim=performance.now()+12000;if(emParalelo)while(!gl.isContextLost()&&performance.now()<fim&&!L.every(p=>p.acabou(emParalelo)))await new Promise(r=>setTimeout(r,8));for(const p of L)p.conferir()})();
+  let conferidos=null;const pronto=()=>conferidos??=(async()=>{const L=Object.values(P),fim=performance.now()+12000;if(emParalelo)while(!gl.isContextLost()&&performance.now()<fim&&!L.every(p=>p.acabou(emParalelo)))await new Promise(r=>setTimeout(r,8));for(const p of L)p.conferir();aquecer()})();
   const vazio=gl.createVertexArray();
   const branca=textura(gl,1,1,{dados:new Uint8Array([0,0,0,255])}),paletaVazia=textura(gl,1,1,{dados:new Uint8Array([255,255,255,255])});
   let letras=branca;
@@ -6195,7 +6227,7 @@ function render(tela){
   }
   function medir(w,h){
     w=Math.max(16,w|0);h=Math.max(16,h|0);if(w===W&&h===H&&alvo?.amostras===Q.amostras)return;
-    W=tela.width=w;H=tela.height=h;telas();
+    W=tela.width=w;H=tela.height=h;telas();if(quente&&quente!==Q.amostras)aquecer();
   }
   // ---- guardar malhas
   const malhaMundo=m=>{const g=guardarMalha(gl,{dados:m.dados,indices:m.indices,formato:FORMATO(gl),passo:PASSO});g.faixas=m.faixas;g.caixa=m.caixa;
@@ -6208,6 +6240,13 @@ function render(tela){
   };
   const texturaOssos=(ossos,linhas,dados=null)=>textura(gl,ossos*3,linhas,{interno:gl.RGBA32F,formato:gl.RGBA,tipo:gl.FLOAT,filtro:gl.NEAREST,dados});
   function mandarOssos(t,ossos,dados,linha=0,linhas=1){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,linha,ossos*3,linhas,gl.RGBA,gl.FLOAT,dados)}
+  // Quem se mexe todo quadro guarda os ossos numa folha só, em rodízio (veja gl.mjs): uma linha para cada corpo.
+  // Corpo cabe em 128 ossos; arma tem 4, então mora numa folha estreita. Se faltar linha, nasce outra folha.
+  const folhas=[];
+  function vaga(ossos,n=1,fundo=false){
+    const larg=ossos<=4?12:384;for(const f of folhas)if(f.larg===larg){const v=f.vaga(n,fundo);if(v)return v}
+    const f=folha(gl,larg,larg===12?128:48);folhas.push(f);return f.vaga(n,fundo);
+  }
   const texturaPaleta=(n,dados)=>textura(gl,8,n,{filtro:gl.NEAREST,dados});
   function usarLetras(canvas){
     letras=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,letras);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
@@ -6286,6 +6325,8 @@ function render(tela){
   function mandar(m,n,mudou){if(mudou||m.valem!==n){m.inst.encher(m.dados,n);m.valem=n}}
   function espaco(m,quantos,folga){if(m.dados.length<quantos*12){m.dados=new Float32Array(quantos*12+folga*12);m.valem=-1}return m.dados}
   function desenhar(m,i0,n,k){if(k===0)return;if(k)gl.drawElementsInstanced(gl.TRIANGLES,n,m.tipo,i0*m.bytes,k);else gl.drawElements(gl.TRIANGLES,n,m.tipo,i0*m.bytes);conta.desenhos++;conta.tris+=n/3*(k||1)}
+  // Uma cópia só, com os números passados direto: nada é enviado no meio do desenho.
+  const UMAS=[0,4,8].map(i=>UMA.subarray(i,i+4)),sozinha=()=>{for(let i=0;i<3;i++)gl.vertexAttrib4fv(6+i,UMAS[i])};
   const padrao=()=>{gl.vertexAttrib4f(6,0,0,0,0);gl.vertexAttrib4f(7,1,1,1,0);gl.vertexAttrib4f(8,1,1,1,1)};
   // Malha fixa. Faixas seguidas viram um desenho só, e um trecho pequeno que está fora da tela vai
   // junto: custa menos do que mais uma chamada. passe: 0 sombra, 1 cor, 2 contorno.
@@ -6302,12 +6343,15 @@ function render(tela){
       if(i0>=0)desenhar(m,i0,fim-i0);
     }
   }
-  function ossosDe(g){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.ossos);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.paleta??paletaVazia);gl.bindVertexArray(g.malha.vao)}
+  function ossosDe(g,vao=g.malha.vao){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.ossos.t??g.ossos);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.paleta??paletaVazia);gl.bindVertexArray(vao)}
   // o que está sumindo: primeiro só a profundidade, depois a cor por cima
   const soFundo=()=>gl.colorMask(false,false,false,false),comCor=()=>{gl.colorMask(true,true,true,true);gl.depthMask(false)};
   function cheia(q,de,para,ex,ey){gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,para.f);gl.viewport(0,0,para.w,para.h);gl.bindTexture(gl.TEXTURE_2D,de.t);gl.uniform1i(q.u('cena'),0);gl.uniform2f(q.u('e'),ex,ey);gl.drawArrays(gl.TRIANGLES,0,3)}
   function quadro(cena,cam,L,op={}){
     conta.desenhos=conta.tris=0;telaSombra();
+    // Tudo que muda vai para a placa aqui e na lista de cópias logo abaixo, antes do primeiro desenho. Um envio
+    // no meio da cena obriga a placa do celular a guardar e reler a imagem inteira.
+    for(const f of folhas)f.enviar();cena.efeitos?.enviar();
     S=cam.S;C=cam.C;const meiaX=cam.larg/2+.15,meiaY=cam.alto/2+.15;cx0=cam.x-meiaX;cx1=cam.x+meiaX;cy0=cam.y*C-cam.z*S-meiaY;cy1=cam.y*C-cam.z*S+meiaY;
     matrizSombra(cam,L,cena.baixo??0);
     // 1. quem aparece. Cada peça repetida vira uma lista curta de cópias: primeiro as que estão na
@@ -6370,7 +6414,7 @@ function render(tela){
     p=pm;gl.useProgram(p.p);gl.uniform1f(p.u('linha'),0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,letras);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
     if(cai.length)padrao();
     for(let i=0;i<cai.length;i+=2){const m=cai[i],q=cai[i+1],a=q.de[1],n=q.tem[1];gl.uniform1f(p.u('some'),q.some);gl.bindVertexArray(m.vao);soFundo();desenhar(m,a,n);comCor();desenhar(m,a,n);gl.depthMask(true)}
-    for(let i=0;i<sumindo.length;i+=2){const m=sumindo[i].malha,o=sumindo[i+1];peca(UMA,0,o);UMA[11]=1;m.inst.encher(UMA,1);m.valem=-1;gl.uniform1f(p.u('some'),o.some);gl.bindVertexArray(m.vao);soFundo();desenhar(m,0,m.n,1);comCor();desenhar(m,0,m.n,1);gl.depthMask(true)}
+    for(let i=0;i<sumindo.length;i+=2){const m=sumindo[i].malha,o=sumindo[i+1];peca(UMA,0,o);UMA[11]=1;sozinha();gl.uniform1f(p.u('some'),o.some);gl.bindVertexArray(m.so);soFundo();desenhar(m,0,m.n);comCor();desenhar(m,0,m.n);gl.depthMask(true)}
     // corpo intangível: a gente vê o cenário através dele e só a beira acende
     {let ha=false;for(const g of povo)if(g.n0&&g.some>.01){
       if(!ha){ha=true;p=P.gente;gl.useProgram(p.p);gl.disable(gl.CULL_FACE);gl.uniform1f(p.u('linha'),0)}
@@ -6378,7 +6422,7 @@ function render(tela){
       // imagens que o corpo deixou para trás: a mesma malha com os ossos guardados em outra linha
       for(const g of povo)if(g.ecos?.length){
         if(!ha){ha=true;p=P.gente;gl.useProgram(p.p);gl.disable(gl.CULL_FACE);gl.uniform1f(p.u('linha'),0)}
-        ossosDe(g);for(const e of g.ecos){const q=e.t/e.dura;if(q>=1)continue;pessoa(UMA,0,e.item);g.malha.inst.encher(UMA,1);g.malha.valem=-1;ECO[0]=g.aura[0];ECO[1]=g.aura[1];ECO[2]=g.aura[2];ECO[3]=1.1*e.forca;gl.uniform4fv(p.u('aura'),ECO);gl.uniform1f(p.u('some'),1-(1-q)*(1-q)*.55*e.forca);soFundo();desenhar(g.malha,0,g.malha.n,1);comCor();desenhar(g.malha,0,g.malha.n,1);gl.depthMask(true)}}
+        ossosDe(g,g.malha.so);for(const e of g.ecos){const q=e.t/e.dura;if(q>=1)continue;pessoa(UMA,0,e.item);sozinha();ECO[0]=g.aura[0];ECO[1]=g.aura[1];ECO[2]=g.aura[2];ECO[3]=1.1*e.forca;gl.uniform4fv(p.u('aura'),ECO);gl.uniform1f(p.u('some'),1-(1-q)*(1-q)*.55*e.forca);soFundo();desenhar(g.malha,0,g.malha.n);comCor();desenhar(g.malha,0,g.malha.n);gl.depthMask(true)}}
       if(ha){gl.uniform1f(p.u('some'),0);gl.enable(gl.CULL_FACE);p=pm;gl.useProgram(p.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,letras)}}
     // 5. luz que só soma: poças, faróis e hologramas
     if(halos.length){gl.uniform1f(p.u('some'),0);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);for(const q of halos){gl.bindVertexArray(q.malha.vao);desenhar(q.malha,0,q.malha.n,q.n0)}gl.enable(gl.CULL_FACE);gl.depthMask(true)}
@@ -6394,7 +6438,19 @@ function render(tela){
     const q=P.fim;gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.uniform1i(q.u('cena'),0);gl.uniform1i(q.u('b1'),1);gl.uniform1i(q.u('b2'),2);gl.uniform1f(q.u('forca'),forca);gl.uniform1f(q.u('vinheta'),op.vinheta??.30);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,alvo.a.t);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,alvo.d.t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,alvo.cena.t);gl.drawArrays(gl.TRIANGLES,0,3);
   }
-  return {gl,Q,pronto,perdida:()=>gl.isContextLost(),medir,quadro,malhaMundo,malhaPeca,malhaGente,texturaOssos,mandarOssos,texturaPaleta,usarLetras,mapaDeLuz,conta,soltarTextura:t=>gl.deleteTexture(t),get largura(){return W},get altura(){return H}};
+  // A primeira vez que um programa encontra uma combinação nova de malha, transparência e tela, a placa termina
+  // de montar o desenho na hora: um engasgo bem no meio do golpe. Aqui uma cena de brinquedo, de triângulos sem
+  // tamanho, passa por todas elas de uma vez, atrás da tela de carregar.
+  let quente=0;const FRACA={solDir:[.3,.8,.5],solCor:[1,1,1],sombraCor:[1,1,1],ceuAlto:[1,1,1],ceuBaixo:[1,1,1],fundo:[.05,.04,.09],noite:.5,tempo:0,acesa:1};
+  function aquecer(efeitos=null){
+    quente=Q.amostras;const caixa={x0:-1,x1:1,y0:0,y1:1,z0:-1,z1:1},m=(passo,o)=>({dados:new ArrayBuffer(passo*3),indices:new Uint16Array(3),caixa,...o}),faixa={i0:0,n:3,caixa},aqui={x:0,z:0,g:0},
+      F=malhaMundo(m(PASSO,{faixas:[{...faixa},{...faixa,some:.5}]})),A=malhaPeca(m(PASSO,{faixas:[]})),B=malhaPeca(m(PASSO,{faixas:[]})),pele={n:3,sombra:[0,3],linha:[0,3],dentro:[0,3]},G=malhaGente(m(GENTE_PASSO,pele)),I=malhaGente(m(GENTE_PASSO,pele)),
+      ossos=texturaOssos(4,1),luz=mapaDeLuz({x0:-1,x1:1,z0:-1,z1:1},[],[]),peca={raio:1,alto:1,baixo:0};
+    if(efeitos){efeitos.conferir();efeitos.limpar();for(const soma of [false,true])efeitos.quad('faixa',soma,0,0,0,0,0,0,0,0,0,0,0,0,[1,1,1],1)}
+    quadro({fixos:[F],pecas:[{...peca,malha:A,lista:[aqui,{...aqui,some:.5}]},{...peca,malha:B,halo:true,lista:[aqui]}],gente:[{malha:G,ossos,lista:[aqui]},{malha:I,ossos,some:.5,aura:SEM_AURA,lista:[aqui],ecos:[{t:0,dura:1,forca:1,item:aqui}]}],luz,efeitos},camera(0,0,0,4,1),FRACA);
+    efeitos?.limpar();for(const x of [F,A,B,G,I])x.soltar();gl.deleteTexture(ossos);gl.deleteTexture(luz.t);
+  }
+  return {gl,Q,pronto,aquecer,perdida:()=>gl.isContextLost(),medir,quadro,malhaMundo,malhaPeca,malhaGente,texturaOssos,mandarOssos,vaga,texturaPaleta,usarLetras,mapaDeLuz,conta,soltarTextura:t=>gl.deleteTexture(t),get largura(){return W},get altura(){return H}};
 }
 
 return {INCLINA,SEN,COS,camera,naTela,render};
@@ -11284,9 +11340,11 @@ function elenco(R,estado,equipe){
       // cada corpo tem o seu jeito: quem luta troca de postura sem mudar a dos outros
       novoCorpo:()=>jogadora(0,0,0,{...f.corpo,jeito:{...f.corpo.jeito}}),
       h:()=>h??=p.novoCorpo(),
-      ossos:()=>ossos??=R.texturaOssos(p.h().total,1,p.h().ossos),
+      // a linha desta pessoa na folha de ossos; "mandar" anota a pose do quadro, e o render envia tudo junto
+      ossos:()=>{if(!ossos){const h=p.h();ossos=R.vaga(h.total);h.l0=ossos.linha;ossos.por(h.ossos)}return ossos},
+      mandar(){p.ossos().por(h.ossos)},
       gente:()=>[{malha:p.cabeca(),ossos:p.ossos(),lista:[p.h()]},{malha:p.roupa(),ossos:p.ossos(),lista:[p.h()]}],
-      soltar(){cabeca?.soltar();for(const m of roupas.values())m.soltar();if(ossos)R.soltarTextura(ossos);cabeca=h=ossos=null;roupas.clear()}
+      soltar(){cabeca?.soltar();for(const m of roupas.values())m.soltar();ossos?.soltar();cabeca=h=ossos=null;roupas.clear()}
     };
     prontos.set(id,p);return p;
   }
@@ -11740,26 +11798,26 @@ return {tutorial};
 })();
 // src/combate/armamento.mjs
 const M103=(()=>{
-// As armas em cena: uma malha por tipo e uma linha de ossos para cada cópia, na mão de alguém ou voando.
+// As armas em cena: uma malha por tipo e uma linha da folha de ossos para cada cópia, na mão de alguém ou voando.
 const {OSSOS_ARMA}=M38;
 const N=OSSOS_ARMA.length,LINHA=N*12;
 function armamento(R,equipe){
   const tipos=new Map();
   const falta=ids=>ids.filter(id=>!tipos.get(id)?.malha).map(id=>[['arma',id],m=>{tipo(id).malha??=R.malhaGente(m)}]);
-  function tipo(id,cabe=8){let t=tipos.get(id);if(!t){t={id,malha:null,ossos:null,dados:new Float32Array(LINHA*cabe),cabe,copias:[],lista:[],grupo:null};tipos.set(id,t)}return t}
+  function tipo(id,cabe=8){let t=tipos.get(id);if(!t){t={id,malha:null,ossos:R.vaga(N,cabe),cabe,copias:[],lista:[],grupo:null};tipos.set(id,t)}return t}
   // Uma cópia nova. "cabe" é quantas podem existir ao mesmo tempo (as flechas pedem mais).
   function nova(id,cabe){
     const t=tipo(id,cabe);let c=t.copias.find(c=>c.livre);
-    if(!c){if(t.copias.length>=t.cabe)return null;c={tipo:t,linha:t.copias.length,item:{x:0,y:0,z:0,g:0,k:1,l0:t.copias.length,pal:0,oculto:true}};t.copias.push(c);t.lista.push(c.item)}
+    if(!c){if(t.copias.length>=t.cabe)return null;c={tipo:t,linha:t.copias.length,item:{x:0,y:0,z:0,g:0,k:1,l0:t.ossos.linha+t.copias.length,pal:0,oculto:true}};t.copias.push(c);t.lista.push(c.item)}
     c.livre=false;c.fora=false;c.item.oculto=true;c.puxa=0;c.comFlecha=false;return c;
   }
   const guardar=c=>{c.livre=true;c.item.oculto=true};
   // matriz (coluna a coluna) vezes um deslocamento no espaço da arma, escrita no osso b da linha
   function osso(c,b,m,dx,dy,dz,some=false){
-    const d=c.tipo.dados,o=c.linha*LINHA+b*12;if(some){d.fill(0,o,o+12);return}
+    const d=c.tipo.ossos.dados,o=c.linha*LINHA+b*12;if(some){d.fill(0,o,o+12);return}
     for(let l=0;l<3;l++){d[o+l*4]=m[l];d[o+l*4+1]=m[4+l];d[o+l*4+2]=m[8+l];d[o+l*4+3]=m[12+l]+m[l]*dx+m[4+l]*dy+m[8+l]*dz}
   }
-  function escrever(c,m,[dx,dy,dz]){osso(c,0,m,dx,dy,dz);osso(c,1,m,dx,dy+c.puxa,dz);osso(c,2,m,dx,dy+c.puxa,dz,!c.comFlecha);osso(c,3,m,dx,dy,dz)}
+  function escrever(c,m,[dx,dy,dz]){osso(c,0,m,dx,dy,dz);osso(c,1,m,dx,dy+c.puxa,dz);osso(c,2,m,dx,dy+c.puxa,dz,!c.comFlecha);osso(c,3,m,dx,dy,dz);c.tipo.ossos.mudou(c.linha)}
   // Na mão: segue o cabo que a técnica do corpo calcula. "pega" é onde a palma fica na peça.
   const ZERO=[0,0,0];
   function naMao(c,h,pega=ZERO){const m=h.cabo();if(!m){c.item.oculto=true;return}const i=c.item;i.x=h.x;i.y=h.y;i.z=h.z;i.g=h.giro;i.k=h.k;i.oculto=h.oculto;escrever(c,m,pega)}
@@ -11778,11 +11836,10 @@ function armamento(R,equipe){
   }
   // grupos para a cena; as malhas precisam ter chegado da oficina
   function gente(ids){
-    return ids.map(id=>{const t=tipo(id);if(!t.malha)equipe.ja(falta([id]));t.ossos??=R.texturaOssos(N,t.cabe,t.dados);return t.grupo??={malha:t.malha,ossos:t.ossos,lista:t.lista,semSombra:id==='flecha'}});
+    return ids.map(id=>{const t=tipo(id);if(!t.malha)equipe.ja(falta([id]));return t.grupo??={malha:t.malha,ossos:t.ossos,lista:t.lista,semSombra:id==='flecha'}});
   }
-  function mandar(){for(const t of tipos.values())if(t.ossos&&t.lista.some(i=>!i.oculto))R.mandarOssos(t.ossos,N,t.dados,0,t.cabe)}
-  function soltar(){for(const t of tipos.values()){t.malha?.soltar();if(t.ossos)R.soltarTextura(t.ossos)}tipos.clear()}
-  return {falta,nova,guardar,naMao,presa,solta,gente,mandar,soltar,tipo};
+  function soltar(){for(const t of tipos.values()){t.malha?.soltar();t.ossos.soltar()}tipos.clear()}
+  return {falta,nova,guardar,naMao,presa,solta,gente,soltar,tipo};
 }
 
 return {armamento};
@@ -13375,8 +13432,8 @@ const M111=(()=>{
 // O pincel dos efeitos 2D do combate: folhas chatas com formas desenhadas por conta, sem imagem nenhuma.
 // Tudo vai numa lista só e sai em dois desenhos: o que cobre (fumaça, corpo colorido, pedra) e o que soma luz.
 // A câmera nunca gira, então cada folha já nasce virada para ela aqui mesmo, com quatro cantos no mundo.
-const {programa,textura}=M43;
-const LADO=1024,CASAS=8,CASA=LADO/CASAS,MARGEM=5,PASSO=28,CABE=1500;
+const {programa,textura,VOLTAS}=M43;
+const LADO=1024,CASAS=8,CASA=LADO/CASAS,MARGEM=5,PASSO=28;
 
 // ---------------------------------------------------------------- formas
 // Cada forma é uma conta em u,v (-1 a 1, v para cima): [máscara, miolo, gasto]. Máscara .5 é a beira;
@@ -13452,17 +13509,20 @@ void main(){
   s=vec4(c*a,soma>.5?nuc.a*a:a);
 }`;
 
-// so: quando só algumas formas vão ser usadas, as outras nem são pintadas.
-function pincel(R,so){
-  const {gl}=R,p=programa(gl,V,F,'efeitos'),vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer(),dados=new ArrayBuffer(CABE*4*PASSO),f=new Float32Array(dados),u8=new Uint8Array(dados),u16=new Uint16Array(dados);
-  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,dados.byteLength,gl.DYNAMIC_DRAW);
-  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,PASSO,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.UNSIGNED_SHORT,true,PASSO,12);
-  for(let i=0;i<3;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.UNSIGNED_BYTE,true,PASSO,16+i*4)}
+// so: quando só algumas formas vão ser usadas, as outras nem são pintadas. CABE: quantas folhas por quadro.
+function pincel(R,so,CABE=1500){
+  const {gl}=R,p=programa(gl,V,F,'efeitos'),ib=gl.createBuffer(),dados=new ArrayBuffer(CABE*4*PASSO),f=new Float32Array(dados),u8=new Uint8Array(dados),u16=new Uint16Array(dados);
   const I=new Uint16Array(CABE*6);for(let i=0;i<CABE;i++)I.set([i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3],i*6);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);gl.bindVertexArray(null);
+  // a lista de folhas tem três lugares na placa, em rodízio (veja gl.mjs)
+  const vagas=Array.from({length:VOLTAS},(_,k)=>{
+    const vao=gl.createVertexArray(),vb=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,dados.byteLength,gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,PASSO,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.UNSIGNED_SHORT,true,PASSO,12);
+    for(let i=0;i<3;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.UNSIGNED_BYTE,true,PASSO,16+i*4)}
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);if(!k)gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);gl.bindVertexArray(null);return {vao,vb};
+  });
   const t=textura(gl,LADO,LADO,{dados:pintar(so)});gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // o que cobre entra pela frente da lista; o que soma luz, por trás: cada um sai num desenho
-  let cobre=0,soma=CABE,S=.5055,C=.8628;
+  let cobre=0,soma=CABE,S=.5055,C=.8628,vez=0,nc=0,ns=0,novo=false;
   // Nada é criado aqui dentro: estas contas rodam centenas de vezes por quadro.
   const NADA={},b8=x=>x<=0?0:x>=1?255:x*255|0,BORDA=MARGEM-.5,MIOLO=CASA-2*BORDA,U=65535/LADO;let ox=0,oy=0,vai=0;
   function abrir(forma,luz){if(cobre>=soma){B.falta++;return false}const c=CASA_DE[forma];if(c===undefined)throw Error('FORMA '+forma);ox=(c%CASAS)*CASA+BORDA;oy=(c/CASAS|0)*CASA+BORDA;vai=(luz?--soma:cobre++)*4*PASSO;return true}
@@ -13473,7 +13533,7 @@ function pincel(R,so){
   const B={
     n:0,falta:0,
     get usados(){return cobre+CABE-soma},
-    limpar(){cobre=0;soma=CABE},
+    limpar(){cobre=0;soma=CABE;novo=true},
     // Quatro cantos quaisquer. Ordem: embaixo à esquerda, embaixo à direita, em cima à esquerda, em cima à direita.
     quad(forma,luz,x0,y0,z0,x1,y1,z1,x2,y2,z2,x3,y3,z3,cor,a,nucleo=cor,brilho=.5,op=NADA){
       if(!abrir(forma,luz))return;const g=op.gasto??0,g1=op.gasto1??g,a1=op.a1??a,d=op.duro??0,c=op.clima??0,t=op.frente??.02,u0=op.u0??0,u1=op.u1??1;
@@ -13504,19 +13564,23 @@ function pincel(R,so){
       let s0=0,c0=1,u=.08;for(let i=1;i<=n;i++){const g=Math.PI*2*i/n,s1=Math.sin(g),c1=Math.cos(g),v=i/n*4%2,w=.08+.84*(v>1?2-v:v);op.u0=u;op.u1=w;u=w;
         B.quad(forma,luz,x+s0*r0,y,z+c0*r0,x+s1*r0,y,z+c1*r0,x+s0*r1,y,z+c0*r1,x+s1*r1,y,z+c1*r1,cor,a,nucleo,brilho,op);s0=s1;c0=c1}op.u0=0;op.u1=1;
     },
-    desenhar(cam,L){
-      const nc=cobre,ns=CABE-soma;B.n=nc+ns;if(!B.n)return 0;S=cam.S;C=cam.C;
-      gl.useProgram(p.p);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+    // Manda a lista para a placa. O render chama isto antes do primeiro desenho do quadro.
+    enviar(){
+      if(!novo)return;novo=false;nc=cobre;ns=CABE-soma;B.n=nc+ns;if(!B.n)return;
+      vez=(vez+1)%VOLTAS;gl.bindBuffer(gl.ARRAY_BUFFER,vagas[vez].vb);
       if(nc)gl.bufferSubData(gl.ARRAY_BUFFER,0,u8,0,nc*4*PASSO);if(ns)gl.bufferSubData(gl.ARRAY_BUFFER,soma*4*PASSO,u8,soma*4*PASSO,ns*4*PASSO);
+    },
+    desenhar(cam,L){
+      if(!B.n)return 0;S=cam.S;C=cam.C;gl.useProgram(p.p);gl.bindVertexArray(vagas[vez].vao);
       gl.uniformMatrix4fv(p.u('vista'),false,cam.vista);gl.uniformMatrix4fv(p.u('projecao'),false,cam.projecao);gl.uniform1i(p.u('formas'),0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);
       const k=L.noite,e=(i)=>Math.min(1.1,L.sombraCor[i]*.55+L.solCor[i]*.55+.10*k);gl.uniform3f(p.u('clima'),e(0),e(1),e(2));
       gl.enable(gl.BLEND);gl.depthMask(false);gl.disable(gl.CULL_FACE);
       if(nc){gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(p.u('soma'),0);gl.drawElements(gl.TRIANGLES,nc*6,gl.UNSIGNED_SHORT,0)}
-      if(ns){gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE);gl.uniform1f(p.u('soma'),1);gl.drawElements(gl.TRIANGLES,ns*6,gl.UNSIGNED_SHORT,soma*6*2)}
+      if(ns){gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE);gl.uniform1f(p.u('soma'),1);gl.drawElements(gl.TRIANGLES,ns*6,gl.UNSIGNED_SHORT,(CABE-ns)*6*2)}
       gl.depthMask(true);gl.enable(gl.CULL_FACE);return (nc?1:0)+(ns?1:0);
     },
     conferir:()=>p.conferir(),
-    soltar(){gl.deleteTexture(t);gl.deleteBuffer(vb);gl.deleteBuffer(ib);gl.deleteVertexArray(vao);gl.deleteProgram(p.p)}
+    soltar(){gl.deleteTexture(t);for(const v of vagas){gl.deleteBuffer(v.vb);gl.deleteVertexArray(v.vao)}gl.deleteBuffer(ib);gl.deleteProgram(p.p)}
   };
   return B;
 }
@@ -13540,7 +13604,7 @@ const {CORROMPIDOS,PALETA_CORROMPIDA}=M37;
 const {jogadora}=M26;
 const {pincel}=M111;
 
-const ECOS=3,PERTO=2.35,PARADO={x:0,z:0,forca:0};// linhas a mais na textura de ossos de cada herói: as imagens que ficam para trás
+const ECOS=3,PERTO=2.35,PARADO={x:0,z:0,forca:0};// linhas a mais na folha de ossos para cada herói: as imagens que ficam para trás
 // Quanto cada tipo aguenta e bate. "firmeza" é quantos golpes ele leva antes de balançar.
 const NUMEROS={
   heroi:{dano:17,arma:23,aliado:.60},
@@ -13549,7 +13613,7 @@ const NUMEROS={
 };
 function luta(J){
   const {R,som}=J,L={J,lutadores:[],herois:[],corrompidos:[],eu:null,armas:armamento(R,J.equipe),projeteis:[],perigos:[],tempo:0,lento:1,lentoAte:0,treme:0,fase:'nada',ligada:false,parada:false,fx:null,destrocos:null,grupos:[],colisor:null,cena:null,aoVencer:null,ouvintes:new Set()};
-  const texturas=[],moldes=new Map();
+  const vagas=[],moldes=new Map();
   L.som=n=>som.tocar(n);
   L.avisar=(nome,dado)=>{for(const f of L.ouvintes)f(nome,dado)};
   const marcados=[];L.depois=(t,fn)=>marcados.push({t,fn});
@@ -13563,12 +13627,13 @@ function luta(J){
     ...[...comuns,...chefes].filter(id=>!moldes.get(id)).map(id=>[['corrompido',id],m=>{if(!moldes.get(id))moldes.set(id,R.malhaGente(m))}]),
     ...L.armas.falta(['lancador','arco','flecha','lamina','pistola','cano','fuzil','pistolaB','machadinhaA','machadinhaB'])];
   L.molde=id=>moldes.get(id);
-  function textura(h,linhas=1){const d=new Float32Array(h.total*12*linhas);for(let i=0;i<linhas;i++)d.set(h.ossos,i*h.total*12);const t=R.texturaOssos(h.total,linhas,d);texturas.push(t);return t}
+  // As linhas de cada um na folha de ossos. As imagens que ficam para trás moram no fundo dela: quase nunca mudam.
+  function vaga(h,n=1,fundo=false){const v=R.vaga(h.total,n,fundo);for(let i=0;i<n;i++)v.por(h.ossos,i);vagas.push(v);return v}
   function heroi(id,x,z,g){
-    const p=J.pessoas.de(id),h=p.h(),D=LUTA[id];h.levar(x,z,g);h.l0=0;h.livre=true;
+    const p=J.pessoas.de(id),h=p.h(),D=LUTA[id];h.levar(x,z,g);h.livre=true;
     h.rosto={fecha:0,sorri:0,brava:0,grito:0};
     const f=lutador(L,{id,nome:p.nome,lado:'heroi',h,vida:D.vida,raio:.25,forca:NUMEROS.heroi.dano,postura:D.postura,combo:D.combo,cor:D.cor,nucleo:D.nucleo,escuro:D.escuro,firmeza:3.2});
-    f.ficha=D;f.poderes=[...D.comeca.poderes];f.ossos=textura(h,1+ECOS);f.ecos=[];
+    f.ficha=D;f.poderes=[...D.comeca.poderes];f.ossos=vaga(h);h.l0=f.ossos.linha;f.sombras=vaga(h,ECOS,true);f.ecos=[];
     const g1={malha:p.cabeca(),ossos:f.ossos,lista:[h],aura:new Float32Array(4)},g2={malha:p.roupa(),ossos:f.ossos,lista:[h],aura:g1.aura,ecos:f.ecos};
     f.grupos=[g1,g2];L.grupos.push(g1,g2);L.herois.push(f);L.lutadores.push(f);
     if(D.comeca.perto)f.equipar('perto',D.comeca.perto);if(D.comeca.longe)f.equipar('longe',D.comeca.longe);f.empunhar(f.armas.longe?'longe':null,0);
@@ -13576,28 +13641,28 @@ function luta(J){
   }
   // A cor da corrupção: vermelha em todos e violeta nela, como na folha dos dois chefes.
   const CORES_ESCURAS={todos:{cor:[.92,.10,.20],nucleo:[1,.86,.80],escuro:[.09,.02,.13]},chefeB:{cor:[.66,.20,1],nucleo:[1,.90,1],escuro:[.06,.01,.14]}};
-  // Corrompidos do mesmo molde dividem a malha e a textura de ossos: uma linha para cada um.
+  // Corrompidos do mesmo molde dividem a malha: uma linha da folha de ossos para cada um.
   L.corrompido=(id,x,z,g,pal=0,k=0)=>{
     const D=CORROMPIDOS[id],N=NUMEROS[D.tipo],h=jogadora(x,z,g,{jeito:{...D.jeito},ficha:D.ficha,cadeias:D.cadeias,homem:D.homem,k:(D.k??1)*(1+k)});
     h.homem=D.homem?3:-1;h.pal=pal;h.levar(x,z,g);h.livre=true;
     const f=lutador(L,{id,nome:D.nome,lado:'corrompido',h,vida:N.vida,raio:D.chefe?.30:.27,forca:N.dano,chefe:!!D.chefe,postura:D.postura,...(CORES_ESCURAS[id]??CORES_ESCURAS.todos),firmeza:N.firmeza,alcance:1});
     f.ficha=D;f.numeros=N;f.tipo=D.tipo;f.anda=N.anda;f.corre=N.corre;f.pal=pal;
-    const t=L.grupos.find(q=>q.molde===id)??(()=>{const q={molde:id,malha:moldes.get(id),ossos:textura(h,D.chefe?1+ECOS:2),lista:[],aura:new Float32Array(4),paleta:D.chefe?null:L.paleta()};L.grupos.push(q);return q})();
-    h.l0=t.lista.length;t.lista.push(h);f.linha=h.l0;f.ossos=t.ossos;f.grupo=t;
+    const t=L.grupos.find(q=>q.molde===id)??(()=>{const q={molde:id,malha:moldes.get(id),ossos:null,lista:[],aura:new Float32Array(4),paleta:D.chefe?null:L.paleta()};L.grupos.push(q);return q})();
+    f.ossos=vaga(h);t.ossos??=f.ossos;h.l0=f.ossos.linha;f.linha=t.lista.length;t.lista.push(h);f.grupo=t;
     for(const [vaga,a] of Object.entries(D.armas??{}))f.equiparInimigo(vaga,a);
     L.corrompidos.push(f);L.lutadores.push(f);return f;
   };
   let paleta=null;L.paleta=()=>paleta??=R.texturaPaleta(PALETA_CORROMPIDA.length,new Uint8Array(PALETA_CORROMPIDA.flatMap(p=>p.flatMap(c=>[...c.map(v=>Math.round(limita(v,0,1)*255)),255]))));
 
   L.montar=(c,{herois,comuns=[],chefes=[]})=>{
-    L.cena=c;L.colisor=c.colisor;L.pincel??=pincel(R);c.efeitos=L.pincel;L.fx=efeitos(L,L.pincel);L.destrocos=destrocos(L,c);
+    L.cena=c;L.colisor=c.colisor;if(!L.pincel){L.pincel=pincel(R);R.aquecer(L.pincel)}c.efeitos=L.pincel;L.fx=efeitos(L,L.pincel);L.destrocos=destrocos(L,c);
     herois.forEach(([id,x,z,g])=>heroi(id,x,z,g));comuns.forEach(a=>L.corrompido(...a));chefes.forEach(a=>L.corrompido(...a));
     L.controlar(L.herois[0],true);c.gente=[...L.grupos,...L.armas.gente(['lancador','arco','flecha','lamina','pistola','cano','fuzil','pistolaB','machadinhaA','machadinhaB'])];
     for(let i=0;i<30;i++)for(const f of L.lutadores){f.h.passo({},1/60);f.h.posar(1/60)}for(const f of L.lutadores)f.posar(1/60,0);
     L.ligada=true;
   };
   L.soltar=()=>{
-    L.ligada=false;L.fx?.limpar();L.armas.soltar();for(const t of texturas)R.soltarTextura(t);texturas.length=0;if(paleta){R.soltarTextura(paleta);paleta=null}
+    L.ligada=false;L.fx?.limpar();L.armas.soltar();for(const v of vagas)v.soltar();vagas.length=0;if(paleta){R.soltarTextura(paleta);paleta=null}
     for(const m of moldes.values())m.soltar();moldes.clear();L.pincel?.soltar();L.pincel=null;for(const id of TIME)J.pessoas.largar(id);
     L.lutadores.length=L.herois.length=L.corrompidos.length=L.grupos.length=L.projeteis.length=marcados.length=L.perigos.length=0;L.ouvintes.clear();if(L.cena)L.cena.efeitos=null;
   };
@@ -13741,10 +13806,10 @@ function luta(J){
   }
   // Deixa uma imagem do corpo parada onde ele está agora.
   let vezEco=0;
-  L.eco=(f,dura=.45,forca=.75)=>{if(!f.ecos)return;const l=1+(vezEco++%ECOS);for(let i=f.ecos.length-1;i>=0;i--)if(f.ecos[i].l===l)f.ecos.splice(i,1);
-    R.mandarOssos(f.ossos,f.h.total,f.h.ossos,l,1);const h=f.h;f.ecos.push({l,t:0,dura,forca,item:{x:h.x,y:h.y,z:h.z,g:h.giro,k:h.k,l0:l,lm:-.001,l1:0,homem:h.homem,pisca:0,sorri:0}})};
-  // Manda para a placa os ossos de quem mudou. Chamado antes de desenhar.
-  L.mandar=()=>{for(const f of L.lutadores)if(!f.fora&&f.mudou!==false){R.mandarOssos(f.ossos,f.h.total,f.h.ossos,f.linha??0,1);f.mudou=false}L.armas.mandar();L.pincel.limpar();L.fx.desenhar(L.pincel)};
+  L.eco=(f,dura=.45,forca=.75)=>{if(!f.ecos)return;const l=vezEco++%ECOS;for(let i=f.ecos.length-1;i>=0;i--)if(f.ecos[i].l===l)f.ecos.splice(i,1);
+    f.sombras.por(f.h.ossos,l);const h=f.h;f.ecos.push({l,t:0,dura,forca,item:{x:h.x,y:h.y,z:h.z,g:h.giro,k:h.k,l0:f.sombras.linha+l,lm:-.001,l1:0,homem:h.homem,pisca:0,sorri:0}})};
+  // Anota a pose de quem mudou e monta a lista dos efeitos. O render manda tudo junto antes de desenhar.
+  L.mandar=()=>{for(const f of L.lutadores)if(!f.fora&&f.mudou!==false){f.ossos.por(f.h.ossos);f.mudou=false}L.pincel.limpar();L.fx.desenhar(L.pincel)};
 
   // ---------------------------------------------------------------- câmera
   // Acompanha quem luta e puxa um pouco para o alvo; abre quando o grupo se espalha.
@@ -13792,13 +13857,13 @@ function fotografo(J){
     // giro: para onde olha; alto e y: o pedaço do corpo que aparece, em metros
     pessoa(id,{w,h,alto,y,x=0,giro=.3,armas={},fundo=[.16,.13,.24],guarda=true,rosto}){
       const f=corpo(id),D=LUTA[id];for(const v of ['longe','perto'])if((f.armas[v]??null)!==(armas[v]??null))f.equipar(v,armas[v]??null);f.empunhar(armas.longe?'longe':armas.perto?'perto':null,0);
-      f.calma=!guarda;f.h.levar(0,0,giro);for(let i=0;i<44;i++){f.h.passo({},1/60);f.h.guarda=guarda;f.posar(1/60,.02)}f.h.pisca=0;if(rosto!==undefined){const s=f.osso('head',[0,0,0],[0,rosto,0]);x=s[0];y=s[1]}R.mandarOssos(f.tex,f.h.total,f.h.ossos);L.armas.mandar();
+      f.calma=!guarda;f.h.levar(0,0,giro);for(let i=0;i<44;i++){f.h.passo({},1/60);f.h.guarda=guarda;f.posar(1/60,.02)}f.h.pisca=0;if(rosto!==undefined){const s=f.osso('head',[0,0,0],[0,rosto,0]);x=s[0];y=s[1]}R.mandarOssos(f.tex,f.h.total,f.h.ossos);
       const p=D?J.pessoas.de(id):null,lista=[f.h],gente=D?[{malha:p.cabeca(),ossos:f.tex,lista},{malha:p.roupa(),ossos:f.tex,lista}]:[{malha:L.molde(id),ossos:f.tex,lista}];
       for(const v of ['longe','perto']){const c=f.copias[v];if(c&&!c.item.oculto){const [g]=L.armas.gente([c.tipo.id]);gente.push({...g,lista:[c.item]})}}
       const foto=disparar(w,h,camera(x,y,0,alto,w/h,.14),gente,fundo);for(const v of ['longe','perto'])if(f.copias[v])f.copias[v].item.oculto=true;return foto;
     },
     arma(id,{w,h,alto,q,x=0,y=0,fundo=[.16,.13,.24]}){
-      const c=L.armas.nova(id);if(!c)return null;L.armas.solta(c,0,0,0,q,1);const [g]=L.armas.gente([id]);L.armas.mandar();
+      const c=L.armas.nova(id);if(!c)return null;L.armas.solta(c,0,0,0,q,1);const [g]=L.armas.gente([id]);
       const foto=disparar(w,h,camera(x,y,0,alto,w/h,.14),[{...g,lista:[c.item],semSombra:true}],fundo);L.armas.guardar(c);return foto;
     },
     largar(id){const f=corpos.get(id);if(f){R.soltarTextura(f.tex);corpos.delete(id)}},
@@ -14110,7 +14175,7 @@ function punhos(J,K){
     prepararIcones();if(fotos)return;await J.equipe.trazer(P.falta(),{urgente:true,aviso});
     // quem não está em cena só vem para a foto e vai embora
     const F=K.fotos;fotos=new Map(DUPLA.map(id=>[id,F.pessoa(id,{w:132,h:132,giro:.26,...ROSTO[id]})]));F.fim();for(const id of DUPLA){F.largar(id);if(id!==E.quem)J.pessoas.largar(id)}
-    if(!tinta){tinta=pincel(R,['faixa']);tinta.conferir();fx=efeitos(L)}de=null;
+    if(!tinta){tinta=pincel(R,['faixa'],400);R.aquecer(tinta);fx=efeitos(L)}de=null;
     ui.novaDica('Segure o punho para emendar dois socos e um chute.');ui.novaDica('O botão + abre o inventário de quem você controla.');
   };
 
@@ -14382,7 +14447,7 @@ let avisou=0;function avisarMoto(s){if(s.para&&performance.now()-avisou>6000){av
 let antes=0,media=16,pesado=0,relogioPasso=0;const falhou=new Set(),vidaEmVolta=[['cidade',dt=>viva.passo(dt)],['família',dt=>lar.passo(dt)],['moto',()=>moto.barrar()],['mapa',(dt,c)=>{for(const f of c.atualizar)f(dt,J)}],['tutorial',dt=>tutorial.passo(dt)]];
 function desenhar(){
   const c=J.cena,v=luta.ligada?luta.treme:0;cam=camera(camX+Math.sin(J.tempo*71)*v*.42,0,camZ+Math.cos(J.tempo*59)*v*.55,camA,innerWidth/innerHeight);const L=luzDaHora(estado.hora,J.tempo,c.dentro);c.luzPropria?.(L);L.canal=J.canal??0;viva.antesDeDesenhar?.(cam,L);
-  if(luta.ligada)luta.mandar();else R.mandarOssos(pessoas.atual().ossos(),J.h.total,J.h.ossos);for(const n of lar.lista)R.mandarOssos(n.p.ossos(),n.h.total,n.h.ossos);R.quadro(c,cam,L);J.cam=cam;
+  if(luta.ligada)luta.mandar();else pessoas.atual().mandar();for(const n of lar.lista)n.p.mandar();R.quadro(c,cam,L);J.cam=cam;
 }
 function quadro(agora,manual){
   if(!manual)requestAnimationFrame(quadro);

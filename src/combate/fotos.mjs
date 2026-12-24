@@ -28,13 +28,13 @@ export function fotografo(J){
     // giro: para onde olha; alto e y: o pedaço do corpo que aparece, em metros
     pessoa(id,{w,h,alto,y,x=0,giro=.3,armas={},fundo=[.16,.13,.24],guarda=true,rosto}){
       const f=corpo(id),D=LUTA[id];for(const v of ['longe','perto'])if((f.armas[v]??null)!==(armas[v]??null))f.equipar(v,armas[v]??null);f.empunhar(armas.longe?'longe':armas.perto?'perto':null,0);
-      f.calma=!guarda;f.h.levar(0,0,giro);for(let i=0;i<44;i++){f.h.passo({},1/60);f.h.guarda=guarda;f.posar(1/60,.02)}f.h.pisca=0;if(rosto!==undefined){const s=f.osso('head',[0,0,0],[0,rosto,0]);x=s[0];y=s[1]}R.mandarOssos(f.tex,f.h.total,f.h.ossos);L.armas.mandar();
+      f.calma=!guarda;f.h.levar(0,0,giro);for(let i=0;i<44;i++){f.h.passo({},1/60);f.h.guarda=guarda;f.posar(1/60,.02)}f.h.pisca=0;if(rosto!==undefined){const s=f.osso('head',[0,0,0],[0,rosto,0]);x=s[0];y=s[1]}R.mandarOssos(f.tex,f.h.total,f.h.ossos);
       const p=D?J.pessoas.de(id):null,lista=[f.h],gente=D?[{malha:p.cabeca(),ossos:f.tex,lista},{malha:p.roupa(),ossos:f.tex,lista}]:[{malha:L.molde(id),ossos:f.tex,lista}];
       for(const v of ['longe','perto']){const c=f.copias[v];if(c&&!c.item.oculto){const [g]=L.armas.gente([c.tipo.id]);gente.push({...g,lista:[c.item]})}}
       const foto=disparar(w,h,camera(x,y,0,alto,w/h,.14),gente,fundo);for(const v of ['longe','perto'])if(f.copias[v])f.copias[v].item.oculto=true;return foto;
     },
     arma(id,{w,h,alto,q,x=0,y=0,fundo=[.16,.13,.24]}){
-      const c=L.armas.nova(id);if(!c)return null;L.armas.solta(c,0,0,0,q,1);const [g]=L.armas.gente([id]);L.armas.mandar();
+      const c=L.armas.nova(id);if(!c)return null;L.armas.solta(c,0,0,0,q,1);const [g]=L.armas.gente([id]);
       const foto=disparar(w,h,camera(x,y,0,alto,w/h,.14),[{...g,lista:[c.item],semSombra:true}],fundo);L.armas.guardar(c);return foto;
     },
     largar(id){const f=corpos.get(id);if(f){R.soltarTextura(f.tex);corpos.delete(id)}},
