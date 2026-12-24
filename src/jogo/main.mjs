@@ -113,7 +113,7 @@ async function levantar(){if(!J.sentada)return;J.sentada=false;J.travado=true;aw
 // no corpo, ela é solta; se a pessoa ficou dentro de um móvel, vai para o ponto livre mais perto.
 let parada=0,deOnde=[0,0],quisSair=0;
 function vigiar(en,dt){
-  const h=J.h,c=J.cena;if(J.sentada){quisSair=!ui.ocupada&&ctl.ler().forca>.35?quisSair+dt:0;if(quisSair>.12){quisSair=0;levantar()}parada=0;return}
+  const h=J.h,c=J.cena;if(J.sentada){quisSair=!J.travado&&!ui.ocupada&&ctl.ler().forca>.35?quisSair+dt:0;if(quisSair>.12){quisSair=0;levantar()}parada=0;return}
   if(!(en.forca>.3)||guia||J.travado||J.montada||ui.ocupada||viajando||h.noAr){parada=0;deOnde=[h.x,h.z];return}
   if(Math.hypot(h.x-deOnde[0],h.z-deOnde[1])>.06){parada=0;deOnde=[h.x,h.z];return}
   parada+=dt;if(parada<.7)return;parada=0;h.livre=true;if(h.encena){h.encena.segura=false;h.encena.t=Math.max(h.encena.t,h.encena.dura)}J.semColisao=false;
@@ -181,7 +181,7 @@ function mirarJa(){[camX,camZ,camA]=mirar()}J.focoJa=mirarJa;
 // ---- o que dá para tocar agora
 const fazer=acoes(J);J.fazer=fazer;const tutorial=J.tutorial=fazerTutorial(J);
 function escolherToque(){
-  const h=J.h,c=J.cena;J.toque=null;if(J.sentada){ui.acao('Levantar','senta');return}
+  const h=J.h,c=J.cena;J.toque=null;if(J.sentada){ui.acao(J.travado?'':'Levantar','senta');return}
   if(J.montada){const p=moto.pertoDeParar()&&!J.travado&&!viajando&&!ui.ocupada;if(p){J.toque=descer;ui.acao('Descer da moto','moto')}else ui.acao('');return}
   if(J.travado||viajando||ui.ocupada){ui.acao('');return}
   let m=null,d0=9;for(const t of c.toques){if(!t.r||t.quando&&!t.quando())continue;const d=Math.hypot(h.x-t.x,h.z-t.z)/t.r;if(d<1&&d<d0){d0=d;m=t}}
@@ -189,7 +189,7 @@ function escolherToque(){
   if(n&&(!m||!m.antes&&d1<d0*m.r*.8)){J.toque={npc:n};ui.acao('Falar','fala')}else if(m){J.toque=m;ui.acao(m.nome,m.icone??(m.acao==='sentar'?'senta':'mao'))}else ui.acao('');
 }
 async function agir(){
-  if(ui.avancar())return;if(luta.ligada)return combate.bater();if(J.pausado||ui.janelaAberta||viajando||performance.now()-(ui.fechou??-999)<260)return;if(J.sentada)return levantar();
+  if(ui.avancar())return;if(luta.ligada)return combate.bater();if(J.pausado||ui.janelaAberta||viajando||performance.now()-(ui.fechou??-999)<260)return;if(J.sentada)return J.travado?undefined:levantar();
   const t=J.toque;if(!t||J.travado)return;som.tocar('clique');J.travar(true);const h=J.h;
   if(t.npc){await conversar(t.npc);J.travar(false);return}
   if(t.acao==='sentar')return fazer.sentar(t);
