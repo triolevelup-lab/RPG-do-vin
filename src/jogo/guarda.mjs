@@ -2,7 +2,7 @@
 const CHAVE='project-horizon-1',ROUPAS=['horizonte','neon','moletom','pijama'];
 // etapa: em que parte da história o jogo está (a lista fica em roteiro.mjs)
 // quem: quem a história está seguindo. outro: onde ficou a outra pessoa.
-export const novo=()=>({v:1,comecou:false,cena:'quarto',x:null,z:null,g:0,roupa:'pijama',hora:7,dia:1,som:{m:.55,e:.8},qualidade:'auto',zoom:0,viu:{},quem:'rachel',etapa:'acordar',cafe:null,moto:{cena:'garagem',x:null,z:null,g:0},outro:null,cartas:0});
+export const novo=()=>({v:1,comecou:false,cena:'quarto',x:null,z:null,g:0,roupa:'pijama',hora:7,dia:1,som:{m:.55,e:.8},qualidade:'auto',medidor:false,zoom:0,viu:{},quem:'rachel',etapa:'acordar',cafe:null,moto:{cena:'garagem',x:null,z:null,g:0},outro:null,cartas:0});
 export function ler(){
   try{
     const d=JSON.parse(localStorage.getItem(CHAVE));

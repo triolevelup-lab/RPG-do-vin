@@ -3,6 +3,7 @@ import {render,camera,naTela,SEN,COS} from '../nucleo/render.mjs';
 import {equipe} from '../nucleo/equipe.mjs';
 import {luzDaHora} from '../nucleo/luz.mjs';
 import {ritmo,nitidez} from '../nucleo/ritmo.mjs';
+import {medidor} from '../nucleo/medidor.mjs';
 import {poseDeJuntas} from '../gente/personagem.mjs';
 import {trajes} from '../gente/rachel.mjs';
 import {pintarLetreiros} from '../pecas/letreiros.mjs';
@@ -39,7 +40,7 @@ const $=i=>document.getElementById(i),tela=$('tela'),limita=(v,a,b)=>Math.max(a,
 const estado=ler(),som=fazerSom(),ui=interface_(som);som.volume(estado.som.m,estado.som.e);
 let R;try{R=render(tela)}catch(e){document.body.innerHTML='<p style="padding:30px;font:18px sans-serif;color:#efe9ff">Este navegador não abriu o WebGL2, que desenha o jogo. Tente no Chrome atualizado.</p>';throw e}
 const J={estado,som,ui,R,cena:null,h:null,foco:null,travado:true,vivo:false,tempo:0};globalThis.HORIZONTE=J;
-const C=carga(R,catalogo,opcoesDoCatalogo);
+const C=carga(R,catalogo,opcoesDoCatalogo),mede=medidor(R,som);mede.ligar(estado.medidor);
 const celular=matchMedia('(pointer:coarse)').matches;let nivel=estado.qualidade==='auto'?(celular?1:0):estado.qualidade,cam=null,camX=0,camZ=0,camA=7,viajando=false,area=$('area');
 // ---- qualidade: 0 é a mais bonita. No automático o jogo desce um degrau se ficar pesado.
 const degraus=[{esc:1,sombra:2048,am:4,brilho:true},{esc:.86,sombra:1536,am:4,brilho:true},{esc:.72,sombra:1024,am:2,brilho:true},{esc:.58,sombra:1024,am:2,brilho:false}];
@@ -230,7 +231,7 @@ function passo(dt){
 function quadro(agora,manual){
   if(!manual){requestAnimationFrame(quadro);if(!pulso.vale(agora))return}
   const d=agora-antes;antes=agora;if(!J.cena||J.parado||J.pausado)return;// quem manda parar é o navegador: página escondida não recebe quadro nenhum
-  const inicio=performance.now();if(!manual&&estado.qualidade==='auto'&&nitida.olhar(d,conta)&&nivel<3){nivel++;nitida.zerar();medir()}
+  const inicio=performance.now();if(!manual)mede.quadro(d,conta,nivel,VISTA.escala);if(!manual&&estado.qualidade==='auto'&&nitida.olhar(d,conta)&&nivel<3){nivel++;nitida.zerar();medir()}
   const dt=folga?1/60:limita(d/1000,.001,.10);folga=false;J.tempo+=dt;const c=J.cena,h=J.h;// folga: a demora de trocar de zona não conta como tempo
   if(J.vivo&&!J.semRelogio){const calma=H.devagar();if(!calma||estado.hora<23.4||estado.hora>23.6)estado.hora+=dt/60*(calma?.25:1);if(estado.hora>=24){estado.hora-=24;estado.dia++}ui.relogio(estado.hora,estado.dia)}
   for(const t of tarefas){t.t+=dt;const k=Math.min(1,t.t/t.dura);t.fn(k*k*(3-2*k));if(k>=1){tarefas.delete(t);t.ok()}}
@@ -264,7 +265,8 @@ const ajustes=()=>ui.abrir('Configurações',c=>{
   const escolha=(ops,atual,fn)=>{const d=ui.el('div','grupo');for(const [v,n] of ops){const b=ui.el('button','bt'+(v===atual?' sel':''),n);b.onclick=e=>{e.preventDefault();d.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');som.tocar('clique');fn(v);gravar(estado)};d.append(b)}return d};
   linha('Imagem',escolha([['auto','Automática'],[0,'Máxima'],[1,'Alta'],[2,'Leve'],[3,'Bem leve']],estado.qualidade,v=>{estado.qualidade=v;nivel=v==='auto'?(celular?1:0):v;nitida.zerar();medir()}));
   linha('Câmera',escolha([[1,'Perto'],[0,'Normal'],[2,'Longe']],estado.zoom,v=>{estado.zoom=v}));
-  linha('Horário',escolha([[7,'Manhã'],[13,'Tarde'],[18,'Entardecer'],[21,'Noite']],-1,v=>{estado.hora=v;ui.relogio(v,estado.dia)}));c.append(g);
+  linha('Horário',escolha([[7,'Manhã'],[13,'Tarde'],[18,'Entardecer'],[21,'Noite']],-1,v=>{estado.hora=v;ui.relogio(v,estado.dia)}));
+  linha('Mostrar FPS',escolha([[false,'Não'],[true,'Sim']],!!estado.medidor,v=>{estado.medidor=v;mede.ligar(v)}));c.append(g);
 },{larga:'640px'});
 const creditos=()=>ui.abrir('Créditos',c=>{c.append(ui.el('p','','Project Horizon: Echoes of Tomorrow. Mundo, história e personagens criados pelo dono do jogo. Corpos feitos com o Character Engine; cidade, móveis, carros e sons desenhados em código.'))},{larga:'520px'});
 
@@ -284,7 +286,7 @@ async function abrir(){
     if(v==='novo'&&estado.comecou){const s=await ui.abrir('Começar de novo?',(c,f)=>{c.append(ui.el('p','','A partida salva neste aparelho será substituída.'));const g=ui.el('div','grupo');for(const [r,n] of [[1,'Começar de novo'],[0,'Voltar']]){const b=ui.el('button','bt'+(r?' forte':''),n);b.onclick=()=>f(r);g.append(b)}c.append(g)},{larga:'420px'});if(!s)continue}
     som.ligar();
     if(v==='novo'){
-      const s=estado.som,q=estado.qualidade;Object.assign(estado,novo(),{som:s,qualidade:q});
+      const {som:s,qualidade:q,medidor:m}=estado;Object.assign(estado,novo(),{som:s,qualidade:q,medidor:m});
       // A manhã é preparada enquanto o cartão e o narrador estão na tela. O quarto também já fica montado e
       // desenhado por baixo da imagem, então quando ela some não falta mais nada.
       const N=ui.narrar({arte:ARTE.rachel,falas:['Mais um dia começa em Nexus Prime.','Lá fora a cidade já acordou faz tempo. Aqui dentro, a Rachel ainda está no quinto sono.']});

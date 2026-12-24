@@ -70,7 +70,7 @@ node ferramentas/montar.mjs
 
 | Pasta | O que tem |
 | --- | --- |
-| `src/nucleo` | desenho 3D, luz do dia e materiais |
+| `src/nucleo` | desenho 3D, luz do dia, materiais, o ritmo dos quadros e o medidor |
 | `src/corpo`, `src/laboratorio` | corpo, esqueleto e animação dos personagens |
 | `src/gente` | Rachel, Makoto, a família dele, os três heróis, os corrompidos, armas, roupas e aparência dos moradores |
 | `src/pecas` | prédios, carros, motos, trem, móveis, portas e letreiros |
@@ -92,6 +92,30 @@ node ferramentas/escondidos.mjs
 ```
 
 Ela refaz a lista do que nunca aparece em cada pessoa (como a pele embaixo da roupa), que o jogo deixa de desenhar. Leva cerca de 1 minuto por morador e 5 por herói ou corrompido; a Rachel e o Makoto demoram bem mais. Com `--check` ela só confere se está em dia. Sem isso o jogo continua certo, só fica um pouco mais pesado.
+
+## Desempenho
+
+O jogo foi feito para rodar liso no celular, e só o mapa em que a pessoa está fica carregado. O que segura o ritmo:
+
+| O que | Onde fica |
+| --- | --- |
+| Quadros sempre no mesmo intervalo, perto de 60 por segundo, mesmo em tela de 120 Hz | `src/nucleo/ritmo.mjs` |
+| Passos iguais de até 1/60 s para andar, bater e esbarrar; quadro atrasado não vira câmera lenta | `src/nucleo/ritmo.mjs`, `passo` em `src/jogo/main.mjs` e `L.passo` em `src/combate/luta.mjs` |
+| Poses, câmera e efeitos calculados uma vez por quadro, no tempo exato dele | `quadro` em `src/jogo/main.mjs`, `L.mostrar` em `src/combate/luta.mjs` |
+| Imagem um pouco menor por um tempo, se a placa não acompanha | `nitidez` em `src/nucleo/ritmo.mjs` |
+| Estados de animação, com passagem suave entre eles | `src/corpo/corpo.mjs` e `f.acao` em `src/combate/lutador.mjs` |
+| Faíscas, rastros, contas do corpo e listas da placa reaproveitados, sem criar lixo | `src/combate/efeitos.mjs`, `src/laboratorio/core/math/contas.mjs`, `src/nucleo/gl.mjs` |
+| Colisão em etapas: quadrados de 4 m, depois uma caixa, e só então a conta exata | `colisor` em `src/mundo/cena.mjs` |
+| Tempos de cada golpe, parada curta no impacto e botão apertado antes da hora | `COMBOS` em `src/combate/poses.mjs`, `f.pausa` e `f.quer` em `src/combate/luta.mjs` |
+
+Quatro regras para não voltar a engasgar:
+
+1. Tudo o que vai para a placa de vídeo vai **antes do primeiro desenho** do quadro, e nunca por cima do que o quadro anterior ainda usa: as listas e as folhas de ossos têm três lugares, em rodízio (`VOLTAS` em `src/nucleo/gl.mjs`).
+2. Os resultados de `contas.mjs` valem só até o fim da conta daquele corpo. Para guardar um, copie.
+3. O que é lido todo quadro (peça, carro, morador, faísca) nasce com todos os campos, sempre números, na mesma ordem.
+4. Botão e barra só se mexem com `transform` e `opacity`. Sombra, cor ou tamanho mudando sem parar fazem a tela inteira ser pintada de novo.
+
+Para ver o desempenho no aparelho, ligue **Mostrar FPS** em Configurações. O jogo escreve no pé da tela os quadros por segundo, o pior quadro dos últimos 10 segundos, de quem foi a demora (conta do jogo ou placa de vídeo) e o que acontecia na hora. Vem desligado.
 
 ## Agentes
 
