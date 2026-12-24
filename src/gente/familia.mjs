@@ -129,7 +129,8 @@ function trajeMae(rig,partes){
 }
 
 // ================================================================ as duas irmãs
-// Corpo comum de adolescente (FORMAS.menina) e roupa de ficar em casa bem fechada. O que faz cada uma
+// A mais velha tem 20 anos e a mais nova tem 17 (na folha de referência as idades estavam trocadas).
+// Corpo comum, de linhas retas (FORMAS.menina), e roupa de ficar em casa bem fechada. O que faz cada uma
 // ser ela mesma é o cabelo, as cores, os acessórios e o jeito.
 const PELE_IRMA=[1,.858,.778],DOURADO=[.930,.640,.160];
 
@@ -187,7 +188,7 @@ function trajeVelha(rig,partes){
 }
 
 // ---- mais nova: rabo de cavalo curto com argola dourada, óculos de meio aro, olhos cor de âmbar,
-// blusa de gola alta, jaqueta com capuz de forro branco, saia de pregas até o meio da coxa e tênis de cano alto.
+// blusa de gola alta, jaqueta com capuz de forro branco, saia de pregas no joelho e tênis de cano alto.
 const castanho=k=>[mix(.088,.310,k),mix(.060,.208,k),mix(.062,.190,k)],AMBAR=[.900,.480,.090];
 const NOVA_NO=[.078,1.584,-.186];
 const cadeiasNova=()=>[
@@ -218,7 +219,7 @@ function trajeNova(rig,partes){
   C.afinar();
   // os dois triângulos do peito: um cinza, um dourado
   for(const [s,cor] of [[-1,[.55,.55,.60]],[1,DOURADO]]){const q=(x,y)=>[...C.frente(s*x,y,.020),.0044];a.tubo([q(.020,.992),q(.052,.992),q(.038,1.014),q(.020,.992)],{lados:4,mat:M.pano,cor,peso:v=>C.peso(v)})}
-  T.pano({de:.775,ate:.500,abre:.092,pregas:16,cor:(v,q)=>q[1]>.80&&q[1]<.90?DOURADO:vezes(SAIA,1+.20*Math.cos(q[0]*TAU*16)),mat:M.pano,folga:.020,lados:80,anel:20,colo:[.58,.77,.20]});
+  T.pano({de:.775,ate:.375,abre:.104,pregas:16,cor:(v,q)=>q[1]>.84&&q[1]<.915?DOURADO:vezes(SAIA,1+.20*Math.cos(q[0]*TAU*16)),mat:M.pano,folga:.020,lados:80,anel:24,colo:[.60,.71,.88,.60]});
   const abre=y=>.078+.030*smooth(1.0,1.10,y),risco=v=>C.naManga(v[0],v[1])?Math.min(deFora(v[0],v[1]),.0105-Math.abs(v[2]+.004)):-1,borda=v=>v[2]>0&&!C.naManga(v[0],v[1])?Math.abs(v[0])-abre(v[1]):9;
   C.blusa({barra:v=>.730+.006*Math.cos(v[0]*9),punho:.350,abre,gola:1.098,tronco:(x,y)=>.034+.014*Math.exp(-(((y-.755)/.03)**2)),braco:s=>.028+.014*Math.exp(-(((s-.14)/.08)**2))+.022*Math.exp(-(((s-.29)/.040)**2)),dobra:1.35,cortes:[[[risco],DOURADO],[[v=>-risco(v),v=>.0135-borda(v)],BR],[[v=>-risco(v),v=>borda(v)-.0135,v=>.0255-borda(v)],DOURADO],[[v=>-risco(v),v=>borda(v)-.0255],PRETO]]});
   C.afinar();
